@@ -19,6 +19,7 @@
 10. [AI Model Providers](10.-AI-Model-Providers)
 11. [Attack Surface Graph](11.-Attack-Surface-Graph)
 12. [Data Export & Import](12.-Data-Export-and-Import)
+14. [EvoGraph — Attack Chain Evolution](14.-EvoGraph-Attack-Chain-Evolution)
 
 **Help**
 

@@ -25,6 +25,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | 11 | [Attack Surface Graph](11.-Attack-Surface-Graph) | Neo4j graph schema — 17 node types, 20+ relationships |
 | 12 | [Data Export & Import](12.-Data-Export-and-Import) | Exporting projects, downloading scan data, Excel export |
 | 13 | [Troubleshooting](13.-Troubleshooting) | Common issues, container management, GVM feed sync |
+| 14 | [EvoGraph — Attack Chain Evolution](14.-EvoGraph-Attack-Chain-Evolution) | Evolutive attack chain graph — 5 node types, bridge relationships, cross-session learning |
 
 ---
 
@@ -38,6 +39,6 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **AI-Powered Pentesting** — autonomous agent that reasons, selects tools, and executes exploits
 - **Network Vulnerability Scanning** — GVM/OpenVAS integration with 170,000+ NVTs
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
-- **Attack Surface Graph** — Neo4j knowledge graph with 17 node types
+- **Attack Surface Graph** — Neo4j knowledge graph with 17 node types + EvoGraph evolutionary attack chain tracking
 - **180+ Project Settings** — fine-grained control over every tool and behavior
 - **400+ AI Models** — support for 5 providers including local models via Ollama
