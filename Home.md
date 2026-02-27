@@ -26,6 +26,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | 12 | [Data Export & Import](12.-Data-Export-and-Import) | Exporting projects, downloading scan data, Excel export |
 | 13 | [Troubleshooting](13.-Troubleshooting) | Common issues, container management, GVM feed sync |
 | 14 | [EvoGraph — Attack Chain Evolution](14.-EvoGraph-Attack-Chain-Evolution) | Evolutive attack chain graph — 5 node types, bridge relationships, cross-session learning |
+| 15 | [CypherFix — Automated Remediation](15.-CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
 
 ---
 
