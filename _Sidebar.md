@@ -12,6 +12,7 @@
 6. [GVM Vulnerability Scanning](6.-GVM-Vulnerability-Scanning)
 7. [GitHub Secret Hunting](7.-GitHub-Secret-Hunting)
 8. [AI Agent Guide](8.-AI-Agent-Guide)
+17. [Remote Shells](17.-Remote-Shells)
 15. [CypherFix — Automated Remediation](15.-CypherFix-Automated-Remediation)
 
 **Reference**
