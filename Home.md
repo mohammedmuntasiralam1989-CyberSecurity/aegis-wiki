@@ -14,7 +14,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 |---|------|-------------------|
 | 1 | [Getting Started](1.-Getting-Started) | Prerequisites, installation, environment setup, first launch |
 | 2 | [User Management](2.-User-Management) | Creating users, switching between users, deleting users |
-| 3 | [Creating a Project](3.-Creating-a-Project) | Setting up a target, configuring scan modules, the 11-tab project form |
+| 3 | [Creating a Project](3.-Creating-a-Project) | Setting up a target (domain or IP/CIDR), configuring scan modules, the 12-tab project form |
 | 4 | [The Graph Dashboard](4.-The-Graph-Dashboard) | Main interface tour — toolbar, 2D/3D graph, data table, node details, bottom bar |
 | 5 | [Running Reconnaissance](5.-Running-Reconnaissance) | Starting scans, real-time logs, the 6-phase pipeline, downloading results |
 | 6 | [GVM Vulnerability Scanning](6.-GVM-Vulnerability-Scanning) | Network-level scanning with OpenVAS, scan profiles, viewing results |
@@ -38,7 +38,7 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 
 **Key capabilities:**
 
-- **Automated Reconnaissance** — 6-phase scanning pipeline that maps an entire attack surface
+- **Automated Reconnaissance** — 6-phase scanning pipeline that maps an entire attack surface from a domain or IP/CIDR targets
 - **AI-Powered Pentesting** — autonomous agent that reasons, selects tools, and executes exploits
 - **Network Vulnerability Scanning** — GVM/OpenVAS integration with 170,000+ NVTs
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
