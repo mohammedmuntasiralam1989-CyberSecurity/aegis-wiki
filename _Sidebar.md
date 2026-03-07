@@ -18,6 +18,7 @@
 **Reference**
 
 9. [Project Settings Reference](9.-Project-Settings-Reference)
+19. [Rules of Engagement (RoE)](19.-Rules-of-Engagement)
 10. [AI Model Providers](10.-AI-Model-Providers)
 11. [Attack Surface Graph](11.-Attack-Surface-Graph)
 12. [Data Export & Import](12.-Data-Export-and-Import)

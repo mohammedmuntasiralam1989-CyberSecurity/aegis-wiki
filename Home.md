@@ -30,6 +30,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | 16 | [Attack Paths](16.-Attack-Paths) | CVE exploitation, Hydra brute force, phishing/social engineering workflows, payload generation, delivery methods |
 | 17 | [Remote Shells](17.-Remote-Shells) | Live session interaction, Command Whisperer, meterpreter/shell management, session upgrade |
 | 18 | [Insights Dashboard](18.-Insights-Dashboard) | Analytics overview — KPI cards, attack chain charts, vulnerability intelligence, graph overview |
+| 19 | [Rules of Engagement (RoE)](19.-Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
 
 ---
 
