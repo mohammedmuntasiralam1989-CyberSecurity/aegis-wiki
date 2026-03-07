@@ -23,6 +23,7 @@
 12. [Data Export & Import](12.-Data-Export-and-Import)
 14. [EvoGraph — Attack Chain Evolution](14.-EvoGraph-Attack-Chain-Evolution)
 16. [Attack Paths](16.-Attack-Paths)
+18. [Insights Dashboard](18.-Insights-Dashboard)
 
 **Help**
 
