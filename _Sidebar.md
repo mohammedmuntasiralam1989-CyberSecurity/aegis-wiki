@@ -25,6 +25,7 @@
 14. [EvoGraph — Attack Chain Evolution](14.-EvoGraph-Attack-Chain-Evolution)
 16. [Attack Paths](16.-Attack-Paths)
 18. [Insights Dashboard](18.-Insights-Dashboard)
+20. [Pentest Reports](20.-Pentest-Reports)
 
 **Help**
 
