@@ -19,7 +19,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | 5 | [Running Reconnaissance](5.-Running-Reconnaissance) | Starting scans, real-time logs, the 6-phase pipeline, downloading results |
 | 6 | [GVM Vulnerability Scanning](6.-GVM-Vulnerability-Scanning) | Network-level scanning with OpenVAS, scan profiles, viewing results |
 | 7 | [GitHub Secret Hunting](7.-GitHub-Secret-Hunting) | Creating a GitHub token, configuring and running secret scans |
-| 8 | [AI Agent Guide](8.-AI-Agent-Guide) | Chat interface, agent phases, wave execution (parallel tools), approval workflows, guidance, reports |
+| 8 | [AI Agent Guide](8.-AI-Agent-Guide) | Chat interface, agent phases, Wave Runner (parallel tools), approval workflows, guidance, reports |
 | 9 | [Project Settings Reference](9.-Project-Settings-Reference) | Complete reference for all 180+ configurable parameters |
 | 10 | [AI Model Providers](10.-AI-Model-Providers) | Setting up OpenAI, Anthropic, Ollama, OpenRouter, AWS Bedrock |
 | 11 | [Attack Surface Graph](11.-Attack-Surface-Graph) | Neo4j graph schema — 17 node types, 20+ relationships |
@@ -41,7 +41,7 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 **Key capabilities:**
 
 - **Automated Reconnaissance** — 6-phase scanning pipeline that maps an entire attack surface from a domain or IP/CIDR targets
-- **AI-Powered Pentesting** — autonomous agent that reasons, selects tools, executes exploits, and runs independent tools in parallel via wave execution
+- **AI-Powered Pentesting** — autonomous agent that reasons, selects tools, executes exploits, and runs independent tools in parallel via Wave Runner
 - **Network Vulnerability Scanning** — GVM/OpenVAS integration with 170,000+ NVTs
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
 - **Attack Surface Graph** — Neo4j knowledge graph with 17 node types + EvoGraph evolutionary attack chain tracking
