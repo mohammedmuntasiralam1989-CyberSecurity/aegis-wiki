@@ -27,7 +27,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | 13 | [Troubleshooting](13.-Troubleshooting) | Common issues, container management, GVM feed sync |
 | 14 | [EvoGraph — Attack Chain Evolution](14.-EvoGraph-Attack-Chain-Evolution) | Evolutive attack chain graph — 5 node types, bridge relationships, cross-session learning |
 | 15 | [CypherFix — Automated Remediation](15.-CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
-| 16 | [Attack Paths](16.-Attack-Paths) | CVE exploitation, Hydra brute force, phishing/social engineering workflows, payload generation, delivery methods |
+| 16 | [Attack Skills](16.-Attack-Skills) | Built-in skills (CVE, brute force, phishing), user-defined attack skills, classification badge, skill authoring |
 | 17 | [Remote Shells](17.-Remote-Shells) | Live session interaction, Command Whisperer, meterpreter/shell management, session upgrade |
 | 18 | [Insights Dashboard](18.-Insights-Dashboard) | Analytics overview — KPI cards, attack chain charts, vulnerability intelligence, graph overview |
 | 19 | [Rules of Engagement (RoE)](19.-Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
