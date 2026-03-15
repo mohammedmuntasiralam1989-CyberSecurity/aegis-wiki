@@ -36,7 +36,7 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 
 Each field is a **secret input** with an eye icon to toggle visibility. Signup links are provided next to each field to help you obtain a key. After entering or updating a key, click **Save Settings** to persist the change.
 
-> **Note:** Tool API keys are stored exclusively in the database via this page. They are **not** read from `.env` or environment variables.
+> **Note:** Tool API keys are stored exclusively in the database via this page. They are **not** read from environment variables.
 
 ---
 

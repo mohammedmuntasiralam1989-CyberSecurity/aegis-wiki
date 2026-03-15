@@ -221,10 +221,7 @@ If your attacker machine is behind NAT or in a cloud environment, you can route 
 Best for quick testing. Only tunnels port 4444 (handler). Web delivery / HTA attacks are **not** supported. Stageless payloads required.
 
 1. Create a free account at [ngrok.com](https://ngrok.com) and complete [identity verification](https://dashboard.ngrok.com/settings#id-verification) (required for TCP tunnels)
-2. Add your authtoken to `.env`:
-   ```env
-   NGROK_AUTHTOKEN=your-token-here
-   ```
+2. In the webapp, go to **Global Settings → Tunneling** and paste your authtoken into the **ngrok Authtoken** field. Click **Save Settings**.
 3. Restart kali-sandbox: `docker compose up -d kali-sandbox`
 4. In project settings, set **Tunnel Provider** to **"ngrok"**
 
@@ -245,11 +242,7 @@ Best for full attack path support including web delivery and HTA delivery. Tunne
    ```
    > **Firewall:** Ensure ports 9090 (chisel control), 4444 (handler), and 8080 (web delivery) are open.
 
-2. Add to `.env`:
-   ```env
-   CHISEL_SERVER_URL=http://your-vps-ip:9090
-   CHISEL_AUTH=user:pass
-   ```
+2. In the webapp, go to **Global Settings → Tunneling** and enter your **Chisel Server URL** (e.g., `http://your-vps-ip:9090`) and **Chisel Auth** credentials (e.g., `user:pass`). Click **Save Settings**.
 3. Restart kali-sandbox: `docker compose up -d kali-sandbox`
 4. In project settings, set **Tunnel Provider** to **"chisel"**
 
@@ -316,11 +309,11 @@ nohup chisel server -p 9090 --reverse --auth user:pass > /var/log/chisel.log 2>&
 
 **Step 4 — Configure RedAmon**
 
-```env
-# .env
-CHISEL_SERVER_URL=http://54.xx.xx.xx:9090
-CHISEL_AUTH=user:pass
-```
+In the webapp, go to **Global Settings → Tunneling** and set:
+- **Chisel Server URL**: `http://54.xx.xx.xx:9090`
+- **Chisel Auth**: `user:pass`
+
+Click **Save Settings**, then restart kali-sandbox:
 
 ```bash
 docker compose up -d kali-sandbox
@@ -386,11 +379,11 @@ nohup chisel server -p 9090 --reverse --auth user:pass > /var/log/chisel.log 2>&
 
 **Step 4 — Configure RedAmon**
 
-```env
-# .env
-CHISEL_SERVER_URL=http://20.xx.xx.xx:9090
-CHISEL_AUTH=user:pass
-```
+In the webapp, go to **Global Settings → Tunneling** and set:
+- **Chisel Server URL**: `http://20.xx.xx.xx:9090`
+- **Chisel Auth**: `user:pass`
+
+Click **Save Settings**, then restart kali-sandbox:
 
 ```bash
 docker compose up -d kali-sandbox
@@ -438,7 +431,7 @@ This ensures chisel survives reboots and restarts automatically if it crashes.
 
 ##### Verify the Connection
 
-After configuring `.env` and restarting kali-sandbox, verify the tunnel is working:
+After configuring **Global Settings → Tunneling** and restarting kali-sandbox, verify the tunnel is working:
 
 ```bash
 # 1. Check kali-sandbox logs
