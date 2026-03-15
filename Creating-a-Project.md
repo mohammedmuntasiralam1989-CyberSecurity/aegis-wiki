@@ -6,7 +6,7 @@ Projects are the core organizational unit in RedAmon. Each project represents a 
 
 ## Starting a New Project
 
-1. Make sure you have a **user selected** (see [User Management](2.-User-Management))
+1. Make sure you have a **user selected** (see [User Management](User-Management))
 2. On the **Projects** page, click the **"New Project"** button in the top-right area
 3. You'll be taken to the **New Project** form at `/projects/new`
 
@@ -22,7 +22,7 @@ The project form is organized into **14 tabs** across four groups (**Scope**, **
 <!-- Screenshot: 04-project-form-tabs.png — Close-up of the 14 tab headers grouped as: Scope (Rules of Engagement), Recon Pipeline (Target & Modules, Port Scanning, HTTP Probing, Resource Enumeration, Vulnerability Scanning, CVE & MITRE, Security Checks, GVM Scan, Integrations), AI Agent (Agent Behaviour, Tool Matrix, Attack Skills), Remediation (CypherFix) -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
-> For the complete list of all 190+ parameters, see the [Project Settings Reference](9.-Project-Settings-Reference).
+> For the complete list of all 190+ parameters, see the [Project Settings Reference](Project-Settings-Reference).
 
 ---
 
@@ -30,7 +30,7 @@ The project form is organized into **14 tabs** across four groups (**Scope**, **
 
 Upload and manage the Rules of Engagement document that governs the assessment. The LLM parses the document to auto-populate target, agent, and RoE settings.
 
-> See [Rules of Engagement](19.-Rules-of-Engagement) for the full guide.
+> See [Rules of Engagement](Rules-of-Engagement) for the full guide.
 
 ---
 
@@ -125,7 +125,7 @@ Domain Discovery (root — always on)
 
 Controls how open ports are discovered on target hosts using Naabu. Key settings include scan type (SYN vs. CONNECT), top-N port selection, rate limiting, thread count, CDN exclusion, and passive mode via Shodan.
 
-> See [Project Settings Reference > Port Scanner](9.-Project-Settings-Reference#port-scanner-naabu) for all parameters.
+> See [Project Settings Reference > Port Scanner](Project-Settings-Reference#port-scanner-naabu) for all parameters.
 
 ---
 
@@ -133,7 +133,7 @@ Controls how open ports are discovered on target hosts using Naabu. Key settings
 
 Controls what metadata is extracted from live HTTP services. Over 25 toggles for probe types: status codes, content analysis, technology detection, TLS/certificate inspection, favicon hashing, JARM fingerprinting, and more.
 
-> See [Project Settings Reference > HTTP Prober](9.-Project-Settings-Reference#http-prober-httpx) for all parameters.
+> See [Project Settings Reference > HTTP Prober](Project-Settings-Reference#http-prober-httpx) for all parameters.
 
 ---
 
@@ -145,7 +145,7 @@ Three tools for discovering web endpoints:
 - **GAU** — passive URL discovery from web archives (disabled by default)
 - **Kiterunner** — API endpoint brute-forcing with REST/GraphQL wordlists
 
-> See [Project Settings Reference > Resource Enumeration](9.-Project-Settings-Reference#web-crawler-katana) for all parameters.
+> See [Project Settings Reference > Resource Enumeration](Project-Settings-Reference#web-crawler-katana) for all parameters.
 
 ---
 
@@ -153,7 +153,7 @@ Three tools for discovering web endpoints:
 
 Template-based vulnerability scanning with 9,000+ templates. Controls severity filters, DAST mode, Interactsh for blind vulnerability detection, and template management.
 
-> See [Project Settings Reference > Vulnerability Scanner](9.-Project-Settings-Reference#vulnerability-scanner-nuclei) for all parameters.
+> See [Project Settings Reference > Vulnerability Scanner](Project-Settings-Reference#vulnerability-scanner-nuclei) for all parameters.
 
 ---
 
@@ -162,7 +162,7 @@ Template-based vulnerability scanning with 9,000+ templates. Controls severity f
 - **CVE Enrichment** — enrich findings with CVSS scores, descriptions, and references from NVD or Vulners
 - **MITRE Mapping** — automatically map CVEs to CWE weaknesses and CAPEC attack patterns
 
-> See [Project Settings Reference > CVE Enrichment](9.-Project-Settings-Reference#cve-enrichment) for all parameters.
+> See [Project Settings Reference > CVE Enrichment](Project-Settings-Reference#cve-enrichment) for all parameters.
 
 ---
 
@@ -177,7 +177,7 @@ Template-based vulnerability scanning with 9,000+ templates. Controls severity f
 - **DNS Security** — missing SPF, DMARC, DNSSEC, zone transfer
 - **Exposed Services** — admin ports, databases, Redis, Kubernetes API, SMTP open relay
 
-> See [Project Settings Reference > Security Checks](9.-Project-Settings-Reference#security-checks) for all parameters.
+> See [Project Settings Reference > Security Checks](Project-Settings-Reference#security-checks) for all parameters.
 
 ---
 
@@ -185,7 +185,7 @@ Template-based vulnerability scanning with 9,000+ templates. Controls severity f
 
 Configure the GVM/OpenVAS network-level vulnerability scanner. Choose scan profiles (from Host Discovery to Full and very deep ultimate), target strategy, and timeout settings.
 
-> See [Project Settings Reference > GVM Vulnerability Scan](9.-Project-Settings-Reference#gvm-vulnerability-scan) and the [GVM Vulnerability Scanning](6.-GVM-Vulnerability-Scanning) guide.
+> See [Project Settings Reference > GVM Vulnerability Scan](Project-Settings-Reference#gvm-vulnerability-scan) and the [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning) guide.
 
 ---
 
@@ -196,8 +196,8 @@ Two integration modules:
 - **GitHub Secret Hunting** — configure GitHub API access for scanning repositories and gists for leaked secrets. Requires a Personal Access Token.
 - **Shodan OSINT Enrichment** — enable passive internet-wide reconnaissance using the Shodan REST API. Four independent toggles: Host Lookup, Reverse DNS, Domain DNS, and Passive CVEs. All require a Shodan API key configured in Global Settings. Runs in the recon pipeline after domain/IP discovery.
 
-> See [GitHub Secret Hunting](7.-GitHub-Secret-Hunting) for a step-by-step setup guide.
-> See [Project Settings Reference > Shodan OSINT Enrichment](9.-Project-Settings-Reference#shodan-osint-enrichment) for all parameters.
+> See [GitHub Secret Hunting](GitHub-Secret-Hunting) for a step-by-step setup guide.
+> See [Project Settings Reference > Shodan OSINT Enrichment](Project-Settings-Reference#shodan-osint-enrichment) for all parameters.
 
 ---
 
@@ -214,7 +214,7 @@ Configure the AI agent that performs autonomous pentesting:
 - **Kali Shell Library Installation** — allow/disallow runtime package installation, with whitelist/blacklist
 - **Retries & Logging** — Cypher retries, log rotation settings
 
-> See [Project Settings Reference > Agent Behavior](9.-Project-Settings-Reference#agent-behavior) for all parameters.
+> See [Project Settings Reference > Agent Behavior](Project-Settings-Reference#agent-behavior) for all parameters.
 
 ---
 
@@ -222,7 +222,7 @@ Configure the AI agent that performs autonomous pentesting:
 
 A dedicated matrix controlling which tools the agent can use in each operational phase (Informational, Exploitation, Post-Exploitation). Each of the 13 tools can be independently toggled per phase. Tools that require an API key (web_search, shodan, google_dork) show a warning with a quick-add modal when enabled without a key configured.
 
-> See [Project Settings Reference > Tool Phase Restrictions](9.-Project-Settings-Reference#tool-phase-restrictions) for the default matrix.
+> See [Project Settings Reference > Tool Phase Restrictions](Project-Settings-Reference#tool-phase-restrictions) for the default matrix.
 
 ---
 
@@ -233,7 +233,7 @@ Configure attack skill settings:
 - **Hydra Brute Force** — threads, timeouts, extra checks, verbose output
 - **Phishing / Social Engineering** — SMTP configuration for phishing email delivery. A free-text textarea where you can specify SMTP host, port, username, password, sender address, and TLS settings. The agent reads this when the phishing attack path is active. Leave empty to have the agent ask at runtime.
 
-> See [Project Settings Reference > Hydra Brute Force](9.-Project-Settings-Reference#hydra-brute-force) for all parameters.
+> See [Project Settings Reference > Hydra Brute Force](Project-Settings-Reference#hydra-brute-force) for all parameters.
 
 ---
 
@@ -248,7 +248,7 @@ Configure CypherFix automated vulnerability remediation:
 - **Require Approval** — pause before each code edit for human review
 - **LLM Model Override** — use a specific model for CodeFix
 
-> See [CypherFix — Automated Remediation](15.-CypherFix-Automated-Remediation) for the full usage guide, and [Project Settings Reference > CypherFix Configuration](9.-Project-Settings-Reference#cypherfix-configuration) for all parameters.
+> See [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) for the full usage guide, and [Project Settings Reference > CypherFix Configuration](Project-Settings-Reference#cypherfix-configuration) for all parameters.
 
 ---
 
@@ -310,4 +310,4 @@ The guardrail also runs when the AI agent starts a session (fail-closed), provid
 
 ## Next Steps
 
-With your project created, head to the **[Graph Dashboard](4.-The-Graph-Dashboard)** to explore the main interface, then **[run your first reconnaissance](5.-Running-Reconnaissance)**.
+With your project created, head to the **[Graph Dashboard](The-Graph-Dashboard)** to explore the main interface, then **[run your first reconnaissance](Running-Reconnaissance)**.

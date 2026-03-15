@@ -138,5 +138,5 @@ The easiest way to run local LLMs:
 
 ## Next Steps
 
-- **[Project Settings Reference > Agent Behavior](9.-Project-Settings-Reference#agent-behavior)** — configure agent parameters
-- **[AI Agent Guide](8.-AI-Agent-Guide)** — learn how to use the agent
+- **[Project Settings Reference > Agent Behavior](Project-Settings-Reference#agent-behavior)** — configure agent parameters
+- **[AI Agent Guide](AI-Agent-Guide)** — learn how to use the agent

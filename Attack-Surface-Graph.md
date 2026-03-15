@@ -51,7 +51,7 @@ Represent security findings and successful attacks:
 | **CVE** | id, cvss, severity (uppercase), description, published | Known vulnerability from NVD |
 | **MitreData** | cve_id, cwe_id, cwe_name, abstraction | CWE weakness mapping |
 | **Capec** | capec_id, name, likelihood, severity, execution_flow | Common attack pattern |
-| **ChainFinding** | finding_type, severity, title, evidence, confidence | EvoGraph: agent discovery (replaces legacy Exploit node) — see [EvoGraph](14.-EvoGraph-Attack-Chain-Evolution) |
+| **ChainFinding** | finding_type, severity, title, evidence, confidence | EvoGraph: agent discovery (replaces legacy Exploit node) — see [EvoGraph](EvoGraph-Attack-Chain-Evolution) |
 
 ---
 
@@ -123,7 +123,7 @@ Before taking any offensive action, the agent queries the graph to build situati
 2. **Technology-CVE correlation** — traverses Technology → CVE relationships, prioritizing by CVSS score
 3. **Injectable parameter discovery** — queries Parameter nodes flagged as `is_injectable: true`
 4. **Exploit feasibility assessment** — cross-references ports, services, and CVEs to find matching Metasploit modules
-5. **Post-exploitation context** — after exploiting, creates a `ChainFinding(exploit_success)` in the [EvoGraph](14.-EvoGraph-Attack-Chain-Evolution), bridged to the target IP and CVE
+5. **Post-exploitation context** — after exploiting, creates a `ChainFinding(exploit_success)` in the [EvoGraph](EvoGraph-Attack-Chain-Evolution), bridged to the target IP and CVE
 
 The text-to-Cypher system includes 25+ example query patterns and automatically retries with error context on failure (up to 3 attempts).
 
@@ -131,7 +131,7 @@ The text-to-Cypher system includes 25+ example query patterns and automatically 
 
 ## Graph Visualization
 
-The graph is visualized on the [Graph Dashboard](4.-The-Graph-Dashboard):
+The graph is visualized on the [Graph Dashboard](The-Graph-Dashboard):
 
 - **2D mode** — force-directed layout with pan, zoom, and node selection
 - **3D mode** — WebGL rendering with rotation for large graphs
@@ -157,13 +157,13 @@ The recon graph is connected to RedAmon's **EvoGraph** (Evolutive Attack Chain G
 
 This means you can traverse from any recon graph node to see all attack chain activity that targeted it — enabling cross-session intelligence queries like "what has been tried against this IP?" or "which CVEs have been successfully exploited?".
 
-> **Full details:** See [EvoGraph — Attack Chain Evolution](14.-EvoGraph-Attack-Chain-Evolution) for the complete attack chain graph schema, node types, and cross-session learning.
+> **Full details:** See [EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution) for the complete attack chain graph schema, node types, and cross-session learning.
 
 ---
 
 ## Next Steps
 
-- **[The Graph Dashboard](4.-The-Graph-Dashboard)** — learn how to explore the graph visually
-- **[AI Agent Guide](8.-AI-Agent-Guide)** — see how the agent queries the graph
-- **[EvoGraph — Attack Chain Evolution](14.-EvoGraph-Attack-Chain-Evolution)** — understand the attack chain graph that bridges to the recon graph
-- **[Data Export & Import](12.-Data-Export-and-Import)** — export graph data
+- **[The Graph Dashboard](The-Graph-Dashboard)** — learn how to explore the graph visually
+- **[AI Agent Guide](AI-Agent-Guide)** — see how the agent queries the graph
+- **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — understand the attack chain graph that bridges to the recon graph
+- **[Data Export & Import](Data-Export-and-Import)** — export graph data

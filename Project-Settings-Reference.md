@@ -425,7 +425,7 @@ Configure GVM/OpenVAS network-level scanning.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| Scan Profile | Full and fast | GVM scan preset — see [GVM Vulnerability Scanning](6.-GVM-Vulnerability-Scanning) for all 7 profiles |
+| Scan Profile | Full and fast | GVM scan preset — see [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning) for all 7 profiles |
 | Scan Targets Strategy | both | `both` (IPs + hostnames), `ips_only`, or `hostnames_only` |
 
 **Timeouts & Polling:**
@@ -458,7 +458,7 @@ Configure GitHub repository scanning for leaked credentials.
 | Max Commits to Scan | 100 | Max commits per repo (1-1000) |
 | Output as JSON | false | Save results as downloadable JSON |
 
-> See [GitHub Secret Hunting](7.-GitHub-Secret-Hunting) for a step-by-step setup guide including how to create a GitHub Personal Access Token.
+> See [GitHub Secret Hunting](GitHub-Secret-Hunting) for a step-by-step setup guide including how to create a GitHub Personal Access Token.
 
 ---
 
@@ -490,7 +490,7 @@ Configure the AI agent orchestrator for autonomous pentesting.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| LLM Model | claude-opus-4-6 | AI model for the agent. 400+ models from 5 providers — see [AI Model Providers](10.-AI-Model-Providers) |
+| LLM Model | claude-opus-4-6 | AI model for the agent. 400+ models from 5 providers — see [AI Model Providers](AI-Model-Providers) |
 | Deep Think | true | When enabled, the agent performs an explicit deep reasoning step at key decision points (start of session, phase transitions, failure loops) to plan multi-step attack strategies before acting. Adds ~1 extra LLM call at these moments. Recommended for complex targets with multiple services. |
 | Post-Exploitation Type | statefull | `statefull` (Meterpreter sessions) or `stateless` (one-shot commands) |
 | Activate Post-Exploitation Phase | true | Whether post-exploitation is available |
@@ -502,7 +502,7 @@ Configure the AI agent orchestrator for autonomous pentesting.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| Tunnel Provider | None | Dropdown: **None** (manual LHOST/LPORT), **ngrok** (single port — free, no VPS), or **chisel** (multi-port — requires VPS). Only one tunnel can be active at a time. **ngrok** tunnels port 4444 only, requires `NGROK_AUTHTOKEN` in `.env`, auto-detects LHOST/LPORT from the ngrok public URL, stageless payloads only. Requires [identity verification](https://dashboard.ngrok.com/settings#id-verification) on your ngrok account (free). **chisel** tunnels ports 4444 + 8080, requires `CHISEL_SERVER_URL` (and optionally `CHISEL_AUTH`) in `.env`, enables web delivery and HTA delivery (which need two ports), stageless payloads required (staged payloads fail through the tunnel). Requires a VPS running `chisel server -p 9090 --reverse`. See [AI Agent Guide — Tunnel Providers](8.-AI-Agent-Guide#tunnel-providers) for setup instructions. |
+| Tunnel Provider | None | Dropdown: **None** (manual LHOST/LPORT), **ngrok** (single port — free, no VPS), or **chisel** (multi-port — requires VPS). Only one tunnel can be active at a time. **ngrok** tunnels port 4444 only, requires `NGROK_AUTHTOKEN` in `.env`, auto-detects LHOST/LPORT from the ngrok public URL, stageless payloads only. Requires [identity verification](https://dashboard.ngrok.com/settings#id-verification) on your ngrok account (free). **chisel** tunnels ports 4444 + 8080, requires `CHISEL_SERVER_URL` (and optionally `CHISEL_AUTH`) in `.env`, enables web delivery and HTA delivery (which need two ports), stageless payloads required (staged payloads fail through the tunnel). Requires a VPS running `chisel server -p 9090 --reverse`. See [AI Agent Guide — Tunnel Providers](AI-Agent-Guide#tunnel-providers) for setup instructions. |
 | LHOST (Attacker IP) | — | Your IP for reverse shell callbacks. Leave empty for bind mode. *Hidden when a tunnel provider is enabled.* |
 | LPORT | — | Listening port for reverse shells. Leave empty for bind mode. *Hidden when a tunnel provider is enabled.* |
 | Bind Port on Target | — | Port the target opens for bind shell payloads |
@@ -582,7 +582,7 @@ USE_TLS: true
 
 If left empty, the agent asks the user at runtime for SMTP credentials when email delivery is requested. The agent never attempts to send email without proper SMTP configuration.
 
-> See [Attack Skills > Phishing / Social Engineering](16.-Attack-Skills#phishing--social-engineering) for the full phishing workflow documentation.
+> See [Attack Skills > Phishing / Social Engineering](Attack-Skills#phishing--social-engineering) for the full phishing workflow documentation.
 
 ---
 
@@ -602,7 +602,7 @@ Configure CypherFix automated vulnerability remediation. These settings control 
 | Require Approval | true | Pause before each code edit for human review. When disabled, blocks auto-accept after 5 minutes |
 | LLM Model Override | (Agent default) | Use a specific model for CodeFix instead of the model configured in Agent Behaviour |
 
-> See [CypherFix — Automated Remediation](15.-CypherFix-Automated-Remediation) for the full usage guide.
+> See [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) for the full usage guide.
 
 ---
 

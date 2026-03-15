@@ -231,7 +231,7 @@ Each scan type (Recon, GVM, GitHub Hunt) has its own independent logs drawer, to
 
 ## AI Agent Drawer
 
-The AI Agent drawer is the most feature-rich panel. It provides a full chat interface for interacting with the autonomous AI agent. See the dedicated **[AI Agent Guide](8.-AI-Agent-Guide)** for a complete walkthrough.
+The AI Agent drawer is the most feature-rich panel. It provides a full chat interface for interacting with the autonomous AI agent. See the dedicated **[AI Agent Guide](AI-Agent-Guide)** for a complete walkthrough.
 
 ---
 
@@ -239,5 +239,5 @@ The AI Agent drawer is the most feature-rich panel. It provides a full chat inte
 
 Now that you're familiar with the Graph Dashboard, learn how to:
 
-- **[Run your first reconnaissance](5.-Running-Reconnaissance)** to populate the graph
-- **[Use the AI Agent](8.-AI-Agent-Guide)** to analyze findings and perform automated pentesting
+- **[Run your first reconnaissance](Running-Reconnaissance)** to populate the graph
+- **[Use the AI Agent](AI-Agent-Guide)** to analyze findings and perform automated pentesting

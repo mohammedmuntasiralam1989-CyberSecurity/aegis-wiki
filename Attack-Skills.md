@@ -224,7 +224,7 @@ The agent searches for a matching Metasploit exploit module, configures target p
 
 **No-Module Fallback**: When no Metasploit module exists for a CVE, the agent falls back to manual exploitation using `execute_code`, `kali_shell`, `execute_nuclei`, and `execute_curl` with PoC scripts.
 
-> For full details, see the [Attack Paths Architecture documentation](../agentic/readmes/README.ATTACK_PATHS.md).
+> For full details, see the [Attack Paths Architecture documentation](https://github.com/samugit83/redamon/blob/master/readmes/README.ATTACK_PATHS.md).
 
 ---
 
@@ -238,9 +238,9 @@ Uses THC Hydra to brute force credentials against 50+ authentication protocols. 
 
 **Supported protocols include**: SSH, FTP, RDP, VNC, SMB, Telnet, MySQL, MSSQL, PostgreSQL, Oracle, MongoDB, Redis, POP3, IMAP, SMTP, HTTP Basic, HTTP POST form, Tomcat, WordPress, Jenkins, and many more.
 
-**Configuration**: Threads, timeouts, extra checks, and retry strategies are configurable per project in the **Attack Skills** tab. See [Project Settings Reference > Hydra Brute Force](9.-Project-Settings-Reference#hydra-brute-force).
+**Configuration**: Threads, timeouts, extra checks, and retry strategies are configurable per project in the **Attack Skills** tab. See [Project Settings Reference > Hydra Brute Force](Project-Settings-Reference#hydra-brute-force).
 
-> For full details, see the [Attack Paths Architecture documentation](../agentic/readmes/README.ATTACK_PATHS.md).
+> For full details, see the [Attack Paths Architecture documentation](https://github.com/samugit83/redamon/blob/master/readmes/README.ATTACK_PATHS.md).
 
 ---
 
@@ -1511,7 +1511,7 @@ The agent uses all available tools generically without a mandatory workflow. The
 
 ## Next Steps
 
-- **[AI Agent Guide](8.-AI-Agent-Guide)** — full guide to the AI agent chat interface, phases, and tools
-- **[Project Settings Reference](9.-Project-Settings-Reference)** — configure Hydra, phishing SMTP, and tool phase restrictions
-- **[EvoGraph — Attack Chain Evolution](14.-EvoGraph-Attack-Chain-Evolution)** — how attack chains and findings are tracked across sessions
-- **[Attack Paths Architecture](../agentic/readmes/README.ATTACK_PATHS.md)** — full technical reference for the classification system
+- **[AI Agent Guide](AI-Agent-Guide)** — full guide to the AI agent chat interface, phases, and tools
+- **[Project Settings Reference](Project-Settings-Reference)** — configure Hydra, phishing SMTP, and tool phase restrictions
+- **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — how attack chains and findings are tracked across sessions
+- **[Attack Paths Architecture](https://github.com/samugit83/redamon/blob/master/readmes/README.ATTACK_PATHS.md)** — full technical reference for the classification system

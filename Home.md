@@ -4,33 +4,62 @@
 
 Welcome to the **RedAmon** user guide — a comprehensive, step-by-step reference for getting started with and mastering every feature of the RedAmon AI-powered red team framework.
 
-> **New here?** Start with [Getting Started](1.-Getting-Started) to install and launch RedAmon, then follow the guide sequentially.
+> **New here?** Start with [Getting Started](Getting-Started) to install and launch RedAmon, then follow the guide sequentially.
 
 ---
 
 ## Quick Navigation
 
-| # | Page | What You'll Learn |
-|---|------|-------------------|
-| 1 | [Getting Started](1.-Getting-Started) | Prerequisites, installation, environment setup, first launch |
-| 2 | [User Management](2.-User-Management) | Creating users, switching between users, deleting users |
-| 3 | [Creating a Project](3.-Creating-a-Project) | Setting up a target (domain or IP/CIDR), configuring scan modules, the 12-tab project form |
-| 4 | [The Graph Dashboard](4.-The-Graph-Dashboard) | Main interface tour — toolbar, 2D/3D graph, data table, node details, bottom bar |
-| 5 | [Running Reconnaissance](5.-Running-Reconnaissance) | Starting scans, real-time logs, the 6-phase pipeline, downloading results |
-| 6 | [GVM Vulnerability Scanning](6.-GVM-Vulnerability-Scanning) | Network-level scanning with OpenVAS, scan profiles, viewing results |
-| 7 | [GitHub Secret Hunting](7.-GitHub-Secret-Hunting) | Creating a GitHub token, configuring and running secret scans |
-| 8 | [AI Agent Guide](8.-AI-Agent-Guide) | Chat interface, agent phases, Wave Runner (parallel tools), approval workflows, guidance, reports |
-| 9 | [Project Settings Reference](9.-Project-Settings-Reference) | Complete reference for all 180+ configurable parameters |
-| 10 | [AI Model Providers](10.-AI-Model-Providers) | Setting up OpenAI, Anthropic, Ollama, OpenRouter, AWS Bedrock |
-| 11 | [Attack Surface Graph](11.-Attack-Surface-Graph) | Neo4j graph schema — 17 node types, 20+ relationships |
-| 12 | [Data Export & Import](12.-Data-Export-and-Import) | Exporting projects, downloading scan data, Excel export |
-| 13 | [Troubleshooting](13.-Troubleshooting) | Common issues, container management, GVM feed sync |
-| 14 | [EvoGraph — Attack Chain Evolution](14.-EvoGraph-Attack-Chain-Evolution) | Evolutive attack chain graph — 5 node types, bridge relationships, cross-session learning |
-| 15 | [CypherFix — Automated Remediation](15.-CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
-| 16 | [Attack Skills](16.-Attack-Skills) | Built-in skills (CVE, brute force, phishing), user-defined attack skills, classification badge, skill authoring |
-| 17 | [Remote Shells](17.-Remote-Shells) | Live session interaction, Command Whisperer, meterpreter/shell management, session upgrade |
-| 18 | [Insights Dashboard](18.-Insights-Dashboard) | Analytics overview — KPI cards, attack chain charts, vulnerability intelligence, graph overview |
-| 19 | [Rules of Engagement (RoE)](19.-Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
+### Getting Started
+
+| Page | What You'll Learn |
+|------|-------------------|
+| [Getting Started](Getting-Started) | Prerequisites, installation, environment setup, first launch |
+| [User Management](User-Management) | Creating users, switching between users, deleting users |
+| [Creating a Project](Creating-a-Project) | Setting up a target (domain or IP/CIDR), configuring scan modules, the 12-tab project form |
+| [Global Settings](Global-Settings) | LLM providers, tool API keys (Tavily, Shodan, SerpAPI), attack skill management |
+
+### Core Workflow
+
+| Page | What You'll Learn |
+|------|-------------------|
+| [The Graph Dashboard](The-Graph-Dashboard) | Main interface tour — toolbar, 2D/3D graph, data table, node details, bottom bar |
+| [Running Reconnaissance](Running-Reconnaissance) | Starting scans, real-time logs, the 6-phase pipeline, downloading results |
+| [AI Agent Guide](AI-Agent-Guide) | Chat interface, agent phases, Wave Runner (parallel tools), approval workflows, guidance, reports |
+| [Remote Shells](Remote-Shells) | Live session interaction, Command Whisperer, meterpreter/shell management, session upgrade |
+
+### Scanning & OSINT
+
+| Page | What You'll Learn |
+|------|-------------------|
+| [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning) | Network-level scanning with OpenVAS, scan profiles, viewing results |
+| [GitHub Secret Hunting](GitHub-Secret-Hunting) | Creating a GitHub token, configuring and running secret scans |
+
+### AI & Automation
+
+| Page | What You'll Learn |
+|------|-------------------|
+| [AI Model Providers](AI-Model-Providers) | Setting up OpenAI, Anthropic, Ollama, OpenRouter, AWS Bedrock |
+| [Attack Skills](Attack-Skills) | Built-in skills (CVE, brute force, phishing), user-defined attack skills, classification badge, skill authoring |
+| [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
+| [Rules of Engagement (RoE)](Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
+
+### Analysis & Reporting
+
+| Page | What You'll Learn |
+|------|-------------------|
+| [Insights Dashboard](Insights-Dashboard) | Analytics overview — KPI cards, attack chain charts, vulnerability intelligence, graph overview |
+| [Pentest Reports](Pentest-Reports) | Report generation, templates, export formats |
+| [Attack Surface Graph](Attack-Surface-Graph) | Neo4j graph schema — 17 node types, 20+ relationships |
+| [EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution) | Evolutive attack chain graph — 5 node types, bridge relationships, cross-session learning |
+| [Data Export & Import](Data-Export-and-Import) | Exporting projects, downloading scan data, Excel export |
+
+### Reference & Help
+
+| Page | What You'll Learn |
+|------|-------------------|
+| [Project Settings Reference](Project-Settings-Reference) | Complete reference for all 180+ configurable parameters |
+| [Troubleshooting](Troubleshooting) | Common issues, container management, GVM feed sync |
 
 ---
 

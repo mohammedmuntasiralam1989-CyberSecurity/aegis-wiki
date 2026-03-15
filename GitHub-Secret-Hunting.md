@@ -103,4 +103,4 @@ The AI agent can access these findings through graph queries and incorporate the
 
 ## Next Steps
 
-- **[AI Agent Guide](8.-AI-Agent-Guide)** — use the AI agent to analyze all findings including leaked secrets
+- **[AI Agent Guide](AI-Agent-Guide)** — use the AI agent to analyze all findings including leaked secrets

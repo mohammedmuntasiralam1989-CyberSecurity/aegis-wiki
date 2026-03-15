@@ -92,5 +92,5 @@ For advanced users, the Neo4j graph database is directly accessible:
 
 ## Next Steps
 
-- **[The Graph Dashboard](4.-The-Graph-Dashboard)** — learn about the Data Table view
-- **[Troubleshooting](13.-Troubleshooting)** — resolve common issues
+- **[The Graph Dashboard](The-Graph-Dashboard)** — learn about the Data Table view
+- **[Troubleshooting](Troubleshooting)** — resolve common issues

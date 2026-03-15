@@ -8,9 +8,9 @@ The reconnaissance pipeline is RedAmon's core scanning engine — a fully automa
 
 Make sure you have:
 
-1. A **user** selected (see [User Management](2.-User-Management))
-2. A **project** created with a target domain **or IP/CIDR targets** configured (see [Creating a Project](3.-Creating-a-Project))
-3. The **Graph Dashboard** open with your project selected (see [The Graph Dashboard](4.-The-Graph-Dashboard))
+1. A **user** selected (see [User Management](User-Management))
+2. A **project** created with a target domain **or IP/CIDR targets** configured (see [Creating a Project](Creating-a-Project))
+3. The **Graph Dashboard** open with your project selected (see [The Graph Dashboard](The-Graph-Dashboard))
 
 ---
 
@@ -221,13 +221,13 @@ Once the scan is complete, you can:
 
 1. **Explore the graph** — click nodes to inspect their properties, filter by type using the bottom bar
 2. **Switch to Data Table** — view all findings in a searchable, sortable table with Excel export
-3. **Run GVM scan** — complement web-layer findings with network-level vulnerability testing (see [GVM Vulnerability Scanning](6.-GVM-Vulnerability-Scanning))
-4. **Run GitHub Hunt** — search for leaked secrets (see [GitHub Secret Hunting](7.-GitHub-Secret-Hunting))
-5. **Use the AI Agent** — ask the agent to analyze findings, identify attack paths, and exploit vulnerabilities (see [AI Agent Guide](8.-AI-Agent-Guide))
+3. **Run GVM scan** — complement web-layer findings with network-level vulnerability testing (see [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning))
+4. **Run GitHub Hunt** — search for leaked secrets (see [GitHub Secret Hunting](GitHub-Secret-Hunting))
+5. **Use the AI Agent** — ask the agent to analyze findings, identify attack paths, and exploit vulnerabilities (see [AI Agent Guide](AI-Agent-Guide))
 
 ---
 
 ## Next Steps
 
-- **[GVM Vulnerability Scanning](6.-GVM-Vulnerability-Scanning)** — add network-level vulnerability testing
-- **[AI Agent Guide](8.-AI-Agent-Guide)** — let the AI analyze and act on your findings
+- **[GVM Vulnerability Scanning](GVM-Vulnerability-Scanning)** — add network-level vulnerability testing
+- **[AI Agent Guide](AI-Agent-Guide)** — let the AI analyze and act on your findings

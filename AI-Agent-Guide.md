@@ -182,7 +182,7 @@ When the agent identifies a viable attack path, it requests a **phase transition
 | **Phishing / Social Engineering** | PHISH (pink) | Generates malicious payloads, documents, or delivery links for human targets. Supports msfvenom, Office macros, PDF, web delivery, HTA, and email sending |
 | **Unclassified Fallback** | grey | For techniques that don't match the above (e.g., SQL injection, XSS, SSRF). Uses available tools generically |
 
-When an exploit succeeds, the agent records a **ChainFinding(exploit_success)** in the [EvoGraph](14.-EvoGraph-Attack-Chain-Evolution) — recording the attack type, target IP, CVE IDs, module used, payload, and credentials discovered. This finding is linked to the attack chain step and bridged to the recon graph, making it queryable across sessions.
+When an exploit succeeds, the agent records a **ChainFinding(exploit_success)** in the [EvoGraph](EvoGraph-Attack-Chain-Evolution) — recording the attack type, target IP, CVE IDs, module used, payload, and credentials discovered. This finding is linked to the attack chain step and bridged to the recon graph, making it queryable across sessions.
 
 #### Phishing / Social Engineering Attack Path
 
@@ -210,7 +210,7 @@ The phishing attack path targets **human factors** rather than software vulnerab
 
 > The phishing path shares the same post-exploitation framework as CVE exploits — once a session opens, the agent transitions to post_exploitation with full Meterpreter interactive commands.
 
-> **Deep dive**: For the full payload matrix, all Metasploit fileformat modules, AV evasion techniques, SMTP configuration, troubleshooting, and example scenarios, see the **[Attack Skills > Phishing / Social Engineering](16.-Attack-Skills#phishing--social-engineering)** page.
+> **Deep dive**: For the full payload matrix, all Metasploit fileformat modules, AV evasion techniques, SMTP configuration, troubleshooting, and example scenarios, see the **[Attack Skills > Phishing / Social Engineering](Attack-Skills#phishing--social-engineering)** page.
 
 #### Tunnel Providers (Reverse Shells over NAT)
 
@@ -467,7 +467,7 @@ After a successful exploit, the agent can transition to post-exploitation (if en
 
 ## Agent Tools Reference
 
-The agent has access to 13 tools, each designed for a specific purpose. Tools are gated by the current operational phase — configured in the dedicated **Tool Matrix** tab of the project settings (see [Tool Phase Restrictions](9.-Project-Settings-Reference#tool-phase-restrictions)).
+The agent has access to 13 tools, each designed for a specific purpose. Tools are gated by the current operational phase — configured in the dedicated **Tool Matrix** tab of the project settings (see [Tool Phase Restrictions](Project-Settings-Reference#tool-phase-restrictions)).
 
 ### query_graph
 
@@ -567,7 +567,7 @@ Full bash shell access with all standard Kali tools. Use for downloading PoCs (`
 
 **Timeout:** 120 seconds.
 
-**Library Installation:** Controlled via Agent Behaviour settings. When enabled, the agent may `pip install` or `apt install` packages as needed. An authorized packages whitelist and/or forbidden packages blacklist can be configured. See [Project Settings Reference > Agent Behavior](9.-Project-Settings-Reference#agent-behavior).
+**Library Installation:** Controlled via Agent Behaviour settings. When enabled, the agent may `pip install` or `apt install` packages as needed. An authorized packages whitelist and/or forbidden packages blacklist can be configured. See [Project Settings Reference > Agent Behavior](Project-Settings-Reference#agent-behavior).
 
 **Phases:** Informational, Exploitation, Post-Exploitation
 
@@ -671,7 +671,7 @@ print(r.recvall(timeout=5).decode())
 
 **Purpose:** Brute force password cracking with THC Hydra.
 
-Fast, parallelized network login cracker supporting 50+ protocols (SSH, FTP, RDP, SMB, VNC, MySQL, MSSQL, PostgreSQL, Redis, MongoDB, HTTP forms, and more). See [Hydra Brute Force](9.-Project-Settings-Reference#hydra-brute-force) for configuration options.
+Fast, parallelized network login cracker supporting 50+ protocols (SSH, FTP, RDP, SMB, VNC, MySQL, MSSQL, PostgreSQL, Redis, MongoDB, HTTP forms, and more). See [Hydra Brute Force](Project-Settings-Reference#hydra-brute-force) for configuration options.
 
 **Phases:** Exploitation, Post-Exploitation
 
@@ -854,13 +854,13 @@ Key settings that control agent behavior (configured in project settings > Agent
 | Post-Exploitation Type | statefull | Meterpreter sessions vs. one-shot commands |
 | Tool Output Max Chars | 20000 | Truncation limit for tool output |
 
-> Full configuration reference: [Project Settings Reference > Agent Behavior](9.-Project-Settings-Reference#agent-behavior)
+> Full configuration reference: [Project Settings Reference > Agent Behavior](Project-Settings-Reference#agent-behavior)
 
 ---
 
 ## Next Steps
 
-- **[Project Settings Reference](9.-Project-Settings-Reference)** — fine-tune every parameter
-- **[AI Model Providers](10.-AI-Model-Providers)** — configure different AI models for the agent
-- **[Attack Surface Graph](11.-Attack-Surface-Graph)** — understand the graph schema the agent queries
-- **[EvoGraph — Attack Chain Evolution](14.-EvoGraph-Attack-Chain-Evolution)** — how the agent's actions are tracked as persistent, evolutionary attack chains
+- **[Project Settings Reference](Project-Settings-Reference)** — fine-tune every parameter
+- **[AI Model Providers](AI-Model-Providers)** — configure different AI models for the agent
+- **[Attack Surface Graph](Attack-Surface-Graph)** — understand the graph schema the agent queries
+- **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — how the agent's actions are tracked as persistent, evolutionary attack chains

@@ -1,6 +1,6 @@
 # EvoGraph — Attack Chain Evolution
 
-EvoGraph (Evolutive Attack Chain Graph) is RedAmon's persistent, evolutionary graph that tracks everything the AI agent does during exploitation sessions. While the [Attack Surface Graph](11.-Attack-Surface-Graph) captures *what exists* on the target, EvoGraph captures *what the agent did about it* — every tool execution, every discovery, every failure, every strategic decision — across the entire attack lifecycle.
+EvoGraph (Evolutive Attack Chain Graph) is RedAmon's persistent, evolutionary graph that tracks everything the AI agent does during exploitation sessions. While the [Attack Surface Graph](Attack-Surface-Graph) captures *what exists* on the target, EvoGraph captures *what the agent did about it* — every tool execution, every discovery, every failure, every strategic decision — across the entire attack lifecycle.
 
 ---
 
@@ -149,13 +149,13 @@ This means the LLM sees the most important information first — key discoveries
 ## Technical Details
 
 For full implementation details, see:
-- **[Agentic System Documentation — EvoGraph section](https://github.com/samugit83/redamon/blob/master/agentic/readmes/README.PENTEST_AGENT.md#evograph--evolutive-attack-chain-graph)** — complete node taxonomy, mermaid diagrams, relationship tables, dual memory architecture, orchestrator integration, and data flow
-- **[Attack Paths Architecture](https://github.com/samugit83/redamon/blob/master/agentic/readmes/README.ATTACK_PATHS.md)** — how attack path classification (`cve_exploit`, `brute_force_credential_guess`, unclassified) maps to the `attack_path_type` property on AttackChain nodes
+- **[Agentic System Documentation — EvoGraph section](https://github.com/samugit83/redamon/blob/master/readmes/README.PENTEST_AGENT.md#evograph--evolutive-attack-chain-graph)** — complete node taxonomy, mermaid diagrams, relationship tables, dual memory architecture, orchestrator integration, and data flow
+- **[Attack Paths Architecture](https://github.com/samugit83/redamon/blob/master/readmes/README.ATTACK_PATHS.md)** — how attack path classification (`cve_exploit`, `brute_force_credential_guess`, unclassified) maps to the `attack_path_type` property on AttackChain nodes
 
 ---
 
 ## Next Steps
 
-- **[AI Agent Guide](8.-AI-Agent-Guide)** — learn how to use the agent that builds these chains
-- **[Attack Surface Graph](11.-Attack-Surface-Graph)** — understand the recon graph that EvoGraph bridges to
-- **[The Graph Dashboard](4.-The-Graph-Dashboard)** — explore the graph visualization
+- **[AI Agent Guide](AI-Agent-Guide)** — learn how to use the agent that builds these chains
+- **[Attack Surface Graph](Attack-Surface-Graph)** — understand the recon graph that EvoGraph bridges to
+- **[The Graph Dashboard](The-Graph-Dashboard)** — explore the graph visualization

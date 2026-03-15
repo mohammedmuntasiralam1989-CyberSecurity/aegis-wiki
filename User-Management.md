@@ -63,4 +63,4 @@ To delete a user:
 
 ## Next Steps
 
-Once you have a user created, you're ready to **[create your first project](3.-Creating-a-Project)**.
+Once you have a user created, you're ready to **[create your first project](Creating-a-Project)**.
