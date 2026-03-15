@@ -14,9 +14,10 @@ RedAmon uses **attack skills** to guide the AI agent through specific exploitati
 3. [How Classification Works](#how-classification-works)
    - [Classification Badge](#classification-badge)
 4. [Built-in Skills](#built-in-skills)
-   - [CVE-Based Exploitation](#cve-based-exploitation)
+   - [CVE (MSF)](#cve-msf)
    - [Hydra Brute Force](#hydra-brute-force)
    - [Phishing / Social Engineering](#phishing--social-engineering)
+   - [Denial of Service (DoS)](#denial-of-service-dos)
 5. [Unclassified Fallback](#unclassified-fallback)
 
 ---
@@ -27,16 +28,17 @@ The agent supports two types of attack skills:
 
 | Type | Skills | Description |
 |------|--------|-------------|
-| **Built-in** | CVE Exploit, Brute Force, Phishing | Ship with RedAmon. The agent has built-in knowledge of these workflows — no `.md` file is needed. |
+| **Built-in** | CVE (MSF), Brute Force, Phishing, DoS | Ship with RedAmon. The agent has built-in knowledge of these workflows — no `.md` file is needed. |
 | **User** | Any custom skill you upload | Custom `.md` files that define reconnaissance, exploitation, and post-exploitation steps for any technique (SQL injection, XSS, SSRF, privilege escalation, etc.). |
 
 | # | Skill | Badge | Classification Key | Type |
 |---|-------|-------|--------------------|------|
-| 1 | **CVE-Based Exploitation** | CVE (orange) | `cve_exploit` | Built-in |
+| 1 | **CVE (MSF)** | CVE/MSF (orange) | `cve_exploit` | Built-in |
 | 2 | **Hydra Brute Force** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
 | 3 | **Phishing / Social Engineering** | PHISH (pink) | `phishing_social_engineering` | Built-in |
-| 4 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
-| 5 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
+| 4 | **Denial of Service (DoS)** | DoS (red) | `denial_of_service` | Built-in |
+| 5 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
+| 6 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
 
 Each skill provides **workflow prompts** that guide the agent step by step. The unclassified fallback is used when no skill matches — the agent uses all available tools generically.
 
@@ -199,10 +201,10 @@ Once classified, the **attack skill badge** appears in the agent drawer's status
 
 Built-in skills ship with RedAmon and rely on the agent's inherent knowledge of the tools (Metasploit, Hydra, msfvenom, etc.). No `.md` file is injected — the agent already knows these workflows.
 
-### CVE-Based Exploitation
+### CVE (MSF)
 
 **Classification**: `cve_exploit`
-**Badge**: CVE (orange)
+**Badge**: CVE/MSF (orange)
 **Tools**: `metasploit_console`, `kali_shell`, `execute_code`
 
 The agent searches for a matching Metasploit exploit module, configures target parameters and payload (reverse/bind shell), and fires the exploit. Supports both statefull (Meterpreter session) and stateless (one-shot command) post-exploitation.
@@ -224,8 +226,6 @@ The agent searches for a matching Metasploit exploit module, configures target p
 
 **No-Module Fallback**: When no Metasploit module exists for a CVE, the agent falls back to manual exploitation using `execute_code`, `kali_shell`, `execute_nuclei`, and `execute_curl` with PoC scripts.
 
-> For full details, see the [Attack Paths Architecture documentation](https://github.com/samugit83/redamon/blob/master/readmes/README.ATTACK_PATHS.md).
-
 ---
 
 ### Hydra Brute Force
@@ -240,8 +240,6 @@ Uses THC Hydra to brute force credentials against 50+ authentication protocols. 
 
 **Configuration**: Threads, timeouts, extra checks, and retry strategies are configurable per project in the **Attack Skills** tab. See [Project Settings Reference > Hydra Brute Force](Project-Settings-Reference#hydra-brute-force).
 
-> For full details, see the [Attack Paths Architecture documentation](https://github.com/samugit83/redamon/blob/master/readmes/README.ATTACK_PATHS.md).
-
 ---
 
 ### Phishing / Social Engineering
@@ -252,7 +250,7 @@ Uses THC Hydra to brute force credentials against 50+ authentication protocols. 
 
 This attack path targets **human factors** rather than software vulnerabilities. Instead of exploiting a bug directly, the agent generates malicious payloads, weaponized documents, or delivery mechanisms that require a human to execute — opening a file, clicking a link, or running a command.
 
-**Key difference from CVE Exploit**: CVE exploitation targets a software vulnerability directly — the agent fires the exploit and the service is compromised automatically. Phishing targets a _person_ — the agent generates a weaponized artifact and delivers it, but a human must execute it for the attack to succeed. This is a **human-in-the-loop** attack path.
+**Key difference from CVE (MSF)**: CVE exploitation targets a software vulnerability directly — the agent fires the exploit and the service is compromised automatically. Phishing targets a _person_ — the agent generates a weaponized artifact and delivers it, but a human must execute it for the attack to succeed. This is a **human-in-the-loop** attack path.
 
 #### How It Works: The 6-Step Workflow
 
@@ -1493,6 +1491,51 @@ Bind shells reverse the connection direction — the payload opens a **listening
 
 ---
 
+### Denial of Service (DoS)
+
+**Classification**: `denial_of_service`
+**Badge**: DoS (red)
+**Tools**: `metasploit_console`, `kali_shell` (hping3, slowhttptest), `execute_code`, `execute_curl`
+
+Disrupts service availability using flooding, resource exhaustion, and crash exploits. Unlike other skills, DoS does **not** provide access — the agent uses `action="complete"` after verifying impact and **never** transitions to post-exploitation.
+
+#### Key Differences from Other Skills
+
+- **No post-exploitation** — DoS disrupts, it doesn't grant access
+- **Vector-based tool selection** — each DoS category has its own optimal tool (not a global priority)
+- **Assessment-only mode** — optional safety setting to only check for vulnerabilities without attacking
+- **Forbidden in stealth mode** — all DoS techniques are inherently noisy
+
+#### Project Settings
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Max Duration | 60s | Max seconds per individual DoS attempt |
+| Max Attempts | 3 | Max different vectors to try before reporting resilient |
+| Concurrent Connections | 1000 | Connections for app-layer DoS (slowloris, slowhttptest) |
+| Assessment Only | Off | Only check for DoS vulnerabilities without attacking |
+
+#### DoS Vector Categories
+
+| Category | Tool | When to Use |
+|----------|------|-------------|
+| Known CVE DoS | `metasploit_console` | Confirmed DoS CVE (MS12-020, MS15-034, etc.) |
+| HTTP Application DoS | `kali_shell` → slowhttptest | HTTP/HTTPS web servers (slowloris, slow POST, range) |
+| Layer 4 Flooding | `kali_shell` → hping3 | Generic TCP/UDP/ICMP flood |
+| Application Logic DoS | `execute_code` | ReDoS, XML bomb, GraphQL depth, zip bomb |
+| Single-Request Crash | `execute_curl` | Malformed header or overflow triggers crash |
+
+#### Example Workflow
+
+> **You**: "DoS the web server on 10.0.0.5"
+
+1. **Informational phase**: Agent queries graph for service info, runs `nmap -sV`, researches known DoS CVEs
+2. **Classification**: Classified as `denial_of_service`
+3. **Exploitation phase**: Agent selects vector (e.g., slowloris for Apache), executes `slowhttptest`, verifies impact with `curl`
+4. **Completion**: Reports success/failure with `action="complete"` — no post-exploitation
+
+---
+
 ## Unclassified Fallback
 
 **Classification**: `<descriptive_term>-unclassified` (e.g., `ssrf-unclassified`, `file_upload-unclassified`)
@@ -1514,4 +1557,3 @@ The agent uses all available tools generically without a mandatory workflow. The
 - **[AI Agent Guide](AI-Agent-Guide)** — full guide to the AI agent chat interface, phases, and tools
 - **[Project Settings Reference](Project-Settings-Reference)** — configure Hydra, phishing SMTP, and tool phase restrictions
 - **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — how attack chains and findings are tracked across sessions
-- **[Attack Paths Architecture](https://github.com/samugit83/redamon/blob/master/readmes/README.ATTACK_PATHS.md)** — full technical reference for the classification system

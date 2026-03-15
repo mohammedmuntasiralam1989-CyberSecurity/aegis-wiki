@@ -150,7 +150,6 @@ This means the LLM sees the most important information first — key discoveries
 
 For full implementation details, see:
 - **[Agentic System Documentation — EvoGraph section](https://github.com/samugit83/redamon/blob/master/readmes/README.PENTEST_AGENT.md#evograph--evolutive-attack-chain-graph)** — complete node taxonomy, mermaid diagrams, relationship tables, dual memory architecture, orchestrator integration, and data flow
-- **[Attack Paths Architecture](https://github.com/samugit83/redamon/blob/master/readmes/README.ATTACK_PATHS.md)** — how attack path classification (`cve_exploit`, `brute_force_credential_guess`, unclassified) maps to the `attack_path_type` property on AttackChain nodes
 
 ---
 

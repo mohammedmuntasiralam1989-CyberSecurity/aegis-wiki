@@ -177,7 +177,7 @@ When the agent identifies a viable attack path, it requests a **phase transition
 
 | Attack Path | Badge | Description |
 |-------------|-------|-------------|
-| **CVE Exploitation** | CVE (orange) | The agent finds a matching Metasploit module, configures payload (reverse/bind shell), and fires the exploit |
+| **CVE (MSF)** | CVE/MSF (orange) | The agent finds a matching Metasploit module, configures payload (reverse/bind shell), and fires the exploit |
 | **Hydra Brute Force** | BRUTE (purple) | Uses THC Hydra to brute force credentials on 50+ protocols (SSH, FTP, RDP, SMB, MySQL, HTTP forms, etc.) |
 | **Phishing / Social Engineering** | PHISH (pink) | Generates malicious payloads, documents, or delivery links for human targets. Supports msfvenom, Office macros, PDF, web delivery, HTA, and email sending |
 | **Unclassified Fallback** | grey | For techniques that don't match the above (e.g., SQL injection, XSS, SSRF). Uses available tools generically |
