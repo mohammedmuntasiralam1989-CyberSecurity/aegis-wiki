@@ -1,8 +1,8 @@
 # Project Settings Reference
 
-Every project in RedAmon has **190+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (14 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **190+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (15 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
-<!-- Screenshot: 04-project-form-tabs.png — The 14 tabs of the project settings form -->
+<!-- Screenshot: 04-project-form-tabs.png — The 15 tabs of the project settings form -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
 > **Defaults:** Sensible defaults are loaded automatically from the server when creating a new project. You only need to fill in the required fields (project name and target domain — or target IPs in IP mode) and adjust what you want.
@@ -25,8 +25,10 @@ Every project in RedAmon has **190+ configurable parameters** that control the b
 - [MITRE Mapping](#mitre-mapping)
 - [Security Checks](#security-checks)
 - [GVM Vulnerability Scan](#gvm-vulnerability-scan)
-- [GitHub Secret Hunting](#github-secret-hunting)
+- [Subdomain Discovery](#subdomain-discovery)
+- [URLScan.io Enrichment](#urlscanio-enrichment)
 - [Shodan OSINT Enrichment](#shodan-osint-enrichment)
+- [GitHub Secret Hunting](#github-secret-hunting)
 - [Agent Behavior](#agent-behavior)
 - [Hydra Brute Force](#hydra-brute-force)
 - [Phishing / Social Engineering](#phishing--social-engineering)
@@ -443,6 +445,52 @@ Configure GVM/OpenVAS network-level scanning.
 
 ---
 
+## Subdomain Discovery
+
+Configure passive and active subdomain enumeration. Located in the **Discovery & OSINT** tab.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Use Bruteforce | true | Enable Knockpy active subdomain brute-forcing. Domain mode only |
+| WHOIS Max Retries | 3 | Retry attempts for WHOIS lookups |
+| DNS Max Retries | 3 | Retry attempts for DNS resolution |
+
+---
+
+## URLScan.io Enrichment
+
+Passive OSINT enrichment using URLScan.io historical scan data. Runs in the recon pipeline after domain discovery and before port scanning. Located in the **Discovery & OSINT** tab.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| URLScan Enabled | false | Master toggle for URLScan.io enrichment |
+| Max Results | 500 | Maximum scan results to fetch per domain (1-10000) |
+
+**API Key:** Optional. Configure in Global Settings → Tool API Keys. Without an API key, only public scan results are available with lower rate limits. With a key, you get access to private scans and higher rate limits.
+
+**Graph nodes created/enriched:** Domain, Subdomain, IP, Endpoint, Parameter, ExternalDomain. URL paths from historical scans are parsed into Endpoint and Parameter nodes. External domains encountered in scans are tracked as ExternalDomain nodes for situational awareness.
+
+**GAU deduplication:** When URLScan enrichment runs successfully, the `urlscan` provider is automatically removed from GAU's data sources to avoid redundant API calls.
+
+---
+
+## Shodan OSINT Enrichment
+
+Passive internet-wide OSINT enrichment using the Shodan REST API. Runs in the recon pipeline after domain/IP discovery and before port scanning. Located in the **Discovery & OSINT** tab. Each feature is independently toggled and all require a Shodan API key set in **Global Settings**.
+
+> **API Key Required:** All toggles are disabled until a Shodan API key is configured in Global Settings. Host Lookup, Reverse DNS, and Passive CVEs automatically fall back to the **free InternetDB API** when the paid Shodan API returns 403. Domain DNS requires a paid Shodan plan (no free fallback).
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Host Lookup | false | Query each discovered IP for OS, ISP, organization, geolocation, and known vulnerabilities. Uses `/shodan/host/{ip}` (paid plan: full banners, geo, services) or falls back to **InternetDB** (free: ports, hostnames, CPEs, CVEs, tags — no geo or banners) |
+| Reverse DNS | false | Discover hostnames for known IPs. Uses `/dns/reverse` (paid) or falls back to **InternetDB** hostnames (free). Can reveal subdomains missed by standard enumeration |
+| Domain DNS | false | Subdomain enumeration and DNS records via `/dns/domain/{domain}`. **Requires paid Shodan plan** — no free fallback. Domain mode only (skipped in IP mode) |
+| Passive CVEs | false | Extract known CVEs associated with discovered IPs. Reuses Host Lookup data if available; otherwise queries **InternetDB** directly (free, no key needed) |
+
+**Graph nodes created/enriched:** IP (os, isp, organization, country, city), Service, Subdomain, DNSRecord, Vulnerability, CVE. All use MERGE-based deduplication — data from Shodan is automatically merged with findings from Naabu, Nuclei, and other tools. Port discovery is handled by Naabu (not duplicated by Shodan enrichment).
+
+---
+
 ## GitHub Secret Hunting
 
 Configure GitHub repository scanning for leaked credentials.
@@ -462,23 +510,6 @@ Configure GitHub repository scanning for leaked credentials.
 
 ---
 
-## Shodan OSINT Enrichment
-
-Passive internet-wide OSINT enrichment using the Shodan REST API. Runs in the recon pipeline after domain/IP discovery and before port scanning. Each feature is independently toggled and all require a Shodan API key set in **Global Settings**.
-
-> **API Key Required:** All toggles are disabled until a Shodan API key is configured in Global Settings. Host Lookup, Reverse DNS, and Passive CVEs automatically fall back to the **free InternetDB API** when the paid Shodan API returns 403. Domain DNS requires a paid Shodan plan (no free fallback).
-
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| Host Lookup | false | Query each discovered IP for OS, ISP, organization, geolocation, and known vulnerabilities. Uses `/shodan/host/{ip}` (paid plan: full banners, geo, services) or falls back to **InternetDB** (free: ports, hostnames, CPEs, CVEs, tags — no geo or banners) |
-| Reverse DNS | false | Discover hostnames for known IPs. Uses `/dns/reverse` (paid) or falls back to **InternetDB** hostnames (free). Can reveal subdomains missed by standard enumeration |
-| Domain DNS | false | Subdomain enumeration and DNS records via `/dns/domain/{domain}`. **Requires paid Shodan plan** — no free fallback. Domain mode only (skipped in IP mode) |
-| Passive CVEs | false | Extract known CVEs associated with discovered IPs. Reuses Host Lookup data if available; otherwise queries **InternetDB** directly (free, no key needed) |
-
-**Graph nodes created/enriched:** IP (os, isp, organization, country, city), Service, Subdomain, DNSRecord, Vulnerability, CVE. All use MERGE-based deduplication — data from Shodan is automatically merged with findings from Naabu, Nuclei, and other tools. Port discovery is handled by Naabu (not duplicated by Shodan enrichment).
-
----
-
 ## Agent Behavior
 
 Configure the AI agent orchestrator for autonomous pentesting.
@@ -490,6 +521,7 @@ Configure the AI agent orchestrator for autonomous pentesting.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
+| Guardrail Enabled | true | Enable/disable the LLM-based scope guardrail that verifies the target on agent startup. When disabled, the agent skips scope verification. Fail-closed: if the check itself fails, the agent is blocked |
 | LLM Model | claude-opus-4-6 | AI model for the agent. 400+ models from 5 providers — see [AI Model Providers](AI-Model-Providers) |
 | Deep Think | true | When enabled, the agent performs an explicit deep reasoning step at key decision points (start of session, phase transitions, failure loops) to plan multi-step attack strategies before acting. Adds ~1 extra LLM call at these moments. Recommended for complex targets with multiple services. |
 | Post-Exploitation Type | statefull | `statefull` (Meterpreter sessions) or `stateless` (one-shot commands) |

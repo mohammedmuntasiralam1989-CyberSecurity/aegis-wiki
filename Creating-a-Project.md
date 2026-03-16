@@ -1,6 +1,6 @@
 # Creating a Project
 
-Projects are the core organizational unit in RedAmon. Each project represents a single target — either a **domain** or a set of **IP addresses / CIDR ranges** — and contains all the configuration for how to scan, analyze, and test it. This page walks you through creating a project with the 14-tab configuration form.
+Projects are the core organizational unit in RedAmon. Each project represents a single target — either a **domain** or a set of **IP addresses / CIDR ranges** — and contains all the configuration for how to scan, analyze, and test it. This page walks you through creating a project with the 15-tab configuration form.
 
 ---
 
@@ -15,11 +15,11 @@ Projects are the core organizational unit in RedAmon. Each project represents a 
 
 ---
 
-## The Project Form: 14 Tabs
+## The Project Form: 15 Tabs
 
-The project form is organized into **14 tabs** across four groups (**Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), each controlling a different aspect of the scanning, analysis, and agent pipeline. Default values are loaded automatically from the server — you only need to fill in the required fields and adjust what you want.
+The project form is organized into **15 tabs** across four groups (**Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), each controlling a different aspect of the scanning, analysis, and agent pipeline. Default values are loaded automatically from the server — you only need to fill in the required fields and adjust what you want.
 
-<!-- Screenshot: 04-project-form-tabs.png — Close-up of the 14 tab headers grouped as: Scope (Rules of Engagement), Recon Pipeline (Target & Modules, Port Scanning, HTTP Probing, Resource Enumeration, Vulnerability Scanning, CVE & MITRE, Security Checks, GVM Scan, Integrations), AI Agent (Agent Behaviour, Tool Matrix, Attack Skills), Remediation (CypherFix) -->
+<!-- Screenshot: 04-project-form-tabs.png — Close-up of the 15 tab headers grouped as: Scope (Rules of Engagement), Recon Pipeline (Target & Modules, Discovery & OSINT, Port Scanning, HTTP Probing, Resource Enumeration, Vulnerability Scanning, CVE & MITRE, Security Checks, GVM Scan, Integrations), AI Agent (Agent Behaviour, Tool Matrix, Attack Skills), Remediation (CypherFix) -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
 > For the complete list of all 190+ parameters, see the [Project Settings Reference](Project-Settings-Reference).
@@ -121,7 +121,21 @@ Domain Discovery (root — always on)
 
 ---
 
-### Tab 3: Port Scanning (Naabu)
+### Tab 3: Discovery & OSINT
+
+Groups all passive and active discovery tools in a single section with three sub-panels:
+
+- **Subdomain Discovery** — passive sources (crt.sh, HackerTarget, Knockpy Recon) and active brute-forcing (Knockpy Bruteforce Mode), plus DNS settings (WHOIS/DNS max retries)
+- **Shodan OSINT Enrichment** — passive internet-wide reconnaissance using the Shodan REST API. Four toggles: Host Lookup, Reverse DNS, Domain DNS, and Passive CVEs. Requires a Shodan API key in Global Settings. Falls back to the free InternetDB API when the paid API returns 403
+- **URLScan.io Enrichment** — passive enrichment using URLScan.io historical scan data. Discovers subdomains, IPs, TLS metadata, server technologies, and external domains. Configurable max results (default: 500). Optional API key for higher rate limits
+
+Each section header shows a **Node Info Tooltip** (waypoints icon) indicating which graph node types the tool creates.
+
+> See [Project Settings Reference > Subdomain Discovery](Project-Settings-Reference#subdomain-discovery), [Shodan OSINT Enrichment](Project-Settings-Reference#shodan-osint-enrichment), and [URLScan.io Enrichment](Project-Settings-Reference#urlscanio-enrichment) for all parameters.
+
+---
+
+### Tab 4: Port Scanning (Naabu)
 
 Controls how open ports are discovered on target hosts using Naabu. Key settings include scan type (SYN vs. CONNECT), top-N port selection, rate limiting, thread count, CDN exclusion, and passive mode via Shodan.
 
@@ -129,7 +143,7 @@ Controls how open ports are discovered on target hosts using Naabu. Key settings
 
 ---
 
-### Tab 4: HTTP Probing (httpx)
+### Tab 5: HTTP Probing (httpx)
 
 Controls what metadata is extracted from live HTTP services. Over 25 toggles for probe types: status codes, content analysis, technology detection, TLS/certificate inspection, favicon hashing, JARM fingerprinting, and more.
 
@@ -137,7 +151,7 @@ Controls what metadata is extracted from live HTTP services. Over 25 toggles for
 
 ---
 
-### Tab 5: Resource Enumeration
+### Tab 6: Resource Enumeration
 
 Three tools for discovering web endpoints:
 
@@ -149,7 +163,7 @@ Three tools for discovering web endpoints:
 
 ---
 
-### Tab 6: Vulnerability Scanning (Nuclei)
+### Tab 7: Vulnerability Scanning (Nuclei)
 
 Template-based vulnerability scanning with 9,000+ templates. Controls severity filters, DAST mode, Interactsh for blind vulnerability detection, and template management.
 
@@ -157,7 +171,7 @@ Template-based vulnerability scanning with 9,000+ templates. Controls severity f
 
 ---
 
-### Tab 7: CVE & MITRE
+### Tab 8: CVE & MITRE
 
 - **CVE Enrichment** — enrich findings with CVSS scores, descriptions, and references from NVD or Vulners
 - **MITRE Mapping** — automatically map CVEs to CWE weaknesses and CAPEC attack patterns
@@ -166,7 +180,7 @@ Template-based vulnerability scanning with 9,000+ templates. Controls severity f
 
 ---
 
-### Tab 8: Security Checks
+### Tab 9: Security Checks
 
 25+ individual toggle-controlled checks grouped into six categories:
 
@@ -181,7 +195,7 @@ Template-based vulnerability scanning with 9,000+ templates. Controls severity f
 
 ---
 
-### Tab 9: GVM Scan
+### Tab 10: GVM Scan
 
 Configure the GVM/OpenVAS network-level vulnerability scanner. Choose scan profiles (from Host Discovery to Full and very deep ultimate), target strategy, and timeout settings.
 
@@ -189,19 +203,15 @@ Configure the GVM/OpenVAS network-level vulnerability scanner. Choose scan profi
 
 ---
 
-### Tab 10: Integrations
-
-Two integration modules:
+### Tab 11: Integrations
 
 - **GitHub Secret Hunting** — configure GitHub API access for scanning repositories and gists for leaked secrets. Requires a Personal Access Token.
-- **Shodan OSINT Enrichment** — enable passive internet-wide reconnaissance using the Shodan REST API. Four independent toggles: Host Lookup, Reverse DNS, Domain DNS, and Passive CVEs. All require a Shodan API key configured in Global Settings. Runs in the recon pipeline after domain/IP discovery.
 
 > See [GitHub Secret Hunting](GitHub-Secret-Hunting) for a step-by-step setup guide.
-> See [Project Settings Reference > Shodan OSINT Enrichment](Project-Settings-Reference#shodan-osint-enrichment) for all parameters.
 
 ---
 
-### Tab 11: Agent Behaviour
+### Tab 12: Agent Behaviour
 
 Configure the AI agent that performs autonomous pentesting:
 
@@ -213,12 +223,13 @@ Configure the AI agent that performs autonomous pentesting:
 - **Approval Gates** — require user confirmation before exploitation/post-exploitation
 - **Kali Shell Library Installation** — allow/disallow runtime package installation, with whitelist/blacklist
 - **Retries & Logging** — Cypher retries, log rotation settings
+- **Guardrail Toggle** — enable/disable the LLM-based scope guardrail that verifies targets on agent startup (default: enabled)
 
 > See [Project Settings Reference > Agent Behavior](Project-Settings-Reference#agent-behavior) for all parameters.
 
 ---
 
-### Tab 12: Tool Matrix
+### Tab 13: Tool Matrix
 
 A dedicated matrix controlling which tools the agent can use in each operational phase (Informational, Exploitation, Post-Exploitation). Each of the 13 tools can be independently toggled per phase. Tools that require an API key (web_search, shodan, google_dork) show a warning with a quick-add modal when enabled without a key configured.
 
@@ -226,7 +237,7 @@ A dedicated matrix controlling which tools the agent can use in each operational
 
 ---
 
-### Tab 13: Attack Skills
+### Tab 14: Attack Skills
 
 Configure attack skill settings:
 
@@ -237,7 +248,7 @@ Configure attack skill settings:
 
 ---
 
-### Tab 14: CypherFix Settings
+### Tab 15: CypherFix Settings
 
 Configure CypherFix automated vulnerability remediation:
 
@@ -270,7 +281,7 @@ To modify a project's settings after creation:
 1. Go to the **Projects** page
 2. Click on the project card you want to edit
 3. You'll be taken to the project settings page (`/projects/{id}/settings`)
-4. Make your changes across any of the 14 tabs
+4. Make your changes across any of the 15 tabs
 5. Click **"Save"** to apply
 
 ---
@@ -305,6 +316,8 @@ RedAmon includes an LLM-based safety guardrail that blocks unauthorized targets.
 If blocked, a modal appears with the reason. For IP mode, public IPs are resolved via reverse DNS before checking — private/RFC1918 IPs are auto-allowed.
 
 The guardrail also runs when the AI agent starts a session (fail-closed), providing a second layer of protection.
+
+> **Guardrail Toggle:** The agent-level guardrail can be disabled per project via the **Agent Behaviour** tab (`agentGuardrailEnabled`). When disabled, the agent skips the scope verification check on session start. The project-creation guardrail always runs regardless of this setting.
 
 ---
 

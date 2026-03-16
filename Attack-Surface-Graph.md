@@ -6,7 +6,7 @@ RedAmon uses a **Neo4j graph database** as the single source of truth for every 
 
 ## Node Types
 
-The graph contains **17 node types** organized into four categories.
+The graph contains **18 node types** organized into five categories.
 
 ### Infrastructure Nodes
 
@@ -19,6 +19,7 @@ Represent the network topology:
 | **IP** | address, version, is_cdn, cdn_name, asn | Resolved IP address with CDN/ASN metadata |
 | **Port** | number, protocol, state | Open port on an IP |
 | **Service** | name, product, version, banner | Running service with version info |
+| **ExternalDomain** | domain, sources, redirect_from_urls, redirect_to_urls, status_codes_seen, times_seen | Out-of-scope domain encountered during recon (redirects, crawling, historical scans) |
 
 ### Web Application Nodes
 
@@ -61,6 +62,7 @@ The graph connects nodes through directed relationships that mirror real infrast
 
 ```
 Domain ──HAS_SUBDOMAIN──> Subdomain
+Domain ──HAS_EXTERNAL_DOMAIN──> ExternalDomain
 Subdomain ──RESOLVES_TO──> IP
 IP ──HAS_PORT──> Port
 Port ──RUNS_SERVICE──> Service

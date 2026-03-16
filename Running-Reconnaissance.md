@@ -1,6 +1,6 @@
 # Running Reconnaissance
 
-The reconnaissance pipeline is RedAmon's core scanning engine — a fully automated, six-phase process that maps your target's entire attack surface. This page explains how to launch a scan, monitor its progress, and understand the results.
+The reconnaissance pipeline is RedAmon's core scanning engine — a fully automated, multi-phase process that maps your target's entire attack surface. This page explains how to launch a scan, monitor its progress, and understand the results.
 
 ---
 
@@ -55,6 +55,7 @@ While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds
 
 - First, **Domain** and **Subdomain** nodes appear (Phase 1)
 - Then **IP** nodes connect to subdomains (Phase 1)
+- **ExternalDomain** nodes appear from OSINT enrichment (Phase 1b)
 - **Port** nodes attach to IPs (Phase 2)
 - **BaseURL**, **Service**, and **Technology** nodes appear (Phase 3)
 - **Endpoint** and **Parameter** nodes branch out (Phase 4)
@@ -106,6 +107,30 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 
 > If a specific `subdomainList` is configured, the pipeline skips active discovery and only resolves those subdomains.
 > In **IP mode**, this phase is replaced by reverse DNS lookups and IP WHOIS — see above.
+
+---
+
+### Phase 1b: OSINT Enrichment (Shodan + URLScan)
+
+**Purpose:** Enrich discovered domains and IPs with passive intelligence from internet-wide scan databases. Runs after domain discovery, before port scanning.
+
+**Shodan enrichment** (when enabled):
+- **Host Lookup** — OS, ISP, organization, geolocation, and known vulnerabilities per IP
+- **Reverse DNS** — discover hostnames missed by standard enumeration
+- **Domain DNS** — subdomain enumeration via Shodan's DNS records (paid plan required)
+- **Passive CVEs** — extract known CVEs from host data without active scanning
+
+**URLScan.io enrichment** (when enabled):
+- Queries historical scan data from URLScan.io's Search API
+- Discovers subdomains, IP addresses, URL paths, TLS metadata, server technologies, and domain age
+- Collects external domains encountered in historical scans for situational awareness
+- Works without API key (public results) or with key (higher rate limits)
+
+**Output:** Enriched IP nodes (OS, ISP, geolocation), additional Subdomain and DNSRecord nodes, and Vulnerability and CVE nodes (from Shodan passive CVEs).
+
+> **ExternalDomain nodes:** Throughout the pipeline, multiple modules collect out-of-scope domains (URLScan historical data, HTTP probe redirects, Katana/GAU crawling). At the end of the pipeline, these are aggregated, deduplicated, and stored as ExternalDomain nodes linked to the root Domain.
+
+> Both modules are independently toggleable in the **Discovery & OSINT** tab of project settings. If URLScan enrichment runs, the `urlscan` provider is automatically removed from GAU to avoid duplicate data.
 
 ---
 
