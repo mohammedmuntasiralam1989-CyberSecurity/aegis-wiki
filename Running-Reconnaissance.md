@@ -1,6 +1,6 @@
 # Running Reconnaissance
 
-The reconnaissance pipeline is RedAmon's core scanning engine — a fully automated, multi-phase process that maps your target's entire attack surface. This page explains how to launch a scan, monitor its progress, and understand the results.
+The reconnaissance pipeline is RedAmon's core scanning engine — a fully automated, **parallelized** process that maps your target's entire attack surface using a **fan-out / fan-in** architecture. Independent modules run concurrently via `ThreadPoolExecutor`, while data-dependent steps run sequentially. This page explains how to launch a scan, monitor its progress, and understand the results.
 
 ---
 
@@ -53,13 +53,13 @@ The logs drawer shows:
 
 While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds**. You'll see nodes appearing and connecting in real-time:
 
-- First, **Domain** and **Subdomain** nodes appear (Phase 1)
-- Then **IP** nodes connect to subdomains (Phase 1)
-- **ExternalDomain** nodes appear from OSINT enrichment (Phase 1b)
-- **Port** nodes attach to IPs (Phase 2)
-- **BaseURL**, **Service**, and **Technology** nodes appear (Phase 3)
-- **Endpoint** and **Parameter** nodes branch out (Phase 4)
-- **Vulnerability** and **CVE** nodes connect to affected resources (Phase 5-6)
+- First, **Domain** and **Subdomain** nodes appear (GROUP 1 — parallel: WHOIS + 5 discovery tools + URLScan)
+- Then **IP** nodes connect to subdomains (GROUP 1 — DNS with 20 parallel workers)
+- **ExternalDomain** nodes appear from URLScan enrichment (GROUP 1)
+- **Port** nodes attach to IPs, Shodan enrichment data merges in (GROUP 3 — parallel: Naabu + Shodan)
+- **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
+- **Endpoint** and **Parameter** nodes branch out (GROUP 5 — parallel: Katana + GAU + Kiterunner)
+- **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 — Nuclei + MITRE)
 
 ---
 
@@ -73,62 +73,67 @@ When the scan completes:
 
 ---
 
-## The Six Phases
+## Pipeline Architecture (Fan-Out / Fan-In)
 
-Each phase builds on the previous one's output. You can control which modules run via the **Scan Modules** setting in your project configuration.
+The pipeline is organized into **execution groups**. Modules within each group run concurrently; groups execute sequentially because later groups depend on earlier results. Graph DB updates run in a dedicated background thread so the main pipeline is never blocked.
+
+| Group | Modules | Parallelism |
+|-------|---------|-------------|
+| **GROUP 1** | WHOIS + Subdomain Discovery + URLScan | 3 parallel tasks |
+| ↳ *Discovery* | crt.sh, HackerTarget, Subfinder, Amass, Knockpy | 5 parallel tools |
+| ↳ *DNS* | DNS resolution for all subdomains | 20 parallel workers |
+| **GROUP 3** | Shodan + Port Scan (Naabu) | 2 parallel tasks |
+| **GROUP 4** | HTTP Probe (httpx) | Sequential (internally parallel) |
+| **GROUP 5** | Resource Enum (Katana + GAU + Kiterunner) | 3 tools internally parallel |
+| **GROUP 6** | Vuln Scan (Nuclei) + MITRE Enrichment | Sequential |
+
+Each phase builds on the previous group's output. You can control which modules run via the **Scan Modules** setting in your project configuration.
 
 ### Domain Mode vs. IP Mode
 
-The six phases below describe the **domain mode** pipeline (the default). When a project uses **IP/CIDR mode** ("Start from IP" enabled), Phase 1 is replaced:
+The groups below describe the **domain mode** pipeline (the default). When a project uses **IP/CIDR mode** ("Start from IP" enabled), GROUP 1 is replaced:
 
 | | Domain Mode | IP/CIDR Mode |
 |---|---|---|
-| **Phase 1** | Subdomain discovery (CT logs, HackerTarget, Subfinder, Amass, Knockpy) + DNS resolution + WHOIS | CIDR expansion → Reverse DNS (PTR) per IP → IP WHOIS |
+| **GROUP 1** | Subdomain discovery (5 tools in parallel) + DNS (20 workers) + WHOIS + URLScan | CIDR expansion → Reverse DNS (PTR) per IP → IP WHOIS |
 | **Graph root** | Real Domain node | Mock Domain node (`ip-targets.{project_id}`) |
 | **GAU** | Available | Skipped (archives index by domain) |
-| **Phases 2-6** | Unchanged | Unchanged |
+| **GROUPs 3-6** | Unchanged | Unchanged |
 
-In IP mode, each target IP is resolved via PTR to discover its hostname. When no PTR record exists, a mock hostname is generated (e.g., `192-168-1-1`). The remaining phases (port scan through MITRE enrichment) run identically.
+In IP mode, each target IP is resolved via PTR to discover its hostname. When no PTR record exists, a mock hostname is generated (e.g., `192-168-1-1`). The remaining groups (port scan through MITRE enrichment) run identically.
 
 ---
 
-### Phase 1: Domain Discovery
+### GROUP 1: Domain Discovery + WHOIS + URLScan (parallel)
 
-**Purpose:** Map the target's subdomain landscape.
+**Purpose:** Map the target's subdomain landscape. All three top-level tasks (WHOIS, discovery, URLScan) run concurrently. Within discovery, all 5 tools run in parallel.
 
-**Techniques used:**
+**Techniques used (all concurrent):**
 - **Certificate Transparency** via crt.sh — finds certificates issued for the domain
 - **HackerTarget API** — passive DNS lookup
 - **Subfinder** — passive subdomain enumeration using 50+ online sources (certificate logs, DNS databases, web archives)
 - **Amass** — OWASP Amass subdomain enumeration using 50+ data sources (certificate logs, DNS databases, web archives, WHOIS). Supports optional active mode (zone transfers, certificate grabs) and DNS brute forcing
 - **Knockpy** — active subdomain brute-forcing (if `useBruteforceForSubdomains` is enabled)
-- **WHOIS Lookup** — registrar, dates, contacts, name servers
-- **DNS Resolution** — A, AAAA, MX, NS, TXT, CNAME, SOA records for every discovered subdomain
+- **WHOIS Lookup** — registrar, dates, contacts, name servers (runs in parallel with discovery)
+- **URLScan.io** — historical scan data, subdomains, IPs, TLS metadata (runs in parallel with discovery)
+- **DNS Resolution** — A, AAAA, MX, NS, TXT, CNAME, SOA records for every discovered subdomain (20 parallel workers)
 
 **Output:** Domain, Subdomain, IP, and DNSRecord nodes in the graph.
 
-> If a specific `subdomainList` is configured, the pipeline skips active discovery and only resolves those subdomains.
-> In **IP mode**, this phase is replaced by reverse DNS lookups and IP WHOIS — see above.
+> If a specific `subdomainList` is configured, the pipeline skips active discovery and only resolves those subdomains (WHOIS + URLScan still run in parallel).
+> In **IP mode**, this group is replaced by reverse DNS lookups and IP WHOIS — see above.
 
----
-
-### Phase 1b: OSINT Enrichment (Shodan + URLScan)
-
-**Purpose:** Enrich discovered domains and IPs with passive intelligence from internet-wide scan databases. Runs after domain discovery, before port scanning.
-
-**Shodan enrichment** (when enabled):
+**Shodan enrichment** (runs in GROUP 3 alongside port scan):
 - **Host Lookup** — OS, ISP, organization, geolocation, and known vulnerabilities per IP
 - **Reverse DNS** — discover hostnames missed by standard enumeration
 - **Domain DNS** — subdomain enumeration via Shodan's DNS records (paid plan required)
 - **Passive CVEs** — extract known CVEs from host data without active scanning
 
-**URLScan.io enrichment** (when enabled):
+**URLScan.io enrichment** (runs in GROUP 1 alongside discovery):
 - Queries historical scan data from URLScan.io's Search API
 - Discovers subdomains, IP addresses, URL paths, TLS metadata, server technologies, and domain age
 - Collects external domains encountered in historical scans for situational awareness
 - Works without API key (public results) or with key (higher rate limits)
-
-**Output:** Enriched IP nodes (OS, ISP, geolocation), additional Subdomain and DNSRecord nodes, and Vulnerability and CVE nodes (from Shodan passive CVEs).
 
 > **ExternalDomain nodes:** Throughout the pipeline, multiple modules collect out-of-scope domains (URLScan historical data, HTTP probe redirects, Katana/GAU crawling). At the end of the pipeline, these are aggregated, deduplicated, and stored as ExternalDomain nodes linked to the root Domain.
 
@@ -136,22 +141,22 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 
 ---
 
-### Phase 2: Port Scanning (Naabu)
+### GROUP 3: Shodan + Port Scanning (parallel)
 
-**Purpose:** Discover open ports on all resolved IP addresses.
+**Purpose:** Discover open ports and enrich IPs with Shodan intelligence. Both tasks run concurrently.
 
-**Capabilities:**
+**Port Scan (Naabu) capabilities:**
 - SYN scanning (default) with CONNECT fallback
 - Top-N port selection (100, 1000, or custom ranges)
 - CDN/WAF detection (Cloudflare, Akamai, AWS CloudFront)
 - Passive mode via Shodan InternetDB (no packets sent)
 - IANA service name mapping (15,000+ entries)
 
-**Output:** Port nodes linked to IP nodes.
+**Output:** Port nodes linked to IP nodes. Enriched IP nodes from Shodan (OS, ISP, geolocation, passive CVEs).
 
 ---
 
-### Phase 3: HTTP Probing & Technology Detection
+### GROUP 4: HTTP Probing & Technology Detection
 
 **Purpose:** Determine which services are live and what software they run.
 
@@ -172,7 +177,7 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 
 ---
 
-### Phase 4: Resource Enumeration (Parallel)
+### GROUP 5: Resource Enumeration (internally parallel)
 
 **Purpose:** Discover every reachable endpoint. Three tools run simultaneously.
 
@@ -190,7 +195,7 @@ Results are merged, deduplicated, and classified:
 
 ---
 
-### Phase 5: Vulnerability Scanning (Nuclei)
+### GROUP 6: Vulnerability Scanning (Nuclei) + MITRE Enrichment
 
 **Purpose:** Test discovered endpoints for security vulnerabilities.
 
@@ -211,14 +216,12 @@ Results are merged, deduplicated, and classified:
 
 ---
 
-### Phase 6: MITRE Enrichment
-
-**Purpose:** Map every CVE to its corresponding CWE weakness and CAPEC attack patterns.
-
+**MITRE Enrichment** (runs automatically after Nuclei):
+- Maps every CVE to its corresponding CWE weakness and CAPEC attack patterns
 - Uses the CVE2CAPEC repository (auto-updated with 24-hour cache TTL)
 - Provides attack pattern classification for every vulnerability found
 
-**Output:** MitreData (CWE) and Capec nodes linked to CVE nodes.
+**Additional MITRE output:** MitreData (CWE) and Capec nodes linked to CVE nodes.
 
 ---
 

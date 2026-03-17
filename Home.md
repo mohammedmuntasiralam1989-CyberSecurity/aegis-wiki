@@ -24,7 +24,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | Page | What You'll Learn |
 |------|-------------------|
 | [The Graph Dashboard](The-Graph-Dashboard) | Main interface tour — toolbar, 2D/3D graph, data table, node details, bottom bar |
-| [Running Reconnaissance](Running-Reconnaissance) | Starting scans, real-time logs, the 6-phase pipeline, downloading results |
+| [Running Reconnaissance](Running-Reconnaissance) | Starting scans, real-time logs, the parallelized fan-out/fan-in pipeline, downloading results |
 | [AI Agent Guide](AI-Agent-Guide) | Chat interface, agent phases, Wave Runner (parallel tools), approval workflows, guidance, reports |
 | [Remote Shells](Remote-Shells) | Live session interaction, Command Whisperer, meterpreter/shell management, session upgrade |
 
@@ -69,7 +69,7 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 
 **Key capabilities:**
 
-- **Automated Reconnaissance** — 6-phase scanning pipeline that maps an entire attack surface from a domain or IP/CIDR targets
+- **Automated Reconnaissance** — parallelized fan-out/fan-in scanning pipeline that maps an entire attack surface from a domain or IP/CIDR targets
 - **AI-Powered Pentesting** — autonomous agent that reasons, selects tools, executes exploits, and runs independent tools in parallel via Wave Runner
 - **Network Vulnerability Scanning** — GVM/OpenVAS integration with 170,000+ NVTs
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
