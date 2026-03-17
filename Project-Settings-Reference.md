@@ -449,8 +449,14 @@ Configure GVM/OpenVAS network-level scanning.
 
 Configure passive and active subdomain enumeration. Located in the **Discovery & OSINT** tab.
 
+Each passive source has an **enabled** toggle and a **max results** cap. All sources run in parallel and results are merged and deduplicated before DNS resolution.
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
+| crt.sh | enabled, max 5000 | Certificate Transparency log queries for subdomain discovery |
+| HackerTarget | enabled, max 5000 | Passive DNS lookup database |
+| Subfinder | enabled, max 5000 | Passive enumeration using 50+ online sources (CT logs, DNS databases, web archives). Runs via Docker (`projectdiscovery/subfinder`). No API key required |
+| Knockpy Recon | enabled, max 5000 | Passive wordlist-based subdomain enumeration |
 | Use Bruteforce | true | Enable Knockpy active subdomain brute-forcing. Domain mode only |
 | WHOIS Max Retries | 3 | Retry attempts for WHOIS lookups |
 | DNS Max Retries | 3 | Retry attempts for DNS resolution |

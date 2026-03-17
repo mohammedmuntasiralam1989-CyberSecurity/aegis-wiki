@@ -125,7 +125,7 @@ Domain Discovery (root — always on)
 
 Groups all passive and active discovery tools in a single section with three sub-panels:
 
-- **Subdomain Discovery** — passive sources (crt.sh, HackerTarget, Knockpy Recon) and active brute-forcing (Knockpy Bruteforce Mode), plus DNS settings (WHOIS/DNS max retries)
+- **Subdomain Discovery** — passive sources (crt.sh, HackerTarget, Subfinder, Knockpy Recon) and active brute-forcing (Knockpy Bruteforce Mode), plus DNS settings (WHOIS/DNS max retries)
 - **Shodan OSINT Enrichment** — passive internet-wide reconnaissance using the Shodan REST API. Four toggles: Host Lookup, Reverse DNS, Domain DNS, and Passive CVEs. Requires a Shodan API key in Global Settings. Falls back to the free InternetDB API when the paid API returns 403
 - **URLScan.io Enrichment** — passive enrichment using URLScan.io historical scan data. Discovers subdomains, IPs, TLS metadata, server technologies, and external domains. Configurable max results (default: 500). Optional API key for higher rate limits
 

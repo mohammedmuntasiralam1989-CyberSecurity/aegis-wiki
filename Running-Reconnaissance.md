@@ -83,7 +83,7 @@ The six phases below describe the **domain mode** pipeline (the default). When a
 
 | | Domain Mode | IP/CIDR Mode |
 |---|---|---|
-| **Phase 1** | Subdomain discovery (CT logs, HackerTarget, Knockpy) + DNS resolution + WHOIS | CIDR expansion → Reverse DNS (PTR) per IP → IP WHOIS |
+| **Phase 1** | Subdomain discovery (CT logs, HackerTarget, Subfinder, Knockpy) + DNS resolution + WHOIS | CIDR expansion → Reverse DNS (PTR) per IP → IP WHOIS |
 | **Graph root** | Real Domain node | Mock Domain node (`ip-targets.{project_id}`) |
 | **GAU** | Available | Skipped (archives index by domain) |
 | **Phases 2-6** | Unchanged | Unchanged |
@@ -99,6 +99,7 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 **Techniques used:**
 - **Certificate Transparency** via crt.sh — finds certificates issued for the domain
 - **HackerTarget API** — passive DNS lookup
+- **Subfinder** — passive subdomain enumeration using 50+ online sources (certificate logs, DNS databases, web archives)
 - **Knockpy** — active subdomain brute-forcing (if `useBruteforceForSubdomains` is enabled)
 - **WHOIS Lookup** — registrar, dates, contacts, name servers
 - **DNS Resolution** — A, AAAA, MX, NS, TXT, CNAME, SOA records for every discovered subdomain
