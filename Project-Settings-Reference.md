@@ -456,6 +456,10 @@ Each passive source has an **enabled** toggle and a **max results** cap. All sou
 | crt.sh | enabled, max 5000 | Certificate Transparency log queries for subdomain discovery |
 | HackerTarget | enabled, max 5000 | Passive DNS lookup database |
 | Subfinder | enabled, max 5000 | Passive enumeration using 50+ online sources (CT logs, DNS databases, web archives). Runs via Docker (`projectdiscovery/subfinder`). No API key required |
+| Amass | disabled, max 5000 | OWASP Amass subdomain enumeration using 50+ data sources (certificate logs, DNS databases, web archives, WHOIS). Runs via Docker (`caffix/amass`). No API key required for passive mode |
+| Amass Timeout | 10 | Enumeration timeout in minutes (1-120) |
+| Amass Active Mode | false | Enable zone transfers and certificate name grabs — sends DNS queries directly to target. Forced off in stealth mode |
+| Amass Bruteforce | false | DNS brute forcing after passive enumeration — significantly increases scan time. Forced off in stealth mode |
 | Knockpy Recon | enabled, max 5000 | Passive wordlist-based subdomain enumeration |
 | Use Bruteforce | true | Enable Knockpy active subdomain brute-forcing. Domain mode only |
 | WHOIS Max Retries | 3 | Retry attempts for WHOIS lookups |
