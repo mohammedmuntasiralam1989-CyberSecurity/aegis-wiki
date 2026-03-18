@@ -449,7 +449,7 @@ Configure GVM/OpenVAS network-level scanning.
 
 Configure passive and active subdomain enumeration. Located in the **Discovery & OSINT** tab.
 
-Each passive source has an **enabled** toggle and a **max results** cap. All sources run in parallel and results are merged and deduplicated before DNS resolution.
+Each passive source has an **enabled** toggle and a **max results** cap. All sources run in parallel and results are merged and deduplicated. After merging, **Puredns** validates the combined list against public DNS resolvers to remove wildcard and DNS-poisoned entries before DNS resolution proceeds.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
@@ -462,6 +462,9 @@ Each passive source has an **enabled** toggle and a **max results** cap. All sou
 | Amass Bruteforce | false | DNS brute forcing after passive enumeration — significantly increases scan time. Forced off in stealth mode |
 | Knockpy Recon | enabled, max 5000 | Passive wordlist-based subdomain enumeration |
 | Use Bruteforce | true | Enable Knockpy active subdomain brute-forcing. Domain mode only |
+| **Puredns Wildcard Filtering** | enabled | Validates discovered subdomains against public DNS resolvers and removes wildcard entries and DNS-poisoned results. Runs after all discovery tools complete, before DNS resolution. Active tool — sends DNS queries. Runs via Docker (`frost19k/puredns`). Disabled in stealth mode |
+| Puredns Threads | 0 | Parallel resolution threads (0 = auto-detect) |
+| Puredns Rate Limit | 0 | DNS queries per second (0 = unlimited). Capped by RoE global rate limit when enabled |
 | WHOIS Max Retries | 3 | Retry attempts for WHOIS lookups |
 | DNS Max Retries | 3 | Retry attempts for DNS resolution |
 

@@ -15,7 +15,7 @@ Represent the network topology:
 | Node | Key Properties | Description |
 |------|---------------|-------------|
 | **Domain** | name, registrar, creation_date, expiration_date, WHOIS data | Root domain with full WHOIS information |
-| **Subdomain** | name, has_dns_records | Discovered hostname |
+| **Subdomain** | name, has_dns_records, status, status_codes, http_live_url_count | Discovered hostname with HTTP liveness (status: "resolved", "no_http", or HTTP code like "200", "404") |
 | **IP** | address, version, is_cdn, cdn_name, asn | Resolved IP address with CDN/ASN metadata |
 | **Port** | number, protocol, state | Open port on an IP |
 | **Service** | name, product, version, banner | Running service with version info |
