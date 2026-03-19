@@ -84,7 +84,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | ↳ *DNS* | DNS resolution for all subdomains | 20 parallel workers |
 | **GROUP 3** | Shodan + Port Scan (Naabu) | 2 parallel tasks |
 | **GROUP 4** | HTTP Probe (httpx) | Sequential (internally parallel) |
-| **GROUP 5** | Resource Enum (Katana + GAU + Kiterunner) | 3 tools internally parallel |
+| **GROUP 5** | Resource Enum (Katana + Hakrawler + GAU + Kiterunner + jsluice) | 4 tools parallel, then jsluice sequential |
 | **GROUP 6** | Vuln Scan (Nuclei) + MITRE Enrichment | Sequential |
 
 Each phase builds on the previous group's output. You can control which modules run via the **Scan Modules** setting in your project configuration.
@@ -177,21 +177,25 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 
 ---
 
-### GROUP 5: Resource Enumeration (internally parallel)
+### GROUP 5: Resource Enumeration (internally parallel + sequential)
 
-**Purpose:** Discover every reachable endpoint. Three tools run simultaneously.
+**Purpose:** Discover every reachable endpoint. Four tools run simultaneously, then jsluice performs sequential JS analysis.
 
 | Tool | Type | Description |
 |------|------|-------------|
 | **Katana** | Active | Web crawler following links to configurable depth, optionally with JavaScript rendering |
+| **Hakrawler** | Active | DOM-aware web crawler via Docker, discovers links and forms |
 | **GAU** | Passive | Queries Wayback Machine, Common Crawl, AlienVault OTX, URLScan.io for historical URLs |
 | **Kiterunner** | Active | API brute-forcer testing REST/GraphQL route wordlists |
+| **jsluice** | Passive | JavaScript analysis — extracts URLs, endpoints, and embedded secrets (AWS keys, API tokens, etc.) from .js files discovered by Katana/Hakrawler |
+
+Katana, Hakrawler, GAU, and Kiterunner run in parallel. Once crawling completes, jsluice analyzes the discovered JavaScript files sequentially to extract hidden endpoints and secrets.
 
 Results are merged, deduplicated, and classified:
 - **Categories:** auth, file_access, api, dynamic, static, admin
 - **Parameter typing:** id, file, search, auth_param
 
-**Output:** Endpoint and Parameter nodes linked to BaseURL nodes.
+**Output:** Endpoint, Parameter, and Secret nodes linked to BaseURL nodes.
 
 ---
 

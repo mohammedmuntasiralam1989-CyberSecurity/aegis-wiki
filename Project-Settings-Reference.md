@@ -20,6 +20,8 @@ Every project in RedAmon has **190+ configurable parameters** that control the b
 - [Web Crawler (Katana)](#web-crawler-katana)
 - [Passive URL Discovery (GAU)](#passive-url-discovery-gau)
 - [API Discovery (Kiterunner)](#api-discovery-kiterunner)
+- [Web Crawler (Hakrawler)](#web-crawler-hakrawler)
+- [JavaScript Analysis (jsluice)](#javascript-analysis-jsluice)
 - [Vulnerability Scanner (Nuclei)](#vulnerability-scanner-nuclei)
 - [CVE Enrichment](#cve-enrichment)
 - [MITRE Mapping](#mitre-mapping)
@@ -263,6 +265,43 @@ API endpoint brute-forcing using real-world Swagger/OpenAPI wordlists.
 | Method Detect Timeout | 5 | Seconds per request |
 | Method Detect Rate Limit | 50 | Requests per second |
 | Method Detect Threads | 25 | Concurrent threads |
+
+---
+
+## Web Crawler (Hakrawler)
+
+Hakrawler is a DOM-aware web crawler that runs as a Docker container alongside Katana. It provides an additional crawling perspective with scope-aware link following.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enable Hakrawler | true | Master toggle for Hakrawler crawling |
+| Docker Image | jauderho/hakrawler:latest | Docker image to use |
+| Crawl Depth | 2 | How many links deep to follow (1-10) |
+| Threads | 5 | Concurrent crawling threads |
+| Per-URL Timeout | 30 | Timeout per URL in seconds |
+| Max URLs | 500 | Maximum URLs to discover |
+| Include Subdomains | true | Allow crawler to follow links to subdomains. Results are still scope-filtered |
+| Skip TLS Verify | true | Skip TLS certificate verification |
+| Custom Headers | [] | Custom HTTP headers for requests |
+
+> **Stealth mode:** Hakrawler is automatically **disabled** in stealth mode to reduce the active crawling footprint.
+
+---
+
+## JavaScript Analysis (jsluice)
+
+jsluice is a passive JavaScript analysis tool compiled into the recon container. It analyzes JS files discovered by Katana/Hakrawler to extract hidden URLs, API endpoints, and embedded secrets.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enable jsluice | true | Master toggle for JavaScript analysis |
+| Max Files | 50 | Maximum number of JS files to analyze |
+| Timeout | 120 | Overall analysis timeout in seconds |
+| Concurrency | 5 | Files to process concurrently |
+| Extract URLs | true | Extract URLs and API endpoints from JS |
+| Extract Secrets | true | Detect API keys, tokens, and credentials |
+
+> **Note:** jsluice is passive — it downloads JS files already discovered by crawlers and analyzes them locally. No additional crawling or scanning traffic is generated.
 
 ---
 
