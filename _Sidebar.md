@@ -24,7 +24,7 @@
 **AI & Automation**
 
 - [AI Model Providers](AI-Model-Providers)
-- [Attack Skills](Attack-Skills)
+- [Agent Skills](Attack-Skills)
 - [CypherFix — Automated Remediation](CypherFix-Automated-Remediation)
 - [Rules of Engagement (RoE)](Rules-of-Engagement)
 

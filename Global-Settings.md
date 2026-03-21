@@ -5,9 +5,9 @@ Global Settings is the central configuration page for resources shared across **
 <!-- Screenshot: global-settings-topbar.png — The top navigation bar with the gear icon highlighted on the far right -->
 ![Top bar — Global Settings icon](images/global-settings-topbar.png)
 
-The page is divided into three sections: **LLM Providers**, **Tool API Keys**, and **Attack Skills**.
+The page is divided into three sections: **LLM Providers**, **Tool API Keys**, and **Agent Skills**.
 
-<!-- Screenshot: global-settings-overview.png — The full Global Settings page showing all three sections (LLM Providers, Tool API Keys, Attack Skills) -->
+<!-- Screenshot: global-settings-overview.png — The full Global Settings page showing all three sections (LLM Providers, Tool API Keys, Agent Skills) -->
 ![Global Settings page overview](images/global-settings-overview.png)
 
 ---
@@ -40,7 +40,7 @@ Each field is a **secret input** with an eye icon to toggle visibility. Signup l
 
 ---
 
-## Attack Skills
+## Agent Skills
 
 Upload and manage custom attack workflow skills (`.md` files) that teach the agent exploitation techniques beyond the built-in CVE, brute-force, and phishing workflows.
 
@@ -52,4 +52,4 @@ Each skill card shows the skill **name**, **description**, and **upload date**, 
 
 Uploaded skills appear as toggles in every project's settings, so each project can independently choose which skills to enable.
 
-> For details on writing skill files, classification, and built-in skills, see [Attack Skills](Attack-Skills).
+> For details on writing skill files, classification, and built-in skills, see [Agent Skills](Attack-Skills).

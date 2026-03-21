@@ -32,8 +32,8 @@ Every project in RedAmon has **190+ configurable parameters** that control the b
 - [Shodan OSINT Enrichment](#shodan-osint-enrichment)
 - [GitHub Secret Hunting](#github-secret-hunting)
 - [Agent Behavior](#agent-behavior)
-- [Hydra Brute Force](#hydra-brute-force)
-- [Phishing / Social Engineering](#phishing--social-engineering)
+- [Hydra Credential Testing](#hydra-credential-testing)
+- [Social Engineering Simulation](#social-engineering-simulation)
 - [CypherFix Configuration](#cypherfix-configuration)
 - [Tool Phase Restrictions](#tool-phase-restrictions)
 
@@ -626,12 +626,12 @@ Configure the AI agent orchestrator for autonomous pentesting.
 
 ---
 
-## Hydra Brute Force
+## Hydra Credential Testing
 
 Configure THC Hydra password cracking (50+ protocols: SSH, FTP, RDP, SMB, HTTP forms, databases, etc.).
 
-<!-- Screenshot: 20-settings-attack-paths.png — The Attack Skills tab showing Hydra settings -->
-![Attack Skills Settings](images/20-settings-attack-paths.png)
+<!-- Screenshot: 20-settings-attack-paths.png — The Agent Skills tab showing Hydra settings -->
+![Agent Skills Settings](images/20-settings-attack-paths.png)
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
@@ -646,9 +646,9 @@ Configure THC Hydra password cracking (50+ protocols: SSH, FTP, RDP, SMB, HTTP f
 
 ---
 
-## Phishing / Social Engineering
+## Social Engineering Simulation
 
-Configure SMTP settings for the phishing attack skill email delivery capability. The agent reads this configuration when the `phishing_social_engineering` attack skill is active and the user requests email delivery.
+Configure SMTP settings for the phishing agent skill email delivery capability. The agent reads this configuration when the `phishing_social_engineering` agent skill is active and the user requests email delivery.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
@@ -666,7 +666,7 @@ USE_TLS: true
 
 If left empty, the agent asks the user at runtime for SMTP credentials when email delivery is requested. The agent never attempts to send email without proper SMTP configuration.
 
-> See [Attack Skills > Phishing / Social Engineering](Attack-Skills#phishing--social-engineering) for the full phishing workflow documentation.
+> See [Agent Skills > Social Engineering Simulation](Attack-Skills#phishing--social-engineering) for the full phishing workflow documentation.
 
 ---
 

@@ -17,7 +17,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Getting Started](Getting-Started) | Prerequisites, installation, environment setup, first launch |
 | [User Management](User-Management) | Creating users, switching between users, deleting users |
 | [Creating a Project](Creating-a-Project) | Setting up a target (domain or IP/CIDR), configuring scan modules, the 12-tab project form |
-| [Global Settings](Global-Settings) | LLM providers, tool API keys (Tavily, Shodan, SerpAPI), attack skill management |
+| [Global Settings](Global-Settings) | LLM providers, tool API keys (Tavily, Shodan, SerpAPI), agent skill management |
 
 ### Core Workflow
 
@@ -40,7 +40,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | Page | What You'll Learn |
 |------|-------------------|
 | [AI Model Providers](AI-Model-Providers) | Setting up OpenAI, Anthropic, Ollama, OpenRouter, AWS Bedrock |
-| [Attack Skills](Attack-Skills) | Built-in skills (CVE, brute force, phishing), user-defined attack skills, classification badge, skill authoring |
+| [Agent Skills](Attack-Skills) | Built-in skills (CVE, brute force, phishing), user-defined agent skills, classification badge, skill authoring |
 | [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
 | [Rules of Engagement (RoE)](Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
 

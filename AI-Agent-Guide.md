@@ -178,13 +178,13 @@ When the agent identifies a viable attack path, it requests a **phase transition
 | Attack Path | Badge | Description |
 |-------------|-------|-------------|
 | **CVE (MSF)** | CVE/MSF (orange) | The agent finds a matching Metasploit module, configures payload (reverse/bind shell), and fires the exploit |
-| **Hydra Brute Force** | BRUTE (purple) | Uses THC Hydra to brute force credentials on 50+ protocols (SSH, FTP, RDP, SMB, MySQL, HTTP forms, etc.) |
-| **Phishing / Social Engineering** | PHISH (pink) | Generates malicious payloads, documents, or delivery links for human targets. Supports msfvenom, Office macros, PDF, web delivery, HTA, and email sending |
+| **Hydra Credential Testing** | BRUTE (purple) | Uses THC Hydra to test credentials on 50+ protocols (SSH, FTP, RDP, SMB, MySQL, HTTP forms, etc.) |
+| **Social Engineering Simulation** | PHISH (pink) | Generates malicious payloads, documents, or delivery links for human targets. Supports msfvenom, Office macros, PDF, web delivery, HTA, and email sending |
 | **Unclassified Fallback** | grey | For techniques that don't match the above (e.g., SQL injection, XSS, SSRF). Uses available tools generically |
 
 When an exploit succeeds, the agent records a **ChainFinding(exploit_success)** in the [EvoGraph](EvoGraph-Attack-Chain-Evolution) — recording the attack type, target IP, CVE IDs, module used, payload, and credentials discovered. This finding is linked to the attack chain step and bridged to the recon graph, making it queryable across sessions.
 
-#### Phishing / Social Engineering Attack Path
+#### Social Engineering Simulation Attack Path
 
 The phishing attack path targets **human factors** rather than software vulnerabilities. Instead of firing an exploit directly, the agent generates a weaponized artifact and delivers it to the target — a person must execute it for the attack to succeed.
 
@@ -206,11 +206,11 @@ The phishing attack path targets **human factors** rather than software vulnerab
 | **C) Web Delivery** | `exploit/multi/script/web_delivery` | One-liner command (Python/PHP/PSH/Regsvr32) | Paste command in target's terminal |
 | **D) HTA Delivery** | `exploit/windows/misc/hta_server` | URL serving an HTA payload | Target visits URL in browser |
 
-**Email delivery** uses `execute_code` with Python `smtplib` to send payloads as email attachments. SMTP settings (host, port, credentials) are configured in the project's **Attack Skills** tab. If no SMTP is configured, the agent asks the user at runtime.
+**Email delivery** uses `execute_code` with Python `smtplib` to send payloads as email attachments. SMTP settings (host, port, credentials) are configured in the project's **Agent Skills** tab. If no SMTP is configured, the agent asks the user at runtime.
 
 > The phishing path shares the same post-exploitation framework as CVE exploits — once a session opens, the agent transitions to post_exploitation with full Meterpreter interactive commands.
 
-> **Deep dive**: For the full payload matrix, all Metasploit fileformat modules, AV evasion techniques, SMTP configuration, troubleshooting, and example scenarios, see the **[Attack Skills > Phishing / Social Engineering](Attack-Skills#phishing--social-engineering)** page.
+> **Deep dive**: For the full payload matrix, all Metasploit fileformat modules, AV evasion techniques, SMTP configuration, troubleshooting, and example scenarios, see the **[Agent Skills > Social Engineering Simulation](Attack-Skills#phishing--social-engineering)** page.
 
 #### Tunnel Providers (Reverse Shells over NAT)
 
@@ -664,7 +664,7 @@ print(r.recvall(timeout=5).decode())
 
 **Purpose:** Brute force password cracking with THC Hydra.
 
-Fast, parallelized network login cracker supporting 50+ protocols (SSH, FTP, RDP, SMB, VNC, MySQL, MSSQL, PostgreSQL, Redis, MongoDB, HTTP forms, and more). See [Hydra Brute Force](Project-Settings-Reference#hydra-brute-force) for configuration options.
+Fast, parallelized network login cracker supporting 50+ protocols (SSH, FTP, RDP, SMB, VNC, MySQL, MSSQL, PostgreSQL, Redis, MongoDB, HTTP forms, and more). See [Hydra Credential Testing](Project-Settings-Reference#hydra-credential-testing) for configuration options.
 
 **Phases:** Exploitation, Post-Exploitation
 

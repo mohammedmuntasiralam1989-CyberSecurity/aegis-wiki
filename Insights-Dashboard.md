@@ -544,4 +544,4 @@ ExploitGvm -[:EXPLOITED_CVE]-> CVE
 - **[The Graph Dashboard](The-Graph-Dashboard)** — Explore your attack surface visually
 - **[AI Agent Guide](AI-Agent-Guide)** — Learn how the AI agent executes attack chains
 - **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — Visualize how attack chains evolve over time
-- **[Attack Skills](Attack-Skills)** — Built-in and user-defined attack skill workflows
+- **[Agent Skills](Attack-Skills)** — Built-in and user-defined agent skill workflows

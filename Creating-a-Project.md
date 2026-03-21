@@ -19,7 +19,7 @@ Projects are the core organizational unit in RedAmon. Each project represents a 
 
 The project form is organized into **15 tabs** across four groups (**Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), each controlling a different aspect of the scanning, analysis, and agent pipeline. Default values are loaded automatically from the server — you only need to fill in the required fields and adjust what you want.
 
-<!-- Screenshot: 04-project-form-tabs.png — Close-up of the 15 tab headers grouped as: Scope (Rules of Engagement), Recon Pipeline (Target & Modules, Discovery & OSINT, Port Scanning, HTTP Probing, Resource Enumeration, Vulnerability Scanning, CVE & MITRE, Security Checks, GVM Scan, Integrations), AI Agent (Agent Behaviour, Tool Matrix, Attack Skills), Remediation (CypherFix) -->
+<!-- Screenshot: 04-project-form-tabs.png — Close-up of the 15 tab headers grouped as: Scope (Rules of Engagement), Recon Pipeline (Target & Modules, Discovery & OSINT, Port Scanning, HTTP Probing, Resource Enumeration, Vulnerability Scanning, CVE & MITRE, Security Checks, GVM Scan, Integrations), AI Agent (Agent Behaviour, Tool Matrix, Agent Skills), Remediation (CypherFix) -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
 > For the complete list of all 190+ parameters, see the [Project Settings Reference](Project-Settings-Reference).
@@ -237,14 +237,14 @@ A dedicated matrix controlling which tools the agent can use in each operational
 
 ---
 
-### Tab 14: Attack Skills
+### Tab 14: Agent Skills
 
-Configure attack skill settings:
+Configure agent skill settings:
 
-- **Hydra Brute Force** — threads, timeouts, extra checks, verbose output
-- **Phishing / Social Engineering** — SMTP configuration for phishing email delivery. A free-text textarea where you can specify SMTP host, port, username, password, sender address, and TLS settings. The agent reads this when the phishing attack path is active. Leave empty to have the agent ask at runtime.
+- **Hydra Credential Testing** — threads, timeouts, extra checks, verbose output
+- **Social Engineering Simulation** — SMTP configuration for phishing email delivery. A free-text textarea where you can specify SMTP host, port, username, password, sender address, and TLS settings. The agent reads this when the phishing attack path is active. Leave empty to have the agent ask at runtime.
 
-> See [Project Settings Reference > Hydra Brute Force](Project-Settings-Reference#hydra-brute-force) for all parameters.
+> See [Project Settings Reference > Hydra Credential Testing](Project-Settings-Reference#hydra-credential-testing) for all parameters.
 
 ---
 
