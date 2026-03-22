@@ -23,7 +23,7 @@ The Graph page is organized into several sections:
 |------|----------|---------|
 | **Global Header** | Top | Navigation, project selector, theme toggle |
 | **Graph Toolbar** | Below header | Scan controls, view toggles, agent status |
-| **View Tabs** | Below toolbar | Switch between Graph Map and Data Table |
+| **View Tabs** | Below toolbar | Switch between Graph Map, Data Table, Reverse Shell, RedAmon Terminal, and RoE |
 | **Main Canvas** | Center | 2D/3D graph visualization or data table |
 | **Bottom Bar** | Bottom | Node type legend with filtering |
 | **Node Drawer** | Left side (on click) | Detailed properties of selected node |
@@ -116,17 +116,54 @@ The second row contains four color-coded action groups:
 
 ## View Tabs
 
-Just below the toolbar, two tabs let you switch views:
+Just below the toolbar, five tabs let you switch views:
 
 | Tab | Icon | Description |
 |-----|------|-------------|
 | **Graph Map** | Waypoints | The interactive graph visualization (default) |
 | **Data Table** | Table | A searchable, sortable table of all nodes |
+| **Reverse Shell** | Terminal | Manage agent-opened sessions — meterpreter, netcat, reverse/bind shells, listeners (formerly "Remote Shells") |
+| **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to the Kali sandbox container via xterm.js |
+| **RoE** | Shield | Rules of Engagement configuration and status |
 
 When in **Data Table** mode, additional controls appear:
 - **Search input** — filter rows by any text
 - **Row count** — shows filtered vs. total rows
 - **Export to XLSX** — download the entire table as an Excel file
+
+---
+
+## RedAmon Terminal
+
+The **RedAmon Terminal** tab provides full interactive shell access to the **kali-sandbox** Docker container directly from the browser. It uses [xterm.js](https://xtermjs.org/) with a WebSocket-based PTY connection, giving you a real Kali Linux terminal with all pre-installed pentesting tools.
+
+### Architecture
+
+```
+Browser (xterm.js) → WebSocket → Agent proxy (/ws/kali-terminal) → kali-sandbox terminal server (port 8016) → PTY /bin/bash
+```
+
+### Features
+
+| Feature | Description |
+|---------|-------------|
+| **Full PTY** | Interactive bash shell with command history, tab completion, arrow keys, Ctrl+C, etc. |
+| **Dark theme** | Ayu-inspired color scheme with custom prompt (`redamon@kali`) |
+| **Connection status** | Real-time indicator: Connected (green), Connecting (yellow pulse), Disconnected (grey), Error (red) |
+| **Auto-reconnect** | Exponential backoff (2s, 4s, 8s, 16s, 32s) up to 5 attempts on disconnect |
+| **Fullscreen** | Toggle fullscreen mode for immersive terminal use |
+| **Reconnect** | Manual reconnect button (disabled during connection attempts) |
+| **Keepalive** | Browser-side ping every 30 seconds to prevent idle disconnects |
+| **Resize sync** | Terminal dimensions automatically sync with window size via ResizeObserver |
+
+### Use Cases
+
+- **Manual tool execution** — run Metasploit, Nmap, Hydra, sqlmap, or any Kali tool directly
+- **Debugging** — inspect the sandbox environment, check processes, review logs
+- **Scripting** — write and execute custom scripts inside the container
+- **Supplementing the agent** — perform manual steps the AI agent cannot or should not automate
+
+> **Note:** This tab provides direct sandbox access. For managing **remote sessions opened by the AI agent** (meterpreter, reverse shells, etc.), use the **Reverse Shell** tab instead.
 
 ---
 

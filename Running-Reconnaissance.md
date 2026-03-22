@@ -58,7 +58,7 @@ While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds
 - **ExternalDomain** nodes appear from URLScan enrichment (GROUP 1)
 - **Port** nodes attach to IPs, Shodan enrichment data merges in (GROUP 3 — parallel: Naabu + Shodan)
 - **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
-- **Endpoint** and **Parameter** nodes branch out (GROUP 5 — parallel: Katana + GAU + Kiterunner)
+- **Endpoint** and **Parameter** nodes branch out (GROUP 5 — parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf)
 - **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 — Nuclei + MITRE)
 
 ---
@@ -84,7 +84,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | ↳ *DNS* | DNS resolution for all subdomains | 20 parallel workers |
 | **GROUP 3** | Shodan + Port Scan (Naabu) | 2 parallel tasks |
 | **GROUP 4** | HTTP Probe (httpx) | Sequential (internally parallel) |
-| **GROUP 5** | Resource Enum (Katana + Hakrawler + GAU + Kiterunner + jsluice) | 4 tools parallel, then jsluice sequential |
+| **GROUP 5** | Resource Enum (Katana + Hakrawler + GAU + Kiterunner + jsluice + FFuf) | 4 tools parallel, then jsluice → FFuf sequential |
 | **GROUP 6** | Vuln Scan (Nuclei) + MITRE Enrichment | Sequential |
 
 Each phase builds on the previous group's output. You can control which modules run via the **Scan Modules** setting in your project configuration.
@@ -188,8 +188,9 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 | **GAU** | Passive | Queries Wayback Machine, Common Crawl, AlienVault OTX, URLScan.io for historical URLs |
 | **Kiterunner** | Active | API brute-forcer testing REST/GraphQL route wordlists |
 | **jsluice** | Passive | JavaScript analysis — extracts URLs, endpoints, and embedded secrets (AWS keys, API tokens, etc.) from .js files discovered by Katana/Hakrawler |
+| **FFuf** | Active | Directory/endpoint fuzzing using wordlists (SecLists + custom uploads) to discover hidden content |
 
-Katana, Hakrawler, GAU, and Kiterunner run in parallel. Once crawling completes, jsluice analyzes the discovered JavaScript files sequentially to extract hidden endpoints and secrets.
+Katana, Hakrawler, GAU, and Kiterunner run in parallel. Once crawling completes, jsluice analyzes the discovered JavaScript files sequentially, then FFuf brute-forces directory paths using wordlists to find hidden content.
 
 Results are merged, deduplicated, and classified:
 - **Categories:** auth, file_access, api, dynamic, static, admin

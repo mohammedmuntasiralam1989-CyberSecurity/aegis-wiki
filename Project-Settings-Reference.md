@@ -305,6 +305,39 @@ jsluice is a passive JavaScript analysis tool compiled into the recon container.
 
 ---
 
+## Directory Fuzzer (FFuf)
+
+FFuf (Fuzz Faster U Fool) brute-forces directory and endpoint paths using wordlists to discover hidden content that crawlers cannot find — admin panels, backup files, configuration pages, and undocumented APIs. Runs after jsluice and before Kiterunner in the pipeline. Disabled by default.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enable FFuf | false | Master toggle for directory fuzzing |
+| Wordlist | common.txt | SecLists wordlist: `common.txt`, `raft-medium-directories.txt`, or `directory-list-2.3-small.txt`. Custom uploaded wordlists also appear here |
+| Threads | 40 | Concurrent fuzzing threads |
+| Rate | 0 | Requests per second (0 = unlimited). Capped by RoE if active |
+| Timeout | 10 | Per-request timeout in seconds |
+| Max Time | 600 | Overall fuzzing timeout in seconds (per target) |
+| Match Codes | 200, 201, 204, 301, 302, 307, 308, 401, 403, 405 | HTTP status codes to keep |
+| Filter Codes | [] | HTTP status codes to exclude |
+| Filter Size | | Response sizes to filter (comma-separated, e.g., `0,4242`) |
+| Extensions | [] | File extensions to append (e.g., `.php`, `.bak`, `.env`) |
+| Recursion | false | Enable recursive fuzzing into discovered directories |
+| Recursion Depth | 2 | Maximum recursion depth (1-5) |
+| Auto-Calibrate | true | Automatically filter false positives |
+| Follow Redirects | false | Follow HTTP redirects |
+| Custom Headers | [] | Custom HTTP headers (one per line, `Name: Value` format) |
+| Smart Fuzz | true | Fuzz under base paths discovered by crawlers (e.g., `/api/v1/FUZZ`) |
+
+**Custom Wordlists:**
+
+Upload your own `.txt` wordlists per-project via the FFuf settings UI. Uploaded wordlists appear in the dropdown under "Your custom lists" alongside the built-in SecLists. Maximum file size: 50 MB.
+
+> **Stealth mode:** FFuf is automatically **disabled** in stealth mode (it is an active brute-force tool).
+>
+> **RoE:** When Rules of Engagement are active and `FFUF_RATE` is 0 (unlimited), it is automatically capped to the RoE max requests per second.
+
+---
+
 ## Vulnerability Scanner (Nuclei)
 
 Template-based vulnerability scanning with 9,000+ community templates.

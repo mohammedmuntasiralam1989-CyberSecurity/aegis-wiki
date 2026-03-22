@@ -14,7 +14,7 @@
 - [The Graph Dashboard](The-Graph-Dashboard)
 - [Running Reconnaissance](Running-Reconnaissance)
 - [AI Agent Guide](AI-Agent-Guide)
-- [Remote Shells](Remote-Shells)
+- [Reverse Shells](Reverse-Shells)
 
 **Scanning & OSINT**
 

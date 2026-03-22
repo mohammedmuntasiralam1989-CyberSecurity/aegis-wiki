@@ -153,9 +153,12 @@ Controls what metadata is extracted from live HTTP services. Over 25 toggles for
 
 ### Tab 6: Resource Enumeration
 
-Three tools for discovering web endpoints:
+Six tools for discovering web endpoints:
 
 - **Katana** — active web crawling with configurable depth and URL limits
+- **Hakrawler** — DOM-aware web crawling via Docker container
+- **jsluice** — passive JavaScript analysis to extract URLs, endpoints, and secrets
+- **FFuf** — directory/endpoint fuzzing using wordlists to discover hidden content (admin panels, backup files, configs, undocumented APIs). Supports built-in SecLists wordlists and custom `.txt` wordlist uploads per project
 - **GAU** — passive URL discovery from web archives (disabled by default)
 - **Kiterunner** — API endpoint brute-forcing with REST/GraphQL wordlists
 

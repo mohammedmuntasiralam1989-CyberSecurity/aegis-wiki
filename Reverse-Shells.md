@@ -1,14 +1,16 @@
-# Remote Shells — Live Session Interaction
+# Reverse Shells — Live Session Interaction
 
-The **Remote Shells** tab provides a unified view of every active session established by the AI agent — meterpreter shells, raw reverse/bind shells, background handlers, and netcat listeners. Sessions appear automatically within seconds of being opened, and each one can be interacted with directly from the browser.
+The **Reverse Shell** tab (formerly "Remote Shells") provides a unified view of every active session established by the AI agent — meterpreter shells, raw reverse/bind shells, background handlers, and netcat listeners. Sessions appear automatically within seconds of being opened, and each one can be interacted with directly from the browser.
+
+> **Note:** This tab manages **remote sessions opened by the AI agent**. For direct interactive shell access to the Kali sandbox, use the **[RedAmon Terminal](The-Graph-Dashboard#redamon-terminal)** tab instead.
 
 ---
 
 ## Overview
 
-When the AI agent exploits a target and establishes a session (e.g., a meterpreter reverse shell), it automatically appears in the Remote Shells tab. You can select any session to open an interactive terminal, send commands, and see the output in real time — without switching to a separate tool or terminal window.
+When the AI agent exploits a target and establishes a session (e.g., a meterpreter reverse shell), it automatically appears in the Reverse Shell tab. You can select any session to open an interactive terminal, send commands, and see the output in real time — without switching to a separate tool or terminal window.
 
-<!-- Screenshot: remote-shells-overview.png — The full Remote Shells tab showing the session list on the left and the interactive terminal on the right with command output -->
+<!-- Screenshot: remote-shells-overview.png — The full Reverse Shell tab showing the session list on the left and the interactive terminal on the right with command output -->
 ![Remote Shells Overview](images/remote-shells-overview.png)
 
 ---
@@ -51,4 +53,4 @@ The generated command auto-fills the terminal input for review — it does **not
 
 ## Concurrency with the AI Agent
 
-The Remote Shells tab and the AI agent share the same Metasploit console. When the agent is actively running a command (e.g., a long exploit or brute force attack), session interaction may be briefly delayed. The terminal will display an "Agent is executing" banner during these moments. Session listing always works regardless of agent activity, as it reads from a background cache.
+The Reverse Shell tab and the AI agent share the same Metasploit console. When the agent is actively running a command (e.g., a long exploit or brute force attack), session interaction may be briefly delayed. The terminal will display an "Agent is executing" banner during these moments. Session listing always works regardless of agent activity, as it reads from a background cache.

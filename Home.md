@@ -26,7 +26,8 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [The Graph Dashboard](The-Graph-Dashboard) | Main interface tour — toolbar, 2D/3D graph, data table, node details, bottom bar |
 | [Running Reconnaissance](Running-Reconnaissance) | Starting scans, real-time logs, the parallelized fan-out/fan-in pipeline, downloading results |
 | [AI Agent Guide](AI-Agent-Guide) | Chat interface, agent phases, Wave Runner (parallel tools), approval workflows, guidance, reports |
-| [Remote Shells](Remote-Shells) | Live session interaction, Command Whisperer, meterpreter/shell management, session upgrade |
+| [Reverse Shells](Reverse-Shells) | Live session interaction, Command Whisperer, meterpreter/shell management, session upgrade |
+| [RedAmon Terminal](The-Graph-Dashboard#redamon-terminal) | Direct interactive Kali sandbox shell via xterm.js — fullscreen, auto-reconnect, all pentesting tools |
 
 ### Scanning & OSINT
 
