@@ -394,8 +394,8 @@ Enrich findings with CVSS scores, descriptions, and references.
 | CVE Source | nvd | Data source: `nvd` or `vulners` |
 | Max CVEs per Finding | 20 | Maximum entries per technology (1-100) |
 | Min CVSS Score | 0 | Only include CVEs at or above this score (0-10) |
-| NVD API Key | — | Free key from nist.gov — ~80x faster with key |
-| Vulners API Key | — | Key for Vulners data source |
+
+> **Note:** NVD and Vulners API keys are configured in **Global Settings → API Keys** (user-scoped), not in project settings.
 
 ---
 
@@ -551,7 +551,7 @@ Passive OSINT enrichment using URLScan.io historical scan data. Runs in the reco
 | URLScan Enabled | false | Master toggle for URLScan.io enrichment |
 | Max Results | 500 | Maximum scan results to fetch per domain (1-10000) |
 
-**API Key:** Optional. Configure in Global Settings → Tool API Keys. Without an API key, only public scan results are available with lower rate limits. With a key, you get access to private scans and higher rate limits.
+**API Key:** Optional. Configure in Global Settings → API Keys. Without an API key, only public scan results are available with lower rate limits. With a key, you get access to private scans and higher rate limits.
 
 **Graph nodes created/enriched:** Domain, Subdomain, IP, Endpoint, Parameter, ExternalDomain. URL paths from historical scans are parsed into Endpoint and Parameter nodes. External domains encountered in scans are tracked as ExternalDomain nodes for situational awareness.
 

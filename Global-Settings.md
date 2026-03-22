@@ -1,13 +1,13 @@
-# Global Settings
+# Global Settings (User-Scoped)
 
-Global Settings is the central configuration page for resources shared across **all projects and users**. It is accessible from the **gear icon** in the top navigation bar (far right).
+Global Settings is the personal configuration page for the current user. Settings configured here apply **across all projects**. It is accessible from the **gear icon** in the top navigation bar (far right).
 
 <!-- Screenshot: global-settings-topbar.png — The top navigation bar with the gear icon highlighted on the far right -->
 ![Top bar — Global Settings icon](images/global-settings-topbar.png)
 
-The page is divided into three sections: **LLM Providers**, **Tool API Keys**, and **Agent Skills**.
+The page is divided into four sections: **LLM Providers**, **API Keys**, **Tunneling**, and **Agent Skills**.
 
-<!-- Screenshot: global-settings-overview.png — The full Global Settings page showing all three sections (LLM Providers, Tool API Keys, Agent Skills) -->
+<!-- Screenshot: global-settings-overview.png — The full Global Settings page showing all sections -->
 ![Global Settings page overview](images/global-settings-overview.png)
 
 ---
@@ -24,19 +24,35 @@ Click **Add Provider** to register a new provider. Choose the type (OpenAI, Anth
 
 ---
 
-## Tool API Keys
+## API Keys
 
-Store API keys for external OSINT and reconnaissance services. These keys are saved per-user in the database and are used by the agent's tools at runtime.
+Store API keys for external OSINT and reconnaissance services. These keys are saved per-user in the database and are used by both the AI agent's tools and the recon pipeline at runtime.
 
-| Field | What it enables |
-|-------|-----------------|
-| **Tavily API Key** | `web_search` tool — CVE research, exploit lookups, and general web queries |
-| **Shodan API Key** | `shodan` tool — internet-wide OSINT (host info, reverse DNS, domain DNS, passive CVEs) and Shodan recon pipeline modules |
-| **SerpAPI Key** | `google_dork` tool — Google dorking OSINT (`site:`, `inurl:`, `filetype:`). Free tier: 250 searches/month |
+| Field | Used by | What it enables |
+|-------|---------|-----------------|
+| **Tavily API Key** | AI Agent | `web_search` tool — CVE research, exploit lookups, and general web queries |
+| **Shodan API Key** | AI Agent, Recon Pipeline | `shodan` tool — internet-wide OSINT (host info, reverse DNS, domain DNS, passive CVEs) |
+| **SerpAPI Key** | AI Agent | `google_dork` tool — Google dorking OSINT (`site:`, `inurl:`, `filetype:`). Free tier: 250 searches/month |
+| **NVD API Key** | Recon Pipeline | NIST NVD API key — increases CVE lookup rate limit from 5 to 120 requests/30s |
+| **Vulners API Key** | Recon Pipeline | Vulners CVE database — alternative to NVD for vulnerability lookups with richer exploit data |
+| **URLScan API Key** | Recon Pipeline | URLScan.io OSINT enrichment — higher rate limits and access to private scans |
 
 Each field is a **secret input** with an eye icon to toggle visibility. Signup links are provided next to each field to help you obtain a key. After entering or updating a key, click **Save Settings** to persist the change.
 
-> **Note:** Tool API keys are stored exclusively in the database via this page. They are **not** read from environment variables.
+> **Note:** All API keys are stored exclusively in the database via this page (user-scoped). They are **not** read from environment variables or project settings.
+
+### Key Rotation
+
+Each API key field has a **Key Rotation** button on the right side. This lets you configure multiple keys per tool for automatic round-robin rotation to avoid rate limits.
+
+Click the button to open the rotation modal:
+
+1. **Extra API Keys** — paste additional keys, one per line. These keys plus the main key form the rotation pool. All keys are treated equally.
+2. **Rotate Every N Calls** — after this many API calls, the system switches to the next key in the pool (default: 10).
+
+Once configured, a badge below the field shows the total key count and rotation interval (e.g., "3 keys total, rotate every 10 calls").
+
+> **Tip:** Key rotation is especially useful for NVD (rate-limited to 5 requests/30s without a key) and Shodan (paid plans have per-key quotas). With multiple free NVD keys, you can multiply your effective rate limit.
 
 ---
 
