@@ -105,7 +105,7 @@ A hierarchical tree of modules you can enable/disable. Disabling a parent automa
 Domain Discovery (root — always on)
   └── Port Scan
        └── HTTP Probe
-            ├── Resource Enumeration (Katana, GAU, Kiterunner)
+            ├── Resource Enumeration (Katana, GAU, Kiterunner, Arjun)
             └── Vulnerability Scanning (Nuclei)
 ```
 
@@ -129,7 +129,7 @@ Groups all passive and active discovery tools in a single section with three sub
 - **Shodan OSINT Enrichment** — passive internet-wide reconnaissance using the Shodan REST API. Four toggles: Host Lookup, Reverse DNS, Domain DNS, and Passive CVEs. Requires a Shodan API key in Global Settings. Falls back to the free InternetDB API when the paid API returns 403
 - **URLScan.io Enrichment** — passive enrichment using URLScan.io historical scan data. Discovers subdomains, IPs, TLS metadata, server technologies, and external domains. Configurable max results (default: 500). Optional API key for higher rate limits
 
-Each section header shows a **Node Info Tooltip** (waypoints icon) indicating which graph node types the tool creates.
+Each section header shows a **Node Info Tooltip** (waypoints icon) indicating which graph node types the tool **consumes** (input, blue pills) and **produces** (output, purple pills).
 
 > See [Project Settings Reference > Subdomain Discovery](Project-Settings-Reference#subdomain-discovery), [Shodan OSINT Enrichment](Project-Settings-Reference#shodan-osint-enrichment), and [URLScan.io Enrichment](Project-Settings-Reference#urlscanio-enrichment) for all parameters.
 
@@ -153,7 +153,7 @@ Controls what metadata is extracted from live HTTP services. Over 25 toggles for
 
 ### Tab 6: Resource Enumeration
 
-Six tools for discovering web endpoints:
+Seven tools for discovering web endpoints and hidden parameters:
 
 - **Katana** — active web crawling with configurable depth and URL limits
 - **Hakrawler** — DOM-aware web crawling via Docker container
@@ -161,6 +161,7 @@ Six tools for discovering web endpoints:
 - **FFuf** — directory/endpoint fuzzing using wordlists to discover hidden content (admin panels, backup files, configs, undocumented APIs). Supports built-in SecLists wordlists and custom `.txt` wordlist uploads per project
 - **GAU** — passive URL discovery from web archives (disabled by default)
 - **Kiterunner** — API endpoint brute-forcing with REST/GraphQL wordlists
+- **Arjun** — hidden HTTP parameter discovery testing ~25,000 parameter names against discovered endpoints. Supports multiple methods (GET/POST/JSON/XML) running in parallel (disabled by default)
 
 > See [Project Settings Reference > Resource Enumeration](Project-Settings-Reference#web-crawler-katana) for all parameters.
 

@@ -22,6 +22,7 @@ Every project in RedAmon has **190+ configurable parameters** that control the b
 - [API Discovery (Kiterunner)](#api-discovery-kiterunner)
 - [Web Crawler (Hakrawler)](#web-crawler-hakrawler)
 - [JavaScript Analysis (jsluice)](#javascript-analysis-jsluice)
+- [Parameter Discovery (Arjun)](#parameter-discovery-arjun)
 - [Vulnerability Scanner (Nuclei)](#vulnerability-scanner-nuclei)
 - [CVE Enrichment](#cve-enrichment)
 - [MITRE Mapping](#mitre-mapping)
@@ -81,6 +82,8 @@ domain_discovery (root)
 
 Controls how ports are discovered on target hosts.
 
+**Graph nodes — consumes:** IP, Domain | **produces:** Port, Service
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Top Ports | 1000 | Port selection: 100, 1000, or custom |
@@ -101,6 +104,8 @@ Controls how ports are discovered on target hosts.
 ## HTTP Prober (httpx)
 
 Controls what metadata is extracted from live HTTP services.
+
+**Graph nodes — consumes:** Domain, IP, Port, Service | **produces:** BaseURL, Certificate, Technology, Header, Service, Port
 
 **Connection Settings:**
 
@@ -181,6 +186,8 @@ Raw socket banner extraction for non-HTTP services.
 
 Active web crawling for endpoint and parameter discovery.
 
+**Graph nodes — consumes:** BaseURL | **produces:** Endpoint, Parameter, BaseURL
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Enable Katana | true | Master toggle for active web crawling |
@@ -198,6 +205,8 @@ Active web crawling for endpoint and parameter discovery.
 ## Passive URL Discovery (GAU)
 
 Passive URL discovery from web archives and threat intelligence sources.
+
+**Graph nodes — consumes:** Domain, Subdomain | **produces:** Endpoint, Parameter, BaseURL
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
@@ -236,6 +245,8 @@ Passive URL discovery from web archives and threat intelligence sources.
 
 API endpoint brute-forcing using real-world Swagger/OpenAPI wordlists.
 
+**Graph nodes — consumes:** BaseURL | **produces:** Endpoint, BaseURL
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Enable Kiterunner | true | Master toggle for API brute-forcing |
@@ -272,6 +283,8 @@ API endpoint brute-forcing using real-world Swagger/OpenAPI wordlists.
 
 Hakrawler is a DOM-aware web crawler that runs as a Docker container alongside Katana. It provides an additional crawling perspective with scope-aware link following.
 
+**Graph nodes — consumes:** BaseURL | **produces:** Endpoint, Parameter, BaseURL
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Enable Hakrawler | true | Master toggle for Hakrawler crawling |
@@ -292,6 +305,8 @@ Hakrawler is a DOM-aware web crawler that runs as a Docker container alongside K
 
 jsluice is a passive JavaScript analysis tool compiled into the recon container. It analyzes JS files discovered by Katana/Hakrawler to extract hidden URLs, API endpoints, and embedded secrets.
 
+**Graph nodes — consumes:** BaseURL, Endpoint | **produces:** Endpoint, Parameter, BaseURL, Secret
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Enable jsluice | true | Master toggle for JavaScript analysis |
@@ -308,6 +323,8 @@ jsluice is a passive JavaScript analysis tool compiled into the recon container.
 ## Directory Fuzzer (FFuf)
 
 FFuf (Fuzz Faster U Fool) brute-forces directory and endpoint paths using wordlists to discover hidden content that crawlers cannot find — admin panels, backup files, configuration pages, and undocumented APIs. Runs after jsluice and before Kiterunner in the pipeline. Disabled by default.
+
+**Graph nodes — consumes:** BaseURL, Endpoint | **produces:** Endpoint, BaseURL
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
@@ -338,9 +355,38 @@ Upload your own `.txt` wordlists per-project via the FFuf settings UI. Uploaded 
 
 ---
 
+## Parameter Discovery (Arjun)
+
+Arjun discovers hidden HTTP query and body parameters on discovered endpoints by testing ~25,000 common parameter names. It finds debug parameters, admin functionality, and hidden API inputs that aren't visible in HTML forms or JavaScript. Runs after FFuf in the pipeline, testing endpoints already discovered by crawlers and fuzzers. Disabled by default.
+
+**Graph nodes — consumes:** BaseURL, Endpoint | **produces:** Parameter
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Enable Arjun | false | Master toggle for parameter discovery |
+| HTTP Methods | GET | Methods to test: GET (query params), POST (form body), JSON (JSON body), XML (XML body). Multiple methods run in parallel. |
+| Max Endpoints | 50 | Maximum number of discovered endpoints to test. API and dynamic endpoints are prioritized over static ones. |
+| Threads | 2 | Concurrent parameter testing threads per Arjun process |
+| Request Timeout | 15s | Per-request timeout |
+| Scan Timeout | 600s | Overall scan timeout per method |
+| Chunk Size | 500 | Number of parameters tested per request batch. Lower values increase accuracy but make more requests. |
+| Rate Limit | 0 | Max requests per second (0 = unlimited) |
+| Stable Mode | false | Add random delays between requests to avoid WAF detection. Forces threads to 1 internally. |
+| Passive Mode | false | Use CommonCrawl, OTX, and WaybackMachine only — no active requests to target |
+| Disable Redirects | false | Do not follow HTTP redirects during parameter testing |
+| Custom Headers | [] | Custom HTTP headers (e.g., auth tokens) added to every request |
+
+> **Stealth mode:** Arjun is automatically switched to **passive mode** in stealth mode (queries archives only, sends no requests to the target).
+>
+> **RoE:** When Rules of Engagement are active and `ARJUN_RATE_LIMIT` is 0 (unlimited), it is automatically capped to the RoE max requests per second.
+
+---
+
 ## Vulnerability Scanner (Nuclei)
 
 Template-based vulnerability scanning with 9,000+ community templates.
+
+**Graph nodes — consumes:** BaseURL, Endpoint, Technology, Domain | **produces:** Vulnerability, Endpoint, Parameter, CVE, MitreData, Capec
 
 **Performance Settings:**
 
@@ -388,6 +434,8 @@ Template-based vulnerability scanning with 9,000+ community templates.
 
 Enrich findings with CVSS scores, descriptions, and references.
 
+**Graph nodes — consumes:** Technology | **produces:** CVE, MitreData, Capec
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Enable CVE Lookup | true | Master toggle |
@@ -417,6 +465,8 @@ CWE/CAPEC enrichment of CVE findings.
 ## Security Checks
 
 25+ individual toggle-controlled checks grouped into six categories. Each check creates a Vulnerability node in the graph if the condition is detected.
+
+**Graph nodes — consumes:** BaseURL, IP, Subdomain, Domain | **produces:** Vulnerability
 
 **Global Settings:**
 
@@ -495,6 +545,8 @@ CWE/CAPEC enrichment of CVE findings.
 
 Configure GVM/OpenVAS network-level scanning.
 
+**Graph nodes — consumes:** IP, Port, Subdomain, Domain | **produces:** Vulnerability, Technology, Traceroute, Certificate, ExploitGvm, CVE, MitreData, Capec
+
 **Scan Configuration:**
 
 | Parameter | Default | Description |
@@ -520,6 +572,8 @@ Configure GVM/OpenVAS network-level scanning.
 ## Subdomain Discovery
 
 Configure passive and active subdomain enumeration. Located in the **Discovery & OSINT** tab.
+
+**Graph nodes — consumes:** Domain | **produces:** Domain, Subdomain, IP, DNSRecord
 
 Each passive source has an **enabled** toggle and a **max results** cap. All sources run in parallel and results are merged and deduplicated. After merging, **Puredns** validates the combined list against public DNS resolvers to remove wildcard and DNS-poisoned entries before DNS resolution proceeds.
 
@@ -553,7 +607,7 @@ Passive OSINT enrichment using URLScan.io historical scan data. Runs in the reco
 
 **API Key:** Optional. Configure in Global Settings → API Keys. Without an API key, only public scan results are available with lower rate limits. With a key, you get access to private scans and higher rate limits.
 
-**Graph nodes created/enriched:** Domain, Subdomain, IP, Endpoint, Parameter, ExternalDomain. URL paths from historical scans are parsed into Endpoint and Parameter nodes. External domains encountered in scans are tracked as ExternalDomain nodes for situational awareness.
+**Graph nodes — consumes:** Domain, BaseURL | **produces:** Domain, Subdomain, ExternalDomain, IP, Endpoint, Parameter. URL paths from historical scans are parsed into Endpoint and Parameter nodes (only when a matching BaseURL already exists from httpx). External domains encountered in scans are tracked as ExternalDomain nodes for situational awareness.
 
 **GAU deduplication:** When URLScan enrichment runs successfully, the `urlscan` provider is automatically removed from GAU's data sources to avoid redundant API calls.
 
@@ -572,13 +626,15 @@ Passive internet-wide OSINT enrichment using the Shodan REST API. Runs in the re
 | Domain DNS | false | Subdomain enumeration and DNS records via `/dns/domain/{domain}`. **Requires paid Shodan plan** — no free fallback. Domain mode only (skipped in IP mode) |
 | Passive CVEs | false | Extract known CVEs associated with discovered IPs. Reuses Host Lookup data if available; otherwise queries **InternetDB** directly (free, no key needed) |
 
-**Graph nodes created/enriched:** IP (os, isp, organization, country, city), Service, Subdomain, DNSRecord, Vulnerability, CVE. All use MERGE-based deduplication — data from Shodan is automatically merged with findings from Naabu, Nuclei, and other tools. Port discovery is handled by Naabu (not duplicated by Shodan enrichment).
+**Graph nodes — consumes:** IP, Subdomain, Domain | **produces:** IP, Port, Service, Subdomain, ExternalDomain, DNSRecord, Vulnerability, CVE. All use MERGE-based deduplication — data from Shodan is automatically merged with findings from Naabu, Nuclei, and other tools.
 
 ---
 
 ## GitHub Secret Hunting
 
 Configure GitHub repository scanning for leaked credentials.
+
+**Graph nodes — consumes:** Domain | **produces:** GithubHunt, GithubRepository, GithubPath, GithubSecret, GithubSensitiveFile
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
