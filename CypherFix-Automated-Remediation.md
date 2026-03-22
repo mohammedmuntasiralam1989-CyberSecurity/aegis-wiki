@@ -72,7 +72,7 @@ Navigate to **Project Settings** and open the **CypherFix Settings** tab (Tab 12
 
 ## Step 1: Starting Vulnerability Triage
 
-1. Open the **Graph Dashboard** for your project
+1. Open the **Red Zone** for your project
 2. Click the **CypherFix** tab in the view tabs at the top
 
 <!-- Screenshot: cypherfix-empty-state.png — The CypherFix tab showing the empty state with Shield icon, "No Remediations Yet" message, and Start Vulnerability Triage button -->

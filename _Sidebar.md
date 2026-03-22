@@ -11,7 +11,7 @@
 
 **Core Workflow**
 
-- [The Graph Dashboard](The-Graph-Dashboard)
+- [Red Zone](Red-Zone)
 - [Running Reconnaissance](Running-Reconnaissance)
 - [AI Agent Guide](AI-Agent-Guide)
 - [Reverse Shells](Reverse-Shells)

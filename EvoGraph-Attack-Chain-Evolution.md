@@ -157,4 +157,4 @@ For full implementation details, see:
 
 - **[AI Agent Guide](AI-Agent-Guide)** — learn how to use the agent that builds these chains
 - **[Attack Surface Graph](Attack-Surface-Graph)** — understand the recon graph that EvoGraph bridges to
-- **[The Graph Dashboard](The-Graph-Dashboard)** — explore the graph visualization
+- **[Red Zone](Red-Zone)** — explore the graph visualization

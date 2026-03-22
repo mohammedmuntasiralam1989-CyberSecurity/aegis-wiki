@@ -2,7 +2,7 @@
 
 The **Reverse Shell** tab (formerly "Remote Shells") provides a unified view of every active session established by the AI agent — meterpreter shells, raw reverse/bind shells, background handlers, and netcat listeners. Sessions appear automatically within seconds of being opened, and each one can be interacted with directly from the browser.
 
-> **Note:** This tab manages **remote sessions opened by the AI agent**. For direct interactive shell access to the Kali sandbox, use the **[RedAmon Terminal](The-Graph-Dashboard#redamon-terminal)** tab instead.
+> **Note:** This tab manages **remote sessions opened by the AI agent**. For direct interactive shell access to the Kali sandbox, use the **[RedAmon Terminal](Red-Zone#redamon-terminal)** tab instead.
 
 ---
 

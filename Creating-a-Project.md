@@ -326,4 +326,4 @@ The guardrail also runs when the AI agent starts a session (fail-closed), provid
 
 ## Next Steps
 
-With your project created, head to the **[Graph Dashboard](The-Graph-Dashboard)** to explore the main interface, then **[run your first reconnaissance](Running-Reconnaissance)**.
+With your project created, head to the **[Red Zone](Red-Zone)** to explore the main interface, then **[run your first reconnaissance](Running-Reconnaissance)**.

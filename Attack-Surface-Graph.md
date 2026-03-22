@@ -133,7 +133,7 @@ The text-to-Cypher system includes 25+ example query patterns and automatically 
 
 ## Graph Visualization
 
-The graph is visualized on the [Graph Dashboard](The-Graph-Dashboard):
+The graph is visualized on the [Red Zone](Red-Zone):
 
 - **2D mode** — force-directed layout with pan, zoom, and node selection
 - **3D mode** — WebGL rendering with rotation for large graphs
@@ -165,7 +165,7 @@ This means you can traverse from any recon graph node to see all attack chain ac
 
 ## Next Steps
 
-- **[The Graph Dashboard](The-Graph-Dashboard)** — learn how to explore the graph visually
+- **[Red Zone](Red-Zone)** — learn how to explore the graph visually
 - **[AI Agent Guide](AI-Agent-Guide)** — see how the agent queries the graph
 - **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — understand the attack chain graph that bridges to the recon graph
 - **[Data Export & Import](Data-Export-and-Import)** — export graph data

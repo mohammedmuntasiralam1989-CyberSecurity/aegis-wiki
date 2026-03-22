@@ -10,13 +10,13 @@ Make sure you have:
 
 1. A **user** selected (see [User Management](User-Management))
 2. A **project** created with a target domain **or IP/CIDR targets** configured (see [Creating a Project](Creating-a-Project))
-3. The **Graph Dashboard** open with your project selected (see [The Graph Dashboard](The-Graph-Dashboard))
+3. The **Red Zone** open with your project selected (see [Red Zone](Red-Zone))
 
 ---
 
 ## Step 1: Start the Reconnaissance
 
-1. On the **Graph Dashboard**, locate the **Recon Actions** group (blue) in the toolbar
+1. On the **Red Zone**, locate the **Recon Actions** group (blue) in the toolbar
 2. Click the **"Start Recon"** button
 
 A **confirmation modal** appears showing:

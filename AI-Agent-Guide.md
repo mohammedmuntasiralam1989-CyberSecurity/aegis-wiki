@@ -6,7 +6,7 @@ The AI Agent is RedAmon's autonomous pentesting engine — a LangGraph-based sys
 
 ## Opening the AI Agent
 
-1. On the **Graph Dashboard**, click the **"AI Agent"** button on the right side of the toolbar
+1. On the **Red Zone**, click the **"AI Agent"** button on the right side of the toolbar
 2. The **AI Agent Drawer** slides in from the right side of the screen
 
 <!-- Screenshot: 14-ai-agent-drawer.png — The AI Agent drawer open on the right side, showing the chat interface with connection status, phase badge, and message input area -->

@@ -534,14 +534,14 @@ ExploitGvm -[:EXPLOITED_CVE]-> CVE
 - **Empty states**: Charts gracefully show "No data available" when there is no data for that metric. This is normal for a fresh project before running any scans.
 - **Conditional sections**: Some rows (GVM Exploits, Known Exploits, GitHub Intelligence) only appear when relevant data exists, keeping the dashboard clean.
 - **Tooltips**: Hover over any chart bar or segment to see exact values. Tooltips adapt to your current theme (light or dark).
-- **Color consistency**: Node types use consistent colors across all charts (Nodes by Type, Most Connected Nodes, and the Graph Dashboard). Severity levels (critical/high/medium/low) also use a consistent palette throughout.
+- **Color consistency**: Node types use consistent colors across all charts (Nodes by Type, Most Connected Nodes, and the Red Zone). Severity levels (critical/high/medium/low) also use a consistent palette throughout.
 - **Theme support**: All charts use `chartTheme.ts` utilities (`getChartPalette()`, `getChartChrome()`, `severityColor()`) and respond to light/dark theme changes via the `useTheme` hook.
 
 ---
 
 ## Next Steps
 
-- **[The Graph Dashboard](The-Graph-Dashboard)** — Explore your attack surface visually
+- **[Red Zone](Red-Zone)** — Explore your attack surface visually
 - **[AI Agent Guide](AI-Agent-Guide)** — Learn how the AI agent executes attack chains
 - **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — Visualize how attack chains evolve over time
 - **[Agent Skills](Attack-Skills)** — Built-in and user-defined agent skill workflows

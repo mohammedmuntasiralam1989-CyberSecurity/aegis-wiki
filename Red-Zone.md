@@ -1,10 +1,10 @@
-# The Graph Dashboard
+# Red Zone
 
-The **Graph Dashboard** (`/graph`) is the primary interface of RedAmon. This is where you visualize your attack surface, launch scans, interact with the AI agent, and explore findings. This page gives you a complete tour of every element on screen.
+The **Red Zone** (`/graph`) is the primary interface of RedAmon. This is where you visualize your attack surface, launch scans, interact with the AI agent, and explore findings. This page gives you a complete tour of every element on screen.
 
 ---
 
-## Accessing the Graph Dashboard
+## Accessing the Red Zone
 
 1. Select a project from the **Project Selector** dropdown in the top navigation bar (or navigate from the Projects page)
 2. Click **"Red Zone"** in the top navigation bar (the crosshair icon)
@@ -43,7 +43,7 @@ The top navigation bar is present on every page.
 |---------|-------------|
 | **RedAmon Logo** | Click to go home |
 | **Projects** (folder icon) | Navigate to the Projects management page |
-| **Red Zone** (crosshair icon) | Navigate to the Graph Dashboard (current page) |
+| **Red Zone** (crosshair icon) | Navigate to the Red Zone (current page) |
 | **Project Selector** | Dropdown to switch between projects. Shows project name and target domain. Selection persists across sessions |
 | **Theme Toggle** | Switch between light and dark mode |
 | **User Avatar** | Shows the current user |
@@ -274,7 +274,7 @@ The AI Agent drawer is the most feature-rich panel. It provides a full chat inte
 
 ## Next Steps
 
-Now that you're familiar with the Graph Dashboard, learn how to:
+Now that you're familiar with the Red Zone, learn how to:
 
 - **[Run your first reconnaissance](Running-Reconnaissance)** to populate the graph
 - **[Use the AI Agent](AI-Agent-Guide)** to analyze findings and perform automated pentesting

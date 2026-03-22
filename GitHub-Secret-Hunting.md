@@ -1,6 +1,6 @@
 # GitHub Secret Hunting
 
-RedAmon includes a **GitHub Secret Hunter** module that searches GitHub repositories for exposed secrets, API keys, and credentials related to your target. It runs as an independent module (separate from the recon pipeline), triggered from the Graph Dashboard toolbar.
+RedAmon includes a **GitHub Secret Hunter** module that searches GitHub repositories for exposed secrets, API keys, and credentials related to your target. It runs as an independent module (separate from the recon pipeline), triggered from the Red Zone toolbar.
 
 ---
 
@@ -64,7 +64,7 @@ The scanner requires a **Personal Access Token (PAT)** for API access. The token
 
 ## Step 3: Run the GitHub Hunt
 
-1. On the **Graph Dashboard**, locate the **GitHub Secret Hunt** group (orange, GitHub icon) in the toolbar
+1. On the **Red Zone**, locate the **GitHub Secret Hunt** group (orange, GitHub icon) in the toolbar
 2. Click the **"GitHub Hunt"** button
 
 <!-- Screenshot: 13-github-hunt.png — The GitHub hunt toolbar section showing the GitHub Hunt button, Logs button, and Download button -->

@@ -6,7 +6,7 @@ RedAmon provides multiple ways to export scan data, back up projects, and import
 
 ## Scan Data Downloads
 
-Each scanning module produces downloadable results from the Graph Dashboard toolbar:
+Each scanning module produces downloadable results from the Red Zone toolbar:
 
 | Module | Format | Button Location | Filename |
 |--------|--------|----------------|----------|
@@ -20,7 +20,7 @@ Download buttons only appear after the respective scan has completed.
 
 ## Data Table Export
 
-The **Data Table** view (accessible via the "Data Table" tab on the Graph Dashboard) supports Excel export:
+The **Data Table** view (accessible via the "Data Table" tab on the Red Zone) supports Excel export:
 
 1. Switch to **Data Table** view using the view tabs below the toolbar
 2. Optionally filter the data using the search bar
@@ -35,7 +35,7 @@ This exports all graph nodes in a flat table format with sortable columns.
 
 You can export any AI agent conversation as a Markdown report:
 
-1. Open the **AI Agent Drawer** on the Graph Dashboard
+1. Open the **AI Agent Drawer** on the Red Zone
 2. Load the conversation you want to export (or use the current one)
 3. Click the **download icon** in the drawer header
 4. A `.md` file downloads containing:
@@ -92,5 +92,5 @@ For advanced users, the Neo4j graph database is directly accessible:
 
 ## Next Steps
 
-- **[The Graph Dashboard](The-Graph-Dashboard)** — learn about the Data Table view
+- **[Red Zone](Red-Zone)** — learn about the Data Table view
 - **[Troubleshooting](Troubleshooting)** — resolve common issues
