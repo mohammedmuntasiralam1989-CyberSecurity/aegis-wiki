@@ -77,15 +77,29 @@ When the scan completes:
 
 The pipeline is organized into **execution groups**. Modules within each group run concurrently; groups execute sequentially because later groups depend on earlier results. Graph DB updates run in a dedicated background thread so the main pipeline is never blocked.
 
-| Group | Modules | Parallelism |
-|-------|---------|-------------|
-| **GROUP 1** | WHOIS + Subdomain Discovery + URLScan | 3 parallel tasks |
-| ↳ *Discovery* | crt.sh, HackerTarget, Subfinder, Amass, Knockpy | 5 parallel tools |
-| ↳ *DNS* | DNS resolution for all subdomains | 20 parallel workers |
-| **GROUP 3** | Shodan + Port Scan (Naabu) | 2 parallel tasks |
-| **GROUP 4** | HTTP Probe (httpx) | Sequential (internally parallel) |
-| **GROUP 5** | Resource Enum (Katana + Hakrawler + GAU + Kiterunner + jsluice + FFuf + Arjun) | 4 tools parallel, then jsluice → FFuf → Arjun sequential (Arjun methods parallel internally) |
-| **GROUP 6** | Vuln Scan (Nuclei) + MITRE Enrichment | Sequential |
+| Group | Phase | Tools | Type | Execution |
+|:-----:|-------|-------|:----:|-----------|
+| **1** | **Domain Discovery** | crt.sh, HackerTarget, Subfinder, Amass, Knockpy | Passive* | 5 tools parallel |
+| | **Wildcard Filtering** | Puredns | Active | Sequential |
+| | **DNS Resolution** | dnspython | Passive | 20 parallel workers |
+| | **WHOIS + URLScan** | python-whois, URLScan.io API | Passive | Parallel |
+| **3** | **Port Scanning** | Naabu | Active | Parallel with Shodan |
+| | **OSINT Enrichment** | Shodan / InternetDB | Passive | Parallel with Naabu |
+| **4** | **HTTP Probing** | httpx | Active | Internal parallel |
+| | **Tech Detection** | Wappalyzer | Passive | Sequential (post-probe) |
+| | **Banner Grabbing** | Custom (Python sockets: SSH, FTP, SMTP, MySQL, etc.) | Active | Parallel workers |
+| **5** | **Web Crawling** | Katana, Hakrawler | Active | Parallel |
+| | **Archive Discovery** | GAU (Wayback, CommonCrawl, OTX) | Passive | Parallel with crawlers |
+| | **JS Analysis** | jsluice | Passive | Sequential (post-crawl) |
+| | **Directory Fuzzing** | FFuf | Active | Sequential (post-jsluice) |
+| | **Parameter Discovery** | Arjun | Active | Methods parallel (GET/POST/JSON/XML) |
+| | **API Discovery** | Kiterunner | Active | Sequential per wordlist |
+| **6** | **Vulnerability Scanning** | Nuclei (9,000+ templates + DAST) | Active | Internal parallel |
+| | **Security Checks** | WAF bypass, direct IP access, TLS expiry, missing headers, cache-control | Active | Parallel workers |
+| | **CVE Enrichment** | NVD API, Vulners API | Passive | Sequential |
+| | **MITRE Enrichment** | CWE / CAPEC mapping | Passive | Sequential |
+
+<sub>*Amass can run in active mode when configured. Knockpy performs active DNS probing.</sub>
 
 Each phase builds on the previous group's output. You can control which modules run via the **Scan Modules** setting in your project configuration.
 
