@@ -15,6 +15,7 @@ RedAmon uses **agent skills** to guide the AI agent through specific exploitatio
    - [Classification Badge](#classification-badge)
 4. [Built-in Skills](#built-in-skills)
    - [CVE (MSF)](#cve-msf)
+   - [SQL Injection](#sql-injection)
    - [Hydra Credential Testing](#hydra-credential-testing)
    - [Social Engineering Simulation](#social-engineering-simulation)
    - [Availability Testing](#availability-testing)
@@ -28,17 +29,18 @@ The agent supports two types of agent skills:
 
 | Type | Skills | Description |
 |------|--------|-------------|
-| **Built-in** | CVE (MSF), Credential Testing, Social Engineering Simulation, Availability Testing | Ship with RedAmon. The agent has built-in knowledge of these workflows — no `.md` file is needed. |
-| **User** | Any custom skill you upload | Custom `.md` files that define reconnaissance, exploitation, and post-exploitation steps for any technique (SQL injection, XSS, SSRF, privilege escalation, etc.). |
+| **Built-in** | CVE (MSF), SQL Injection, Credential Testing, Social Engineering Simulation, Availability Testing | Ship with RedAmon. The agent has built-in knowledge of these workflows — no `.md` file is needed. |
+| **User** | Any custom skill you upload | Custom `.md` files that define reconnaissance, exploitation, and post-exploitation steps for any technique (XSS, SSRF, privilege escalation, etc.). |
 
 | # | Skill | Badge | Classification Key | Type |
 |---|-------|-------|--------------------|------|
 | 1 | **CVE (MSF)** | CVE/MSF (orange) | `cve_exploit` | Built-in |
-| 2 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
-| 3 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in |
-| 4 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in |
-| 5 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
-| 6 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
+| 2 | **SQL Injection** | SQLi (cyan) | `sql_injection` | Built-in |
+| 3 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
+| 4 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in |
+| 5 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in |
+| 6 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
+| 7 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
 
 Each skill provides **workflow prompts** that guide the agent step by step. The unclassified fallback is used when no skill matches — the agent uses all available tools generically.
 
@@ -166,8 +168,8 @@ The classification considers **all enabled skills** for the current project — 
 ```
 User request
     │
-    ├── Matches a user skill's description (or content preview)?
-    │   └── user_skill:<id>  (e.g., SQL injection, XXE, JWT abuse)
+    ├── Mentions SQL injection, SQLi, sqlmap, database dump, union/blind injection?
+    │   └── sql_injection
     │
     ├── Mentions CVE ID, vulnerability, or exploit module?
     │   └── cve_exploit
@@ -178,14 +180,20 @@ User request
     ├── Mentions phishing, payload, malicious document, msfvenom?
     │   └── phishing_social_engineering
     │
+    ├── Mentions DoS, denial of service, flooding, crash?
+    │   └── denial_of_service
+    │
+    ├── Matches a user skill's description (or content preview)?
+    │   └── user_skill:<id>  (e.g., XXE, JWT abuse)
+    │
     ├── Matches a known technique but no skill?
     │   └── <term>-unclassified  (e.g., ssrf-unclassified)
     │
-    └── Truly unclear?
-        └── cve_exploit (default)
+    └── General recon with no specific attack intent?
+        └── recon-unclassified
 ```
 
-The classification determines which workflow prompts the agent sees. **User skills inject their full `.md` content** into the prompt. Built-in skills use the agent's built-in knowledge (the LLM already knows how to use Metasploit, Hydra, etc.).
+The classification determines which workflow prompts the agent sees — regardless of phase. **All built-in skills inject their full workflow** into the agent's prompt from the start of the session, so the agent has structured guidance throughout both informational and exploitation phases. **User skills inject their full `.md` content** in the same way.
 
 ### Classification Badge
 
@@ -199,7 +207,7 @@ Once classified, the **agent skill badge** appears in the agent drawer's status 
 
 ## Built-in Skills
 
-Built-in skills ship with RedAmon and rely on the agent's inherent knowledge of the tools (Metasploit, Hydra, msfvenom, etc.). No `.md` file is injected — the agent already knows these workflows.
+Built-in skills ship with RedAmon. Each has a dedicated workflow prompt that is injected into the agent's system prompt from the start of the session, guiding the agent step by step through the attack methodology.
 
 ### CVE (MSF)
 
@@ -225,6 +233,48 @@ The agent searches for a matching Metasploit exploit module, configures target p
 12. `exploit` — execute
 
 **No-Module Fallback**: When no Metasploit module exists for a CVE, the agent falls back to manual exploitation using `execute_code`, `kali_shell`, `execute_nuclei`, and `execute_curl` with PoC scripts.
+
+---
+
+### SQL Injection
+
+**Classification**: `sql_injection`
+**Badge**: SQLi (cyan)
+**Tools**: `kali_shell` (sqlmap, interactsh-client), `execute_curl`, `execute_code`
+
+SQL injection testing using SQLMap and manual techniques. Covers error-based, union-based, blind boolean, blind time-based, and out-of-band (OOB) DNS exfiltration via interactsh-client.
+
+**7-Step Workflow:**
+
+1. **Target Analysis** — `execute_curl` baseline request to identify injectable parameters, technology stack, and DBMS hints
+2. **SQLMap Detection** — `kali_shell` runs sqlmap with configured level/risk to detect injection points and DBMS
+3. **WAF Bypass** — if WAF detected, retry with tamper scripts (space2comment, randomcase, charencode, etc.)
+4. **Exploitation** — based on detected technique: error-based/union (fast), blind boolean/time-based, or OOB DNS exfiltration
+5. **Long Scan Mode** — for scans exceeding 120s: background sqlmap process with polling
+6. **Data Extraction** — prioritized: banner → current user → databases → tables → columns → dump
+7. **Post-SQLi Escalation** — file read (`--file-read`), file write (`--file-write`), OS shell (`--os-shell`)
+
+**OOB DNS Exfiltration**: For blind injection where time-based is too slow, the agent starts `interactsh-client` as a background process to get a registered callback domain, injects OOB payloads (DBMS-specific), and polls for DNS interactions containing exfiltrated data.
+
+**Payload Reference**: The workflow includes static reference tables for auth bypass payloads, WAF bypass encodings, tamper scripts, and DBMS-specific error/time-based payloads.
+
+#### Project Settings
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| SQLMap Level | 1 | Injection test depth (1-5). Higher = more payloads, headers, cookies tested |
+| SQLMap Risk | 1 | Payload aggressiveness (1-3). Higher = OR-based and heavy payloads |
+| Tamper Scripts | _(empty)_ | Comma-separated SQLMap tamper scripts for WAF bypass (e.g., `space2comment,randomcase`) |
+
+#### Example Workflow
+
+> **You**: "Try SQL injection on http://target.com/login.jsp"
+
+1. **Step 1**: Agent sends baseline request with `execute_curl`, identifies POST form with `uid`/`passw` parameters, server is Apache-Coyote (Tomcat)
+2. **Phase transition**: Agent requests transition to exploitation
+3. **Step 2**: Agent runs `sqlmap -u ... --data='uid=test&passw=test' -p uid --batch --random-agent --dbs`
+4. **Step 4**: If sqlmap detects injection → enumerates databases, extracts tables and data
+5. **Step 7**: If privileges allow → attempts file read, OS shell
 
 ---
 
@@ -308,9 +358,10 @@ Disrupts service availability using flooding, resource exhaustion, and crash exp
 **Badge**: grey
 **Tools**: All available exploitation tools
 
-When no skill (built-in or user) matches the request and no user skill covers the technique, the classifier generates a descriptive snake_case term followed by `-unclassified`:
+When no skill (built-in or user) matches the request, the classifier generates a descriptive snake_case term followed by `-unclassified`:
 - "Test for SSRF on the API" → `ssrf-unclassified`
 - "Upload a web shell" → `file_upload-unclassified`
+- "Show me the attack surface" → `recon-unclassified`
 
 The agent uses all available tools generically without a mandatory workflow. The ReAct reasoning loop handles these based on the LLM's general knowledge.
 
