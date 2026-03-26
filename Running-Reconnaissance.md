@@ -83,8 +83,8 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | | **Wildcard Filtering** | Puredns | Active | Sequential |
 | | **WHOIS + URLScan** | python-whois, URLScan.io API | Passive | Parallel |
 | | **DNS Resolution** | dnspython | Passive | 20 parallel workers |
-| **Port Scanning** | **Port Scanning** | Naabu | Active | Parallel with Shodan |
-| | **OSINT Enrichment** | Shodan / InternetDB | Passive | Parallel with Naabu |
+| **Port Scanning** | **Port Scanning** | Masscan, Naabu | Active | Both parallel with Shodan |
+| | **OSINT Enrichment** | Shodan / InternetDB | Passive | Parallel with port scanners |
 | **HTTP Probing** | **HTTP Probing** | httpx | Active | Internal parallel |
 | | **Tech Detection** | Wappalyzer | Passive | Sequential (post-probe) |
 | | **Banner Grabbing** | Custom (Python sockets: SSH, FTP, SMTP, MySQL, etc.) | Active | Parallel workers |

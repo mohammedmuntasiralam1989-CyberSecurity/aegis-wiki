@@ -13,6 +13,7 @@ Every project in RedAmon has **190+ configurable parameters** that control the b
 
 - [Target Configuration](#target-configuration)
 - [Scan Module Toggles](#scan-module-toggles)
+- [Port Scanner (Masscan)](#port-scanner-masscan)
 - [Port Scanner (Naabu)](#port-scanner-naabu)
 - [HTTP Prober (httpx)](#http-prober-httpx)
 - [Technology Detection (Wappalyzer)](#technology-detection-wappalyzer)
@@ -76,6 +77,27 @@ domain_discovery (root)
 | Update Graph DB | true | Auto-import results into Neo4j |
 | WHOIS Max Retries | 3 | Retry attempts for WHOIS lookups |
 | DNS Max Retries | 3 | Retry attempts for DNS resolution |
+
+---
+
+## Port Scanner (Masscan)
+
+High-speed SYN port scanner optimized for large networks and IP/CIDR ranges. Runs in parallel with Naabu — results are merged and deduplicated automatically. Incompatible with Tor (raw SYN packets bypass TCP stack). Both scanners are enabled by default.
+
+**Graph nodes — consumes:** IP, Domain | **produces:** Port, Service
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enabled | true | Toggle Masscan on/off |
+| Top Ports | 1000 | Port selection: 100, 1000, or "full" for all 65535 |
+| Custom Ports | — | Manual port range (e.g., `80,443,8080-8090`). Overrides Top Ports |
+| Rate | 1000 | Packets per second. Masscan handles very high rates (10k+) |
+| Banners | false | Capture service banners (SSH, HTTP, etc.). Increases scan time |
+| Wait | 10 | Seconds to wait for late responses after scan completes |
+| Retries | 1 | Retry attempts for unresponsive ports |
+| Exclude Targets | — | Comma-separated IPs/CIDRs to exclude from scanning |
+
+> **Warning:** If both Masscan and Naabu are disabled, port scanning is skipped entirely and downstream modules (HTTP probe, vulnerability scanning) will produce no results.
 
 ---
 
