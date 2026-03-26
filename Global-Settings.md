@@ -36,6 +36,7 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 | **NVD API Key** | Recon Pipeline | NIST NVD API key — increases CVE lookup rate limit from 5 to 120 requests/30s |
 | **Vulners API Key** | Recon Pipeline | Vulners CVE database — alternative to NVD for vulnerability lookups with richer exploit data |
 | **URLScan API Key** | Recon Pipeline | URLScan.io OSINT enrichment — higher rate limits and access to private scans |
+| **GitHub Access Token** | GitHub Secret Hunt, TruffleHog | Personal Access Token (`ghp_...`) for GitHub API access — used by both the GitHub Secret Hunt and TruffleHog secret scanning modules. Requires `repo` scope for **private repo** access (public repos work without it) and `read:org` for organization scanning. For maximum security, use a **fine-grained token** scoped to specific repositories. |
 
 Each field is a **secret input** with an eye icon to toggle visibility. Signup links are provided next to each field to help you obtain a key. After entering or updating a key, click **Save Settings** to persist the change.
 

@@ -6,7 +6,7 @@ RedAmon uses a **Neo4j graph database** as the single source of truth for every 
 
 ## Node Types
 
-The graph contains **18 node types** organized into five categories.
+The graph contains **21 node types** organized into six categories.
 
 ### Infrastructure Nodes
 
@@ -54,6 +54,16 @@ Represent security findings and successful attacks:
 | **Capec** | capec_id, name, likelihood, severity, execution_flow | Common attack pattern |
 | **ChainFinding** | finding_type, severity, title, evidence, confidence | EvoGraph: agent discovery (replaces legacy Exploit node) — see [EvoGraph](EvoGraph-Attack-Chain-Evolution) |
 
+### TruffleHog Secret Scanning Nodes
+
+Represent findings from TruffleHog secret scanning:
+
+| Node | Key Properties | Description |
+|------|---------------|-------------|
+| **TrufflehogScan** | id, target_org, started_at, completed_at, total_findings, total_repositories | Scan metadata and statistics |
+| **TrufflehogRepository** | id, name | A scanned GitHub repository |
+| **TrufflehogFinding** | detector_name, verified, redacted, repository, file, commit, line, link | Individual secret finding with verification status |
+
 ---
 
 ## Relationship Chain
@@ -80,6 +90,11 @@ Vulnerability ──FOUND_AT──> Endpoint
 Vulnerability ──AFFECTS_PARAMETER──> Parameter
 Vulnerability ──HAS_CVE──> CVE
 IP/Subdomain/Domain ──HAS_VULNERABILITY──> Vulnerability
+
+TruffleHog secret scanning:
+Domain ──HAS_TRUFFLEHOG_SCAN──> TrufflehogScan
+TrufflehogScan ──HAS_REPOSITORY──> TrufflehogRepository
+TrufflehogRepository ──HAS_FINDING──> TrufflehogFinding
 
 EvoGraph bridges (attack chain → recon graph):
 AttackChain ─ ─CHAIN_TARGETS─ ─> IP / Subdomain

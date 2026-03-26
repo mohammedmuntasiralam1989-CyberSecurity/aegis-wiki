@@ -66,7 +66,7 @@ The toolbar is organized into **two rows** with action groups.
 | **Labels Toggle** | Show/hide node name labels on the graph |
 | **Target Info** | Displays the current project's target domain and subdomain configuration |
 | **Stealth Indicator** | Shows if stealth mode is active (passive-only scanning) |
-| **PAUSE ALL** | Emergency button (red/yellow) — instantly freezes **all** running pipelines (Recon, GVM, GitHub Hunt) and stops all AI agent conversations. Disabled when nothing is running. Shows "PAUSING..." with a spinner while the operation is in progress |
+| **PAUSE ALL** | Emergency button (red/yellow) — instantly freezes **all** running pipelines (Recon, GVM, GitHub Hunt, TruffleHog) and stops all AI agent conversations. Disabled when nothing is running. Shows "PAUSING..." with a spinner while the operation is in progress |
 
 > **When to use PAUSE ALL:** If you notice the recon, GVM scanner, or AI agent are targeting something unintended, click this button immediately. It freezes containers via Docker cgroups (no data loss) and cancels all running agent tasks. You can resume individual pipelines afterwards using their respective Resume buttons.
 
@@ -94,14 +94,20 @@ The second row contains four color-coded action groups:
 | **Logs** (terminal icon) | Opens the GVM logs drawer |
 | **Download** (download icon) | Download GVM results as JSON |
 
-#### GitHub Secret Hunt (Blue, GitHub icon)
+#### Other Scans (Blue, GitHub icon)
 
 | Button | Description |
 |--------|-------------|
-| **GitHub Hunt** | Launches the GitHub secret scanning module |
-| **Pause** / **Stop** / **Resume** | Same lifecycle controls as Recon (see above) |
-| **Logs** (terminal icon) | Opens the GitHub hunt logs drawer |
-| **Download** (download icon) | Download GitHub hunt results as JSON |
+| **Other Scans** | Opens a modal containing both **GitHub Secret Hunt** and **TruffleHog Secret Scanner**. Each scanner has independent Start, Pause, Stop, Resume, Logs, and Download controls within the modal |
+
+The **Other Scans** modal provides two secret scanning modules:
+
+| Scanner | Description |
+|---------|-------------|
+| **GitHub Secret Hunt** | Regex-based secret scanning with 40+ patterns and Shannon entropy analysis. See [GitHub Secret Hunting](GitHub-Secret-Hunting) |
+| **TruffleHog Secret Scanner** | 700+ secret detectors with optional verification against live APIs. See [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning) |
+
+Both scanners share the GitHub Access Token configured in Global Settings and can run independently with their own lifecycle controls (Start, Pause, Stop, Resume, Logs, Download).
 
 #### Agent Status (Right side)
 
@@ -250,7 +256,7 @@ When you click on a node in the graph (or a row in the data table), the **Node D
 
 ## Logs Drawer
 
-During any active scan (Recon, GVM, or GitHub Hunt), a **Logs Drawer** slides in from the right showing real-time output.
+During any active scan (Recon, GVM, GitHub Hunt, or TruffleHog), a **Logs Drawer** slides in from the right showing real-time output.
 
 <!-- Screenshot: 11-recon-logs.png — The Logs Drawer open during a reconnaissance scan, showing the current phase, progress indicator, and streaming log messages -->
 ![Recon Logs](images/11-recon-logs.png)
@@ -262,7 +268,7 @@ During any active scan (Recon, GVM, or GitHub Hunt), a **Logs Drawer** slides in
 | **Log messages** | Real-time streaming of scan output |
 | **Clear button** | Clear the current log display |
 
-Each scan type (Recon, GVM, GitHub Hunt) has its own independent logs drawer, toggled by the respective "Logs" button in the toolbar.
+Each scan type (Recon, GVM, GitHub Hunt, TruffleHog) has its own independent logs drawer, toggled by the respective "Logs" button in the toolbar or modal.
 
 ---
 

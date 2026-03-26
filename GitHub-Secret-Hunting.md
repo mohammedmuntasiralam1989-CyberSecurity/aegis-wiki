@@ -33,9 +33,11 @@ The scanner requires a **Personal Access Token (PAT)** for API access. The token
 
 | Scope | Required? | Purpose |
 |-------|-----------|---------|
-| **`repo`** | Yes | Read repository contents and search code |
+| **`repo`** | Yes | Full access to public and **private** repositories. Without this scope, only public repos are scanned. |
 | **`read:org`** | If scanning orgs | List organization repositories and members |
 | **`gist`** | If scanning gists | Access public and private gists |
+
+> **Private repos:** The `repo` scope grants access to all private repositories the token owner can see. To scan only specific private repos, use a **fine-grained personal access token** and grant access to individual repositories — this is the most secure option.
 
 8. Click **Generate token** and **copy the token immediately** (starts with `ghp_`). You won't see it again.
 

@@ -32,6 +32,7 @@ Every project in RedAmon has **190+ configurable parameters** that control the b
 - [URLScan.io Enrichment](#urlscanio-enrichment)
 - [Shodan OSINT Enrichment](#shodan-osint-enrichment)
 - [GitHub Secret Hunting](#github-secret-hunting)
+- [TruffleHog Secret Scanning](#trufflehog-secret-scanning)
 - [Agent Behavior](#agent-behavior)
 - [Hydra Credential Testing](#hydra-credential-testing)
 - [Social Engineering Simulation](#social-engineering-simulation)
@@ -648,6 +649,26 @@ Configure GitHub repository scanning for leaked credentials.
 | Output as JSON | false | Save results as downloadable JSON |
 
 > See [GitHub Secret Hunting](GitHub-Secret-Hunting) for a step-by-step setup guide including how to create a GitHub Personal Access Token.
+
+---
+
+## TruffleHog Secret Scanning
+
+Configure TruffleHog secret scanning with 700+ detectors and optional live API verification.
+
+**Graph nodes — consumes:** Domain | **produces:** TrufflehogScan, TrufflehogRepository, TrufflehogFinding
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Target Organization | — | GitHub org or username to scan |
+| Target Repositories | (all) | Comma-separated repo names to limit scope |
+| Only Verified | false | Only report findings verified as active against live APIs |
+| No Verification | false | Skip all API verification — faster but unconfirmed |
+| Concurrency | 8 | Concurrent scanning workers (1-20) |
+| Include Detectors | (all) | Comma-separated detector names to include |
+| Exclude Detectors | (none) | Comma-separated detector names to exclude |
+
+> **Note:** TruffleHog uses the GitHub Access Token from **Global Settings > API Keys** (shared with GitHub Secret Hunt). See [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning) for a step-by-step setup guide.
 
 ---
 

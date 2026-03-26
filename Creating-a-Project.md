@@ -209,9 +209,10 @@ Configure the GVM/OpenVAS network-level vulnerability scanner. Choose scan profi
 
 ### Tab 11: Integrations
 
-- **GitHub Secret Hunting** — configure GitHub API access for scanning repositories and gists for leaked secrets. Requires a Personal Access Token.
+- **GitHub Secret Hunting** — configure GitHub API access for scanning repositories and gists for leaked secrets. Requires a Personal Access Token (configured in Global Settings).
+- **TruffleHog Secret Scanning** — configure TruffleHog 700+ detector secret scanning with optional live API verification. Uses the same GitHub Access Token from Global Settings.
 
-> See [GitHub Secret Hunting](GitHub-Secret-Hunting) for a step-by-step setup guide.
+> See [GitHub Secret Hunting](GitHub-Secret-Hunting) and [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning) for step-by-step setup guides.
 
 ---
 
