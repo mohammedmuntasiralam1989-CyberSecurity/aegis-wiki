@@ -56,6 +56,12 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution) | Evolutive attack chain graph — 5 node types, bridge relationships, cross-session learning |
 | [Data Export & Import](Data-Export-and-Import) | Exporting projects, downloading scan data, Excel export |
 
+### Contributing
+
+| Page | What You'll Learn |
+|------|-------------------|
+| [AI-Assisted Development](AI-Assisted-Development) | Ship perfect PRs using AI coding agents — integration prompts, iterative review workflow, Claude Code setup |
+
 ### Reference & Help
 
 | Page | What You'll Learn |

@@ -37,6 +37,10 @@
 - [EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)
 - [Data Export & Import](Data-Export-and-Import)
 
+**Contributing**
+
+- [AI-Assisted Development](AI-Assisted-Development)
+
 **Reference & Help**
 
 - [Project Settings Reference](Project-Settings-Reference)
