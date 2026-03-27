@@ -22,40 +22,7 @@ RedAmon ships two structured prompts in [`readmes/coding_agent_prompts/`](../rea
 
 **Use when:** You're adding a tool the AI pentesting agent can use during interactive chat sessions — security scanners (Nmap, Nuclei, Nikto), exploitation frameworks (Metasploit), brute-force tools (Hydra), code execution environments, external OSINT APIs (Shodan, Tavily, SerpAPI), or any CLI/API tool the agent should invoke autonomously during a pentest.
 
-**Why it's complex:** A single agentic tool touches up to **15+ files** across 5 layers of the stack. The agent must know the tool exists (registry), know when it's allowed (phase map), ask permission if it's dangerous (confirmation gate), respect Rules of Engagement (RoE category map), behave differently in stealth mode (stealth rules), and stream progress for long-running executions. Meanwhile the webapp must display the tool in the settings UI, warn about missing API keys, and render execution results in the chat timeline. Here's every component affected:
-
-**Backend (Python — `agentic/`):**
-- `prompts/tool_registry.py` — **TOOL_REGISTRY** dict: the single source of truth. The agent's LLM reads this to decide which tools exist, what they do, and how to call them. Missing entry = tool is invisible to the agent.
-- `project_settings.py` — **TOOL_PHASE_MAP**: controls which phases (informational / exploitation / post_exploitation) the tool is available in. Also **DANGEROUS_TOOLS** frozenset for tools requiring user confirmation, and **DEFAULT_AGENT_SETTINGS** for configurable parameters.
-- `tools.py` — **PhaseAwareToolExecutor**: the dispatch engine. MCP-based tools (Types B/C) are auto-discovered. API-based tools (Type D) need a hardcoded `elif` branch in `execute()`, a dedicated `ToolManager` class, and an `update_*_tool()` hot-swap method.
-- `orchestrator.py` — **_init_tools()** and **_apply_project_settings()**: for Type D tools, this is where the API key is fetched from user settings, passed to the ToolManager, and hot-reloaded on the executor. Supports key rotation via `KeyRotator`.
-- `prompts/stealth_rules.py` — Per-tool stealth constraints injected into the system prompt when stealth mode is active. Every tool that sends traffic to a target needs a section here (FORBIDDEN / HEAVILY RESTRICTED / RESTRICTED).
-- `orchestrator_helpers/nodes/execute_tool_node.py` — Long-running tool detection (progress streaming), post-execution handlers (session/listener detection). Hardcoded per-tool checks.
-- `orchestrator_helpers/nodes/execute_plan_node.py` — **Duplicate** of the above for parallel plan execution (Wave Runner). Also contains **CATEGORY_TOOL_MAP** for RoE-based blocking. Both files must stay in sync.
-- `prompts/__init__.py` — Only if the tool is the primary tool for a new **attack skill** (like Hydra→brute_force, SQLMap→sql_injection). Adds workflow guidance to the agent's system prompt.
-- `prompts/classification.py` — Only if adding a new attack skill. Updates the intent classifier prompt.
-- `api.py` — `/defaults` endpoint, only if the tool has configurable settings (timeout, threads, etc.).
-
-**MCP Layer (`mcp/`):**
-- `servers/network_recon_server.py` (Type B) or `servers/[tool]_server.py` (Type C) — The actual `@mcp.tool()` function: CLI argument parsing via `shlex.split`, `subprocess.run` with timeout, output parsing, ANSI escape stripping, error handling, and a rich docstring the LLM reads.
-- `servers/run_servers.py` — Type C only: register the new server with its port in the **SERVERS** dict.
-- `kali-sandbox/Dockerfile` — Install the tool binary if not already in Kali (apt, pip, go install, wget).
-
-**Frontend (TypeScript/React — `webapp/src/`):**
-- `components/projects/ProjectForm/sections/ToolMatrixSection.tsx` — The **Tool Matrix** grid in project settings: add the tool as a row with phase checkboxes. If the tool needs an API key: add to **TOOL_KEY_INFO** constant and **fetchKeyStatus()** callback to show a yellow warning icon with an inline modal for key configuration.
-- `app/graph/components/AIAssistantDrawer/AIAssistantDrawer.tsx` — The chat drawer: **API_KEY_INFO** dict and missing-key detection in **fetchKeyStatus()** (duplicate of ToolMatrix check) to warn users about missing keys directly in the chat UI. Also **KNOWN_ATTACK_PATH_CONFIG** if the tool is part of a new attack skill (for chat UI badges).
-- `app/graph/components/AIAssistantDrawer/ToolExecutionCard.tsx` — **TOOL_KEY_LABEL** dict: maps tool name to a human-readable API key label shown on tool execution cards in the chat timeline when a key is missing.
-- `app/settings/page.tsx` — **Global Settings page**: only for Type D tools needing API keys. Add to `UserSettings` interface, `EMPTY_SETTINGS`, `TOOL_NAME_MAP`, and render a `SecretField` component for masked key input with toggle visibility.
-- `app/api/users/[id]/settings/route.ts` — GET endpoint (key masking logic) and PUT endpoint (whitelist of allowed fields). Ensures API keys are never returned in plain text except with `?internal=true`.
-- `components/projects/ProjectForm/sections/AttackSkillsSection.tsx` — Only if the tool powers a new built-in attack skill. Add to **BUILT_IN_SKILLS** array.
-- `app/api/users/[id]/attack-skills/available/route.ts` — Only if adding a new attack skill. Add to server-side **BUILT_IN_SKILLS** array.
-
-**Database (Prisma — `webapp/prisma/`):**
-- `schema.prisma` — **Project** model: update `agentToolPhaseMap` default JSON to include the new tool's phase array. **UserSettings** model (Type D only): add API key field. Tool-specific settings: add fields with `@default()` and `@map()`.
-- Existing DB rows need a SQL UPDATE to backfill the new tool into `agentToolPhaseMap` for projects created before the change.
-
-**Docker Compose:**
-- `docker-compose.yml` (root) and `agentic/docker-compose.yml` — Type C only: add `MCP_[TOOL]_URL` and optionally `MCP_[TOOL]_PROGRESS_URL` env vars to the agent service. Expose the new port on kali-sandbox.
+**Why it's complex:** A single agentic tool touches up to **15+ files** across 5 layers of the stack — backend Python (tool registry, phase map, dangerous tools, stealth rules, RoE categories, executor dispatch, orchestrator key lifecycle, progress streaming), MCP servers, Kali Dockerfile, frontend (Tool Matrix, chat drawer, Global Settings, API routes), Prisma schema, and Docker Compose. Miss one file and the integration breaks at runtime. The prompt covers every single one — see the full file-by-file breakdown inside [`PROMPT.ADD_AGENTIC_TOOL.md`](../readmes/coding_agent_prompts/PROMPT.ADD_AGENTIC_TOOL.md).
 
 **What it covers:**
 
@@ -128,28 +95,21 @@ We recommend using **[Claude Code](https://docs.anthropic.com/en/docs/claude-cod
 
 This iterative workflow uses the AI agent's ability to review its own output. Each loop catches mistakes the previous step missed. **Do not skip the review loops** — they're where the AI catches its own errors.
 
-```
-┌──────────────────────────────────────────────────────────┐
-│                                                          │
-│   ① PROMPT ──→ ② PLAN ──→ ③ REVIEW PLAN                 │
-│                              │                           │
-│                              ▼                           │
-│                          ④ IMPLEMENT                     │
-│                              │                           │
-│                              ▼                           │
-│                     ┌──→ ⑤ DEEP REVIEW                   │
-│                     │        │                           │
-│                     │     Issues?                         │
-│                     │     Yes → Fix → ─┘                 │
-│                     │     No  ↓                          │
-│                     │     ⑥ UNIT TESTS                   │
-│                     │        │                           │
-│                     │        ▼                           │
-│                     │     ⑦ END-TO-END UI TEST            │
-│                     │                                    │
-│                     └────────────────────────────────────┘
-│                                                          │
-└──────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    A["① PROMPT"] --> B["② PLAN"]
+    B --> C["③ REVIEW PLAN"]
+    C --> D["④ IMPLEMENT"]
+    D --> E["⑤ DEEP REVIEW"]
+    E -->|Issues found| F["Fix"]
+    F --> E
+    E -->|Clean| G["⑥ UNIT TESTS"]
+    G --> H["⑦ END-TO-END UI TEST"]
+    H --> I(["✅ PR Ready"])
+
+    style A fill:#2563eb,color:#fff
+    style I fill:#16a34a,color:#fff
+    style F fill:#dc2626,color:#fff
 ```
 
 ### Step 1 — Prompt
