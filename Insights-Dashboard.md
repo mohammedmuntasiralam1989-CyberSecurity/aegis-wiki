@@ -544,4 +544,4 @@ ExploitGvm -[:EXPLOITED_CVE]-> CVE
 - **[Red Zone](Red-Zone)** — Explore your attack surface visually
 - **[AI Agent Guide](AI-Agent-Guide)** — Learn how the AI agent executes attack chains
 - **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — Visualize how attack chains evolve over time
-- **[Agent Skills](Attack-Skills)** — Built-in and user-defined agent skill workflows
+- **[Agent Skills](Agent-Skills)** — Built-in and user-defined agent skill workflows

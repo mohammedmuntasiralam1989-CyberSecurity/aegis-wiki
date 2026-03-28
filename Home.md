@@ -42,7 +42,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | Page | What You'll Learn |
 |------|-------------------|
 | [AI Model Providers](AI-Model-Providers) | Setting up OpenAI, Anthropic, Ollama, OpenRouter, AWS Bedrock |
-| [Agent Skills](Attack-Skills) | Built-in skills (CVE, brute force, phishing), user-defined agent skills, classification badge, skill authoring |
+| [Agent Skills](Agent-Skills) | Built-in skills (CVE, brute force, phishing), user-defined agent skills, classification badge, skill authoring |
 | [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
 | [Rules of Engagement (RoE)](Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
 

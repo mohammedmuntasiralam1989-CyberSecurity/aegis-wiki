@@ -77,4 +77,4 @@ Each skill card shows the skill **name**, **description**, and **upload date**, 
 
 Uploaded skills appear as toggles in every project's settings, so each project can independently choose which skills to enable.
 
-> For details on writing skill files, classification, and built-in skills, see [Agent Skills](Attack-Skills).
+> For details on writing skill files, classification, and built-in skills, see [Agent Skills](Agent-Skills).

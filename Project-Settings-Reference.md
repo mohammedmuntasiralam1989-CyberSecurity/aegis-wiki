@@ -876,7 +876,7 @@ USE_TLS: true
 
 If left empty, the agent asks the user at runtime for SMTP credentials when email delivery is requested. The agent never attempts to send email without proper SMTP configuration.
 
-> See [Agent Skills > Social Engineering Simulation](Attack-Skills#phishing--social-engineering) for the full phishing workflow documentation.
+> See [Agent Skills > Social Engineering Simulation](Agent-Skills#phishing--social-engineering) for the full phishing workflow documentation.
 
 ---
 
