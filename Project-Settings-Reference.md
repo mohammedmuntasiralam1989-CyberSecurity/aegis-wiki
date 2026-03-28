@@ -32,6 +32,7 @@ Every project in RedAmon has **190+ configurable parameters** that control the b
 - [Subdomain Discovery](#subdomain-discovery)
 - [URLScan.io Enrichment](#urlscanio-enrichment)
 - [Shodan OSINT Enrichment](#shodan-osint-enrichment)
+- [Threat Intelligence Enrichment (7 OSINT Tools)](#threat-intelligence-enrichment-7-osint-tools)
 - [GitHub Secret Hunting](#github-secret-hunting)
 - [TruffleHog Secret Scanning](#trufflehog-secret-scanning)
 - [Agent Behavior](#agent-behavior)
@@ -650,6 +651,83 @@ Passive internet-wide OSINT enrichment using the Shodan REST API. Runs in the re
 | Passive CVEs | false | Extract known CVEs associated with discovered IPs. Reuses Host Lookup data if available; otherwise queries **InternetDB** directly (free, no key needed) |
 
 **Graph nodes — consumes:** IP, Subdomain, Domain | **produces:** IP, Port, Service, Subdomain, ExternalDomain, DNSRecord, Vulnerability, CVE. All use MERGE-based deduplication — data from Shodan is automatically merged with findings from Naabu, Nuclei, and other tools.
+
+---
+
+## Threat Intelligence Enrichment (7 OSINT Tools)
+
+Seven passive threat intelligence enrichment tools that run in **GROUP 3b** — concurrently with port scanning. All tools query external intelligence platforms using IPs and domains discovered in GROUP 1. Located in the **Discovery & OSINT** tab.
+
+> **API Keys:** All API keys are stored in **Global Settings > API Keys** (user-scoped, not per-project). Project settings contain only enable/disable toggles and optional limits. Enable a tool here, then add its key in Global Settings.
+
+> **OTX Exception:** OTX is enabled by default and works without an API key (anonymous requests, 1,000 req/hr).
+
+> **Key Rotation:** FOFA, OTX, Netlas, VirusTotal, ZoomEye, and CriminalIP support automatic round-robin key rotation — configure extra keys in Global Settings to avoid rate limiting mid-scan.
+
+**Graph nodes — consumes:** IP, Domain, Subdomain | **produces:** threat intelligence properties stored on existing IP and Domain nodes (no new node types). Results also written to `recon_domain.json` under per-tool keys.
+
+### Censys
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enabled | false | Enable Censys host intelligence enrichment. Requires both Censys API ID and API Secret in Global Settings |
+
+Queries `/v2/hosts/{ip}` for each discovered IP. Returns open ports, running services + banners, TLS certificate chains, geolocation, ASN, and OS fingerprint. On HTTP 429 (rate limit), stops querying and logs the limit.
+
+### FOFA
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enabled | false | Enable FOFA internet asset search enrichment. Requires FOFA API Key in Global Settings |
+| Max Results | 1000 | Maximum rows to fetch per query (hard cap: 10,000) |
+
+Queries the FOFA API using base64-encoded syntax (`domain="<domain>"` or per-IP queries). Returns IP:port pairs, HTTP titles, server headers, geolocation, certificate info, and protocol details. Supports both legacy (`email:key`) and modern (`key`-only) authentication formats.
+
+### OTX (AlienVault Open Threat Exchange)
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enabled | **true** | Enable OTX threat intelligence enrichment. Works without an API key (anonymous). Add OTX API Key in Global Settings for higher rate limits |
+
+Queries the OTX Indicators API v1 for each IP and domain. Returns threat reputation, pulse count, associated malware families, MITRE ATT&CK attack IDs, passive DNS records (first/last seen), and individual pulse details (adversaries, TLP, tags). Anonymous rate limit: 1,000 req/hr. With API key: 10,000 req/hr.
+
+> **OTX is the only enrichment tool enabled by default.** It requires no API key to function, making it active in every scan out of the box.
+
+### Netlas
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enabled | false | Enable Netlas internet intelligence enrichment. Requires Netlas API Key in Global Settings |
+| Max Results | 1000 | Maximum items to fetch per query (hard cap: 1,000) |
+
+Queries the Netlas Responses API (`host:{domain}` or `host:{ip}`). Returns port/service data, HTTP response headers and body snippets, geolocation (country, city, latitude/longitude, timezone), TLS certificate details, DNS records, and WHOIS data.
+
+### VirusTotal
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enabled | false | Enable VirusTotal reputation enrichment. Requires VirusTotal API Key in Global Settings |
+| Rate Limit | 4 | Requests per minute (free-tier limit). Increase for paid plans. On 429, the pipeline automatically waits 65 seconds and retries once |
+| Max Targets | 20 | Maximum number of domains + IPs to query per scan (caps API usage for large target sets) |
+
+Queries VirusTotal API v3 for each discovered domain (`/v3/domains/{domain}`) and IP (`/v3/ip_addresses/{ip}`). Returns reputation score, last analysis stats (malicious/suspicious/undetected AV engine counts), categories, tags, JARM fingerprint, registrar, total votes, and last analysis date.
+
+### ZoomEye
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enabled | false | Enable ZoomEye host search enrichment. Requires ZoomEye API Key in Global Settings |
+| Max Results | 1000 | Maximum items to fetch per query |
+
+Queries the ZoomEye API for hostname and IP searches. Returns open ports, service banners, device type/OS, web application fingerprints, geolocation (country, city, lat/lon, timezone), ASN, ISP, and SSL certificate details.
+
+### CriminalIP
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enabled | false | Enable Criminal IP threat intelligence enrichment. Requires CriminalIP API Key in Global Settings |
+
+Queries the Criminal IP API v1 for each IP (`/v1/ip/data?full=true`) and domain (`/v1/domain/data`). Returns IP risk score, threat tags (VPN, cloud, Tor, proxy, hosting, mobile, darkweb, scanner, Snort IDS), geolocation, ISP, hosted services, and abuse history. On HTTP 429, automatically waits 2 seconds and retries once.
 
 ---
 

@@ -57,6 +57,7 @@ While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds
 - Then **IP** nodes connect to subdomains (GROUP 1 — DNS with 20 parallel workers)
 - **ExternalDomain** nodes appear from URLScan enrichment (GROUP 1)
 - **Port** nodes attach to IPs, Shodan enrichment data merges in (GROUP 3 — parallel: Naabu + Shodan)
+- **Threat intelligence** properties populate on IP and Domain nodes — OTX pulse data, VirusTotal reputation scores, Censys service data, FOFA/ZoomEye/Netlas/CriminalIP host intelligence (GROUP 3b — 7 tools parallel)
 - **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
 - **Endpoint** and **Parameter** nodes branch out (GROUP 5 — parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + Arjun)
 - **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 — Nuclei + MITRE)
@@ -83,18 +84,20 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | | **Wildcard Filtering** | Puredns | Active | Sequential |
 | | **WHOIS + URLScan** | python-whois, URLScan.io API | Passive | Parallel |
 | | **DNS Resolution** | dnspython | Passive | 20 parallel workers |
-| **Port Scanning** | **Port Scanning** | Masscan, Naabu | Active | Both parallel with Shodan |
-| | **OSINT Enrichment** | Shodan / InternetDB | Passive | Parallel with port scanners |
+| | **OSINT Enrichment** | Shodan / InternetDB | Passive | Parallel with port scan |
+| | **Threat Intel Enrichment** | Censys, FOFA, OTX (AlienVault), Netlas, VirusTotal, ZoomEye, CriminalIP | Passive | 7 tools parallel (GROUP 3b) |
+| **Port Scanning** | **Port Scanning** | Masscan, Naabu | Active | Both parallel |
 | **HTTP Probing** | **HTTP Probing** | httpx | Active | Internal parallel |
 | | **Tech Detection** | Wappalyzer | Passive | Sequential (post-probe) |
 | | **Banner Grabbing** | Custom (Python sockets: SSH, FTP, SMTP, MySQL, etc.) | Active | Parallel workers |
 | **Resource Enum** | **Web Crawling** | Katana, Hakrawler | Active | Parallel |
 | | **Archive Discovery** | GAU (Wayback, CommonCrawl, OTX) | Passive | Parallel with crawlers |
+| | **Parameter Mining** | ParamSpider (Wayback CDX) | Passive | Parallel with crawlers |
 | | **JS Analysis** | jsluice | Passive | Sequential (post-crawl) |
 | | **Directory Fuzzing** | FFuf | Active | Sequential (post-jsluice) |
 | | **Parameter Discovery** | Arjun | Active | Methods parallel (GET/POST/JSON/XML) |
 | | **API Discovery** | Kiterunner | Active | Sequential per wordlist |
-| **Vulnerability Scanning** | **Vulnerability Scanning** | Nuclei (9,000+ templates + DAST) | Active | Internal parallel |
+| **Vulnerability Scanning** | **Vulnerability Scanning** | Nuclei (9,000+ templates + DAST + custom template upload) | Active | Internal parallel |
 | **Security Checks** | **Security Checks** | WAF bypass, direct IP access, TLS expiry, missing headers, cache-control | Active | Parallel workers |
 | **CVE & MITRE** | **CVE Enrichment** | NVD API, Vulners API | Passive | Sequential |
 | | **MITRE Enrichment** | CWE / CAPEC mapping | Passive | Sequential |
@@ -167,6 +170,32 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 - IANA service name mapping (15,000+ entries)
 
 **Output:** Port nodes linked to IP nodes. Enriched IP nodes from Shodan (OS, ISP, geolocation, passive CVEs).
+
+---
+
+### GROUP 3b: Threat Intelligence Enrichment (parallel with GROUP 3)
+
+**Purpose:** Passively enrich discovered IPs and domains with threat intelligence from seven specialized OSINT platforms. All seven tools run concurrently via `ThreadPoolExecutor(max_workers=5)`. This group runs in parallel with GROUP 3 (port scanning) — neither blocks the other.
+
+**Tools (all concurrent):**
+
+| Tool | Source | Input | Key Intelligence |
+|------|--------|-------|-----------------|
+| **Censys** | Censys Search API v2 | IPs | Open ports, services, TLS certificate chains, geolocation, ASN, OS fingerprint |
+| **FOFA** | FOFA Search API | Domain/IPs | IP:port pairs, HTTP titles, server headers, geolocation, certificate info, protocol details |
+| **OTX (AlienVault)** | OTX Indicators API v1 | IPs, Domains | Threat reputation, malware families, MITRE ATT&CK IDs, passive DNS history, pulse data |
+| **Netlas** | Netlas Responses API | Domain/IPs | Ports, HTTP metadata, geolocation (lat/lon, timezone), TLS certs, DNS records, WHOIS |
+| **VirusTotal** | VirusTotal API v3 | Domains, IPs | Reputation score, AV analysis stats, categories, tags, JARM fingerprint |
+| **ZoomEye** | ZoomEye API | Domain/IPs | Ports, service banners, device/OS, web app fingerprints, geolocation, ASN, SSL info |
+| **CriminalIP** | Criminal IP API v1 | IPs | Risk score, threat tags (VPN/Tor/proxy/C2/scanner), geo, ISP, abuse history |
+
+> **OTX is enabled by default** — it supports anonymous requests (1,000 req/hr) without an API key. All other tools require an API key configured in **Global Settings > API Keys**.
+
+> **Rate limiting:** Each tool detects HTTP 429 responses and stops further queries for that scan. VirusTotal free-tier users are limited to 4 requests/minute; the pipeline automatically waits 65 seconds and retries on rate limit. CriminalIP retries after 2 seconds.
+
+> **Key rotation:** FOFA, OTX, Netlas, VirusTotal, ZoomEye, and CriminalIP support automatic round-robin key rotation. Configure additional keys in Global Settings to multiply effective rate limits.
+
+**Output:** Threat intelligence properties added to existing IP and Domain nodes in Neo4j. Data from each tool is stored as properties on the relevant node (no new node types). Results are also included in the `recon_domain.json` output file under per-tool keys.
 
 ---
 
