@@ -143,16 +143,29 @@ Upload them directly in **Global Settings > Agent Skills** or use them as templa
 
 ### Community Skills
 
-Ready-to-use attack skill files contributed by the community. Download and upload them via **Global Settings > Agent Skills**.
+A growing collection of ready-to-use attack skill files contributed by the community. Each one is a battle-tested `.md` workflow you can upload directly via **Global Settings > Agent Skills** and start using immediately.
 
 | Skill | Focus | Highlights |
 |-------|-------|------------|
-| **[API Security Testing](docs/community-skills/api_testing.md)** | JWT exploitation, GraphQL attacks, REST API vulns, 403 bypass | 20+ HackerOne report refs, jwt_tool/graphql-cop/ffuf workflows |
-| **[XSS Exploitation](docs/community-skills/xss_exploitation.md)** | Reflected, stored, DOM-based XSS, WAF bypass | HackerOne refs, mutation XSS, framework-specific escapes |
-| **[SQL Injection Exploitation](docs/community-skills/sqli_exploitation.md)** | Advanced SQLi beyond sqlmap basics | HackerOne refs, JSON/HPP/chunked bypass, Django/Rails CVEs |
-| **[SSRF Exploitation](docs/community-skills/ssrf_exploitation.md)** | Server-side request forgery, cloud metadata, DNS rebinding | HackerOne refs, IMDSv2 bypass, URL parser confusion |
+| **[API Security Testing](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/api_testing.md)** | JWT exploitation, GraphQL attacks, REST API vulns, 403 bypass | 20+ HackerOne report refs, jwt_tool/graphql-cop/ffuf workflows |
+| **[XSS Exploitation](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/xss_exploitation.md)** | Reflected, stored, DOM-based XSS, WAF bypass | HackerOne refs, mutation XSS, framework-specific escapes |
+| **[SQL Injection Exploitation](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/sqli_exploitation.md)** | Advanced SQLi beyond sqlmap basics | HackerOne refs, JSON/HPP/chunked bypass, Django/Rails CVEs |
+| **[SSRF Exploitation](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/ssrf_exploitation.md)** | Server-side request forgery, cloud metadata, DNS rebinding | HackerOne refs, IMDSv2 bypass, URL parser confusion |
 
-> **Contributing**: To add your own skill to this list, submit a PR adding your `.md` file to `redamon.wiki/docs/community-skills/`.
+**How to use:** Click any skill above, download the `.md` file, then upload it in **Global Settings > Agent Skills**. The agent will follow the workflow step by step during your pentest sessions.
+
+#### Share Your Skills with the Community
+
+Built a custom attack skill that works well? Share it! The community grows stronger when pentesters contribute their field-tested workflows.
+
+**How to contribute:**
+
+1. Create your `.md` skill file following the [Writing a Skill File](#writing-a-skill-file) format above
+2. Test it in your RedAmon instance by uploading it via Global Settings
+3. Once you are happy with the results, fork the repo and add your `.md` file to the [`agentic/community-skills/`](https://github.com/samugit83/redamon/tree/master/agentic/community-skills) folder
+4. Open a Pull Request with a short description of what the skill covers and what tools it uses
+
+Every contribution helps the community tackle new attack surfaces faster. Whether it is a niche technique like WebSocket hijacking or a comprehensive methodology like cloud pentesting, your workflow can save other pentesters hours of prompt engineering.
 
 ### Enabling Skills per Project
 
