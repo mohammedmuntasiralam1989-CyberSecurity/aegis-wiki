@@ -554,7 +554,7 @@ YAML-based vulnerability scanner with 9,000+ community templates. Primary use is
 
 **Purpose:** General shell execution in the Kali Linux sandbox.
 
-Full bash shell access with all standard Kali tools. Use for downloading PoCs (`git clone`), payload generation (`msfvenom`), password cracking (`john`), SQL injection automation (`sqlmap`), exploit research (`searchsploit`), reverse/bind shells (`nc`, `socat`, `rlwrap`), SMB enumeration (`smbclient`), encoding, DNS lookups, SSH, and any Kali tool not exposed as a dedicated MCP tool.
+Full bash shell access with all standard Kali tools. Use for downloading PoCs (`git clone`), payload generation (`msfvenom`), password cracking (`john`), SQL injection automation (`sqlmap`), exploit research (`searchsploit`), reverse/bind shells (`nc`, `socat`, `rlwrap`), SMB enumeration (`smbclient`), API security testing (`ffuf`, `httpx`, `jwt_tool`, `graphql-cop`, `graphqlmap`), encoding, DNS lookups, SSH, and any Kali tool not exposed as a dedicated MCP tool.
 
 **Do not use** for tasks that have a dedicated tool (`curl` → `execute_curl`, `nmap` → `execute_nmap`, etc.) or for writing multi-line scripts (use `execute_code` instead).
 

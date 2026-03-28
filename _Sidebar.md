@@ -40,6 +40,7 @@
 **Contributing**
 
 - [AI-Assisted Development](AI-Assisted-Development)
+- [Community Skills](Attack-Skills#community-skills)
 
 **Reference & Help**
 

@@ -141,6 +141,19 @@ Download these ready-to-upload skill files as starting templates:
 
 Upload them directly in **Global Settings > Agent Skills** or use them as templates to write your own.
 
+### Community Skills
+
+Ready-to-use attack skill files contributed by the community. Download and upload them via **Global Settings > Agent Skills**.
+
+| Skill | Focus | Highlights |
+|-------|-------|------------|
+| **[API Security Testing](docs/community-skills/api_testing.md)** | JWT exploitation, GraphQL attacks, REST API vulns, 403 bypass | 20+ HackerOne report refs, jwt_tool/graphql-cop/ffuf workflows |
+| **[XSS Exploitation](docs/community-skills/xss_exploitation.md)** | Reflected, stored, DOM-based XSS, WAF bypass | HackerOne refs, mutation XSS, framework-specific escapes |
+| **[SQL Injection Exploitation](docs/community-skills/sqli_exploitation.md)** | Advanced SQLi beyond sqlmap basics | HackerOne refs, JSON/HPP/chunked bypass, Django/Rails CVEs |
+| **[SSRF Exploitation](docs/community-skills/ssrf_exploitation.md)** | Server-side request forgery, cloud metadata, DNS rebinding | HackerOne refs, IMDSv2 bypass, URL parser confusion |
+
+> **Contributing**: To add your own skill to this list, submit a PR adding your `.md` file to `redamon.wiki/docs/community-skills/`.
+
 ### Enabling Skills per Project
 
 Each project can independently enable or disable any combination of built-in and user skills. This is configured in the project's **Agent Skills** tab (Tab 13 in the project form).
