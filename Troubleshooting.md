@@ -69,7 +69,8 @@ RedAmon with the full GVM stack requires significant resources. If containers ar
 2. Increase to at least **8 GB RAM** (16 GB recommended for GVM)
 3. Or run without GVM for a lighter footprint:
    ```bash
-   docker compose up -d postgres neo4j recon-orchestrator kali-sandbox agent webapp
+   ./redamon.sh install        # Production (first time)
+   ./redamon.sh up             # Subsequent starts
    ```
 
 ### Port conflicts
@@ -224,9 +225,10 @@ docker compose build webapp
 docker compose up -d webapp
 ```
 
-For **development mode** (hot-reload):
+For **development mode** (hot-reload), create the override file first:
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+cp docker-compose.dev.yml docker-compose.override.yml
+docker compose up -d
 ```
 
 ---
@@ -236,17 +238,20 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
 To completely reset RedAmon and start fresh:
 
 ```bash
-# Stop everything, remove images and all data volumes
-docker compose --profile tools down --rmi local --volumes --remove-orphans
+# Remove containers + images, keep data
+./redamon.sh clean
+
+# Remove EVERYTHING including all data
+./redamon.sh purge
 ```
 
-Then rebuild and start:
+Then reinstall:
 ```bash
-docker compose --profile tools build
-docker compose up -d
+./redamon.sh install            # Without GVM
+./redamon.sh install --gvm      # With GVM
 ```
 
-> **Warning:** This destroys ALL data — users, projects, graph data, scan results, and conversations.
+> **Warning:** `purge` destroys ALL data -- users, projects, graph data, scan results, and conversations.
 
 ---
 
