@@ -53,6 +53,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Insights Dashboard](Insights-Dashboard) | Analytics overview — KPI cards, attack chain charts, vulnerability intelligence, graph overview |
 | [Pentest Reports](Pentest-Reports) | Report generation, templates, export formats |
 | [Attack Surface Graph](Attack-Surface-Graph) | Neo4j graph schema — 17 node types, 20+ relationships |
+| [Surface Shaper](Surface-Shaper) | Define focused attack surfaces from the full graph using natural language and AI-generated Cypher queries |
 | [EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution) | Evolutive attack chain graph — 5 node types, bridge relationships, cross-session learning |
 | [Data Export & Import](Data-Export-and-Import) | Exporting projects, downloading scan data, Excel export |
 
