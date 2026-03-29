@@ -34,6 +34,7 @@
 - [Insights Dashboard](Insights-Dashboard)
 - [Pentest Reports](Pentest-Reports)
 - [Attack Surface Graph](Attack-Surface-Graph)
+- [Surface Shaper](Surface-Shaper)
 - [EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)
 - [Data Export & Import](Data-Export-and-Import)
 
