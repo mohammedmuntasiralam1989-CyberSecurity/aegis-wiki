@@ -48,7 +48,7 @@ Represent security findings and successful attacks:
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **Vulnerability** | id, name, severity (lowercase), source (nuclei/gvm/security_check), curl_command | Scanner finding with evidence |
+| **Vulnerability** | id, name, severity (lowercase), source (nuclei/gvm/security_check/nmap_nse), curl_command | Scanner finding with evidence |
 | **CVE** | id, cvss, severity (uppercase), description, published | Known vulnerability from NVD |
 | **MitreData** | cve_id, cwe_id, cwe_name, abstraction | CWE weakness mapping |
 | **Capec** | capec_id, name, likelihood, severity, execution_flow | Common attack pattern |
@@ -91,6 +91,12 @@ Vulnerability ──AFFECTS_PARAMETER──> Parameter
 Vulnerability ──HAS_CVE──> CVE
 IP/Subdomain/Domain ──HAS_VULNERABILITY──> Vulnerability
 
+Nmap enrichment (service detection + NSE scripts):
+Service ──USES_TECHNOLOGY──> Technology
+Port ──HAS_TECHNOLOGY──> Technology
+Vulnerability ──AFFECTS──> Port
+Vulnerability ──FOUND_ON──> Technology
+
 TruffleHog secret scanning:
 Domain ──HAS_TRUFFLEHOG_SCAN──> TrufflehogScan
 TrufflehogScan ──HAS_REPOSITORY──> TrufflehogRepository
@@ -112,6 +118,7 @@ Vulnerabilities connect differently depending on their source:
 |--------|-------------------|
 | **Nuclei** (web application) | Linked via `FOUND_AT` to the Endpoint and `AFFECTS_PARAMETER` to the vulnerable Parameter |
 | **GVM** (network level) | Linked via `HAS_VULNERABILITY` directly to IP and Subdomain nodes |
+| **Nmap NSE** (service level) | Linked via `AFFECTS` to Port, `FOUND_ON` to Technology, and `HAS_CVE` to CVE |
 | **Security checks** (DNS/email/headers) | Linked via `HAS_VULNERABILITY` to Subdomain or Domain |
 
 ---

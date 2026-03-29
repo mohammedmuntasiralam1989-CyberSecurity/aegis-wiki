@@ -58,6 +58,7 @@ While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds
 - **ExternalDomain** nodes appear from URLScan enrichment (GROUP 1)
 - **Port** nodes attach to IPs, Shodan enrichment data merges in (GROUP 3 — parallel: Naabu + Shodan)
 - **Threat intelligence** properties populate on IP and Domain nodes — OTX pulse data, VirusTotal reputation scores, Censys service data, FOFA/ZoomEye/Netlas/CriminalIP host intelligence (GROUP 3b — 7 tools parallel)
+- **Port** nodes get enriched with product/version/CPE, **Technology** and **Vulnerability** nodes appear from NSE scripts (GROUP 3.5 — Nmap service detection)
 - **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
 - **Endpoint** and **Parameter** nodes branch out (GROUP 5 — parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + Arjun)
 - **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 — Nuclei + MITRE)
@@ -87,6 +88,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | | **OSINT Enrichment** | Shodan / InternetDB | Passive | Parallel with port scan |
 | | **Threat Intel Enrichment** | Censys, FOFA, OTX (AlienVault), Netlas, VirusTotal, ZoomEye, CriminalIP | Passive | 7 tools parallel (GROUP 3b) |
 | **Port Scanning** | **Port Scanning** | Masscan, Naabu | Active | Both parallel |
+| **Nmap Service Detection** | **Service Version Detection** | Nmap (-sV, --script vuln) | Active | Sequential per target |
 | **HTTP Probing** | **HTTP Probing** | httpx | Active | Internal parallel |
 | | **Tech Detection** | Wappalyzer | Passive | Sequential (post-probe) |
 | | **Banner Grabbing** | Custom (Python sockets: SSH, FTP, SMTP, MySQL, etc.) | Active | Parallel workers |
@@ -196,6 +198,28 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 > **Key rotation:** FOFA, OTX, Netlas, VirusTotal, ZoomEye, and CriminalIP support automatic round-robin key rotation. Configure additional keys in Global Settings to multiply effective rate limits.
 
 **Output:** Threat intelligence properties added to existing IP and Domain nodes in Neo4j. Data from each tool is stored as properties on the relevant node (no new node types). Results are also included in the `recon_domain.json` output file under per-tool keys.
+
+---
+
+### GROUP 3.5: Nmap Service Detection (after port scan merge)
+
+**Purpose:** Deep service version detection and NSE vulnerability script scanning on all discovered open ports. Runs after port_scan merge (Masscan + Naabu results combined) so it only probes ports already confirmed as open.
+
+**Capabilities:**
+- **Service version detection** (`-sV`) -- identifies product name, version, and CPE for services running on open ports (e.g. `vsftpd 2.3.4`, `Apache Tomcat/8.5.19`)
+- **NSE vulnerability scripts** (`--script vuln`) -- runs Nmap Scripting Engine vulnerability checks against discovered services, extracting CVE IDs from script output
+- **Configurable timing** -- T1 (Sneaky) through T5 (Insane), with per-host and total timeout controls
+- **Stealth mode** -- automatically reduces timing to T2 (Polite) and disables NSE scripts
+
+**Graph enrichment:**
+- Port nodes enriched with `product`, `version`, `cpe`, `nmap_scanned` flag
+- Technology nodes created from detected services (`(Service)-[:USES_TECHNOLOGY]->(Technology)`, `(Port)-[:HAS_TECHNOLOGY]->(Technology)`)
+- Vulnerability nodes created from NSE findings (`(Vulnerability)-[:AFFECTS]->(Port)`, `(Vulnerability)-[:FOUND_ON]->(Technology)`)
+- CVE nodes created from NSE-detected CVEs (`(Vulnerability)-[:HAS_CVE]->(CVE)`, `(Technology)-[:HAS_KNOWN_CVE]->(CVE)`)
+
+**Output:** Enriched Port and Service nodes, new Technology/Vulnerability/CVE nodes from Nmap. Detected service versions also feed into the CVE lookup pipeline (GROUP 6) for NVD/Vulners enrichment.
+
+> Only runs when `NMAP_ENABLED` is true and port scan results contain discovered ports. Configure in the **Nmap Service Detection** tab of project settings.
 
 ---
 

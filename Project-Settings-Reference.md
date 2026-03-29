@@ -1,6 +1,6 @@
 # Project Settings Reference
 
-Every project in RedAmon has **190+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (15 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **196+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (15 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 <!-- Screenshot: 04-project-form-tabs.png — The 15 tabs of the project settings form -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
@@ -15,6 +15,7 @@ Every project in RedAmon has **190+ configurable parameters** that control the b
 - [Scan Module Toggles](#scan-module-toggles)
 - [Port Scanner (Masscan)](#port-scanner-masscan)
 - [Port Scanner (Naabu)](#port-scanner-naabu)
+- [Nmap Service Detection](#nmap-service-detection)
 - [HTTP Prober (httpx)](#http-prober-httpx)
 - [Technology Detection (Wappalyzer)](#technology-detection-wappalyzer)
 - [Banner Grabbing](#banner-grabbing)
@@ -122,6 +123,25 @@ Controls how ports are discovered on target hosts.
 | Skip Host Discovery | false | Skip ping-based host check |
 | Verify Ports | false | Double-check ports with TCP handshake |
 | Passive Mode | false | Use Shodan InternetDB instead of active scanning (zero packets) |
+
+---
+
+## Nmap Service Detection
+
+Deep service version detection (`-sV`) and NSE vulnerability scripts (`--script vuln`) on discovered open ports. Runs after port scan merge (GROUP 3.5), only probing ports already confirmed open by Masscan/Naabu. Detected service versions feed into the CVE lookup pipeline for NVD/Vulners enrichment.
+
+**Graph nodes -- consumes:** IP, Port | **produces:** Port (enriched), Service (enriched), Technology, Vulnerability, CVE
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enabled | true | Toggle Nmap service detection on/off |
+| Version Detection (-sV) | true | Probe open ports for service/version info |
+| NSE Vulnerability Scripts | true | Run `--script vuln` for vulnerability detection |
+| Timing Template | T3 | Nmap timing template: T1 (Sneaky), T2 (Polite), T3 (Normal), T4 (Aggressive), T5 (Insane) |
+| Total Timeout | 600 | Maximum total scan duration in seconds |
+| Per-Host Timeout | 300 | Maximum time per target host in seconds |
+
+> **Stealth mode overrides:** timing forced to T2 (Polite), NSE scripts disabled.
 
 ---
 

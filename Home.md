@@ -66,7 +66,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 | Page | What You'll Learn |
 |------|-------------------|
-| [Project Settings Reference](Project-Settings-Reference) | Complete reference for all 180+ configurable parameters |
+| [Project Settings Reference](Project-Settings-Reference) | Complete reference for all 196+ configurable parameters |
 | [Troubleshooting](Troubleshooting) | Common issues, container management, GVM feed sync |
 
 ---
@@ -83,5 +83,5 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
 - **TruffleHog Secret Scanning** — 700+ secret detectors with optional live API verification
 - **Attack Surface Graph** — Neo4j knowledge graph with 17 node types + EvoGraph evolutionary attack chain tracking
-- **180+ Project Settings** — fine-grained control over every tool and behavior
+- **196+ Project Settings** — fine-grained control over every tool and behavior
 - **400+ AI Models** — support for 5 providers including local models via Ollama
