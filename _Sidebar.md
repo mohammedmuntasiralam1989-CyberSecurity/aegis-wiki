@@ -29,6 +29,10 @@
 - [CypherFix — Automated Remediation](CypherFix-Automated-Remediation)
 - [Rules of Engagement (RoE)](Rules-of-Engagement)
 
+**HackLab**
+
+- [RedAmon HackLab](RedAmon-HackLab)
+
 **Analysis & Reporting**
 
 - [Insights Dashboard](Insights-Dashboard)
