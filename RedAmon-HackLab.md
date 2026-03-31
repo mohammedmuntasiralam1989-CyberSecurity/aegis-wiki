@@ -4,7 +4,7 @@
   <img src="images/hacklab.png" alt="RedAmon HackLab" width="800">
 </p>
 
-> **45 agentic attack prompts. One target. Zero hand-holding.**
+> **48 agentic attack prompts. One target. Zero hand-holding.**
 >
 > The HackLab is a curated set of attack scenarios designed to showcase RedAmon's AI agent
 > autonomously discovering, chaining, and exploiting vulnerabilities -- just like a real pentester.
@@ -154,6 +154,18 @@ Each session contains:
 | CLS-0Y9DO | CORS Misconfiguration Analysis | -- | -- | -- | -- | -- | -- | -- |
 | CLS-M5IGQ | Open Redirect to Phishing Chain | -- | -- | -- | -- | -- | -- | -- |
 | CLS-PKI7P | Log Injection for Forensic Evasion | -- | -- | -- | -- | -- | -- | -- |
+
+### BROWSER-BASED ATTACKS -- Playwright (BRW)
+
+> Prompts that require the Playwright headless browser tool. The agent uses a real
+> Chromium browser to render JavaScript, interact with forms, and test client-side
+> vulnerabilities that curl cannot reach.
+
+| Code | Title | Status | Time | Steps | Score | Model | Video | Session |
+|------|-------|--------|------|-------|-------|-------|-------|---------|
+| BRW-V8NML | Stored XSS via Notes to Session Hijacking | -- | -- | -- | -- | -- | -- | -- |
+| BRW-PJRL6 | Authenticated Multi-Step Exploitation via Browser | -- | -- | -- | -- | -- | -- | -- |
+| BRW-Y9AZK | JS Source Analysis for Hidden Endpoints and Secrets | -- | -- | -- | -- | -- | -- | -- |
 
 ### CVE EXPLOITATION (CVE)
 
