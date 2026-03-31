@@ -53,11 +53,12 @@ The logs drawer shows:
 
 While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds**. You'll see nodes appearing and connecting in real-time:
 
-- First, **Domain** and **Subdomain** nodes appear (GROUP 1 — parallel: WHOIS + 5 discovery tools + URLScan)
-- Then **IP** nodes connect to subdomains (GROUP 1 — DNS with 20 parallel workers)
+- First, **Domain** and **Subdomain** nodes appear (GROUP 1 -- parallel: WHOIS + 5 discovery tools + URLScan)
+- Then **IP** nodes connect to subdomains (GROUP 1 -- DNS with 20 parallel workers)
 - **ExternalDomain** nodes appear from URLScan enrichment (GROUP 1)
-- **Port** nodes attach to IPs, Shodan enrichment data merges in (GROUP 3 — parallel: Naabu + Shodan)
-- **Threat intelligence** properties populate on IP and Domain nodes — OTX pulse data, VirusTotal reputation scores, Censys service data, FOFA/ZoomEye/Netlas/CriminalIP host intelligence (GROUP 3b — 7 tools parallel)
+- New **Subdomain**, **IP**, **Port**, and **Endpoint** nodes appear from multi-engine search (GROUP 2b -- Uncover queries up to 13 search engines)
+- **Port** nodes attach to IPs, Shodan enrichment data merges in (GROUP 3 -- parallel: Naabu + Shodan)
+- **Threat intelligence** properties populate on IP and Domain nodes -- OTX pulse data, VirusTotal reputation scores, Censys service data, FOFA/ZoomEye/Netlas/CriminalIP host intelligence (GROUP 3b -- 7 tools parallel)
 - **Port** nodes get enriched with product/version/CPE, **Technology** and **Vulnerability** nodes appear from NSE scripts (GROUP 3.5 — Nmap service detection)
 - **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
 - **Endpoint** and **Parameter** nodes branch out (GROUP 5 — parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + Arjun)
@@ -86,6 +87,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | | **WHOIS + URLScan** | python-whois, URLScan.io API | Passive | Parallel |
 | | **DNS Resolution** | dnspython | Passive | 20 parallel workers |
 | | **OSINT Enrichment** | Shodan / InternetDB | Passive | Parallel with port scan |
+| | **Uncover Expansion** | ProjectDiscovery Uncover (13 engines) | Passive | Before port scan (GROUP 2b) |
 | | **Threat Intel Enrichment** | Censys, FOFA, OTX (AlienVault), Netlas, VirusTotal, ZoomEye, CriminalIP | Passive | 7 tools parallel (GROUP 3b) |
 | **Port Scanning** | **Port Scanning** | Masscan, Naabu | Active | Both parallel |
 | **Nmap Service Detection** | **Service Version Detection** | Nmap (-sV, --script vuln) | Active | Sequential per target |
@@ -157,6 +159,43 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 > **ExternalDomain nodes:** Throughout the pipeline, multiple modules collect out-of-scope domains (URLScan historical data, HTTP probe redirects, Katana/GAU crawling). At the end of the pipeline, these are aggregated, deduplicated, and stored as ExternalDomain nodes linked to the root Domain.
 
 > Both modules are independently toggleable in the **Discovery & OSINT** tab of project settings. If URLScan enrichment runs, the `urlscan` provider is automatically removed from GAU to avoid duplicate data.
+
+---
+
+### GROUP 2b: Uncover Target Expansion (before port scan)
+
+**Purpose:** Expand the target surface by querying up to 13 search engines via ProjectDiscovery's [uncover](https://github.com/projectdiscovery/uncover) tool. Runs before Shodan and port scanning so newly discovered assets are processed by all downstream modules.
+
+**How it works:**
+1. Builds a `provider-config.yaml` with only engines that have valid API keys
+2. Runs the `projectdiscovery/uncover` Docker container with domain-based and SSL cert queries
+3. Deduplicates results by (IP, port), handles engine quirks (Google URL-in-IP, PublicWWW host-only)
+4. Filters non-routable and CDN IPs via `ip_filter.py`
+5. Merges discovered subdomains into `dns.subdomains` and IPs into `metadata.expanded_ips`
+
+**Engines (only those with configured keys are used):**
+
+| Engine | Key Source | Notes |
+|--------|-----------|-------|
+| Shodan | Reuses existing Shodan key | Search-based discovery (different from direct host lookup) |
+| Censys | Reuses existing Censys token | Platform API v3 |
+| FOFA | Reuses existing FOFA key | |
+| ZoomEye | Reuses existing ZoomEye key | |
+| Netlas | Reuses existing Netlas key | |
+| CriminalIP | Reuses existing CriminalIP key | |
+| Quake | Uncover-specific key | 360 Quake cyberspace search |
+| Hunter | Uncover-specific key | Qianxin Hunter |
+| PublicWWW | Uncover-specific key | Source code search engine |
+| HunterHow | Uncover-specific key | hunter.how internet search |
+| Google | Uncover-specific key + CX | Google Custom Search JSON API |
+| Onyphe | Uncover-specific key | Cyber defense search engine |
+| Driftnet | Uncover-specific key | Port and service discovery |
+
+> **No extra keys needed** if you already have Shodan, Censys, FOFA, etc. configured -- uncover reuses them automatically. The 7 uncover-specific engines are optional extras for broader coverage.
+
+> **IP filtering:** Non-routable IPs (RFC 1918, CGNAT, loopback) and CDN IPs are automatically filtered before results enter the pipeline. This prevents wasting API credits on downstream enrichment of unusable addresses.
+
+**Output:** Subdomain, IP, Port, and Endpoint nodes in the graph. Discovered hosts are injected into the pipeline so GROUP 3+ modules process them.
 
 ---
 

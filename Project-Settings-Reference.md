@@ -33,6 +33,7 @@ Every project in RedAmon has **196+ configurable parameters** that control the b
 - [Subdomain Discovery](#subdomain-discovery)
 - [URLScan.io Enrichment](#urlscanio-enrichment)
 - [Shodan OSINT Enrichment](#shodan-osint-enrichment)
+- [Uncover Multi-Engine Search](#uncover-multi-engine-search)
 - [Threat Intelligence Enrichment (7 OSINT Tools)](#threat-intelligence-enrichment-7-osint-tools)
 - [GitHub Secret Hunting](#github-secret-hunting)
 - [TruffleHog Secret Scanning](#trufflehog-secret-scanning)
@@ -671,6 +672,22 @@ Passive internet-wide OSINT enrichment using the Shodan REST API. Runs in the re
 | Passive CVEs | false | Extract known CVEs associated with discovered IPs. Reuses Host Lookup data if available; otherwise queries **InternetDB** directly (free, no key needed) |
 
 **Graph nodes — consumes:** IP, Subdomain, Domain | **produces:** IP, Port, Service, Subdomain, ExternalDomain, DNSRecord, Vulnerability, CVE. All use MERGE-based deduplication — data from Shodan is automatically merged with findings from Naabu, Nuclei, and other tools.
+
+---
+
+## Uncover Multi-Engine Search
+
+ProjectDiscovery's [uncover](https://github.com/projectdiscovery/uncover) queries up to 13 search engines simultaneously to discover exposed hosts, IPs, and endpoints associated with the target. Runs as GROUP 2b before port scanning so discovered assets are processed by all downstream modules.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Uncover Enabled | false | Enable/disable multi-engine target expansion |
+| Uncover Max Results | 500 | Maximum results to collect across all engines (1-10,000) |
+| Uncover Docker Image | `projectdiscovery/uncover:latest` | Docker image for the uncover container |
+
+**Key configuration:** Uncover automatically reuses API keys configured for standalone OSINT tools (Shodan, Censys, FOFA, ZoomEye, Netlas, CriminalIP). Additional engines require their own keys configured in **Global Settings > API Keys** under the "Uncover (Multi-Engine Search)" group: Quake, Hunter, PublicWWW, HunterHow, Google Custom Search (key + CX), Onyphe, Driftnet.
+
+**IP filtering:** All discovered IPs pass through centralized filtering (`ip_filter.py`) that removes non-routable addresses (RFC 1918, CGNAT, loopback, reserved) and CDN IPs (detected by Naabu/httpx) before entering the pipeline. This prevents wasting API credits on downstream enrichment.
 
 ---
 
