@@ -26,6 +26,7 @@
 
 - [AI Model Providers](AI-Model-Providers)
 - [Agent Skills](Agent-Skills)
+- [Playwright Browser Automation](Playwright-Browser-Automation)
 - [CypherFix — Automated Remediation](CypherFix-Automated-Remediation)
 - [Rules of Engagement (RoE)](Rules-of-Engagement)
 
