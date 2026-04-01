@@ -26,6 +26,7 @@
 
 - [AI Model Providers](AI-Model-Providers)
 - [Agent Skills](Agent-Skills)
+- [Chat Skills](Chat-Skills)
 - [Playwright Browser Automation](Playwright-Browser-Automation)
 - [CypherFix — Automated Remediation](CypherFix-Automated-Remediation)
 - [Rules of Engagement (RoE)](Rules-of-Engagement)
@@ -47,6 +48,7 @@
 
 - [AI-Assisted Development](AI-Assisted-Development)
 - [Community Skills](Agent-Skills#community-skills)
+- [Community Chat Skills](Chat-Skills#community-chat-skills)
 
 **Reference & Help**
 

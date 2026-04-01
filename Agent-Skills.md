@@ -23,6 +23,18 @@ RedAmon uses **agent skills** to guide the AI agent through specific exploitatio
 
 ---
 
+## Agent Skills vs Chat Skills
+
+RedAmon also has a separate **Chat Skills** system for on-demand reference injection via `/skill` in the chat. If you are looking for that, see [Chat Skills](Chat-Skills).
+
+**Quick distinction:**
+- **Agent Skills** (this page) = phase-aware attack workflows that drive classification and tool routing. The agent follows them step by step.
+- **Chat Skills** = tactical reference docs (tool playbooks, vulnerability guides) injected on the fly when you need them. They do not affect classification.
+
+For a full comparison table, see [Chat Skills > Complete Skill System Comparison](Chat-Skills#complete-skill-system-comparison).
+
+---
+
 ## Overview
 
 The agent supports two types of agent skills:
@@ -144,6 +156,8 @@ Upload them directly in **Global Settings > Agent Skills** or use them as templa
 ### Community Skills
 
 A growing collection of ready-to-use attack skill files contributed by the community. Each one is a battle-tested `.md` workflow you can upload directly via **Global Settings > Agent Skills** and start using immediately.
+
+> Looking for community **Chat Skills** (reference docs, tool guides)? See [Chat Skills > Community Chat Skills](Chat-Skills#community-chat-skills).
 
 | Skill | Author | Focus | Highlights |
 |-------|--------|-------|------------|

@@ -5,7 +5,7 @@ Global Settings is the personal configuration page for the current user. Setting
 <!-- Screenshot: global-settings-topbar.png — The top navigation bar with the gear icon highlighted on the far right -->
 ![Top bar — Global Settings icon](images/global-settings-topbar.png)
 
-The page is divided into four sections: **LLM Providers**, **API Keys**, **Tunneling**, and **Agent Skills**.
+The page is divided into five sections: **LLM Providers**, **Agent Skills**, **Chat Skills**, **API Keys**, and **Tunneling**.
 
 <!-- Screenshot: global-settings-overview.png — The full Global Settings page showing all sections -->
 ![Global Settings page overview](images/global-settings-overview.png)
@@ -93,3 +93,19 @@ Each skill card shows the skill **name**, **description**, and **upload date**, 
 Uploaded skills appear as toggles in every project's settings, so each project can independently choose which skills to enable.
 
 > For details on writing skill files, classification, and built-in skills, see [Agent Skills](Agent-Skills).
+
+---
+
+## Chat Skills
+
+Upload and manage on-demand reference skills for the AI agent chat. Unlike Agent Skills above (which drive attack classification and phase-aware workflows), Chat Skills are tactical reference docs -- tool playbooks, vulnerability guides, framework notes -- that you inject into the agent's context on the fly using `/skill <name>` in the chat.
+
+Each skill card shows the skill **name**, **description**, **category** badge, and **upload date**, with actions to **edit description**, **download**, or **delete**.
+
+- **Import from Community** -- bulk-imports all reference skills from the community folder (`agentic/skills/`) into your library. The folder starts empty; click this to populate it with the 36 shipped skills (vulnerability guides, tool playbooks, scan modes, framework notes). Skills with the same name are skipped.
+- **Upload Skill (.md)** -- upload a custom reference document with name, description, and category.
+- **Delete** -- removes the skill from your library.
+
+Skills uploaded here become available via `/skill <name>` in all your chat sessions.
+
+> For full details on the /skill command, writing Chat Skill files, and the complete comparison with Agent Skills, see [Chat Skills](Chat-Skills).
