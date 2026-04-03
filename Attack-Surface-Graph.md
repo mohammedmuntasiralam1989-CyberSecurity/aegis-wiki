@@ -56,13 +56,14 @@ Represent security findings and successful attacks:
 
 ### JS Reconnaissance Nodes
 
-Represent findings from deep JavaScript analysis:
+Represent analyzed JavaScript files and their findings (hierarchical structure):
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **JsReconFinding** | id, finding_type, severity, confidence, category, source | Non-secret JS finding (dependency confusion, source map exposure, DOM sink, framework, dev comment) |
+| **JsReconFinding** (js_file) | id, finding_type='js_file', title, source_url, is_uploaded | Analyzed JS file -- parent node for all findings from that file |
+| **JsReconFinding** (finding) | id, finding_type, severity, confidence, title, evidence | Individual finding (dependency confusion, source map, DOM sink, framework, dev comment) |
 
-> Secrets and endpoints discovered by JS Recon reuse the existing **Secret** and **Endpoint** node types with `source='js_recon'`.
+> Each JS file becomes a `JsReconFinding` node with `finding_type='js_file'`. All findings, secrets, and endpoints from that file are linked to it -- not directly to Domain/BaseURL. Secrets and endpoints reuse the existing **Secret** and **Endpoint** node types with `source='js_recon'`.
 
 ### TruffleHog Secret Scanning Nodes
 
@@ -107,10 +108,12 @@ Port ──HAS_TECHNOLOGY──> Technology
 Vulnerability ──AFFECTS──> Port
 Vulnerability ──FOUND_ON──> Technology
 
-JS Reconnaissance:
-BaseURL ──HAS_JS_FINDING──> JsReconFinding
-BaseURL ──HAS_SECRET──> Secret          [source='js_recon']
-BaseURL ──HAS_ENDPOINT──> Endpoint      [source='js_recon']
+JS Reconnaissance (hierarchical: parent -> file -> findings):
+BaseURL ──HAS_JS_FILE──> JsReconFinding(js_file)     [pipeline-crawled JS]
+Domain  ──HAS_JS_FILE──> JsReconFinding(js_file)     [uploaded JS files]
+JsReconFinding(js_file) ──HAS_JS_FINDING──> JsReconFinding
+JsReconFinding(js_file) ──HAS_SECRET──> Secret        [source='js_recon']
+JsReconFinding(js_file) ──HAS_ENDPOINT──> Endpoint    [source='js_recon']
 
 TruffleHog secret scanning:
 Domain ──HAS_TRUFFLEHOG_SCAN──> TrufflehogScan
