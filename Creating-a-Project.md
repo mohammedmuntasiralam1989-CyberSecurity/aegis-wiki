@@ -167,6 +167,23 @@ Seven tools for discovering web endpoints and hidden parameters:
 
 ---
 
+### Tab 6b: JS Reconnaissance
+
+Deep JavaScript analysis engine that runs after resource enumeration (GROUP 5b in the pipeline). Disabled by default -- enable it to unlock six parallel analysis modules:
+
+- **Secret Pattern Scanning** -- 90+ regex patterns for cloud credentials, payment keys, auth tokens, and more
+- **Secret Validation** -- live validation of discovered secrets against 21 service APIs
+- **Source Map Discovery** -- find exposed `.map` files via comment parsing, HTTP headers, and path probing
+- **Dependency Confusion** -- detect scoped npm packages not registered on public npm
+- **Endpoint Extraction** -- extract REST, GraphQL, WebSocket, router, and admin/debug endpoints from JS code
+- **Framework & Security** -- framework detection (12 built-in), DOM XSS sinks (15 patterns), dev comments
+
+Each module can be individually toggled. Custom extensions (patterns, keywords, package lists, framework signatures) can be uploaded per project. JS files can also be manually uploaded for standalone analysis.
+
+> See [JS Reconnaissance](JS-Reconnaissance) for full documentation and [Project Settings Reference > JS Reconnaissance](Project-Settings-Reference#js-reconnaissance) for all parameters.
+
+---
+
 ### Tab 7: Vulnerability Scanning (Nuclei)
 
 Template-based vulnerability scanning with 9,000+ templates. Controls severity filters, DAST mode, Interactsh for blind vulnerability detection, and template management.

@@ -6,7 +6,7 @@ RedAmon uses a **Neo4j graph database** as the single source of truth for every 
 
 ## Node Types
 
-The graph contains **21 node types** organized into six categories.
+The graph contains **22 node types** organized into seven categories.
 
 ### Infrastructure Nodes
 
@@ -54,6 +54,16 @@ Represent security findings and successful attacks:
 | **Capec** | capec_id, name, likelihood, severity, execution_flow | Common attack pattern |
 | **ChainFinding** | finding_type, severity, title, evidence, confidence | EvoGraph: agent discovery (replaces legacy Exploit node) — see [EvoGraph](EvoGraph-Attack-Chain-Evolution) |
 
+### JS Reconnaissance Nodes
+
+Represent findings from deep JavaScript analysis:
+
+| Node | Key Properties | Description |
+|------|---------------|-------------|
+| **JsReconFinding** | id, finding_type, severity, confidence, category, source | Non-secret JS finding (dependency confusion, source map exposure, DOM sink, framework, dev comment) |
+
+> Secrets and endpoints discovered by JS Recon reuse the existing **Secret** and **Endpoint** node types with `source='js_recon'`.
+
 ### TruffleHog Secret Scanning Nodes
 
 Represent findings from TruffleHog secret scanning:
@@ -96,6 +106,11 @@ Service ──USES_TECHNOLOGY──> Technology
 Port ──HAS_TECHNOLOGY──> Technology
 Vulnerability ──AFFECTS──> Port
 Vulnerability ──FOUND_ON──> Technology
+
+JS Reconnaissance:
+BaseURL ──HAS_JS_FINDING──> JsReconFinding
+BaseURL ──HAS_SECRET──> Secret          [source='js_recon']
+BaseURL ──HAS_ENDPOINT──> Endpoint      [source='js_recon']
 
 TruffleHog secret scanning:
 Domain ──HAS_TRUFFLEHOG_SCAN──> TrufflehogScan

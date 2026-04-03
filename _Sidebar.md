@@ -18,6 +18,7 @@
 
 **Scanning & OSINT**
 
+- [JS Reconnaissance](JS-Reconnaissance)
 - [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning)
 - [GitHub Secret Hunting](GitHub-Secret-Hunting)
 - [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning)

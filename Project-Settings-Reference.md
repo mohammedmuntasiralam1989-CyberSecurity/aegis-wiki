@@ -24,6 +24,7 @@ Every project in RedAmon has **196+ configurable parameters** that control the b
 - [API Discovery (Kiterunner)](#api-discovery-kiterunner)
 - [Web Crawler (Hakrawler)](#web-crawler-hakrawler)
 - [JavaScript Analysis (jsluice)](#javascript-analysis-jsluice)
+- [JS Reconnaissance](#js-reconnaissance)
 - [Parameter Discovery (Arjun)](#parameter-discovery-arjun)
 - [Vulnerability Scanner (Nuclei)](#vulnerability-scanner-nuclei)
 - [CVE Enrichment](#cve-enrichment)
@@ -361,7 +362,75 @@ jsluice is a passive JavaScript analysis tool compiled into the recon container.
 | Extract URLs | true | Extract URLs and API endpoints from JS |
 | Extract Secrets | true | Detect API keys, tokens, and credentials |
 
-> **Note:** jsluice is passive — it downloads JS files already discovered by crawlers and analyzes them locally. No additional crawling or scanning traffic is generated.
+> **Note:** jsluice is passive -- it downloads JS files already discovered by crawlers and analyzes them locally. No additional crawling or scanning traffic is generated.
+
+---
+
+## JS Reconnaissance
+
+JS Recon is a deep JavaScript analysis engine that runs as GROUP 5b in the pipeline -- after resource enumeration. It downloads discovered JS files and runs six parallel analysis modules to extract secrets, endpoints, dependency confusion risks, source map exposures, DOM XSS sinks, and framework fingerprints. Disabled by default.
+
+**Graph nodes -- consumes:** BaseURL, Endpoint | **produces:** JsReconFinding, Secret, Endpoint
+
+**Core Settings:**
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enable JS Recon | false | Master toggle for JS Reconnaissance (GROUP 5b) |
+| Max Files | 500 | Maximum number of JS files to download and analyze |
+| Concurrency | 10 | Concurrent file download threads |
+| Timeout | 900 | Overall JS Recon timeout in seconds |
+| Include Framework JS | true | Include framework-specific chunks (`/_next/static/`, `/_nuxt/`) |
+| Include Chunks | true | Include `.chunk.js` and `.bundle.js` files |
+| Include Archived JS | true | Include JS URLs from GAU/Wayback archive sources |
+
+**Module Toggles:**
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Secret Pattern Scanning | true | Scan JS files against 90+ regex patterns for credentials, tokens, and secrets |
+| Source Map Discovery | true | Discover exposed `.map` files via comment parsing, HTTP headers, and path probing |
+| Dependency Confusion Check | true | Check scoped npm packages against public registry for confusion risks |
+| Endpoint Extraction | true | Extract REST, GraphQL, WebSocket, router, and admin/debug endpoints |
+| DOM Sink Detection | true | Detect 15 DOM XSS sink patterns (innerHTML, eval, __proto__, etc.) |
+| Framework Detection | true | Identify 12 frameworks with version extraction |
+| Dev Comment Extraction | true | Extract TODO/FIXME/HACK comments with sensitive keywords |
+
+**Secret Validation:**
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Validate Discovered Keys | true | Test discovered secrets against their service APIs (21 services supported) |
+| Validation Timeout | 5 | Per-validation request timeout in seconds |
+| Minimum Confidence | low | Minimum confidence level to keep findings: `low`, `medium`, or `high` |
+
+**JS File Sources:**
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Include Webpack Chunks | true | Analyze `.chunk.js` and `.bundle.js` files excluded by Katana |
+| Include Framework JS | true | Fetch Next.js (`/_next/static/chunks/`) and Nuxt.js (`/_nuxt/`) bundles |
+| Include Archived JS | true | Analyze historical JS files from Wayback Machine/GAU |
+
+**Custom Extensions (file uploads -- edit mode only):**
+
+| Parameter | Default | Format | Description |
+|-----------|---------|--------|-------------|
+| Custom Secret Patterns | -- | JSON array or TXT (`name\|regex\|severity\|confidence` per line) | Additional regex patterns. JSON schema: `[{name, regex, severity?, confidence?}]` |
+| Custom Source Map Paths | -- | TXT (one URL template per line using `{url}`, `{base}`, `{filename}`) | Extra paths to probe for `.map` files |
+| Custom Internal Packages | -- | TXT (one `@scope/name` per line) | Known internal npm package names to check against public registry |
+| Custom Endpoint Keywords | -- | TXT (one keyword per line, min 2 chars) | Extra keywords to search for in JS content |
+| Custom Framework Signatures | -- | JSON array `[{name, patterns[], version_regex}]` | Detection signatures for custom frameworks |
+
+All custom files have client-side validation before upload. Files are additive and do not replace built-in defaults.
+
+**Manual File Upload (edit mode only):**
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Uploaded JS Files | [] | JS files for analysis without crawling -- from Burp Suite, mobile APKs, DevTools, or authenticated areas (`.js`, `.mjs`, `.map`, `.json`, max 10 MB each, multiple files supported) |
+
+> **Note:** JS Recon is passive -- it downloads JS files already discovered by crawlers and analyzes them locally. Secret validation sends one minimally-scoped API request per secret with per-service rate limiting (1 req/sec). See [JS Reconnaissance](JS-Reconnaissance) for full upload schemas, validation rules, and format examples.
 
 ---
 

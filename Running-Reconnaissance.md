@@ -61,8 +61,9 @@ While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds
 - **Threat intelligence** properties populate on IP and Domain nodes -- OTX pulse data, VirusTotal reputation scores, Censys service data, FOFA/ZoomEye/Netlas/CriminalIP host intelligence (GROUP 3b -- 7 tools parallel)
 - **Port** nodes get enriched with product/version/CPE, **Technology** and **Vulnerability** nodes appear from NSE scripts (GROUP 3.5 — Nmap service detection)
 - **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
-- **Endpoint** and **Parameter** nodes branch out (GROUP 5 — parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + Arjun)
-- **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 — Nuclei + MITRE)
+- **Endpoint** and **Parameter** nodes branch out (GROUP 5 -- parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + Arjun)
+- **Secret**, **Endpoint**, and **JsReconFinding** nodes appear from JavaScript analysis (GROUP 5b -- JS Recon: 6 modules parallel)
+- **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 -- Nuclei + MITRE)
 
 ---
 
@@ -101,6 +102,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | | **Directory Fuzzing** | FFuf | Active | Sequential (post-jsluice) |
 | | **Parameter Discovery** | Arjun | Active | Methods parallel (GET/POST/JSON/XML) |
 | | **API Discovery** | Kiterunner | Active | Sequential per wordlist |
+| **JS Reconnaissance** | **JS Recon** | 90+ secret patterns, source map discovery, dependency confusion, endpoint extraction, DOM sinks, framework detection | Passive | 6 modules parallel (GROUP 5b) |
 | **Vulnerability Scanning** | **Vulnerability Scanning** | Nuclei (9,000+ templates + DAST + custom template upload) | Active | Internal parallel |
 | **Security Checks** | **Security Checks** | WAF bypass, direct IP access, TLS expiry, missing headers, cache-control | Active | Parallel workers |
 | **CVE & MITRE** | **CVE Enrichment** | NVD API, Vulners API | Passive | Sequential |
@@ -304,6 +306,36 @@ Results are merged, deduplicated, and classified:
 - **Parameter typing:** id, file, search, auth_param
 
 **Output:** Endpoint, Parameter, and Secret nodes linked to BaseURL nodes.
+
+---
+
+### GROUP 5b: JS Reconnaissance (after resource enumeration)
+
+**Purpose:** Deep JavaScript analysis to extract secrets, endpoints, dependency confusion risks, source map exposures, DOM XSS sinks, and framework fingerprints from client-side code. Runs whenever `JS_RECON_ENABLED` is true, independently of resource enumeration. When resource_enum is active, JS Recon analyzes its discovered JS files; when resource_enum is disabled, JS Recon analyzes manually uploaded files only.
+
+**How it works:**
+1. Collects all JS URLs discovered by Katana, Hakrawler, GAU, and jsluice in GROUP 5
+2. Downloads up to 500 JS files concurrently (10 threads), skipping third-party libraries
+3. Merges with any manually uploaded JS files
+4. Runs **six analysis modules in parallel** (4-worker thread pool):
+
+| Module | What It Finds |
+|--------|--------------|
+| **Pattern Scanning** | 90+ secret patterns -- cloud credentials, payment keys, auth tokens, infrastructure URLs, info leaks |
+| **Secret Validation** | Live validation of 21 secret types against their APIs (GitHub, Stripe, Slack, AWS, etc.) |
+| **Source Map Discovery** | Exposed `.map` files via comment parsing, HTTP headers, and path probing |
+| **Dependency Confusion** | Scoped npm packages not registered on public npm -- attacker could register them |
+| **Endpoint Extraction** | REST APIs, GraphQL, WebSocket, router definitions, admin/debug paths, API documentation |
+| **Framework & Security** | Framework detection (12 built-in), DOM XSS sinks (15 patterns), dev comments with sensitive keywords |
+
+5. Extracts new in-scope subdomains from discovered endpoints and feeds them back into the pipeline
+6. Updates Neo4j graph in a background thread
+
+**Subdomain feedback loop:** JS Recon discovers subdomains embedded in JavaScript code (API base URLs, CDN references, cloud asset URLs) and merges them back into the pipeline's subdomain list. These new subdomains become available for downstream processing.
+
+**Output:** Secret, Endpoint, and JsReconFinding nodes linked to BaseURL nodes. New subdomains merged into the pipeline.
+
+> **Full details:** See [JS Reconnaissance](JS-Reconnaissance) for module details, output structure, API endpoints, and frontend components.
 
 ---
 

@@ -33,6 +33,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 | Page | What You'll Learn |
 |------|-------------------|
+| [JS Reconnaissance](JS-Reconnaissance) | Deep JavaScript analysis -- secrets, endpoints, dependency confusion, source maps, DOM sinks, framework detection |
 | [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning) | Network-level scanning with OpenVAS, scan profiles, viewing results |
 | [GitHub Secret Hunting](GitHub-Secret-Hunting) | Creating a GitHub token, configuring and running secret scans |
 | [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning) | TruffleHog 700+ detector secret scanning with live API verification |
@@ -53,7 +54,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 |------|-------------------|
 | [Insights Dashboard](Insights-Dashboard) | Analytics overview — KPI cards, attack chain charts, vulnerability intelligence, graph overview |
 | [Pentest Reports](Pentest-Reports) | Report generation, templates, export formats |
-| [Attack Surface Graph](Attack-Surface-Graph) | Neo4j graph schema — 17 node types, 20+ relationships |
+| [Attack Surface Graph](Attack-Surface-Graph) | Neo4j graph schema -- 22 node types, 20+ relationships |
 | [Surface Shaper](Surface-Shaper) | Define focused attack surfaces from the full graph using natural language and AI-generated Cypher queries |
 | [EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution) | Evolutive attack chain graph — 5 node types, bridge relationships, cross-session learning |
 | [Data Export & Import](Data-Export-and-Import) | Exporting projects, downloading scan data, Excel export |
@@ -84,6 +85,7 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **Network Vulnerability Scanning** — GVM/OpenVAS integration with 170,000+ NVTs
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
 - **TruffleHog Secret Scanning** — 700+ secret detectors with optional live API verification
-- **Attack Surface Graph** — Neo4j knowledge graph with 17 node types + EvoGraph evolutionary attack chain tracking
+- **JS Reconnaissance** -- deep JavaScript analysis with 90+ secret patterns, source map discovery, dependency confusion detection, and endpoint extraction
+- **Attack Surface Graph** -- Neo4j knowledge graph with 22 node types + EvoGraph evolutionary attack chain tracking
 - **196+ Project Settings** — fine-grained control over every tool and behavior
 - **400+ AI Models** — support for 5 providers including local models via Ollama
