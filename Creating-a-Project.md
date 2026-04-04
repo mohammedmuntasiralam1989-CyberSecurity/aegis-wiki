@@ -1,6 +1,6 @@
 # Creating a Project
 
-Projects are the core organizational unit in RedAmon. Each project represents a single target — either a **domain** or a set of **IP addresses / CIDR ranges** — and contains all the configuration for how to scan, analyze, and test it. This page walks you through creating a project with the 15-tab configuration form.
+Projects are the core organizational unit in RedAmon. Each project represents a single target — either a **domain** or a set of **IP addresses / CIDR ranges** — and contains all the configuration for how to scan, analyze, and test it. This page walks you through creating a project with the 16-tab configuration form.
 
 ---
 
@@ -15,14 +15,14 @@ Projects are the core organizational unit in RedAmon. Each project represents a 
 
 ---
 
-## The Project Form: 15 Tabs
+## The Project Form: 16 Tabs
 
-The project form is organized into **15 tabs** across four groups (**Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), each controlling a different aspect of the scanning, analysis, and agent pipeline. Default values are loaded automatically from the server — you only need to fill in the required fields and adjust what you want.
+The project form is organized into **16 tabs** across four groups (**Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), each controlling a different aspect of the scanning, analysis, and agent pipeline. Default values are loaded automatically from the server — you only need to fill in the required fields and adjust what you want.
 
-<!-- Screenshot: 04-project-form-tabs.png — Close-up of the 15 tab headers grouped as: Scope (Rules of Engagement), Recon Pipeline (Target & Modules, Discovery & OSINT, Port Scanning, HTTP Probing, Resource Enumeration, Vulnerability Scanning, CVE & MITRE, Security Checks, GVM Scan, Integrations), AI Agent (Agent Behaviour, Tool Matrix, Agent Skills), Remediation (CypherFix) -->
+<!-- Screenshot: 04-project-form-tabs.png — Close-up of the 16 tab headers grouped as: Scope (Rules of Engagement), Recon Pipeline (Recon Preset, Target & Modules, Discovery & OSINT, Port Scanning, HTTP Probing, Resource Enumeration, Vulnerability Scanning, CVE & MITRE, Security Checks, GVM Scan, Integrations), AI Agent (Agent Behaviour, Tool Matrix, Agent Skills), Remediation (CypherFix) -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
-> For the complete list of all 190+ parameters, see the [Project Settings Reference](Project-Settings-Reference).
+> For the complete list of all 196+ parameters, see the [Project Settings Reference](Project-Settings-Reference).
 
 ---
 
@@ -34,7 +34,17 @@ Upload and manage the Rules of Engagement document that governs the assessment. 
 
 ---
 
-### Tab 2: Target & Modules
+### Tab 2: Recon Preset
+
+Instead of configuring each recon tab manually, click the **Recon Preset** tab (lightning bolt icon) to open the preset drawer. Choose from **21 built-in presets** covering common scenarios (bug bounty, stealth recon, API audit, etc.), load a previously saved preset, or generate one with AI.
+
+Clicking "Select" applies the preset's parameters across all recon tabs. Target fields (domain, subdomains, IPs) are preserved -- only recon tool settings are changed.
+
+> See [Recon Presets](Recon-Presets) for the full guide, including the preset reference table and AI-generated presets.
+
+---
+
+### Tab 3: Target & Modules
 
 This is the only tab with **required fields**. Everything else has sensible defaults.
 
@@ -121,7 +131,7 @@ Domain Discovery (root — always on)
 
 ---
 
-### Tab 3: Discovery & OSINT
+### Tab 4: Discovery & OSINT
 
 Groups all passive and active discovery tools in a single section with three sub-panels:
 
@@ -135,7 +145,7 @@ Each section header shows a **Node Info Tooltip** (waypoints icon) indicating wh
 
 ---
 
-### Tab 4: Port Scanning (Naabu)
+### Tab 5: Port Scanning (Naabu)
 
 Controls how open ports are discovered on target hosts using Naabu. Key settings include scan type (SYN vs. CONNECT), top-N port selection, rate limiting, thread count, CDN exclusion, and passive mode via Shodan.
 
@@ -143,7 +153,7 @@ Controls how open ports are discovered on target hosts using Naabu. Key settings
 
 ---
 
-### Tab 5: HTTP Probing (httpx)
+### Tab 6: HTTP Probing (httpx)
 
 Controls what metadata is extracted from live HTTP services. Over 25 toggles for probe types: status codes, content analysis, technology detection, TLS/certificate inspection, favicon hashing, JARM fingerprinting, and more.
 
@@ -151,7 +161,7 @@ Controls what metadata is extracted from live HTTP services. Over 25 toggles for
 
 ---
 
-### Tab 6: Resource Enumeration
+### Tab 7: Resource Enumeration
 
 Seven tools for discovering web endpoints and hidden parameters:
 
@@ -167,7 +177,7 @@ Seven tools for discovering web endpoints and hidden parameters:
 
 ---
 
-### Tab 6b: JS Reconnaissance
+### Tab 7b: JS Reconnaissance
 
 Deep JavaScript analysis engine that runs after resource enumeration (GROUP 5b in the pipeline). Disabled by default -- enable it to unlock six parallel analysis modules:
 
@@ -184,7 +194,7 @@ Each module can be individually toggled. Custom extensions (patterns, keywords, 
 
 ---
 
-### Tab 7: Vulnerability Scanning (Nuclei)
+### Tab 8: Vulnerability Scanning (Nuclei)
 
 Template-based vulnerability scanning with 9,000+ templates. Controls severity filters, DAST mode, Interactsh for blind vulnerability detection, and template management.
 
@@ -192,7 +202,7 @@ Template-based vulnerability scanning with 9,000+ templates. Controls severity f
 
 ---
 
-### Tab 8: CVE & MITRE
+### Tab 9: CVE & MITRE
 
 - **CVE Enrichment** — enrich findings with CVSS scores, descriptions, and references from NVD or Vulners
 - **MITRE Mapping** — automatically map CVEs to CWE weaknesses and CAPEC attack patterns
@@ -201,7 +211,7 @@ Template-based vulnerability scanning with 9,000+ templates. Controls severity f
 
 ---
 
-### Tab 9: Security Checks
+### Tab 10: Security Checks
 
 25+ individual toggle-controlled checks grouped into six categories:
 
@@ -216,7 +226,7 @@ Template-based vulnerability scanning with 9,000+ templates. Controls severity f
 
 ---
 
-### Tab 10: GVM Scan
+### Tab 11: GVM Scan
 
 Configure the GVM/OpenVAS network-level vulnerability scanner. Choose scan profiles (from Host Discovery to Full and very deep ultimate), target strategy, and timeout settings.
 
@@ -224,7 +234,7 @@ Configure the GVM/OpenVAS network-level vulnerability scanner. Choose scan profi
 
 ---
 
-### Tab 11: Integrations
+### Tab 12: Integrations
 
 - **GitHub Secret Hunting** — configure GitHub API access for scanning repositories and gists for leaked secrets. Requires a Personal Access Token (configured in Global Settings).
 - **TruffleHog Secret Scanning** — configure TruffleHog 700+ detector secret scanning with optional live API verification. Uses the same GitHub Access Token from Global Settings.
@@ -233,7 +243,7 @@ Configure the GVM/OpenVAS network-level vulnerability scanner. Choose scan profi
 
 ---
 
-### Tab 12: Agent Behaviour
+### Tab 13: Agent Behaviour
 
 Configure the AI agent that performs autonomous pentesting:
 
@@ -251,7 +261,7 @@ Configure the AI agent that performs autonomous pentesting:
 
 ---
 
-### Tab 13: Tool Matrix
+### Tab 14: Tool Matrix
 
 A dedicated matrix controlling which tools the agent can use in each operational phase (Informational, Exploitation, Post-Exploitation). Each of the 13 tools can be independently toggled per phase. Tools that require an API key (web_search, shodan, google_dork) show a warning with a quick-add modal when enabled without a key configured.
 
@@ -259,7 +269,7 @@ A dedicated matrix controlling which tools the agent can use in each operational
 
 ---
 
-### Tab 14: Agent Skills
+### Tab 15: Agent Skills
 
 Configure agent skill settings:
 
@@ -270,7 +280,7 @@ Configure agent skill settings:
 
 ---
 
-### Tab 15: CypherFix Settings
+### Tab 16: CypherFix Settings
 
 Configure CypherFix automated vulnerability remediation:
 
@@ -282,6 +292,17 @@ Configure CypherFix automated vulnerability remediation:
 - **LLM Model Override** — use a specific model for CodeFix
 
 > See [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) for the full usage guide, and [Project Settings Reference > CypherFix Configuration](Project-Settings-Reference#cypherfix-configuration) for all parameters.
+
+---
+
+## Preset Actions
+
+At the top of the project form, two preset buttons are available alongside the standard actions:
+
+- **Load Preset** -- opens a side drawer showing your previously saved user presets. Click one to apply all its settings to the current form
+- **Save as Preset** -- saves the current form configuration as a reusable preset (everything except target domain, subdomains, and IP list)
+
+> See [Recon Presets](Recon-Presets) for the full guide on built-in presets, user presets, and AI-generated presets.
 
 ---
 
@@ -303,7 +324,7 @@ To modify a project's settings after creation:
 1. Go to the **Projects** page
 2. Click on the project card you want to edit
 3. You'll be taken to the project settings page (`/projects/{id}/settings`)
-4. Make your changes across any of the 15 tabs
+4. Make your changes across any of the 16 tabs
 5. Click **"Save"** to apply
 
 ---
@@ -346,3 +367,5 @@ The guardrail also runs when the AI agent starts a session (fail-closed), provid
 ## Next Steps
 
 With your project created, head to the **[Red Zone](Red-Zone)** to explore the main interface, then **[run your first reconnaissance](Running-Reconnaissance)**.
+
+> **Tip:** Instead of configuring each tab manually, try a [Recon Preset](Recon-Presets) to configure all recon parameters with a single click.

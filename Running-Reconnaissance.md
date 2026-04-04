@@ -12,6 +12,8 @@ Make sure you have:
 2. A **project** created with a target domain **or IP/CIDR targets** configured (see [Creating a Project](Creating-a-Project))
 3. The **Red Zone** open with your project selected (see [Red Zone](Red-Zone))
 
+> **Tip:** Use a [Recon Preset](Recon-Presets) when creating your project to quickly configure the pipeline for your use case (e.g., bug bounty, stealth recon, API security audit).
+
 ---
 
 ## Step 1: Start the Reconnaissance

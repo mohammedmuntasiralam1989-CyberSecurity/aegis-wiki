@@ -7,6 +7,7 @@
 - [Getting Started](Getting-Started)
 - [User Management](User-Management)
 - [Creating a Project](Creating-a-Project)
+- [Recon Presets](Recon-Presets)
 - [Global Settings](Global-Settings)
 
 **Core Workflow**

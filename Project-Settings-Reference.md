@@ -1,11 +1,13 @@
 # Project Settings Reference
 
-Every project in RedAmon has **196+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (15 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **196+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
-<!-- Screenshot: 04-project-form-tabs.png — The 15 tabs of the project settings form -->
+<!-- Screenshot: 04-project-form-tabs.png — The 16 tabs of the project settings form -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
 > **Defaults:** Sensible defaults are loaded automatically from the server when creating a new project. You only need to fill in the required fields (project name and target domain — or target IPs in IP mode) and adjust what you want.
+
+> **Recon Presets:** Instead of configuring the 196+ parameters below individually, you can apply a **Recon Preset** that sets all recon parameters at once. See [Recon Presets](Recon-Presets) for the full list of 21 built-in presets and how to create your own.
 
 ---
 

@@ -16,7 +16,8 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 |------|-------------------|
 | [Getting Started](Getting-Started) | Prerequisites, installation, environment setup, first launch |
 | [User Management](User-Management) | Creating users, switching between users, deleting users |
-| [Creating a Project](Creating-a-Project) | Setting up a target (domain or IP/CIDR), configuring scan modules, the 12-tab project form |
+| [Creating a Project](Creating-a-Project) | Setting up a target (domain or IP/CIDR), configuring scan modules, the 16-tab project form |
+| [Recon Presets](Recon-Presets) | 21 built-in presets, user-saved presets, AI-generated presets -- configure 328+ parameters in one click |
 | [Global Settings](Global-Settings) | LLM providers, tool API keys (Tavily, Shodan, SerpAPI), agent skill management |
 
 ### Core Workflow
@@ -87,5 +88,6 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **TruffleHog Secret Scanning** — 700+ secret detectors with optional live API verification
 - **JS Reconnaissance** -- deep JavaScript analysis with 90+ secret patterns, source map discovery, dependency confusion detection, and endpoint extraction
 - **Attack Surface Graph** -- Neo4j knowledge graph with 22 node types + EvoGraph evolutionary attack chain tracking
+- **Recon Presets** -- 21 built-in reconnaissance configurations plus AI-generated custom presets for instant project setup
 - **196+ Project Settings** — fine-grained control over every tool and behavior
 - **400+ AI Models** — support for 5 providers including local models via Ollama
