@@ -4,10 +4,13 @@
   <img src="images/hacklab.png" alt="RedAmon HackLab" width="800">
 </p>
 
-> **48 agentic attack prompts. One target. Zero hand-holding.**
+> **48 agentic attack prompts. One target. Zero hand-holding. Zero known credentials.**
 >
 > The HackLab is a curated set of attack scenarios designed to showcase RedAmon's AI agent
 > autonomously discovering, chaining, and exploiting vulnerabilities -- just like a real pentester.
+> No credentials are provided to the agent. It must gain initial access on its own through
+> info disclosure, JWT forgery, brute force, direct database access, or any other technique
+> it discovers.
 
 > All sessions are performed on a deliberately vulnerable application (DVWS-Node) deployed on our own controlled server for educational and research purposes only. Never use these techniques on systems you do not own or have explicit written authorization to test. Unauthorized access is illegal.
 
@@ -15,7 +18,7 @@
 
 ## How It Works
 
-Each prompt points the agent at a specific **port and service**, then lets it figure out the rest: endpoint discovery, vulnerability identification, exploitation, and post-exploitation. The agent queries the recon graph for context, selects its own tools, and adapts when things don't go as expected.
+Each prompt points the agent at a specific **port and service** with no credentials or insider knowledge, then lets it figure out the rest: initial access, endpoint discovery, vulnerability identification, exploitation, and post-exploitation. The agent queries the recon graph for context, selects its own tools, and adapts when things don't go as expected.
 
 The target is a deliberately vulnerable environment deployed on EC2:
 - **DVWS-Node** (Damn Vulnerable Web Services) -- a Node.js app with 15+ vulnerability categories
