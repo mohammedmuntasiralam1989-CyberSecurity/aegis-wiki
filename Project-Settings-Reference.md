@@ -349,7 +349,7 @@ Hakrawler is a DOM-aware web crawler that runs as a Docker container alongside K
 
 ## JavaScript Analysis (jsluice)
 
-jsluice is a passive JavaScript analysis tool compiled into the recon container. It analyzes JS files discovered by Katana/Hakrawler to extract hidden URLs, API endpoints, and embedded secrets.
+jsluice is a JavaScript analysis tool compiled into the recon container. It downloads JS files discovered by Katana/Hakrawler from the target and analyzes them to extract hidden URLs, API endpoints, and embedded secrets.
 
 **Graph nodes — consumes:** BaseURL, Endpoint | **produces:** Endpoint, Parameter, BaseURL, Secret
 
@@ -362,7 +362,7 @@ jsluice is a passive JavaScript analysis tool compiled into the recon container.
 | Extract URLs | true | Extract URLs and API endpoints from JS |
 | Extract Secrets | true | Detect API keys, tokens, and credentials |
 
-> **Note:** jsluice is passive -- it downloads JS files already discovered by crawlers and analyzes them locally. No additional crawling or scanning traffic is generated.
+> **Note:** jsluice downloads JS files from the target (HTTP requests) and analyzes them locally. No additional crawling beyond fetching the JS files themselves.
 
 ---
 

@@ -76,7 +76,15 @@ When `JS_RECON_VALIDATE_KEYS` is enabled, discovered secrets are tested against 
 | Cloudflare | /client/v4/user |
 | OpenAI | /v1/models |
 
-Each validation returns: `live`, `invalid`, `unvalidated`, `incomplete`, or `skipped` status -- plus scope/permissions info when available.
+Each validation returns one of the following statuses, plus scope/permissions info when available:
+
+| Status | Badge | Meaning |
+|--------|-------|---------|
+| `validated` | **LIVE** (red) | API call confirmed the key is active and working. The scope/permissions field shows what access the key grants (e.g., `user=admin`, `3 scopes`, `database publicly readable`). This is a confirmed, exploitable finding. |
+| `invalid` | **invalid** (green) | API call confirmed the key is dead, revoked, or expired. The key was real at some point but no longer works. Low priority but worth noting -- the key format reveals what service was integrated. |
+| `unvalidated` | **n/a** (grey) | No automated validator exists for this secret type, or the pattern did not include a `validator_ref`. The key may or may not be live -- manual verification is needed. Most generic regex matches (e.g., `Generic API Key`) fall into this category. |
+| `incomplete` | **incomplete** | A validator exists but requires additional context that was not found alongside the key. For example, AWS validation needs both the Access Key ID and Secret Key; Twilio needs both the Account SID and Auth Token. Only one half was discovered. |
+| `skipped` | **skipped** | Validation was not attempted. This happens when: (1) the `Validate Keys` setting is disabled in project settings, or (2) the finding has low confidence and was excluded from validation to avoid false API calls. |
 
 ---
 

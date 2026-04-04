@@ -157,7 +157,7 @@ Seven tools for discovering web endpoints and hidden parameters:
 
 - **Katana** — active web crawling with configurable depth and URL limits
 - **Hakrawler** — DOM-aware web crawling via Docker container
-- **jsluice** — passive JavaScript analysis to extract URLs, endpoints, and secrets
+- **jsluice** — JavaScript analysis that downloads JS files from the target to extract URLs, endpoints, and secrets
 - **FFuf** — directory/endpoint fuzzing using wordlists to discover hidden content (admin panels, backup files, configs, undocumented APIs). Supports built-in SecLists wordlists and custom `.txt` wordlist uploads per project
 - **GAU** — passive URL discovery from web archives (disabled by default)
 - **Kiterunner** — API endpoint brute-forcing with REST/GraphQL wordlists
