@@ -163,7 +163,7 @@ The agent gathers intelligence without any offensive actions:
 - Runs Nmap for service detection
 - Uses Nuclei for vulnerability verification
 
-**Available tools:** query_graph, web_search, shodan, google_dork, execute_curl, execute_naabu, execute_nmap, execute_nuclei, kali_shell
+**Available tools:** query_graph, web_search, shodan, google_dork, execute_curl, execute_naabu, execute_nmap, execute_nuclei, execute_wpscan, kali_shell
 
 ### Phase 2: Exploitation
 
