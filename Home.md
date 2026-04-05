@@ -24,7 +24,8 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 | Page | What You'll Learn |
 |------|-------------------|
-| [Red Zone](Red-Zone) | Main interface tour — toolbar, 2D/3D graph, data table, node details, bottom bar |
+| [Red Zone](Red-Zone) | Main interface tour -- toolbar, 2D/3D graph, data table, node details, bottom bar |
+| [Recon Pipeline Workflow](Recon-Pipeline-Workflow) | Interactive visual pipeline diagram -- data flow, chain breaking, tool dependencies, produces/consumes reference |
 | [Running Reconnaissance](Running-Reconnaissance) | Starting scans, real-time logs, the parallelized fan-out/fan-in pipeline, downloading results |
 | [AI Agent Guide](AI-Agent-Guide) | Chat interface, agent phases, Wave Runner (parallel tools), approval workflows, guidance, reports |
 | [Reverse Shells](Reverse-Shells) | Live session interaction, Command Whisperer, meterpreter/shell management, session upgrade |

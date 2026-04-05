@@ -17,9 +17,16 @@ Projects are the core organizational unit in RedAmon. Each project represents a 
 
 ## The Project Form: 16 Tabs
 
-The project form is organized into **16 tabs** across four groups (**Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), each controlling a different aspect of the scanning, analysis, and agent pipeline. Default values are loaded automatically from the server — you only need to fill in the required fields and adjust what you want.
+The project form is organized into **16 tabs** across four groups (**Recon Pipeline**, **Scope**, **AI Agent**, **Remediation**), each controlling a different aspect of the scanning, analysis, and agent pipeline. Default values are loaded automatically from the server -- you only need to fill in the required fields and adjust what you want.
 
-<!-- Screenshot: 04-project-form-tabs.png — Close-up of the 16 tab headers grouped as: Scope (Rules of Engagement), Recon Pipeline (Recon Preset, Target & Modules, Discovery & OSINT, Port Scanning, HTTP Probing, Resource Enumeration, Vulnerability Scanning, CVE & MITRE, Security Checks, GVM Scan, Integrations), AI Agent (Agent Behaviour, Tool Matrix, Agent Skills), Remediation (CypherFix) -->
+The **Recon Pipeline** group offers two views:
+
+- **Tab View** -- the traditional tabbed interface with collapsible sections for each tool
+- **Workflow View** -- an interactive visual pipeline diagram showing all modules, data flows, and dependencies
+
+Toggle between them using the icons at the left edge of the Recon Pipeline group. See [Recon Pipeline Workflow](Recon-Pipeline-Workflow) for the full guide.
+
+<!-- Screenshot: 04-project-form-tabs.png -- Close-up of the tab headers grouped as: Recon Pipeline (with view toggle, Recon Preset, Target & Modules, Discovery & OSINT, Port Scanning, HTTP Probing, Resource Enumeration, JS Recon, Vulnerability Scanning, CVE & MITRE, Security Checks), Other Scans, Scope (RoE), AI Agent (Agent Behaviour, Tool Matrix, Agent Skills), Remediation (CypherFix) -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
 > For the complete list of all 196+ parameters, see the [Project Settings Reference](Project-Settings-Reference).

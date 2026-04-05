@@ -13,6 +13,7 @@
 **Core Workflow**
 
 - [Red Zone](Red-Zone)
+- [Recon Pipeline Workflow](Recon-Pipeline-Workflow)
 - [Running Reconnaissance](Running-Reconnaissance)
 - [AI Agent Guide](AI-Agent-Guide)
 - [Reverse Shells](Reverse-Shells)
