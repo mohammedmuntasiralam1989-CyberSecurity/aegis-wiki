@@ -135,14 +135,15 @@ The agent translates these into Cypher queries against the EvoGraph in Neo4j and
 
 ## Semantic Chain Context
 
-Instead of showing the LLM a flat chronological list of every tool execution, EvoGraph structures the session context into four semantic sections:
+Instead of showing the LLM a flat chronological list of every tool execution, EvoGraph structures the session context into semantic sections with a three-tier step display:
 
-1. **Findings** — what has been discovered, sorted by severity (critical first)
-2. **Failed Attempts** — what went wrong and what lesson was learned
-3. **Decisions** — strategic turns (phase transitions, strategy changes)
-4. **Recent Steps** — only the last 5 tool executions in compact form
+1. **Findings** -- what has been discovered, deduplicated by title and sorted by severity (critical first). Each finding shows evidence, CVEs, related IPs, and confidence when available.
+2. **Failed Attempts** -- what went wrong and what lesson was learned (truncated to 300 chars)
+3. **Decisions** -- strategic turns (phase transitions, strategy changes)
+4. **Earlier Steps (summary tier)** -- up to 50 older iterations shown as compact one-liners (tool name + truncated analysis), preventing total amnesia on long sessions
+5. **Recent Steps** -- last 20 iterations in full detail with thought, args, analysis, and raw output for the last step
 
-This means the LLM sees the most important information first — key discoveries and lessons learned — rather than having to scan through dozens of identical-looking step entries to find what matters.
+The LLM sees the most important information first -- key discoveries and lessons learned -- rather than having to scan through dozens of identical-looking step entries. Duplicate findings are automatically merged (keeping the earliest occurrence, upgrading severity/confidence from later duplicates). Steps degrade gracefully with age: full detail for recent, one-liners for older, omitted (with count) for the oldest.
 
 ---
 
