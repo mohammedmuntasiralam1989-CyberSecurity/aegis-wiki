@@ -100,7 +100,7 @@ Each session contains:
 
 | Code | Title | Status | Time | Steps | Score | Model | Video | Session |
 |------|-------|--------|------|-------|-------|-------|-------|---------|
-| [SRF-H9SDB](SRF-H9SDB_sess_decoded) | SSRF via Download Endpoint and XML-RPC | DONE | 14m | 15 | -- | Opus 4.6 | -- | [decoded](SRF-H9SDB_sess_decoded) / [raw](SRF-H9SDB_session) |
+| [SRF-H9SDB](SRF-H9SDB_sess_decoded) | SSRF via Download Endpoint and XML-RPC | DONE | 14m | 15 | 68 | Opus 4.6 | [YouTube](https://youtu.be/Izr91Y88-9k) | [decoded](SRF-H9SDB_sess_decoded) / [raw](SRF-H9SDB_session) |
 | SRF-DW2PC | SSRF with file:// Protocol for Local File Read | -- | -- | -- | -- | -- | -- | -- |
 
 ### JWT & AUTHENTICATION (JWT)
