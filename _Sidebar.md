@@ -28,6 +28,7 @@
 **AI & Automation**
 
 - [AI Model Providers](AI-Model-Providers)
+- [Knowledge Base & Web Search](Knowledge-Base-Web-Search)
 - [Agent Skills](Agent-Skills)
 - [Chat Skills](Chat-Skills)
 - [Playwright Browser Automation](Playwright-Browser-Automation)

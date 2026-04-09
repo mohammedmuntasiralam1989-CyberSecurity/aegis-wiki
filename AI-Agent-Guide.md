@@ -476,11 +476,15 @@ The agent should always check the graph first before reaching for other tools.
 
 ### web_search
 
-**Purpose:** Search the internet for security research information via Tavily.
+**Purpose:** Search for security research information using the local Knowledge Base (KB) and/or Tavily web search.
 
-Use after `query_graph` when the agent needs external context not in the graph — CVE details, exploit PoCs, version-specific vulnerabilities, Metasploit module documentation, security advisories, or attack techniques.
+The agent calls `web_search` when it needs external context not in the graph -- CVE details, exploit PoCs, version-specific vulnerabilities, Metasploit module documentation, security advisories, or attack techniques.
 
-**Requires:** Tavily API key (configured in Global Settings).
+**How it works:** The tool queries the local **Knowledge Base** first (FAISS vector index + Neo4j fulltext search over curated security datasets like GTFOBins, LOLBAS, NVD, ExploitDB, OWASP, Nuclei). If the KB returns high-confidence results (score >= 0.35), Tavily is skipped. If confidence is low, KB and Tavily results are merged. If the KB is not available, it falls back to Tavily-only. See the [Knowledge Base & Web Search](Knowledge-Base-Web-Search) wiki page for details on the query pipeline, data sources, ingestion workflows, and CPU/GPU/API embedding options.
+
+**Requires:** Tavily API key (configured in Global Settings) for web fallback. KB works without any external API keys.
+
+**KB-specific parameters:** `include_sources`, `exclude_sources`, `top_k`, `min_cvss` -- allow the agent to target specific KB sources or filter by CVSS severity.
 
 **Phases:** Informational, Exploitation, Post-Exploitation
 
