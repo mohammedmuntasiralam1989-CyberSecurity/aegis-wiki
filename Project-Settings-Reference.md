@@ -1016,16 +1016,26 @@ A matrix controlling which tools the agent can use in each operational phase. Ea
 |------|:---:|:---:|:---:|
 | query_graph | ✓ | ✓ | ✓ |
 | web_search | ✓ | ✓ | ✓ |
-| shodan | ✓ | ✓ | — |
-| google_dork | ✓ | — | — |
+| shodan | ✓ | ✓ | -- |
+| google_dork | ✓ | -- | -- |
 | execute_curl | ✓ | ✓ | ✓ |
-| execute_naabu | ✓ | ✓ | — |
+| execute_httpx | ✓ | ✓ | -- |
+| execute_naabu | ✓ | ✓ | -- |
+| execute_subfinder | ✓ | ✓ | -- |
+| execute_gau | ✓ | ✓ | -- |
 | execute_nmap | ✓ | ✓ | ✓ |
-| execute_nuclei | ✓ | ✓ | — |
+| execute_nuclei | ✓ | ✓ | -- |
+| execute_wpscan | ✓ | ✓ | -- |
+| execute_jsluice | ✓ | ✓ | -- |
+| execute_amass | ✓ | ✓ | -- |
+| execute_katana | ✓ | ✓ | -- |
+| execute_arjun | ✓ | ✓ | -- |
+| execute_ffuf | ✓ | ✓ | -- |
 | kali_shell | ✓ | ✓ | ✓ |
-| execute_code | — | ✓ | ✓ |
-| execute_hydra | — | ✓ | ✓ |
-| metasploit_console | — | ✓ | ✓ |
-| msf_restart | — | ✓ | ✓ |
+| execute_code | -- | ✓ | ✓ |
+| execute_playwright | ✓ | ✓ | ✓ |
+| execute_hydra | -- | ✓ | ✓ |
+| metasploit_console | -- | ✓ | ✓ |
+| msf_restart | -- | ✓ | ✓ |
 
 > This matrix is configurable per project in the dedicated **Tool Matrix** tab of the project settings form (under the **AI Agent** tab group).

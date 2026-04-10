@@ -37,7 +37,7 @@ RedAmon ships two structured prompts in [`readmes/coding_agent_prompts/`](../rea
 
 | Type | Complexity | When to use | Example |
 |------|-----------|-------------|---------|
-| **A — Kali Shell** | Simplest | Tool works via `kali_shell`, 120s timeout sufficient | searchsploit, john |
+| **A — Kali Shell** | Simplest | Tool works via `kali_shell`, 300s timeout sufficient | searchsploit, john |
 | **B — New MCP Tool** | Recommended | Custom timeout, output parsing, dedicated tool name | execute_naabu, execute_hydra |
 | **C — Dedicated MCP Server** | Complex | Stateful/interactive tool, needs own process and port | metasploit_server |
 | **D — API/HTTP Tool** | Complex | External API service, conditional on API key | shodan, web_search |

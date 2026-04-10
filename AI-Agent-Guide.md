@@ -159,11 +159,17 @@ The agent gathers intelligence without any offensive actions:
 - Queries the Neo4j graph for attack surface data
 - Runs web searches for CVE details and exploit PoCs
 - Makes HTTP requests with curl to test endpoints
-- Scans ports with Naabu
+- Scans ports with Naabu, probes HTTP services with httpx
 - Runs Nmap for service detection
 - Uses Nuclei for vulnerability verification
+- Discovers subdomains with subfinder and amass (passive OSINT)
+- Finds archived URLs with gau (Wayback Machine, Common Crawl)
+- Crawls web targets with katana for endpoint discovery
+- Analyzes JavaScript files with jsluice for hidden endpoints and secrets
+- Discovers hidden parameters with arjun, fuzzes paths with ffuf
+- Uses 50+ Kali tools via kali_shell (nikto, whatweb, testssl, dnsrecon, enum4linux-ng, netexec, etc.)
 
-**Available tools:** query_graph, web_search, shodan, google_dork, execute_curl, execute_naabu, execute_nmap, execute_nuclei, execute_wpscan, kali_shell
+**Available tools:** query_graph, web_search, shodan, google_dork, execute_curl, execute_httpx, execute_naabu, execute_nmap, execute_nuclei, execute_wpscan, execute_subfinder, execute_gau, execute_amass, execute_katana, execute_jsluice, execute_arjun, execute_ffuf, execute_playwright, kali_shell
 
 ### Phase 2: Exploitation
 
@@ -460,7 +466,7 @@ After a successful exploit, the agent can transition to post-exploitation (if en
 
 ## Agent Tools Reference
 
-The agent has access to 13 tools, each designed for a specific purpose. Tools are gated by the current operational phase — configured in the dedicated **Tool Matrix** tab of the project settings (see [Tool Phase Restrictions](Project-Settings-Reference#tool-phase-restrictions)).
+The agent has access to 23 tools, each designed for a specific purpose. Tools are gated by the current operational phase -- configured in the dedicated **Tool Matrix** tab of the project settings (see [Tool Phase Restrictions](Project-Settings-Reference#tool-phase-restrictions)).
 
 ### query_graph
 
@@ -554,15 +560,117 @@ YAML-based vulnerability scanner with 9,000+ community templates. Primary use is
 
 ---
 
+### execute_httpx
+
+**Purpose:** HTTP probing and fingerprinting.
+
+Probe HTTP services for status codes, page titles, server headers, technology detection, content length, and redirect chains. Useful for quickly fingerprinting web services across many targets or verifying specific endpoints.
+
+**Phases:** Informational, Exploitation
+
+---
+
+### execute_subfinder
+
+**Purpose:** Passive subdomain enumeration via OSINT sources.
+
+Discovers subdomains from certificate transparency logs, DNS datasets, and search engine APIs. Purely passive -- sends no traffic to the target. Use `-all` for maximum source coverage and `-json -silent` for structured output.
+
+**Phases:** Informational, Exploitation
+
+---
+
+### execute_gau
+
+**Purpose:** Passive URL discovery from web archive sources.
+
+Fetches known URLs from Wayback Machine, Common Crawl, AlienVault OTX, and URLScan. Purely passive -- all data comes from third-party archives, no traffic to the target. Use `--subs` to include subdomains, `--json` for structured output, and `--blacklist png,jpg,gif,css,woff` to filter static assets.
+
+**Optional:** URLScan API key (configured in Global Settings) enriches results from URLScan archives.
+
+**Phases:** Informational, Exploitation
+
+---
+
+### execute_jsluice
+
+**Purpose:** JavaScript static analysis for hidden endpoints and secrets.
+
+Extracts hidden API endpoints, URL paths, query parameters, and secrets (AWS keys, API tokens, credentials) from downloaded JavaScript files. Local file analysis only -- download JS files first via `execute_curl`, then analyze with jsluice.
+
+**Phases:** Informational, Exploitation
+
+---
+
+### execute_katana
+
+**Purpose:** Web crawling and endpoint/URL discovery.
+
+Crawls web targets to discover URLs, endpoints, JS-linked paths, and known files (robots.txt, sitemap.xml). JavaScript parsing (`-jc`) finds endpoints hidden in JS bundles. Use `-jsonl` for JSON output with status codes and metadata.
+
+**Phases:** Informational, Exploitation
+
+---
+
+### execute_amass
+
+**Purpose:** OWASP Amass subdomain enumeration and network mapping.
+
+Comprehensive subdomain discovery with passive mode (OSINT-only, no target traffic) and active mode (DNS brute-force, zone transfers). Use `enum -passive -d DOMAIN` for passive-only enumeration and `enum -d DOMAIN -timeout 10` for full active mode.
+
+**Phases:** Informational, Exploitation
+
+---
+
+### execute_arjun
+
+**Purpose:** HTTP parameter discovery.
+
+Brute-forces ~25,000 common parameter names against a URL to discover hidden GET, POST, JSON, and XML parameters. Inherently noisy (sends thousands of requests). Forbidden in stealth mode.
+
+**Phases:** Informational, Exploitation
+
+---
+
+### execute_ffuf
+
+**Purpose:** Web fuzzing for hidden directories, files, virtual hosts, and parameters.
+
+Fast web fuzzer using the FUZZ keyword for injection points in URLs, headers, and POST data. Uses wordlists from `/usr/share/seclists/`. Inherently noisy. Forbidden in stealth mode.
+
+**Phases:** Informational, Exploitation
+
+---
+
+### execute_wpscan
+
+**Purpose:** WordPress vulnerability scanning.
+
+Detects vulnerable plugins, themes, users, and misconfigurations on WordPress sites. Optional WPScan API token (configured in Global Settings) enriches results with vulnerability database data.
+
+**Phases:** Informational, Exploitation
+
+---
+
 ### kali_shell
 
 **Purpose:** General shell execution in the Kali Linux sandbox.
 
-Full bash shell access with all standard Kali tools. Use for downloading PoCs (`git clone`), payload generation (`msfvenom`), password cracking (`john`), SQL injection automation (`sqlmap`), exploit research (`searchsploit`), reverse/bind shells (`nc`, `socat`, `rlwrap`), SMB enumeration (`smbclient`), API security testing (`ffuf`, `httpx`, `jwt_tool`, `graphql-cop`, `graphqlmap`), encoding, DNS lookups, SSH, and any Kali tool not exposed as a dedicated MCP tool.
+Full bash shell access with 50+ Kali tools organized by category:
 
-**Do not use** for tasks that have a dedicated tool (`curl` → `execute_curl`, `nmap` → `execute_nmap`, etc.) or for writing multi-line scripts (use `execute_code` instead).
+- **Exploitation:** msfvenom, searchsploit, sqlmap, dalfox (XSS), interactsh-client (blind OOB callbacks)
+- **Password cracking:** john, hashid (hash identification), cewl (wordlist from target site)
+- **Web/infra scanning:** nikto (web server misconfigs), whatweb (tech fingerprinting), testssl (SSL/TLS audit), commix (command injection), sstimap (SSTI)
+- **DNS:** dig, nslookup, host, dnsrecon (zone transfers, SRV, DNSSEC walk), dnsx (fast bulk DNS)
+- **Windows/AD:** smbclient, sshpass, enum4linux-ng (SMB/RPC enumeration), netexec/nxc (SMB, WinRM, LDAP, MSSQL, RDP), bloodhound-python (AD relationship collection), certipy-ad (AD-CS ESC1-ESC13), ldapdomaindump, impacket-* (wmiexec, psexec, smbexec, secretsdump, GetNPUsers, GetUserSPNs)
+- **API/GraphQL:** jwt_tool, graphql-cop, graphqlmap
+- **Secrets:** gitleaks (git repo secret scanning)
+- **Tunneling:** ngrok, chisel
+- **General utils:** netcat, socat, rlwrap, jq, git, wget, perl, gcc/g++/make
 
-**Timeout:** 120 seconds.
+**Do not use** for tasks that have a dedicated MCP tool (curl, httpx, nmap, naabu, nuclei, jsluice, subfinder, amass, gau, katana, ffuf, arjun, wpscan, hydra, msfconsole, playwright) or for writing multi-line scripts (use `execute_code` instead).
+
+**Timeout:** 300 seconds (5 minutes).
 
 **Library Installation:** Controlled via Agent Behaviour settings. When enabled, the agent may `pip install` or `apt install` packages as needed. An authorized packages whitelist and/or forbidden packages blacklist can be configured. See [Project Settings Reference > Agent Behavior](Project-Settings-Reference#agent-behavior).
 
