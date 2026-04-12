@@ -58,17 +58,21 @@ Data nodes are small colored pills representing the types of information that fl
 | Security | Vulnerability, CVE, MitreData, Capec, Secret | Orange |
 | External | ExternalDomain | Yellow |
 
-Each data node shows which tools **produce** it and which tools **consume** it. Hover over any data node to see a tooltip listing its producers and consumers.
+Each data node shows which tools **produce** it, **enrich** it, and **consume** it. Hover over any data node to see a tooltip listing its producers, enrichers, and consumers.
 
-### Edges (Dashed Lines)
+### Edges
 
-All connections are **dashed lines** flowing from left to right:
+There are two types of connections:
 
+**Dashed lines (produces/consumes)** -- the tool creates new nodes of this type or reads them as input:
 - **Animated dashes** -- data is actively flowing (the connected tool is enabled)
 - **Static dashes** -- the connected tool is disabled or the data node has no active producer
-- **Colored by category** -- edges inherit the color of their data node category
 
-The animation direction shows the data flow: from a tool to the data node it produces, and from a data node to the tool that consumes it.
+**Dotted lines (enriches)** -- the tool updates existing nodes with additional properties (e.g. adding geo/ASN data to an IP, or domain age to a Domain) without creating new nodes:
+- **Animated dots** -- enrichment is active (the tool is enabled)
+- **Static dots** -- the tool is disabled
+
+All edges are **colored per node type**, matching the graph page legend colors (e.g. Domain edges are deep navy, IP edges are teal, Port edges are dark cyan).
 
 ---
 
@@ -106,13 +110,13 @@ The workflow view makes **dependency issues immediately visible**. When a tool i
 | Scenario | Starved Data Node | Affected Tools |
 |----------|------------------|----------------|
 | Httpx + GAU + ParamSpider all disabled | BaseURL | Katana, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks |
-| All port scanners (Naabu, Masscan) + Shodan + OSINT Enrichment + Uncover + Httpx all disabled | Port, Service | Nmap, Httpx |
-| Nmap + Httpx + Shodan + OSINT Enrichment all disabled | Technology | CVE Lookup |
+| All port scanners (Naabu, Masscan) + Shodan + OSINT Enrichment + Uncover all disabled | Port, Service | Nmap, Httpx |
+| Nmap + Httpx all disabled | Technology | CVE Lookup |
 | Shodan + OSINT Enrichment + Nmap + Nuclei all disabled | CVE | MITRE |
 
-> **Note:** BaseURL has three true sources: **Httpx**, **GAU**, and **ParamSpider**. Disabling only Httpx does NOT starve BaseURL if GAU or ParamSpider is still enabled. Similarly, Port has multiple true sources (Naabu, Masscan, Shodan, OSINT Enrichment, Uncover, Httpx) -- all must be disabled for Port to be starved.
+> **Note:** BaseURL has three true sources: **Httpx**, **GAU**, and **ParamSpider**. Disabling only Httpx does NOT starve BaseURL if GAU or ParamSpider is still enabled. Similarly, Port has multiple true sources (Naabu, Masscan, Shodan, OSINT Enrichment, Uncover) -- all must be disabled for Port to be starved.
 
-> **Important:** The chain-breaking logic uses a "true source" algorithm. Tools that both consume AND produce the same data type (e.g., Katana consumes BaseURL and produces BaseURL) are treated as recyclers, not original sources. Only tools that create data from scratch count as true sources.
+> **Important:** The chain-breaking logic uses a "true source" algorithm. Tools that both consume AND produce the same data type (e.g., Katana consumes BaseURL and produces BaseURL) are treated as recyclers, not original sources. Only tools that create data from scratch count as true sources. Tools that only **enrich** a data type (e.g., Nmap enriches Port with version info) are not considered sources for chain-breaking purposes.
 
 ---
 
@@ -134,66 +138,66 @@ Click the **Input** node to open the Target & Modules configuration.
 
 ---
 
-## Produces and Consumes Reference
+## Produces, Enriches, and Consumes Reference
 
-Every tool's input and output data types are defined in the node mapping and verified against the actual recon pipeline code. Here is the complete reference:
+Every tool's input, output, and enrichment data types are defined in the node mapping and verified against the actual recon pipeline Cypher queries. **Produces** means the tool creates new graph nodes. **Enriches** means the tool adds properties to existing nodes (e.g. geo data, domain age, version info) without creating them.
 
 ### Discovery Stage
 
-| Tool | Consumes | Produces |
-|------|----------|----------|
-| Subdomain Discovery | Domain | Domain, Subdomain, IP, DNSRecord, ExternalDomain |
-| URLScan | Domain | Domain, Subdomain, ExternalDomain, IP, Endpoint, Parameter |
-| Uncover | Domain | IP, Subdomain, Port, Endpoint |
+| Tool | Consumes | Produces | Enriches |
+|------|----------|----------|----------|
+| Subdomain Discovery | Domain | Subdomain, IP, DNSRecord, ExternalDomain | Domain |
+| URLScan | Domain | Subdomain, ExternalDomain, Endpoint, Parameter | Domain, IP, BaseURL |
+| Uncover | Domain | IP, Subdomain, Port, Endpoint | -- |
 
 ### OSINT Stage
 
-| Tool | Consumes | Produces |
-|------|----------|----------|
-| Shodan | IP | IP, Port, Service, Subdomain, ExternalDomain, DNSRecord, Technology, Vulnerability, CVE |
-| OSINT Enrichment | IP, Domain | IP, Domain, Subdomain, Port, Service, ExternalDomain, DNSRecord, Technology, Certificate, Vulnerability, CVE |
+| Tool | Consumes | Produces | Enriches |
+|------|----------|----------|----------|
+| Shodan | IP | Port, Service, Subdomain, ExternalDomain, DNSRecord, Vulnerability, CVE | IP |
+| OSINT Enrichment | IP, Domain | Subdomain, Port, Service, ExternalDomain, DNSRecord, Certificate, Vulnerability, CVE | IP, Domain |
 
 ### Port Scanning Stage
 
-| Tool | Consumes | Produces |
-|------|----------|----------|
-| Naabu | IP, Subdomain | Port, Service |
-| Masscan | IP | Port, Service |
-| Nmap | IP, Port | Port, Service, Technology, Vulnerability, CVE |
+| Tool | Consumes | Produces | Enriches |
+|------|----------|----------|----------|
+| Naabu | IP, Subdomain | Port, Service | IP, Domain |
+| Masscan | IP | Port, Service | IP, Domain |
+| Nmap | IP, Port | Technology, Vulnerability, CVE | Port, Service |
 
 ### HTTP Probing Stage
 
-| Tool | Consumes | Produces |
-|------|----------|----------|
-| Httpx | Subdomain, IP, Port | BaseURL, Certificate, Technology, Header, ExternalDomain |
+| Tool | Consumes | Produces | Enriches |
+|------|----------|----------|----------|
+| Httpx | Subdomain, IP, Port | BaseURL, Certificate, Technology, Header | Subdomain, Domain |
 
 ### Resource Enumeration Stage
 
-| Tool | Consumes | Produces |
-|------|----------|----------|
-| Katana | BaseURL | Endpoint, Parameter, BaseURL, ExternalDomain |
-| Hakrawler | BaseURL | Endpoint, Parameter, BaseURL, ExternalDomain |
-| jsluice | BaseURL, Endpoint | Endpoint, Parameter, BaseURL, Secret, ExternalDomain |
-| FFuf | BaseURL, Endpoint | Endpoint, BaseURL, ExternalDomain |
-| GAU | Domain, Subdomain | Endpoint, Parameter, BaseURL, ExternalDomain |
-| ParamSpider | Domain, Subdomain | Endpoint, Parameter, BaseURL, ExternalDomain |
-| Kiterunner | BaseURL | Endpoint, BaseURL |
-| Arjun | BaseURL, Endpoint | Parameter, ExternalDomain |
+| Tool | Consumes | Produces | Enriches |
+|------|----------|----------|----------|
+| Katana | BaseURL | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
+| Hakrawler | BaseURL | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
+| jsluice | BaseURL, Endpoint | Endpoint, Parameter, BaseURL, Secret, ExternalDomain | -- |
+| FFuf | BaseURL, Endpoint | Endpoint, BaseURL, ExternalDomain | -- |
+| GAU | Domain, Subdomain | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
+| ParamSpider | Domain, Subdomain | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
+| Kiterunner | BaseURL | Endpoint, BaseURL | -- |
+| Arjun | BaseURL, Endpoint | Parameter | -- |
 
 ### JS Recon Stage
 
-| Tool | Consumes | Produces |
-|------|----------|----------|
-| JS Recon | BaseURL, Endpoint | Secret, Endpoint, Parameter, Subdomain, ExternalDomain, Technology |
+| Tool | Consumes | Produces | Enriches |
+|------|----------|----------|----------|
+| JS Recon | BaseURL, Endpoint | Secret, Endpoint | -- |
 
-### Vulnerability & Enrichment Stage
+### Vulnerability & Security Stage
 
-| Tool | Consumes | Produces |
-|------|----------|----------|
-| Nuclei | BaseURL, Endpoint, Technology, Domain | Vulnerability, Endpoint, Parameter, CVE, MitreData, Capec |
-| CVE Lookup | Technology | CVE, MitreData, Capec |
-| MITRE | CVE | MitreData, Capec |
-| Security Checks | BaseURL, IP, Subdomain, Domain | Vulnerability |
+| Tool | Consumes | Produces | Enriches |
+|------|----------|----------|----------|
+| Nuclei | BaseURL, Endpoint, Technology, Domain | Vulnerability, Endpoint, Parameter, CVE, MitreData, Capec | -- |
+| CVE Lookup | Technology | CVE, MitreData, Capec | -- |
+| MITRE | CVE | MitreData, Capec | -- |
+| Security Checks | BaseURL, IP, Subdomain, Domain | Vulnerability | IP |
 
 ---
 
