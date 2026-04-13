@@ -201,6 +201,134 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 
 ---
 
+## Partial Recon
+
+Partial Recon lets you run **any single tool** from the pipeline independently, without re-running the entire scan. Every tool node in the Workflow View has a dedicated **Run partial recon** button (the play icon on each section header). Clicking it opens a modal where you configure exactly what to scan, review the graph data the tool will operate on, and launch the tool in isolation.
+
+<!-- Screenshot: partial-recon-play-button.png -- Close-up of a section header showing the play icon button used to launch partial recon for a single tool -->
+![Partial Recon Play Button](images/partial-recon-play-button.png)
+
+Results are **merged** back into the existing graph using Neo4j `MERGE` operations -- duplicates are updated, not recreated. This makes partial recon fully incremental: you can run the same tool multiple times and the graph stays clean.
+
+> **Important:** Partial recon uses the **settings saved on the project**. Every parameter you configured in the project form (timeouts, wordlists, thread counts, API keys, proxy settings, Tor usage, etc.) applies to the partial run. The tool's enabled flag is force-set to `true` regardless of whether you disabled it in the project settings -- everything else uses your saved configuration.
+
+### How It Works
+
+1. You click the play icon on a tool section header (or the tool node in Workflow View)
+2. The modal fetches **graph inputs** -- it queries Neo4j for existing data relevant to that tool (how many subdomains, IPs, ports, BaseURLs, or endpoints are already in the graph)
+3. You optionally add **custom targets** (subdomains, IPs, ports, or URLs depending on the tool)
+4. You choose whether to **include graph targets** alongside your custom inputs
+5. Clicking **Run** sends the request to the orchestrator, which spawns a lightweight recon container running only that tool
+6. The container loads project settings from the webapp API, merges your custom inputs with graph data, runs the tool, and writes results back to Neo4j
+
+### The Partial Recon Modal
+
+Every tool's modal shares the same layout but exposes **different input sections** depending on what the tool consumes.
+
+#### Input / Output Flow
+
+At the top of every modal you see two panels connected by an arrow:
+
+- **Input** (blue) -- lists the node types the tool consumes (e.g., IP, Subdomain, Port) and the current counts from the graph (e.g., "example.com (12 IPs, 34 subdomains)")
+- **Output** (green) -- lists the node types the tool produces (e.g., Port, Service) and the types it enriches (shown with a dashed border)
+
+Below that, a description explains what the tool does and how targets are loaded.
+
+#### Include Graph Targets
+
+The **"Include existing graph targets"** checkbox (enabled by default) controls whether the tool operates on data already in the graph. When unchecked, the tool only scans your custom inputs. This is useful when you want to scan a specific IP or URL without re-scanning everything.
+
+#### Custom Input Sections
+
+Different tools expose different input fields. Each field accepts one value per line and validates in real time:
+
+| Input Type | Available For | Validation Rules |
+|-----------|---------------|-----------------|
+| **Custom Subdomains** | Naabu, Httpx, GAU, ParamSpider, Security Checks | Must be a valid hostname and a subdomain of the project domain |
+| **Custom IPs** | Naabu, Masscan, Nmap, Httpx, Shodan, OSINT Enrichment, Security Checks | IPv4, IPv6, or CIDR notation. CIDR restricted to /24-/32 (v4) or /120-/128 (v6) |
+| **Custom Ports** | Nmap, Httpx | Integer 1-65535 |
+| **Custom URLs** | Katana, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks | Must use http/https and the hostname must be in the project scope |
+| **JS File Upload** | JS Recon only | Upload `.js` files for offline analysis |
+
+#### Attach-To Dropdowns
+
+When adding custom IPs, you can optionally select an **"Attach IPs to subdomain"** dropdown. This tells the system which existing subdomain the IPs belong to, so they are linked correctly in the graph (as `HAS_IP` relationships) instead of being created as standalone UserInput nodes.
+
+Similarly, when adding custom URLs for resource enumeration tools, you can select an **"Attach URLs to BaseURL"** dropdown to link discovered endpoints to a specific parent BaseURL.
+
+#### Nuclei-Specific Options
+
+The Nuclei modal includes three additional toggles that override project settings for the partial run:
+
+- **CVE Lookup** -- cross-reference discovered technologies with NVD/Vulners for known CVEs
+- **MITRE ATT&CK** -- enrich vulnerabilities with MITRE ATT&CK techniques, CWE, and CAPEC mappings
+- **Security Checks** -- run the 26 built-in security configuration checks alongside Nuclei templates
+
+#### API Key Warnings
+
+For tools that benefit from API keys (Shodan, URLScan, Uncover, OSINT Enrichment, Nuclei), the modal checks your user settings and shows a warning for each missing key with an explanation of the impact. For example, running Shodan without a key falls back to InternetDB (free) which provides less data.
+
+### Tool Input Categories
+
+The 20 supported tools fall into distinct categories based on what inputs they need:
+
+| Category | Tools | Primary Graph Inputs | Custom Inputs Accepted |
+|----------|-------|---------------------|----------------------|
+| **Discovery** | Subdomain Discovery, URLScan, Uncover | Domain | -- |
+| **Port Scanning** | Naabu, Masscan | IPs, Subdomains | Subdomains, IPs |
+| **Service Detection** | Nmap | IPs, Ports, Subdomains | Subdomains, IPs, Ports |
+| **HTTP Probing** | Httpx | Subdomains, IPs, Ports | Subdomains, IPs, Ports |
+| **Crawling / Fuzzing** | Katana, Hakrawler, jsluice, FFuf, Kiterunner | BaseURLs | URLs |
+| **Passive URL Discovery** | GAU, ParamSpider | Domain, Subdomains | Subdomains |
+| **Parameter Testing** | Arjun | BaseURLs, Endpoints | URLs |
+| **JS Analysis** | JS Recon | BaseURLs, Endpoints | URLs, JS file uploads |
+| **Vuln Scanning** | Nuclei | BaseURLs, Endpoints | URLs |
+| **Security Checks** | Security Checks | IPs, Subdomains, BaseURLs | Subdomains, IPs, URLs |
+| **OSINT** | Shodan, OSINT Enrichment | IPs | IPs |
+
+### Example: Port Scanner (Naabu)
+
+<!-- Screenshot: partial-recon-naabu.png -- Partial Recon modal for Naabu showing: Input panel with "example.com (12 IPs, 8 subdomains)", Output panel with Port and Service node types, the "Include existing graph targets" checkbox enabled, a Custom Subdomains textarea with entries, a Custom IPs textarea, and the "Attach IPs to subdomain" dropdown -->
+![Partial Recon -- Naabu](images/partial-recon-naabu.png)
+
+Naabu accepts **custom subdomains** and **custom IPs** in addition to graph targets. The input panel shows how many IPs and subdomains are already in the graph. Custom subdomains are resolved to IPs and added to the scan. Custom IPs can optionally be attached to an existing subdomain via the dropdown, so the graph relationship is preserved.
+
+### Example: Crawler (Katana)
+
+<!-- Screenshot: partial-recon-katana.png -- Partial Recon modal for Katana showing: Input panel with "example.com (5 BaseURLs)", Output panel with Endpoint, Parameter, BaseURL, and ExternalDomain node types, the "Include existing graph targets" checkbox enabled, a Custom URLs textarea with entries like "https://app.example.com/api", and the "Attach URLs to BaseURL" dropdown -->
+![Partial Recon -- Katana](images/partial-recon-katana.png)
+
+Katana accepts **custom URLs** that must be within the project scope. The input panel shows how many BaseURLs are already in the graph. Custom URLs are validated against the project domain -- out-of-scope URLs are rejected with a clear error. The "Attach URLs to BaseURL" dropdown lets you link discovered endpoints to a specific parent URL.
+
+### Example: Vulnerability Scanner (Nuclei)
+
+<!-- Screenshot: partial-recon-nuclei.png -- Partial Recon modal for Nuclei showing: Input panel with "example.com (5 BaseURLs, 120 Endpoints)", Output panel with Vulnerability, CVE, MitreData, Capec, Endpoint, and Parameter node types, the three Nuclei-specific toggles (CVE Lookup, MITRE ATT&CK, Security Checks) all enabled, a Custom URLs textarea, and an API key warning for NVD key -->
+![Partial Recon -- Nuclei](images/partial-recon-nuclei.png)
+
+Nuclei shows the richest modal. Beyond custom URLs, it exposes **three settings overrides** (CVE Lookup, MITRE ATT&CK, Security Checks) that let you toggle sub-features without changing the project settings. It also shows API key warnings when NVD or Vulners keys are missing, explaining the impact on CVE enrichment.
+
+### Graph Merge Behavior
+
+Partial recon never duplicates data. Every graph update uses `MERGE` statements:
+
+- If a node already exists (matched by its unique key -- e.g., subdomain name, IP address, port number on an IP), it is **updated** with new properties
+- If the node does not exist, it is **created**
+- Relationships are similarly merged -- running the same tool twice produces the same graph, not a doubled graph
+
+When you provide custom inputs, the system creates a **UserInput** node in the graph linked to the results via `PRODUCED` relationships. This lets you trace which findings came from manual input vs. automated discovery. Orphan UserInput nodes (with no produced results) are automatically cleaned up.
+
+### Empty Graph Warnings
+
+If the graph has no data for a tool's required inputs and you have not provided custom targets, the modal shows a contextual warning. For example:
+
+- Naabu with 0 IPs: *"Run Subdomain Discovery first to populate IPs, or add custom IPs/subdomains below"*
+- Katana with 0 BaseURLs: *"Run Httpx first to discover BaseURLs, or add custom URLs below"*
+- Nmap with 0 Ports: *"Run Naabu first to discover ports, or add custom IPs and ports below"*
+
+The **Run** button is disabled when there are validation errors or when no targets are available (graph empty + no custom inputs + graph targets unchecked).
+
+---
+
 ## Next Steps
 
 - [Running Reconnaissance](Running-Reconnaissance) -- start a scan and monitor progress
