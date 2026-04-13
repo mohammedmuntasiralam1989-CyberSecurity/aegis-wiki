@@ -1,13 +1,13 @@
 # Project Settings Reference
 
-Every project in RedAmon has **196+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **215+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 <!-- Screenshot: 04-project-form-tabs.png — The 16 tabs of the project settings form -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
 > **Defaults:** Sensible defaults are loaded automatically from the server when creating a new project. You only need to fill in the required fields (project name and target domain — or target IPs in IP mode) and adjust what you want.
 
-> **Recon Presets:** Instead of configuring the 196+ parameters below individually, you can apply a **Recon Preset** that sets all recon parameters at once. See [Recon Presets](Recon-Presets) for the full list of 21 built-in presets and how to create your own.
+> **Recon Presets:** Instead of configuring the 215+ parameters below individually, you can apply a **Recon Preset** that sets all recon parameters at once. See [Recon Presets](Recon-Presets) for the full list of 21 built-in presets and how to create your own.
 
 ---
 
@@ -23,6 +23,7 @@ Every project in RedAmon has **196+ configurable parameters** that control the b
 - [Banner Grabbing](#banner-grabbing)
 - [Web Crawler (Katana)](#web-crawler-katana)
 - [Passive URL Discovery (GAU)](#passive-url-discovery-gau)
+- [ParamSpider Passive Parameter Discovery](#paramspider-passive-parameter-discovery)
 - [API Discovery (Kiterunner)](#api-discovery-kiterunner)
 - [Web Crawler (Hakrawler)](#web-crawler-hakrawler)
 - [JavaScript Analysis (jsluice)](#javascript-analysis-jsluice)
@@ -144,6 +145,7 @@ Deep service version detection (`-sV`) and NSE vulnerability scripts (`--script 
 | Timing Template | T3 | Nmap timing template: T1 (Sneaky), T2 (Polite), T3 (Normal), T4 (Aggressive), T5 (Insane) |
 | Total Timeout | 600 | Maximum total scan duration in seconds |
 | Per-Host Timeout | 300 | Maximum time per target host in seconds |
+| Parallelism | 2 | Number of IPs to scan concurrently. Higher values speed up scanning but increase network load (1-10) |
 
 > **Stealth mode overrides:** timing forced to T2 (Polite), NSE scripts disabled.
 
@@ -247,6 +249,8 @@ Active web crawling for endpoint and parameter discovery.
 | Parameters Only | false | Only keep URLs with query parameters for DAST fuzzing |
 | Exclude Patterns | [100+ patterns] | URL patterns to skip — static assets, images, CDN URLs |
 | Custom Headers | [] | Browser-like headers to avoid detection |
+| Parallelism | 5 | Number of target URLs to crawl simultaneously via `-p` flag (1-50) |
+| Concurrency | 10 | Concurrent HTTP fetchers per target URL via `-c` flag (1-50) |
 
 ---
 
@@ -266,6 +270,7 @@ Passive URL discovery from web archives and threat intelligence sources.
 | Year Range | [] | Filter Wayback by year (e.g., "2020, 2024"). Empty = all |
 | Verbose Output | false | Detailed logging |
 | Blacklist Extensions | [png, jpg, css, pdf, zip, ...] | File extensions to exclude |
+| Workers | 10 | Parallel domain query workers (replaces hardcoded limit of 5) (1-20) |
 
 **URL Verification** (when enabled, GAU confirms URLs are still live):
 
@@ -289,6 +294,21 @@ Passive URL discovery from web archives and threat intelligence sources.
 
 ---
 
+## ParamSpider Passive Parameter Discovery
+
+ParamSpider discovers URL parameters from the Wayback Machine archives. It queries web.archive.org for historical URLs containing query parameters, providing passive parameter discovery without sending any requests to the target. Disabled by default.
+
+**Graph nodes - consumes:** Domain, Subdomain | **produces:** Endpoint, Parameter
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enable ParamSpider | false | Master toggle for passive parameter discovery |
+| Placeholder | FUZZ | Placeholder string injected into parameter values for downstream fuzzing |
+| Timeout | 120 | Overall timeout in seconds |
+| Workers | 5 | Parallel domain workers for Wayback Machine queries (1-10) |
+
+---
+
 ## API Discovery (Kiterunner)
 
 API endpoint brute-forcing using real-world Swagger/OpenAPI wordlists.
@@ -305,6 +325,7 @@ API endpoint brute-forcing using real-world Swagger/OpenAPI wordlists.
 | Scan Timeout | 1000 | Overall scan timeout (seconds) |
 | Threads | 50 | Parallel scanning threads |
 | Min Content Length | 0 | Ignore responses smaller than this (bytes) |
+| Parallelism | 2 | Number of wordlists to process in parallel (1-5) |
 
 **Status Code Filters:**
 
@@ -344,6 +365,7 @@ Hakrawler is a DOM-aware web crawler that runs as a Docker container alongside K
 | Include Subdomains | true | Allow crawler to follow links to subdomains. Results are still scope-filtered |
 | Skip TLS Verify | true | Skip TLS certificate verification |
 | Custom Headers | [] | Custom HTTP headers for requests |
+| Parallelism | 4 | Number of URLs to crawl in parallel Docker containers (1-10) |
 
 > **Stealth mode:** Hakrawler is automatically **disabled** in stealth mode to reduce the active crawling footprint.
 
@@ -363,6 +385,7 @@ jsluice is a JavaScript analysis tool compiled into the recon container. It down
 | Concurrency | 5 | Files to process concurrently |
 | Extract URLs | true | Extract URLs and API endpoints from JS |
 | Extract Secrets | true | Detect API keys, tokens, and credentials |
+| Parallelism | 3 | Number of base URLs to analyze in parallel (1-10) |
 
 > **Note:** jsluice downloads JS files from the target (HTTP requests) and analyzes them locally. No additional crawling beyond fetching the JS files themselves.
 
@@ -460,6 +483,7 @@ FFuf (Fuzz Faster U Fool) brute-forces directory and endpoint paths using wordli
 | Follow Redirects | false | Follow HTTP redirects |
 | Custom Headers | [] | Custom HTTP headers (one per line, `Name: Value` format) |
 | Smart Fuzz | true | Fuzz under base paths discovered by crawlers (e.g., `/api/v1/FUZZ`) |
+| Parallelism | 3 | Number of targets to fuzz in parallel. Per-target threads are automatically reduced to avoid resource contention (1-10) |
 
 **Custom Wordlists:**
 
@@ -709,6 +733,8 @@ Each passive source has an **enabled** toggle and a **max results** cap. All sou
 | Puredns Rate Limit | 0 | DNS queries per second (0 = unlimited). Capped by RoE global rate limit when enabled |
 | WHOIS Max Retries | 3 | Retry attempts for WHOIS lookups |
 | DNS Max Retries | 3 | Retry attempts for DNS resolution |
+| DNS Max Workers | 50 | Parallel DNS resolution worker threads (was hardcoded at 20) (1-200) |
+| DNS Record Parallelism | Enabled | Query all 7 DNS record types (A, AAAA, MX, NS, TXT, SOA, CNAME) in parallel per hostname |
 
 ---
 
@@ -741,6 +767,7 @@ Passive internet-wide OSINT enrichment using the Shodan REST API. Runs in the re
 | Reverse DNS | false | Discover hostnames for known IPs. Uses `/dns/reverse` (paid) or falls back to **InternetDB** hostnames (free). Can reveal subdomains missed by standard enumeration |
 | Domain DNS | false | Subdomain enumeration and DNS records via `/dns/domain/{domain}`. **Requires paid Shodan plan** — no free fallback. Domain mode only (skipped in IP mode) |
 | Passive CVEs | false | Extract known CVEs associated with discovered IPs. Reuses Host Lookup data if available; otherwise queries **InternetDB** directly (free, no key needed) |
+| Workers | 5 | Parallel IP lookup workers for Shodan/InternetDB queries (1-20) |
 
 **Graph nodes — consumes:** IP, Subdomain, Domain | **produces:** IP, Port, Service, Subdomain, ExternalDomain, DNSRecord, Vulnerability, CVE. All use MERGE-based deduplication — data from Shodan is automatically merged with findings from Naabu, Nuclei, and other tools.
 
@@ -779,6 +806,7 @@ Seven passive threat intelligence enrichment tools that run in **GROUP 3b** — 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Enabled | false | Enable Censys host intelligence enrichment. Requires both Censys API ID and API Secret in Global Settings |
+| Workers | 5 | Parallel IP enrichment workers for Censys (1-20) |
 
 Queries `/v2/hosts/{ip}` for each discovered IP. Returns open ports, running services + banners, TLS certificate chains, geolocation, ASN, and OS fingerprint. On HTTP 429 (rate limit), stops querying and logs the limit.
 
@@ -788,6 +816,7 @@ Queries `/v2/hosts/{ip}` for each discovered IP. Returns open ports, running ser
 |-----------|---------|-------------|
 | Enabled | false | Enable FOFA internet asset search enrichment. Requires FOFA API Key in Global Settings |
 | Max Results | 1000 | Maximum rows to fetch per query (hard cap: 10,000) |
+| Workers | 5 | Parallel IP enrichment workers for FOFA (1-20) |
 
 Queries the FOFA API using base64-encoded syntax (`domain="<domain>"` or per-IP queries). Returns IP:port pairs, HTTP titles, server headers, geolocation, certificate info, and protocol details. Supports both legacy (`email:key`) and modern (`key`-only) authentication formats.
 
@@ -796,6 +825,7 @@ Queries the FOFA API using base64-encoded syntax (`domain="<domain>"` or per-IP 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Enabled | **true** | Enable OTX threat intelligence enrichment. Works without an API key (anonymous). Add OTX API Key in Global Settings for higher rate limits |
+| Workers | 5 | Parallel IP enrichment workers for AlienVault OTX (1-20) |
 
 Queries the OTX Indicators API v1 for each IP and domain. Returns threat reputation, pulse count, associated malware families, MITRE ATT&CK attack IDs, passive DNS records (first/last seen), and individual pulse details (adversaries, TLP, tags). Anonymous rate limit: 1,000 req/hr. With API key: 10,000 req/hr.
 
@@ -807,6 +837,7 @@ Queries the OTX Indicators API v1 for each IP and domain. Returns threat reputat
 |-----------|---------|-------------|
 | Enabled | false | Enable Netlas internet intelligence enrichment. Requires Netlas API Key in Global Settings |
 | Max Results | 1000 | Maximum items to fetch per query (hard cap: 1,000) |
+| Workers | 5 | Parallel IP enrichment workers for Netlas (1-20) |
 
 Queries the Netlas Responses API (`host:{domain}` or `host:{ip}`). Returns port/service data, HTTP response headers and body snippets, geolocation (country, city, latitude/longitude, timezone), TLS certificate details, DNS records, and WHOIS data.
 
@@ -817,6 +848,7 @@ Queries the Netlas Responses API (`host:{domain}` or `host:{ip}`). Returns port/
 | Enabled | false | Enable VirusTotal reputation enrichment. Requires VirusTotal API Key in Global Settings |
 | Rate Limit | 4 | Requests per minute (free-tier limit). Increase for paid plans. On 429, the pipeline automatically waits 65 seconds and retries once |
 | Max Targets | 20 | Maximum number of domains + IPs to query per scan (caps API usage for large target sets) |
+| Workers | 3 | Parallel IP enrichment workers for VirusTotal (1-10, lower due to strict rate limits) |
 
 Queries VirusTotal API v3 for each discovered domain (`/v3/domains/{domain}`) and IP (`/v3/ip_addresses/{ip}`). Returns reputation score, last analysis stats (malicious/suspicious/undetected AV engine counts), categories, tags, JARM fingerprint, registrar, total votes, and last analysis date.
 
@@ -826,6 +858,7 @@ Queries VirusTotal API v3 for each discovered domain (`/v3/domains/{domain}`) an
 |-----------|---------|-------------|
 | Enabled | false | Enable ZoomEye host search enrichment. Requires ZoomEye API Key in Global Settings |
 | Max Results | 1000 | Maximum items to fetch per query |
+| Workers | 5 | Parallel IP enrichment workers for ZoomEye (1-20) |
 
 Queries the ZoomEye API for hostname and IP searches. Returns open ports, service banners, device type/OS, web application fingerprints, geolocation (country, city, lat/lon, timezone), ASN, ISP, and SSL certificate details.
 
@@ -834,6 +867,7 @@ Queries the ZoomEye API for hostname and IP searches. Returns open ports, servic
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Enabled | false | Enable Criminal IP threat intelligence enrichment. Requires CriminalIP API Key in Global Settings |
+| Workers | 5 | Parallel IP enrichment workers for CriminalIP (1-20) |
 
 Queries the Criminal IP API v1 for each IP (`/v1/ip/data?full=true`) and domain (`/v1/domain/data`). Returns IP risk score, threat tags (VPN, cloud, Tor, proxy, hosting, mobile, darkweb, scanner, Snort IDS), geolocation, ISP, hosted services, and abuse history. On HTTP 429, automatically waits 2 seconds and retries once.
 
