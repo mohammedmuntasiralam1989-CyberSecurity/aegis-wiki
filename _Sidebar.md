@@ -5,7 +5,7 @@
 **Getting Started**
 
 - [Getting Started](Getting-Started)
-- [User Management](User-Management)
+- [User Management & Roles](User-Management)
 - [Creating a Project](Creating-a-Project)
 - [Recon Presets](Recon-Presets)
 - [Global Settings](Global-Settings)
