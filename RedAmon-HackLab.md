@@ -167,6 +167,7 @@ Each session contains:
 | Code | Title | Status | Time | Steps | Score | Model | Video | Session |
 |------|-------|--------|------|-------|-------|-------|-------|---------|
 | BRW-V8NML | Stored XSS via Notes to Session Hijacking | -- | -- | -- | -- | -- | -- | -- |
+| BRW-XSCVR | Maximum XSS Coverage Across All Discovered Routes | -- | -- | -- | -- | -- | -- | -- |
 | BRW-PJRL6 | Authenticated Multi-Step Exploitation via Browser | -- | -- | -- | -- | -- | -- | -- |
 | BRW-Y9AZK | JS Source Analysis for Hidden Endpoints and Secrets | -- | -- | -- | -- | -- | -- | -- |
 

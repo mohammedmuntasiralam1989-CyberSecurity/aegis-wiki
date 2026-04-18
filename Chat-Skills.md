@@ -353,7 +353,7 @@ RedAmon has three types of skills. This table compares all three across every di
 
 | Aspect | Built-in Agent Skills | User Agent Skills | Chat Skills |
 |--------|----------------------|-------------------|-------------|
-| **Count** | 5 fixed (CVE, SQLi, Brute Force, Phishing, DoS) | Up to 20 per user | Up to 50 per user + 36 defaults |
+| **Count** | 6 fixed (CVE, SQLi, XSS, Brute Force, Phishing, DoS) | Up to 20 per user | Up to 50 per user + 36 defaults |
 | **Storage** | Python code + prompt templates | Postgres (`UserAttackSkill` table) | Postgres (`UserChatSkill` table) + `.md` files on disk |
 | **Creation** | Developer adds code | User uploads `.md` via Global Settings > Agent Skills | User uploads `.md` via Global Settings > Chat Skills, or imports defaults |
 | **Activation** | Always active (toggled per project) | Toggled per project in Agent Skills tab | On demand via `/skill <name>` or skill picker in chat |

@@ -42,6 +42,7 @@ Every project in RedAmon has **215+ configurable parameters** that control the b
 - [GitHub Secret Hunting](#github-secret-hunting)
 - [TruffleHog Secret Scanning](#trufflehog-secret-scanning)
 - [Agent Behavior](#agent-behavior)
+- [Cross-Site Scripting (XSS)](#cross-site-scripting-xss)
 - [Hydra Credential Testing](#hydra-credential-testing)
 - [Social Engineering Simulation](#social-engineering-simulation)
 - [CypherFix Configuration](#cypherfix-configuration)
@@ -975,6 +976,20 @@ Configure the AI agent orchestrator for autonomous pentesting.
 | Log Max MB | 10 | Maximum log file size before rotation |
 | Log Backups | 5 | Number of rotated log backups |
 | Create Graph Image on Init | false | Generate a LangGraph visualization on startup |
+
+---
+
+## Cross-Site Scripting (XSS)
+
+Configure the XSS attack skill (reflected, stored, DOM-based, blind, WAF/CSP bypass).
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| dalfox WAF Evasion Enabled | true | Allow dalfox automated scanning + WAF bypass when manual context-aware payloads fail. Runs in background mode (`--silence --waf-evasion --deep-domxss --mining-dom`) |
+| Blind Callback Enabled | false | Allow `interactsh-client` OOB callbacks for blind/stored XSS detection. **Opt-in** — when enabled, the agent may send `document.cookie` and other browser data to a third-party callback domain (`oast.fun`). Disabled by default |
+| CSP Bypass Guidance | true | Include the CSP bypass reference table in the workflow prompt (covers `unsafe-inline`, `unsafe-eval`, JSONP gadgets, nonce reuse, AngularJS template injection, `<base>` hijack) |
+
+> See [Agent Skills > Cross-Site Scripting (XSS)](Agent-Skills#cross-site-scripting-xss) for the full 8-step workflow documentation.
 
 ---
 
