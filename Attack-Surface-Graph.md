@@ -61,9 +61,9 @@ Represent analyzed JavaScript files and their findings (hierarchical structure):
 | Node | Key Properties | Description |
 |------|---------------|-------------|
 | **JsReconFinding** (js_file) | id, finding_type='js_file', title, source_url, is_uploaded | Analyzed JS file -- parent node for all findings from that file |
-| **JsReconFinding** (finding) | id, finding_type, severity, confidence, title, evidence | Individual finding (dependency confusion, source map, DOM sink, framework, dev comment) |
+| **JsReconFinding** (finding) | id, finding_type, severity, confidence, title, evidence | Individual finding. `finding_type` ∈ {dependency_confusion, source_map_exposure, dom_sink, framework, dev_comment, email, internal_ip, object_reference, cloud_asset, external_domain}. Type-specific extras: cloud_asset -> cloud_provider/cloud_asset_type; external_domain -> times_seen/sample_urls; object_reference -> potential_idor (UUID v4 heuristic, not actual IDOR detection) |
 
-> Each JS file becomes a `JsReconFinding` node with `finding_type='js_file'`. All findings, secrets, and endpoints from that file are linked to it -- not directly to Domain/BaseURL. Secrets and endpoints reuse the existing **Secret** and **Endpoint** node types with `source='js_recon'`.
+> Each JS file becomes a `JsReconFinding` node with `finding_type='js_file'`. All findings, secrets, and endpoints from that file are linked to it -- not directly to Domain/BaseURL. Secrets and endpoints reuse the existing **Secret** and **Endpoint** node types with `source='js_recon'`. `external_domain` findings are the exception: they link directly to `Domain` since they have no single parent JS file.
 
 ### TruffleHog Secret Scanning Nodes
 
@@ -114,6 +114,7 @@ Domain  ──HAS_JS_FILE──> JsReconFinding(js_file)     [uploaded JS files]
 JsReconFinding(js_file) ──HAS_JS_FINDING──> JsReconFinding
 JsReconFinding(js_file) ──HAS_SECRET──> Secret        [source='js_recon']
 JsReconFinding(js_file) ──HAS_ENDPOINT──> Endpoint    [source='js_recon']
+Domain ──HAS_JS_FINDING──> JsReconFinding(external_domain)   [no single parent JS file]
 
 TruffleHog secret scanning:
 Domain ──HAS_TRUFFLEHOG_SCAN──> TrufflehogScan

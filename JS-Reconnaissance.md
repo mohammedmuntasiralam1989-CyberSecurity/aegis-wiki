@@ -487,13 +487,22 @@ JS Recon creates and updates the following Neo4j node types:
 
 | Node Type | Relationship | Created When |
 |-----------|-------------|--------------|
-| **JsReconFinding** | `(BaseURL)-[:HAS_JS_FINDING]->(JsReconFinding)` | Dependency confusion, source maps, DOM sinks, frameworks, dev comments |
-| **Secret** | `(BaseURL)-[:HAS_SECRET]->(Secret)` | Discovered secrets (with `source='js_recon'`) |
-| **Endpoint** | `(BaseURL)-[:HAS_ENDPOINT]->(Endpoint)` | Discovered endpoints (with `source='js_recon'`) |
+| **JsReconFinding** (`finding_type='js_file'`) | `(BaseURL)-[:HAS_JS_FILE]->(JsReconFinding)` (or `Domain` for uploaded files) | One per analyzed JS file; acts as the parent for all other findings |
+| **JsReconFinding** (finding types below) | `(JsReconFinding{js_file})-[:HAS_JS_FINDING]->(JsReconFinding)` | Dependency confusion, source maps, DOM sinks, frameworks, dev comments, emails, internal IPs, object references (UUID/IDOR candidates), cloud assets |
+| **JsReconFinding** (`finding_type='external_domain'`) | `(Domain)-[:HAS_JS_FINDING]->(JsReconFinding)` | 3rd-party domains leaked in JS URLs (no single parent JS file) |
+| **Secret** | `(JsReconFinding{js_file})-[:HAS_SECRET]->(Secret)` | Discovered secrets (with `source='js_recon'`) |
+| **Endpoint** | `(JsReconFinding{js_file})-[:HAS_ENDPOINT]->(Endpoint)` | Discovered endpoints (with `source='js_recon'` or `js_recon_source=true`) |
 
 All nodes include `user_id` and `project_id` for multi-tenant isolation. Graph updates run in a dedicated background thread.
 
-**JsReconFinding properties:** `id`, `finding_type`, `severity`, `confidence`, `category`, `source`, `user_id`, `project_id`, `updated_at`
+**JsReconFinding `finding_type` values:** `js_file`, `dependency_confusion`, `source_map_exposure`, `dom_sink`, `dev_comment`, `framework`, `email`, `internal_ip`, `object_reference`, `cloud_asset`, `external_domain`
+
+**JsReconFinding core properties:** `id`, `finding_type`, `severity`, `confidence`, `title`, `detail`, `evidence`, `source_url`, `base_url`, `source`, `discovered_at`, `user_id`, `project_id`, `updated_at`
+
+**JsReconFinding type-specific properties:**
+- `cloud_asset` -> `cloud_provider` (aws/gcp/azure), `cloud_asset_type`
+- `external_domain` -> `times_seen`, `sample_urls`
+- `object_reference` -> `potential_idor` (boolean; heuristic flag, not actual IDOR detection -- only means the value matched a UUID v4 pattern and could be worth testing manually)
 
 ---
 
