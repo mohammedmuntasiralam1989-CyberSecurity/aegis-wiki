@@ -6,6 +6,8 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 > **New here?** Start with [Getting Started](Getting-Started) to install and launch RedAmon, then follow the guide sequentially.
 
+> **Want the deep technical view?** This wiki is the **operator-facing user guide**. For the architectural deep dive — the Scatter-Gather ReAct (SG-ReAct) pattern, every node of the agent state machine, the four-layer guardrail stack, the EvoGraph schema, the fireteam fan-out internals, and an impartial code-verified benchmark against PentAGI / PentestGPT / Strix / Shannon — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md)** in the project repository.
+
 ---
 
 ## Quick Navigation
@@ -28,6 +30,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Recon Pipeline Workflow](Recon-Pipeline-Workflow) | Interactive visual pipeline diagram -- data flow, chain breaking, tool dependencies, produces/consumes reference |
 | [Running Reconnaissance](Running-Reconnaissance) | Starting scans, real-time logs, the parallelized fan-out/fan-in pipeline, downloading results |
 | [AI Agent Guide](AI-Agent-Guide) | Chat interface, agent phases, Wave Runner (parallel tools), approval workflows, guidance, reports |
+| [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists) | Fan-out the agent into N specialist sub-agents on independent angles; per-member panels, per-member tool approvals, every project parameter explained |
 | [Reverse Shells](Reverse-Shells) | Live session interaction, Command Whisperer, meterpreter/shell management, session upgrade |
 | [RedAmon Terminal](Red-Zone#redamon-terminal) | Direct interactive Kali sandbox shell via xterm.js — fullscreen, auto-reconnect, all pentesting tools |
 

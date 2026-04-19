@@ -16,6 +16,7 @@
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow)
 - [Running Reconnaissance](Running-Reconnaissance)
 - [AI Agent Guide](AI-Agent-Guide)
+- [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)
 - [Reverse Shells](Reverse-Shells)
 
 **Scanning & OSINT**

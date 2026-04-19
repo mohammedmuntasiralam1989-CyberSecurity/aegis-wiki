@@ -2,6 +2,8 @@
 
 The AI Agent is RedAmon's autonomous pentesting engine — a LangGraph-based system that reasons about your attack surface, selects security tools, executes exploits, and reports findings, all through a real-time chat interface. This guide walks you through every aspect of using the agent.
 
+> **Operator guide vs. technical whitepaper.** This page is the **operator-facing guide** — how to use the agent, what the chat surface looks like, what every button does. If you want the **architectural deep dive** — the Scatter-Gather ReAct (SG-ReAct) pattern, every node of the agent state machine, the four-layer guardrail stack, the fireteam fan-out internals, the EvoGraph attack-chain memory model, the WebSocket event protocol, and an impartial code-verified benchmark against PentAGI / PentestGPT / Strix / Shannon — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md)**. The whitepaper covers every concept this page describes, with sequence diagrams, state schemas, configuration tables, and feature-comparison matrices.
+
 ---
 
 ## Opening the AI Agent
@@ -967,5 +969,7 @@ Key settings that control agent behavior (configured in project settings > Agent
 
 - **[Project Settings Reference](Project-Settings-Reference)** — fine-tune every parameter
 - **[AI Model Providers](AI-Model-Providers)** — configure different AI models for the agent
+- **[Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)** — fan out the agent into N specialist sub-agents on independent angles, with per-member tool approvals and every project parameter explained
 - **[Attack Surface Graph](Attack-Surface-Graph)** — understand the graph schema the agent queries
 - **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — how the agent's actions are tracked as persistent, evolutionary attack chains
+- **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md)** — full architectural reference: SG-ReAct pattern, agent state machine, guardrails, fireteam fan-out, WebSocket protocol, comparative benchmark
