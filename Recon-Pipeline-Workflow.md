@@ -89,7 +89,7 @@ The tools are organized into pipeline stages from left to right:
 | **HTTP Probing** | Httpx | Probe discovered hosts for live HTTP/HTTPS services, detect technologies |
 | **Resource Enum** | Katana, Hakrawler, jsluice, FFuf, GAU, ParamSpider, Kiterunner, Arjun | Crawl, fuzz, and discover endpoints, parameters, and secrets |
 | **JS Recon** | JS Recon | Deep JavaScript analysis -- secrets, endpoints, frameworks, dependency confusion |
-| **Vuln Scanning** | Nuclei | Template-based vulnerability scanning with 9,000+ checks |
+| **Vuln Scanning** | Nuclei, GraphQL Scan | Template-based vulnerability scanning with 9,000+ checks (Nuclei) + GraphQL introspection/misconfig testing. Run in parallel (GROUP 6 Phase A) |
 | **CVE & MITRE** | CVE Lookup, MITRE | Technology-based CVE lookup and MITRE ATT&CK/CWE/CAPEC enrichment |
 | **Security Checks** | Security Checks | 26 security configuration checks (TLS, headers, DNS, auth, exposure) |
 
@@ -195,6 +195,7 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 | Tool | Consumes | Produces | Enriches |
 |------|----------|----------|----------|
 | Nuclei | BaseURL, Endpoint, Technology, Domain | Vulnerability, Endpoint, Parameter, CVE, MitreData, Capec | -- |
+| GraphQL Scan | BaseURL, Endpoint, Domain | Vulnerability, CVE | Endpoint (GraphQL capability flags: `graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, `graphql_field_suggestions_enabled`, `graphql_batching_enabled`, `graphql_cop_ran`, schema hash, operation counts) |
 | CVE Lookup | Technology | CVE, MitreData, Capec | -- |
 | MITRE | CVE | MitreData, Capec | -- |
 | Security Checks | BaseURL, IP, Subdomain, Domain | Vulnerability | IP |
@@ -247,7 +248,7 @@ Different tools expose different input fields. Each field accepts one value per 
 | **Custom Subdomains** | Naabu, Httpx, GAU, ParamSpider, Security Checks | Must be a valid hostname and a subdomain of the project domain |
 | **Custom IPs** | Naabu, Masscan, Nmap, Httpx, Shodan, OSINT Enrichment, Security Checks | IPv4, IPv6, or CIDR notation. CIDR restricted to /24-/32 (v4) or /120-/128 (v6) |
 | **Custom Ports** | Nmap, Httpx | Integer 1-65535 |
-| **Custom URLs** | Katana, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks | Must use http/https and the hostname must be in the project scope |
+| **Custom URLs** | Katana, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks, GraphQL Scan | Must use http/https and the hostname must be in the project scope |
 | **JS File Upload** | JS Recon only | Upload `.js` files for offline analysis |
 
 #### Attach-To Dropdowns
@@ -270,7 +271,7 @@ For tools that benefit from API keys (Shodan, URLScan, Uncover, OSINT Enrichment
 
 ### Tool Input Categories
 
-The 20 supported tools fall into distinct categories based on what inputs they need:
+The 21 supported tools fall into distinct categories based on what inputs they need:
 
 | Category | Tools | Primary Graph Inputs | Custom Inputs Accepted |
 |----------|-------|---------------------|----------------------|
@@ -283,6 +284,7 @@ The 20 supported tools fall into distinct categories based on what inputs they n
 | **Parameter Testing** | Arjun | BaseURLs, Endpoints | URLs |
 | **JS Analysis** | JS Recon | BaseURLs, Endpoints | URLs, JS file uploads |
 | **Vuln Scanning** | Nuclei | BaseURLs, Endpoints | URLs |
+| **GraphQL Security** | GraphQL Scan | BaseURLs, Endpoints, JS Recon findings | URLs (validated against project scope; injected via `GRAPHQL_ENDPOINTS`) |
 | **Security Checks** | Security Checks | IPs, Subdomains, BaseURLs | Subdomains, IPs, URLs |
 | **OSINT** | Shodan, OSINT Enrichment | IPs | IPs |
 

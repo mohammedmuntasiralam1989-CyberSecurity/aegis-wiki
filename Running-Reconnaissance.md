@@ -65,7 +65,8 @@ While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds
 - **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
 - **Endpoint** and **Parameter** nodes branch out (GROUP 5 -- parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + Arjun)
 - **Secret**, **Endpoint**, and **JsReconFinding** nodes appear from JavaScript analysis (GROUP 5b -- JS Recon: 6 modules parallel)
-- **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 -- Nuclei + MITRE)
+- **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 Phase A -- Nuclei || GraphQL security scanner run in parallel; Phase B -- MITRE enrichment)
+- **GraphQL Endpoint** capability flags (`graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, etc.) populate on Endpoint nodes discovered as GraphQL services
 
 ---
 
@@ -105,7 +106,8 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | | **Parameter Discovery** | Arjun | Active / Passive | Methods parallel (GET/POST/JSON/XML) |
 | | **API Discovery** | Kiterunner | Active | Sequential per wordlist |
 | **JS Reconnaissance** | **JS Recon** | 90+ secret patterns, source map discovery, dependency confusion, endpoint extraction, DOM sinks, framework detection | Passive | 6 modules parallel (GROUP 5b) |
-| **Vulnerability Scanning** | **Vulnerability Scanning** | Nuclei (9,000+ templates + DAST + custom template upload) | Active | Internal parallel |
+| **Vulnerability Scanning** | **Vulnerability Scanning** | Nuclei (9,000+ templates + DAST + custom template upload) | Active | Parallel with GraphQL (GROUP 6 Phase A) |
+| **GraphQL Security** | **GraphQL Security Testing** | Endpoint discovery, introspection test, schema extraction, sensitive-field detection, graphql-cop 12 misconfig checks | Active / Passive | Parallel with Nuclei (GROUP 6 Phase A) |
 | **Security Checks** | **Security Checks** | WAF bypass, direct IP access, TLS expiry, missing headers, cache-control | Active | Parallel workers |
 | **CVE & MITRE** | **CVE Enrichment** | NVD API, Vulners API | Passive | Sequential |
 | | **MITRE Enrichment** | CWE / CAPEC mapping | Passive | Sequential |
@@ -341,11 +343,11 @@ Results are merged, deduplicated, and classified:
 
 ---
 
-### GROUP 6: Vulnerability Scanning (Nuclei) + MITRE Enrichment
+### GROUP 6 Phase A: Nuclei + GraphQL Security (parallel)
 
-**Purpose:** Test discovered endpoints for security vulnerabilities.
+**Purpose:** Test discovered endpoints for security vulnerabilities. Nuclei and the GraphQL security scanner read the same inputs (`BaseURL`, `Endpoint`, `Technology`) and write `Vulnerability` nodes, but have zero data dependency on each other — so they run concurrently via `ThreadPoolExecutor` using `_isolated` wrappers that deep-copy the shared result dict to avoid race conditions.
 
-**Capabilities:**
+**Nuclei capabilities:**
 - **9,000+ community templates** for known CVEs, misconfigurations, exposed panels
 - **DAST mode** — active fuzzing with XSS, SQLi, RCE, LFI, SSRF, SSTI payloads
 - **Severity filtering** — scan for critical, high, medium, and/or low findings
@@ -358,11 +360,25 @@ Results are merged, deduplicated, and classified:
 - Open services (Redis no-auth, Kubernetes API, SMTP open relay)
 - Insecure form actions, missing rate limiting
 
-**Output:** Vulnerability and CVE nodes linked to Endpoints and Parameters.
+**GraphQL security scanner capabilities:**
+- **Endpoint auto-discovery** — merges user-specified endpoints with candidates from HTTP probe, resource enumeration, JS Recon, and pattern probing (`/graphql`, `/api/graphql`, `/v1/graphql`, `/v2/graphql` as primary patterns; `/query`, `/gql`, `/graphiql`, `/playground` as secondary patterns only on bases with existing GraphQL evidence)
+- **Introspection test** — probes each endpoint for exposed `__schema`/`__type`, extracts the full schema at a configurable TypeRef recursion depth (1-20), counts queries/mutations/subscriptions, and computes a schema hash for change detection
+- **Sensitive-field detection** — flags schema fields matching `password`, `token`, `secret`, `key`, `api`, `private`, `credential`, `auth`, `ssn`, `credit`, `card`, `cvv`, `salary`, `medical`, etc.
+- **graphql-cop** (opt-in Docker-in-Docker) — runs `dolevf/graphql-cop:1.14` for 12 additional checks: alias overloading, batch query DoS, directive overloading, circular introspection DoS, GraphiQL/Playground detection, trace mode, GET-based queries/mutations, POST url-encoded CSRF, field suggestions, unhandled error leakage
+- **5 authentication modes** — Bearer, Cookie, custom header, Basic (base64), API key
+- **Rate limiting + retries** — global RPS cap (0-100), retry with exponential backoff on `429`/`5xx`, configurable concurrency (1-20)
+- **RoE enforcement** — out-of-scope endpoints (wildcards supported) are skipped and counted in `endpoints_skipped`
+- **Endpoint capability flags** — booleans like `graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, `graphql_batching_enabled` are persisted on the Endpoint node even for negative results
+
+**Output:** Vulnerability and CVE nodes linked to Endpoints and Parameters. GraphQL adds: introspection findings (with sensitive field lists), graphql-cop misconfiguration findings, and capability flags on the Endpoint nodes.
+
+> **Stealth mode overrides (GraphQL):** rate limit forced to 2/s, concurrency to 1 (sequential), timeout to 60s, and the four DoS-class graphql-cop tests (alias overloading, batch query, directive overloading, circular introspection) are forced off.
 
 ---
 
-**MITRE Enrichment** (runs automatically after Nuclei):
+### GROUP 6 Phase B: MITRE Enrichment
+
+**MITRE Enrichment** (runs automatically after Phase A completes — depends on Nuclei CVEs):
 - Maps every CVE to its corresponding CWE weakness and CAPEC attack patterns
 - Uses the CVE2CAPEC repository (auto-updated with 24-hour cache TTL)
 - Provides attack pattern classification for every vulnerability found

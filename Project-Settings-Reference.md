@@ -1,6 +1,6 @@
 # Project Settings Reference
 
-Every project in RedAmon has **215+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **245+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 <!-- Screenshot: 04-project-form-tabs.png — The 16 tabs of the project settings form -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
@@ -29,6 +29,7 @@ Every project in RedAmon has **215+ configurable parameters** that control the b
 - [JavaScript Analysis (jsluice)](#javascript-analysis-jsluice)
 - [JS Reconnaissance](#js-reconnaissance)
 - [Parameter Discovery (Arjun)](#parameter-discovery-arjun)
+- [GraphQL Security Testing](#graphql-security-testing)
 - [Vulnerability Scanner (Nuclei)](#vulnerability-scanner-nuclei)
 - [CVE Enrichment](#cve-enrichment)
 - [MITRE Mapping](#mitre-mapping)
@@ -520,6 +521,130 @@ Arjun discovers hidden HTTP query and body parameters on discovered endpoints by
 > **Stealth mode:** Arjun is automatically switched to **passive mode** in stealth mode (queries archives only, sends no requests to the target).
 >
 > **RoE:** When Rules of Engagement are active and `ARJUN_RATE_LIMIT` is 0 (unlimited), it is automatically capped to the RoE max requests per second.
+
+---
+
+## GraphQL Security Testing
+
+Dedicated GraphQL security testing module that discovers GraphQL endpoints, tests for exposed introspection, extracts the schema, flags sensitive fields, and (optionally) runs the external **graphql-cop** Docker container for 12 additional misconfiguration checks (alias overloading, batch query DoS, GraphiQL detection, trace mode, CSRF variants, etc.). Runs as **GROUP 6 Phase A** in parallel with Nuclei — both scanners read `BaseURL`/`Endpoint`/`Technology` and write `Vulnerability` nodes, but have zero data dependency on each other. Disabled by default.
+
+**Graph nodes -- consumes:** BaseURL, Endpoint, Domain, Technology | **produces:** Endpoint (with GraphQL capability flags), Vulnerability, CVE
+
+**Core Settings:**
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enable GraphQL Security | false | Master toggle for the GraphQL security scanner (GROUP 6 Phase A) |
+| Introspection Test | true | Probe each candidate endpoint for exposed introspection (`__schema`, `__type`). When enabled, extracts the full schema, counts queries/mutations/subscriptions, computes a schema hash, and flags sensitive fields (password, token, secret, key, ssn, credit, cvv, etc.) |
+| Request Timeout | 30 | Per-request timeout in seconds (clamped 1-600). Applies to the initial `{ __typename }` probe, the simple introspection query, and the deep introspection query |
+| Rate Limit | 10 | Maximum requests per second across all endpoints (clamped 0-100, 0 = unlimited). Enforced globally — delay = `1/rate_limit` between submissions |
+| Concurrency | 5 | Parallel endpoint-testing threads (clamped 1-20, auto-reduced when fewer endpoints than threads). Endpoints are tested via `ThreadPoolExecutor`; `1` forces sequential mode |
+| Introspection Depth Limit | 10 | Recursion depth for the TypeRef fragment in the full introspection query (clamped 1-20). Higher values extract more info on deeply-wrapped types (`NON_NULL → LIST → NON_NULL → NAMED`). Lower values avoid server-side query rejection on limit-aware GraphQL engines |
+| Retry Count | 3 | HTTP retry attempts on transient failures (clamped 0-10). Targets `429`, `500`, `502`, `503`, `504` and connection-level errors |
+| Retry Backoff | 2.0 | Base backoff factor in seconds between retries (clamped 0-10). Uses exponential backoff via urllib3 `Retry(backoff_factor=)` |
+| Verify SSL | true | Verify TLS certificates on all GraphQL probes. Disable to test endpoints with self-signed or untrusted certificates |
+| Custom Endpoints | — | Comma-separated GraphQL endpoint URLs to test explicitly, in addition to auto-discovered ones (e.g. `https://api.example.com/graphql,https://app.example.com/v1/query`) |
+
+**Endpoint Discovery:**
+
+The module auto-discovers GraphQL endpoints from five sources, deduplicated and sorted:
+
+| Source | How It Discovers |
+|--------|-----------------|
+| **User-specified** | Values in the *Custom Endpoints* setting |
+| **HTTP probe** | Endpoints with `application/graphql` Content-Type or GraphQL indicators in response |
+| **Resource enum** | Katana/Hakrawler/FFuf/GAU endpoints whose path contains `graphql`, `gql`, or `query` (POST only) — plus endpoints with `query`, `mutation`, `variables`, or `operationName` parameters |
+| **JS Recon** | Findings of type `graphql` or `graphql_introspection` extracted from JavaScript analysis |
+| **Pattern probing** | Appends common GraphQL paths to every discovered base URL: `/graphql`, `/api/graphql`, `/v1/graphql`, `/v2/graphql`. Secondary patterns (`/query`, `/api/query`, `/gql`, `/api/gql`, `/graphiql`, `/api/graphiql`, `/playground`, `/api/playground`) are tested only on base URLs that already show GraphQL evidence elsewhere |
+
+**Authentication:**
+
+When `Auth Type` is set, the scanner attaches auth headers to every introspection probe and to graphql-cop (via `-H` JSON headers). Authentication values are masked in logs.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Auth Type | — | One of: `bearer`, `cookie`, `header`, `basic`, `apikey` (case-insensitive). Empty = no auth |
+| Auth Value | — | The token, cookie string, raw header value, or `username:password` pair (basic) |
+| Auth Header Name | — | Custom header name used when `Auth Type` is `header` (defaults to `X-Auth-Token`) or `apikey` (defaults to `X-API-Key`) |
+
+**Auth type behavior:**
+
+| Type | Emitted Header |
+|------|---------------|
+| `bearer` | `Authorization: Bearer <value>` |
+| `cookie` | `Cookie: <value>` |
+| `basic` | `Authorization: Basic <base64(username:password)>` |
+| `header` | `<Auth Header Name>: <value>` |
+| `apikey` | `<Auth Header Name or X-API-Key>: <value>` |
+
+---
+
+**graphql-cop External Scanner (opt-in Docker-in-Docker):**
+
+An optional Phase 2 scanner that wraps `dolevf/graphql-cop:1.14` and runs 12 additional misconfiguration checks per endpoint. Automatically skipped when disabled or when all 12 per-test toggles are off. Uses Docker-in-Docker — requires the Docker socket to be mounted to the recon container.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enable graphql-cop | false | Master toggle for graphql-cop (opt-in — requires Docker socket access) |
+| Docker Image | `dolevf/graphql-cop:1.14` | Docker image to execute. Pinned to `1.14` because the `-e` exclusion flag (v1.15+) is not yet on DockerHub — per-test exclusions are applied Python-side |
+| Timeout | 120 | Seconds per endpoint before the container is killed (`subprocess.TimeoutExpired`) |
+| Force Scan | false | Pass the `-f` flag to scan the endpoint even when graphql-cop does not detect it as GraphQL. Useful when the endpoint returns non-standard errors or custom wrappers |
+| Debug Mode | false | Pass the `-d` flag to add `X-GraphQL-Cop-Test` header to every request for correlation with target logs |
+
+> **Network mode:** graphql-cop uses the default Docker bridge network. When `Use Tor` is enabled at the project level, the container is started with `--network host` and passed the `-T` flag to route probes through Tor. When a global `HTTP_PROXY` is set, it is forwarded via `-x`.
+
+> **Heavy-traffic tests:** `alias_overloading`, `batch_query`, `directive_overloading`, and `circular_query_introspection` send DoS-class probes. In stealth mode the four DoS toggles are automatically forced to `false`. Because graphql-cop 1.14 doesn't honor `-e`, those probes still hit the target if the master toggle is on — use the master `Enable graphql-cop` toggle for true stealth.
+
+**Per-Test Toggles (12 tests — all run by default except introspection):**
+
+Each toggle below enables/disables one graphql-cop test. Exclusions are applied post-execution because the v1.14 image ignores the `-e` flag.
+
+| Parameter | Default | Severity | Description |
+|-----------|---------|:---:|-------------|
+| Field Suggestions | true | info | Detects "Did you mean..." schema leakage that bypasses introspection-disabled defences |
+| Introspection (cop) | **false** | high | Secondary introspection probe — disabled by default to deduplicate with the native introspection test above |
+| GraphiQL IDE Exposed | true | medium | Detects exposed GraphiQL / GraphQL Playground / Apollo Studio IDE pages |
+| GET Method Support | true | medium | Endpoint accepts queries via HTTP GET (enables cache poisoning + CSRF) |
+| Alias Overloading | true | low | Tests server tolerance of aliased-field DoS. **DoS** — disabled in stealth mode |
+| Array-based Query Batching | true | low | Tests array-batched query DoS amplification. **DoS** — disabled in stealth mode |
+| Trace Mode | true | info | Apollo `tracing` extension exposes query timings (schema and resolver info leak) |
+| Directive Overloading | true | low | Tests server tolerance of repeated directives on a single field. **DoS** — disabled in stealth mode |
+| Circular Introspection | true | low | Recursive introspection query causing exponential parse cost. **DoS** — disabled in stealth mode |
+| GET-based Mutation | true | high | Mutation allowed over GET (full CSRF surface) |
+| POST url-encoded CSRF | true | medium | Mutation accepts `application/x-www-form-urlencoded` (cross-origin CSRF possible) |
+| Unhandled Error Detection | true | info | Endpoint leaks stack traces / internal error paths on malformed queries |
+
+**Endpoint Capability Flags:**
+
+Beyond creating `Vulnerability` nodes on positive findings, graphql-cop also sets these boolean flags directly on the GraphQL `Endpoint` node — even when a test returned negative (e.g. "GraphiQL exposed: false" is recorded explicitly):
+
+| Flag | Set By | Meaning |
+|------|--------|---------|
+| `graphql_graphiql_exposed` | detect_graphiql | IDE page served at the endpoint |
+| `graphql_tracing_enabled` | trace_mode | Apollo tracing extension returns timing data |
+| `graphql_get_allowed` | get_method_support | Endpoint accepts GET queries |
+| `graphql_field_suggestions_enabled` | field_suggestions | "Did you mean..." responses enabled |
+| `graphql_batching_enabled` | batch_query | Server responds to array-batched requests |
+| `graphql_cop_ran` | — | Set to `true` after graphql-cop completes |
+
+**Output:**
+
+Per tested endpoint, results are stored under `combined_result.graphql_scan.endpoints[endpoint]`:
+
+- `introspection_enabled`, `schema_extracted` — booleans
+- `queries_count`, `mutations_count`, `subscriptions_count` — operation counts
+- `schema_hash` — 16-char SHA256 prefix for change detection
+- `operations.{queries,mutations,subscriptions}` — lists of operation names
+- `error` — last error message if tests failed
+- All graphql-cop endpoint-flag booleans from the table above
+
+Scan-wide summary at `combined_result.graphql_scan.summary`: `endpoints_discovered`, `endpoints_tested`, `endpoints_skipped` (RoE excluded), `introspection_enabled`, `vulnerabilities_found`, `by_severity.{critical,high,medium,low,info}`.
+
+> **Rules of Engagement:** Discovered endpoints are filtered by `ROE_EXCLUDED_HOSTS` (supports `*.example.com` wildcards) before testing. Out-of-scope endpoints are skipped and counted in `endpoints_skipped`.
+
+> **Stealth mode overrides:** `GRAPHQL_RATE_LIMIT=2`, `GRAPHQL_CONCURRENCY=1` (sequential only), `GRAPHQL_TIMEOUT=60`, and the four DoS-class graphql-cop tests (alias/batch/directive/circular) forced to `false`. The native introspection test still runs because it is passive.
+
+> **Partial recon:** GraphQL scanning is available as a Partial Recon tool. The modal accepts custom URLs (validated against project scope) that are injected via `GRAPHQL_ENDPOINTS` and expanded by the same discovery pipeline. `GRAPHQL_SECURITY_ENABLED` is force-set to `true` for partial runs regardless of the project toggle. See [Recon Pipeline Workflow — Partial Recon](Recon-Pipeline-Workflow#partial-recon).
 
 ---
 

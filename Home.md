@@ -39,6 +39,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | Page | What You'll Learn |
 |------|-------------------|
 | [JS Reconnaissance](JS-Reconnaissance) | Deep JavaScript analysis -- secrets, endpoints, dependency confusion, source maps, DOM sinks, framework detection |
+| [GraphQL Security Testing](GraphQL-Security-Testing) | Dedicated GraphQL scanner -- endpoint discovery, introspection leaks, schema extraction, sensitive-field detection, 12 graphql-cop misconfig checks |
 | [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning) | Network-level scanning with OpenVAS, scan profiles, viewing results |
 | [GitHub Secret Hunting](GitHub-Secret-Hunting) | Creating a GitHub token, configuring and running secret scans |
 | [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning) | TruffleHog 700+ detector secret scanning with live API verification |
@@ -74,7 +75,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 | Page | What You'll Learn |
 |------|-------------------|
-| [Project Settings Reference](Project-Settings-Reference) | Complete reference for all 196+ configurable parameters |
+| [Project Settings Reference](Project-Settings-Reference) | Complete reference for all 245+ configurable parameters |
 | [Troubleshooting](Troubleshooting) | Common issues, container management, GVM feed sync |
 
 ---
@@ -91,7 +92,8 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
 - **TruffleHog Secret Scanning** — 700+ secret detectors with optional live API verification
 - **JS Reconnaissance** -- deep JavaScript analysis with 90+ secret patterns, source map discovery, dependency confusion detection, and endpoint extraction
+- **GraphQL Security Testing** -- dedicated scanner for GraphQL APIs with introspection detection, schema extraction, sensitive-field flagging, and 12 graphql-cop misconfig checks
 - **Attack Surface Graph** -- Neo4j knowledge graph with 22 node types + EvoGraph evolutionary attack chain tracking
 - **Recon Presets** -- 21 built-in reconnaissance configurations plus AI-generated custom presets for instant project setup
-- **196+ Project Settings** — fine-grained control over every tool and behavior
+- **245+ Project Settings** — fine-grained control over every tool and behavior
 - **400+ AI Models** — support for 5 providers including local models via Ollama
