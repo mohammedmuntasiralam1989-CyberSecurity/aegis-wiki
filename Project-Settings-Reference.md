@@ -30,6 +30,7 @@ Every project in RedAmon has **245+ configurable parameters** that control the b
 - [JS Reconnaissance](#js-reconnaissance)
 - [Parameter Discovery (Arjun)](#parameter-discovery-arjun)
 - [GraphQL Security Testing](#graphql-security-testing)
+- [Subdomain Takeover Detection](#subdomain-takeover-detection)
 - [Vulnerability Scanner (Nuclei)](#vulnerability-scanner-nuclei)
 - [CVE Enrichment](#cve-enrichment)
 - [MITRE Mapping](#mitre-mapping)
@@ -645,6 +646,70 @@ Scan-wide summary at `combined_result.graphql_scan.summary`: `endpoints_discover
 > **Stealth mode overrides:** `GRAPHQL_RATE_LIMIT=2`, `GRAPHQL_CONCURRENCY=1` (sequential only), `GRAPHQL_TIMEOUT=60`, and the four DoS-class graphql-cop tests (alias/batch/directive/circular) forced to `false`. The native introspection test still runs because it is passive.
 
 > **Partial recon:** GraphQL scanning is available as a Partial Recon tool. The modal accepts custom URLs (validated against project scope) that are injected via `GRAPHQL_ENDPOINTS` and expanded by the same discovery pipeline. `GRAPHQL_SECURITY_ENABLED` is force-set to `true` for partial runs regardless of the project toggle. See [Recon Pipeline Workflow — Partial Recon](Recon-Pipeline-Workflow#partial-recon).
+
+---
+
+## Subdomain Takeover Detection
+
+Layered takeover scanner that stacks three independent engines against dangling DNS records and orphaned SaaS targets: **Subjack** (Apache-2.0 Go binary, DNS-first fingerprints), **Nuclei takeover templates** (`-t http/takeovers/ -t dns/`, HTTP-fingerprint coverage), and the **BadDNS** sidecar (AGPL-3.0, opt-in, Docker-in-Docker isolated image with 10 addressable modules covering CNAME/NS/MX/TXT/SPF/DMARC/wildcard/NSEC/zone-transfer/references). Findings are deduplicated across tools on `(hostname, provider, method)`, scored 0-100, mapped to a `confirmed` / `likely` / `manual_review` verdict, and emitted as `Vulnerability` nodes with `source="takeover_scan"`. Runs as **GROUP 6 Phase A** parallel with Nuclei and GraphQL. Disabled by default. See the dedicated [Subdomain Takeover Detection](Subdomain-Takeover-Detection) page for the full design and scoring rules.
+
+**Graph nodes -- consumes:** Domain, Subdomain, DNSRecord, BaseURL (alive URLs) | **produces:** Vulnerability (`source="takeover_scan"`, `type="subdomain_takeover"`)
+
+**Master toggle:**
+
+| Parameter | Default | Description |
+|-----------|:---:|-------------|
+| Enable Subdomain Takeover | false | Master toggle. When off the whole module is skipped and output contains `{ "skipped_reason": "disabled" }` |
+
+**Subjack (Apache-2.0, native Go binary baked into the recon image):**
+
+| Parameter | Default | Description |
+|-----------|:---:|-------------|
+| Enable Subjack | true | Enable the DNS-first Subjack layer. Requires the master toggle on |
+| Threads | 10 | Concurrent Subjack workers (`-t`, clamped 1-100) |
+| Request Timeout | 30 | Per-request connection timeout in seconds (`-timeout`) |
+| Force HTTPS | true | Probe over HTTPS (`-ssl`). Improves accuracy against HTTPS-only SaaS providers |
+| Test Every URL | false | Probe every subdomain, not just CNAME-bearing ones (`-a`). Slower but more thorough |
+| Check NS Takeovers | false | Detect expired nameserver delegations and dangling cloud DNS zones (`-ns`) |
+| Check Stale A Records | false | Flag A records pointing to dead cloud IPs (`-ar`). Probabilistic, requires human verification |
+| Check SPF/MX Takeovers | false | Audit SPF includes and MX records for dead infrastructure references (`-mail`) |
+| Subjack Run Timeout | 900 | Overall hard cap on the Subjack subprocess in seconds (minimum 60) |
+
+**Nuclei Takeover Templates (HTTP fingerprint layer):**
+
+| Parameter | Default | Description |
+|-----------|:---:|-------------|
+| Enable Nuclei Takeovers | true | Enable the Nuclei takeover layer. Targets are the alive URLs from httpx |
+| Nuclei Takeover Run Timeout | 1800 | Overall hard cap on the Nuclei takeover subprocess in seconds |
+| Severity Filter | `critical, high, medium` | Severity filter passed to Nuclei. Defaults to the three action-worthy levels |
+| Rate Limit | 50 | Nuclei req/s rate limit for this layer only (does not affect the main vuln scan) |
+
+Shared from the main Nuclei block: `NUCLEI_BULK_SIZE`, `NUCLEI_CONCURRENCY`, `NUCLEI_TIMEOUT`, `NUCLEI_RETRIES`, `NUCLEI_SYSTEM_RESOLVERS`, `NUCLEI_FOLLOW_REDIRECTS`, `NUCLEI_MAX_REDIRECTS`, `NUCLEI_DOCKER_IMAGE`. Global `NUCLEI_EXCLUDE_TAGS` is **not** inherited here (would drop the `takeover` tag and neuter the whole layer). Interactsh is always off for this layer since takeover templates do not need OOB interactions.
+
+**Scoring & Verdicts:**
+
+| Parameter | Default | Description |
+|-----------|:---:|-------------|
+| Confidence Threshold | 60 | Minimum score for `likely`; `threshold + 10` for `confirmed` (clamped 0-100) |
+| Auto-publish Manual Review | false | Promote `manual_review` findings from `severity=info` to `severity=medium` so they appear in the main findings table instead of the review queue |
+
+Scoring is additive: +30 (confirmed by 2+ tools), +25 (Subjack confirmed), +20 (provider in auto-exploitable list), +15 (Nuclei template match), +10 (method=cname), -15 (method=stale_a/mx), -10 (provider unknown). Verdicts: `>= threshold+10` -> `confirmed`; `>= threshold` -> `likely`; otherwise `manual_review`.
+
+**BadDNS (AGPL-3.0 isolated Docker-in-Docker sidecar, opt-in):**
+
+| Parameter | Default | Description |
+|-----------|:---:|-------------|
+| Enable BadDNS | false | Opt-in AGPL sidecar. Requires `docker compose --profile tools build baddns-scanner` once before the first run |
+| Docker Image | `redamon-baddns:latest` | Sidecar image tag. Override only when testing a non-default build |
+| Modules | `cname, ns, mx, txt, spf` | Active module set. Full addressable list: `cname`, `ns`, `mx`, `txt`, `spf`, `dmarc`, `wildcard`, `nsec`, `references`, `zonetransfer`. `nsec` and `zonetransfer` are opt-in because they can be slow on large targets |
+| Nameservers | [] | Optional custom DNS resolvers. Empty = system resolvers |
+| BadDNS Run Timeout | 1800 | Overall hard cap on the baddns subprocess in seconds. Orphan containers are reaped via `docker kill <container_name>` on timeout |
+
+**Auto-exploitable providers** (single-step claim, +20 confidence bonus): `github-pages`, `heroku`, `aws-s3`, `shopify`, `fastly`, `ghost`, `unbounce`, `readthedocs`, `surge`, `webflow`, `tumblr`, `statuspage`. Full fingerprint table lives in `recon/helpers/takeover_helpers.py::PROVIDER_FROM_SIGNAL` and covers ~40 signals plus ~30 CNAME patterns.
+
+> **Stealth mode overrides:** `NUCLEI_TAKEOVERS_ENABLED=false`, `BADDNS_ENABLED=false`, `SUBJACK_ALL=false`, `SUBJACK_CHECK_NS=true`, `SUBJACK_CHECK_MAIL=true` (both DNS-only and safe at low concurrency), `SUBJACK_THREADS=3`, `TAKEOVER_RATE_LIMIT=10`. Subjack stays on in DNS-only mode because CNAME/NS/MX resolution does not generate HTTP traffic to the target.
+
+> **Partial recon:** Subdomain Takeover is a Partial Recon tool. The modal accepts custom subdomains (validated against project scope -- entry must equal the apex or end with `.<apex>`). User-provided dangling subdomains with no A/AAAA are still scanned because they are the prime takeover candidates. `SUBDOMAIN_TAKEOVER_ENABLED` is force-set to `true` for partial runs. Rescans converge on the same `Vulnerability.id` (deterministic hash of `hostname|provider|method`) instead of duplicating. See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-recon).
 
 ---
 
