@@ -55,7 +55,7 @@ Chat Skills are managed from **Global Settings** (gear icon in the top bar) unde
 
 ### Import from Community
 
-RedAmon ships with 36 reference skills covering vulnerabilities, tools, scan modes, frameworks, technologies, and protocols. To add them to your library:
+RedAmon currently ships with 1 reference skill (AD Kill Chain). More Chat Skills will be added over time, and community pull requests are welcome. To add the shipped skill to your library:
 
 1. Navigate to **Global Settings > Chat Skills**
 2. Click **Import from Community**
@@ -127,7 +127,7 @@ Other `/skill` commands:
 Click the **lightning bolt button** (next to the send button) to open a dropdown showing all your Chat Skills grouped by category. Click any skill to activate it instantly.
 
 The dropdown also includes two action buttons at the top:
-- **Import from Community** -- bulk-import the 36 shipped reference skills (same as in Global Settings)
+- **Import from Community** -- bulk-import the shipped reference skills (same as in Global Settings)
 - **Upload .md** -- upload a new skill file directly from the chat (no need to go to Settings)
 
 ### Inline Skill Activation
@@ -212,76 +212,13 @@ Common patterns:
 
 These skills ship with RedAmon and can be loaded via the **Import from Community** button in Global Settings > Chat Skills or directly from the skill picker in the chat.
 
-### Vulnerabilities (15 skills)
+### Active Directory (1 skill)
 
 | Skill | `/skill` command | Description |
 |-------|-----------------|-------------|
-| Authentication & JWT | `/skill authentication_jwt` | JWT attacks, session hijacking, auth bypass |
-| Broken Function-Level Authorization | `/skill broken_function_level_authorization` | BFLA detection and exploitation |
-| Business Logic | `/skill business_logic` | Logic flaws, workflow bypass, price manipulation |
-| CSRF | `/skill csrf` | Cross-site request forgery testing |
-| IDOR | `/skill idor` | Insecure direct object reference testing |
-| Information Disclosure | `/skill information_disclosure` | Sensitive data exposure, debug endpoints |
-| Insecure File Uploads | `/skill insecure_file_uploads` | Upload bypass, web shell deployment |
-| Mass Assignment | `/skill mass_assignment` | Parameter pollution, hidden field injection |
-| Open Redirect | `/skill open_redirect` | URL redirection abuse |
-| Path Traversal / LFI / RFI | `/skill path_traversal_lfi_rfi` | File inclusion and directory traversal |
-| Race Conditions | `/skill race_conditions` | TOCTOU, concurrency exploits |
-| RCE | `/skill rce` | Remote code execution vectors |
-| SQL Injection | `/skill sql_injection` | SQLi theory and test vectors |
-| SSRF | `/skill ssrf` | Server-side request forgery, cloud metadata |
-| Subdomain Takeover | `/skill subdomain_takeover` | Dangling DNS, unclaimed resources |
-| XSS | `/skill xss` | Cross-site scripting -- reflected, stored, DOM |
-| XXE | `/skill xxe` | XML external entity injection |
+| AD Kill Chain | `/skill ad_kill_chain` | End-to-end Active Directory kill chain from zero-credential LAN access to DCSync / Golden Ticket; BloodHound-driven path selection via NetworkX |
 
-### Tooling (9 skills)
-
-| Skill | `/skill` command | Description |
-|-------|-----------------|-------------|
-| ffuf | `/skill ffuf` | Fuzzing syntax, matcher/filter strategy |
-| httpx | `/skill httpx` | HTTP probing, fingerprinting, automation output |
-| katana | `/skill katana` | Web crawling and URL discovery |
-| naabu | `/skill naabu` | Port scanning syntax and patterns |
-| nmap | `/skill nmap` | Network scanning flags and scripts |
-| nuclei | `/skill nuclei` | Template-based vulnerability scanning |
-| semgrep | `/skill semgrep` | Static analysis rules and patterns |
-| sqlmap | `/skill sqlmap` | SQL injection automation flags |
-| subfinder | `/skill subfinder` | Subdomain enumeration |
-
-### Scan Modes (3 skills)
-
-| Skill | `/skill` command | Description |
-|-------|-----------------|-------------|
-| Deep Scan | `/skill deep` | Thorough, slow scan methodology |
-| Quick Scan | `/skill quick` | Fast reconnaissance approach |
-| Standard Scan | `/skill standard` | Balanced scan methodology |
-
-### Frameworks (3 skills)
-
-| Skill | `/skill` command | Description |
-|-------|-----------------|-------------|
-| FastAPI | `/skill fastapi` | FastAPI-specific attack surfaces |
-| NestJS | `/skill nestjs` | NestJS-specific attack surfaces |
-| Next.js | `/skill nextjs` | Next.js-specific attack surfaces |
-
-### Technologies (2 skills)
-
-| Skill | `/skill` command | Description |
-|-------|-----------------|-------------|
-| Firebase / Firestore | `/skill firebase_firestore` | Firebase misconfigurations |
-| Supabase | `/skill supabase` | Supabase-specific attack surfaces |
-
-### Protocols (1 skill)
-
-| Skill | `/skill` command | Description |
-|-------|-----------------|-------------|
-| GraphQL | `/skill graphql` | GraphQL introspection, injection, DoS |
-
-### Coordination (1 skill)
-
-| Skill | `/skill` command | Description |
-|-------|-----------------|-------------|
-| Root Agent | `/skill root_agent` | Multi-agent coordination patterns |
+> **More skills coming.** The shipped library is intentionally lean for now. New reference skills will be added over time, and **community contributions are welcome** -- open a Pull Request with your `.md` under `agentic/skills/<category>/` and it can ship with the next release. See [Share Your Chat Skills with the Community](#share-your-chat-skills-with-the-community) for the full contribution flow.
 
 ---
 
@@ -289,46 +226,13 @@ These skills ship with RedAmon and can be loaded via the **Import from Community
 
 A growing collection of ready-to-use Chat Skill reference files contributed by the community. Each one is a reference doc you can upload via **Global Settings > Chat Skills** and inject on demand with `/skill <name>`.
 
-| Skill | Author | Category | Focus |
-|-------|--------|----------|-------|
-| **[Authentication & JWT](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/authentication_jwt.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | JWT attacks, session hijacking, auth bypass |
-| **[Broken Function-Level Authorization](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/broken_function_level_authorization.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | BFLA detection and exploitation |
-| **[Business Logic](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/business_logic.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | Logic flaws, workflow bypass, price manipulation |
-| **[CSRF](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/csrf.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | Cross-site request forgery testing |
-| **[IDOR](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/idor.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | Insecure direct object reference testing |
-| **[Information Disclosure](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/information_disclosure.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | Sensitive data exposure, debug endpoints |
-| **[Insecure File Uploads](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/insecure_file_uploads.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | Upload bypass, web shell deployment |
-| **[Mass Assignment](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/mass_assignment.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | Parameter pollution, hidden field injection |
-| **[Open Redirect](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/open_redirect.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | URL redirection abuse |
-| **[Path Traversal / LFI / RFI](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/path_traversal_lfi_rfi.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | File inclusion and directory traversal |
-| **[Race Conditions](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/race_conditions.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | TOCTOU, concurrency exploits |
-| **[RCE](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/rce.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | Remote code execution vectors |
-| **[SQL Injection](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/sql_injection.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | SQLi theory and test vectors |
-| **[SSRF](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/ssrf.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | Server-side request forgery, cloud metadata |
-| **[Subdomain Takeover](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/subdomain_takeover.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | Dangling DNS, unclaimed resources |
-| **[XSS](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/xss.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | Cross-site scripting -- reflected, stored, DOM |
-| **[XXE](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/xxe.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Vulnerabilities | XML external entity injection |
-| **[ffuf](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/ffuf.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Tooling | Fuzzing syntax, matcher/filter strategy |
-| **[httpx](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/httpx.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Tooling | HTTP probing, fingerprinting, automation output |
-| **[katana](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/katana.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Tooling | Web crawling and URL discovery |
-| **[naabu](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/naabu.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Tooling | Port scanning syntax and patterns |
-| **[nmap](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/nmap.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Tooling | Network scanning flags and scripts |
-| **[nuclei](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/nuclei.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Tooling | Template-based vulnerability scanning |
-| **[semgrep](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/semgrep.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Tooling | Static analysis rules and patterns |
-| **[sqlmap](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/sqlmap.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Tooling | SQL injection automation flags |
-| **[subfinder](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/subfinder.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Tooling | Subdomain enumeration |
-| **[Deep Scan](https://github.com/samugit83/redamon/blob/master/agentic/skills/scan_modes/deep.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Scan Modes | Thorough, slow scan methodology |
-| **[Quick Scan](https://github.com/samugit83/redamon/blob/master/agentic/skills/scan_modes/quick.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Scan Modes | Fast reconnaissance approach |
-| **[Standard Scan](https://github.com/samugit83/redamon/blob/master/agentic/skills/scan_modes/standard.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Scan Modes | Balanced scan methodology |
-| **[FastAPI](https://github.com/samugit83/redamon/blob/master/agentic/skills/frameworks/fastapi.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Frameworks | FastAPI-specific attack surfaces |
-| **[NestJS](https://github.com/samugit83/redamon/blob/master/agentic/skills/frameworks/nestjs.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Frameworks | NestJS-specific attack surfaces |
-| **[Next.js](https://github.com/samugit83/redamon/blob/master/agentic/skills/frameworks/nextjs.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Frameworks | Next.js-specific attack surfaces |
-| **[Firebase / Firestore](https://github.com/samugit83/redamon/blob/master/agentic/skills/technologies/firebase_firestore.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Technologies | Firebase misconfigurations |
-| **[Supabase](https://github.com/samugit83/redamon/blob/master/agentic/skills/technologies/supabase.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Technologies | Supabase-specific attack surfaces |
-| **[GraphQL](https://github.com/samugit83/redamon/blob/master/agentic/skills/protocols/graphql.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Protocols | GraphQL introspection, injection, DoS |
-| **[Root Agent](https://github.com/samugit83/redamon/blob/master/agentic/skills/coordination/root_agent.md)** | [@blackkhawkk](https://github.com/blackkhawkk) | Coordination | Multi-agent coordination patterns |
+| Skill | Category | Focus |
+|-------|----------|-------|
+| **[AD Kill Chain](https://github.com/samugit83/redamon/blob/master/agentic/skills/active_directory/ad_kill_chain.md)** | Active Directory | Zero-credential LAN → DCSync / Golden Ticket; BloodHound-driven NetworkX path selection |
 
-**How to use:** Click any skill above, download the `.md` file, then go to **Global Settings > Chat Skills** and upload it. Or simply click **Import from Community** in the Chat Skills tab (or from the skill picker in the chat) to import all 36 at once.
+**More reference skills will land here over time.** The catalog is intentionally small so every shipped skill is battle-tested. If you have a reference doc (tool playbook, vulnerability theory, framework notes) that has proven useful in your own engagements, please open a PR -- see below.
+
+**How to use:** Click the skill above, download the `.md` file, then go to **Global Settings > Chat Skills** and upload it. Or simply click **Import from Community** in the Chat Skills tab (or from the skill picker in the chat) to import the shipped skills.
 
 **How Chat Skills differ from Community Agent Skills**: The [Community Agent Skills](Agent-Skills#community-skills) section lists phase-aware attack **workflows** (step-by-step procedures the agent follows end-to-end). Community Chat Skills listed here are **reference docs** -- tool guides, vulnerability theory, framework notes -- designed for on-demand injection, not classification-driven workflows.
 
@@ -353,7 +257,7 @@ RedAmon has three types of skills. This table compares all three across every di
 
 | Aspect | Built-in Agent Skills | User Agent Skills | Chat Skills |
 |--------|----------------------|-------------------|-------------|
-| **Count** | 6 fixed (CVE, SQLi, XSS, Brute Force, Phishing, DoS) | Up to 20 per user | Up to 50 per user + 36 defaults |
+| **Count** | 6 fixed (CVE, SQLi, XSS, Brute Force, Phishing, DoS) | Up to 20 per user | Up to 50 per user + 1 default |
 | **Storage** | Python code + prompt templates | Postgres (`UserAttackSkill` table) | Postgres (`UserChatSkill` table) + `.md` files on disk |
 | **Creation** | Developer adds code | User uploads `.md` via Global Settings > Agent Skills | User uploads `.md` via Global Settings > Chat Skills, or imports defaults |
 | **Activation** | Always active (toggled per project) | Toggled per project in Agent Skills tab | On demand via `/skill <name>` or skill picker in chat |
