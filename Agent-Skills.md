@@ -17,6 +17,9 @@ RedAmon uses **agent skills** to guide the AI agent through specific exploitatio
    - [CVE (MSF)](#cve-msf)
    - [SQL Injection](#sql-injection)
    - [Cross-Site Scripting (XSS)](#cross-site-scripting-xss)
+   - [Server-Side Request Forgery (SSRF)](#server-side-request-forgery-ssrf)
+   - [Remote Code Execution (RCE)](#remote-code-execution-rce)
+   - [Path Traversal / LFI / RFI](#path-traversal-lfi-rfi)
    - [Hydra Credential Testing](#hydra-credential-testing)
    - [Social Engineering Simulation](#social-engineering-simulation)
    - [Availability Testing](#availability-testing)
@@ -42,19 +45,22 @@ The agent supports two types of agent skills:
 
 | Type | Skills | Description |
 |------|--------|-------------|
-| **Built-in** | CVE (MSF), SQL Injection, Cross-Site Scripting, Credential Testing, Social Engineering Simulation, Availability Testing | Ship with RedAmon. The agent has built-in knowledge of these workflows — no `.md` file is needed. |
-| **User** | Any custom skill you upload | Custom `.md` files that define reconnaissance, exploitation, and post-exploitation steps for any technique (SSRF, file upload, privilege escalation, etc.). |
+| **Built-in** | CVE (MSF), SQL Injection, Cross-Site Scripting, SSRF, RCE, Path Traversal / LFI / RFI, Credential Testing, Social Engineering Simulation, Availability Testing | Ship with RedAmon. The agent has built-in knowledge of these workflows -- no `.md` file is needed. |
+| **User** | Any custom skill you upload | Custom `.md` files that define reconnaissance, exploitation, and post-exploitation steps for any technique (XXE, mass assignment, IDOR, subdomain takeover, etc.). |
 
 | # | Skill | Badge | Classification Key | Type |
 |---|-------|-------|--------------------|------|
 | 1 | **CVE (MSF)** | CVE/MSF (orange) | `cve_exploit` | Built-in |
 | 2 | **SQL Injection** | SQLi (cyan) | `sql_injection` | Built-in |
 | 3 | **Cross-Site Scripting** | XSS (green) | `xss` | Built-in |
-| 4 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
-| 5 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in |
-| 6 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in |
-| 7 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
-| 8 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
+| 4 | **Server-Side Request Forgery** | SSRF (orange) | `ssrf` | Built-in |
+| 5 | **Remote Code Execution** | RCE (rose) | `rce` | Built-in |
+| 6 | **Path Traversal / LFI / RFI** | PATH (teal) | `path_traversal` | Built-in |
+| 7 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
+| 8 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in |
+| 9 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in |
+| 10 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
+| 11 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
 
 Each skill provides **workflow prompts** that guide the agent step by step. The unclassified fallback is used when no skill matches — the agent uses all available tools generically.
 
@@ -166,7 +172,14 @@ A growing collection of ready-to-use attack skill files contributed by the commu
 | **[API Security Testing](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/api_testing.md)** | [@Shafranpackeer](https://github.com/Shafranpackeer) | JWT exploitation, GraphQL attacks, REST API vulns, 403 bypass | 20+ HackerOne report refs, jwt_tool/graphql-cop/ffuf workflows |
 | **[XSS Exploitation](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/xss_exploitation.md)** | [@Shafranpackeer](https://github.com/Shafranpackeer) | Reflected, stored, DOM-based XSS, WAF bypass | HackerOne refs, mutation XSS, framework-specific escapes |
 | **[SQL Injection Exploitation](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/sqli_exploitation.md)** | [@Shafranpackeer](https://github.com/Shafranpackeer) | Advanced SQLi beyond sqlmap basics | HackerOne refs, JSON/HPP/chunked bypass, Django/Rails CVEs |
-| **[SSRF Exploitation](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/ssrf_exploitation.md)** | [@Shafranpackeer](https://github.com/Shafranpackeer) | Server-side request forgery, cloud metadata, DNS rebinding | HackerOne refs, IMDSv2 bypass, URL parser confusion |
+| **[XXE](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/xxe.md)** | [@samugit83](https://github.com/samugit83) | XML External Entity: file disclosure, SSRF, blind OOB DTD, XInclude, XSLT, SVG/OOXML uploads | Parameter-entity exfil, SOAP/SAML/RSS surfaces, cloud metadata pivots |
+| **[Broken Function-Level Authorization (BFLA)](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/bfla_exploitation.md)** | [@samugit83](https://github.com/samugit83) | Action-level authorization bypass: vertical privilege escalation, transport drift across REST / GraphQL / gRPC / WebSocket, gateway header trust, route shadowing, content-type parser confusion, background-job replay | Actor x action matrix, verb / version / transport bypass exhaustion, identity-header tampering, persisted-query and per-message authz tests, OWASP-aligned 4-tier proof framework |
+| **[Server-Side Template Injection (SSTI)](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/ssti.md)** | [@samugit83](https://github.com/samugit83) | Black-box template-engine fingerprinting + sandbox escape across Jinja2, Twig, Freemarker, Velocity, EJS, Thymeleaf, Smarty, Mako, Pebble, Handlebars, Pug | Per-engine confirmation oracles, polyglot probes, sandbox-escape gadgets, OAST oracle for blind SSTI, sstimap fallback for long workflows |
+| **[Insecure Deserialization](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/insecure_deserialization.md)** | [@samugit83](https://github.com/samugit83) | Java/PHP/Python/.NET/Ruby gadget chains via ysoserial, phpggc, pickle, BinaryFormatter, Marshal | URLDNS oracle, Apache Shiro key-bruteforce, PHAR JPG polyglots, Jackson/FastJSON typing, Rails Marshal cookies |
+| **[IDOR / BOLA Exploitation](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/idor_bola_exploitation.md)** | [@samugit83](https://github.com/samugit83) | Object-level authz (IDOR, BOLA, cross-tenant) via two-identity swap across REST, GraphQL, batch, jobs, signed URLs | Subject x object x action matrix, Relay node ID swap, response-diff oracle for blind enumeration, race-window ID flip |
+| **[Mass Assignment](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/mass_assignment.md)** | [@samugit83](https://github.com/samugit83) | Privileged-field injection, ownership takeover, feature-gate and billing tampering across REST, GraphQL, JSON Patch, multipart, and batch writes | Per-resource sensitive-field dictionary via arjun, shape and Content-Type rotation, GraphQL input overpost with re-read, race-window normalization, capability proof step |
+| **[Subdomain Takeover](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/subdomain_takeover.md)** | [@samugit83](https://github.com/samugit83) | Dangling CNAME / orphaned NS / dangling MX / unverified provider claim across S3, GitHub Pages, Heroku, Vercel, Netlify, Azure, CloudFront, Fastly, Shopify and ~80 more | subzy + nuclei takeover corpus + manual fingerprint table, NS-delegation reclaim, OAuth redirect / cookie-Domain / CSP trust-chain proof, CT log evidence, scoped cache-poisoning chain |
+| **[Insecure File Uploads](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/insecure_file_uploads.md)** | [@samugit83](https://github.com/samugit83) | Web shells, SVG/HTML stored XSS, magic-byte and config-drop bypass, ImageMagick/Ghostscript/ExifTool toolchain abuse, zip slip and zip bombs, presigned-URL tampering, resumable-finalize swaps, AV processing-race | Polyglot crafting via execute_code, .htaccess / .user.ini / web.config drops, S3 POST policy bypass, tus and S3 multipart late-stage swap, EICAR + processor-latency race oracle, header-driven inline render, real-browser playwright XSS proof |
 
 **How to use:** Click any skill above, download the `.md` file, then go to **Global Settings** (`/settings`) and upload it in the **Agent Skills** section. Skills are stored per user -- each user uploads and manages their own set of skills. Once uploaded, the skill becomes available as a toggle in all project settings, and the agent will follow its workflow step by step during pentest sessions.
 
@@ -216,6 +229,15 @@ User request
     ├── Mentions XSS, cross-site scripting, DOM sinks, dalfox, blind XSS, CSP bypass?
     │   └── xss
     │
+    ├── Mentions SSRF, internal request, IMDS / cloud metadata, gopher, DNS rebinding?
+    │   └── ssrf
+    │
+    ├── Mentions RCE, command injection, SSTI, deserialization, ysoserial, Log4Shell?
+    │   └── rce
+    │
+    ├── Mentions path traversal, LFI / RFI, ../, php://filter, log poisoning, Zip Slip?
+    │   └── path_traversal
+    │
     ├── Mentions CVE ID, vulnerability, or exploit module?
     │   └── cve_exploit
     │
@@ -229,10 +251,10 @@ User request
     │   └── denial_of_service
     │
     ├── Matches a user skill's description (or content preview)?
-    │   └── user_skill:<id>  (e.g., XXE, JWT abuse)
+    │   └── user_skill:<id>  (e.g., XXE, BFLA, IDOR, mass assignment, subdomain takeover)
     │
     ├── Matches a known technique but no skill?
-    │   └── <term>-unclassified  (e.g., ssrf-unclassified)
+    │   └── <term>-unclassified  (e.g., file_upload-unclassified)
     │
     └── General recon with no specific attack intent?
         └── recon-unclassified
@@ -365,6 +387,155 @@ End-to-end XSS testing covering reflected, stored, DOM-based, and blind XSS. The
 5. **Step 4**: Picks `<svg onload=alert("PROOF")>` from the HTML body payload list
 6. **Step 6**: Playwright dialog handler captures `dialog (alert): PROOF` → XSS confirmed
 7. **Completion**: Reports the URL + payload + captured dialog as the proof artifact
+
+---
+
+### Server-Side Request Forgery (SSRF)
+
+**Classification**: `ssrf`
+**Badge**: SSRF (orange)
+**Tools**: `execute_curl`, `kali_shell` (interactsh-client), `query_graph`, `execute_code`
+
+End-to-end SSRF testing covering classic, blind, and semi-blind variants. The agent reuses recon, registers an out-of-band oracle through interactsh, walks internal address space, attempts cloud metadata pivots (AWS IMDSv1/v2, GCP, Azure, DigitalOcean, Alibaba), pivots through protocol smuggling (gopher / dict / file / FastCGI / Redis / Docker), and runs DNS rebinding bypasses for parsers that resolve hostnames twice.
+
+**Workflow:**
+
+1. **Surface inventory** -- `query_graph` to pull URL-fetcher endpoints, webhook receivers, link-preview / open-graph generators, image proxies, file-import URLs, and SSO callbacks already mapped from recon
+2. **Establish OAST oracle** -- `kali_shell` runs `interactsh-client` as a background process; the registered domain becomes the canary for blind SSRF callbacks
+3. **Internal address probing** -- `execute_curl` drives payloads against `127.0.0.1`, `0.0.0.0`, IPv6 loopback, and the configured internal CIDR ranges; port-scans the configured port list to find reachable internal services
+4. **Cloud metadata pivots** -- AWS IMDSv1 (`http://169.254.169.254/latest/meta-data/iam/security-credentials/`), IMDSv2 (PUT-then-GET token flow), GCP (`metadata.google.internal/computeMetadata/v1/` with `Metadata-Flavor: Google`), Azure IMDS, DigitalOcean and Alibaba metadata; gated on the per-project provider list
+5. **Protocol smuggling** -- `gopher://` to Redis (`SLAVEOF`, `CONFIG SET dir`, `RDB`-write to web root), `dict://` for banner grabs, `file://` for local file disclosure, FastCGI gopher chains for RCE, Docker-socket abuse via `unix://`
+6. **DNS rebinding** -- `1u.ms`, `nip.io`, `rbndr.us`, custom `make-1.1.1.1-rebind-127.0.0.1.<rebind-domain>` records when the parser resolves the hostname twice
+7. **Reporting** -- the agent records the exact callback URL, captured metadata blob, internal hostname / port, and impact tier (read-only metadata / credential theft / RCE chain)
+
+**OOB / Blind SSRF Workflow** (gated on `SSRF_OOB_CALLBACK_ENABLED`): identical OAST setup as the SQLi and XSS skills -- interactsh runs as a background process, payloads embed the registered domain in URL/Host/Referer/X-Forwarded-Host headers, and the agent polls the interactsh log for `protocol: dns` (resolved) and `protocol: http` (fetched) entries.
+
+**Payload Reference**: the workflow includes static reference tables for parser-confusion bypasses (`@`, `#`, `?`, `\\`, `[::1]`, octal / decimal / hex IP encodings), URL allowlist breakouts, redirect-chain abuse (302 to `127.0.0.1`), and HackerOne precedent reports.
+
+#### Project Settings
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| OOB callback enabled | true | Allow interactsh blind-SSRF callbacks (sends DNS / HTTP probes via the OOB provider) |
+| Cloud metadata enabled | true | Allow cloud-metadata pivots (AWS IMDS, GCP / Azure metadata, etc.) |
+| Gopher / smuggling enabled | true | Allow protocol-smuggling payloads (gopher, dict, file) and Redis / FastCGI / Docker RCE chains |
+| DNS rebinding enabled | true | Allow DNS-rebinding bypasses via 1u.ms / nip.io / rbndr.us |
+| Payload reference enabled | true | Inject the advanced payload reference + HackerOne precedent tables |
+| Request timeout | 10s | curl `--max-time` / `--connect-timeout` for SSRF probes |
+| Port scan list | `22,80,443,2375,3306,5432,6379,8080,8500,9200,27017` | Comma-separated ports to scan via SSRF |
+| Internal CIDR ranges | RFC1918 + link-local | Comma-separated CIDRs considered internal |
+| OOB provider | `oast.fun` | interactsh-client server for OOB callbacks |
+| Cloud providers in scope | `aws,gcp,azure,digitalocean,alibaba` | Filters the cloud-metadata sub-section |
+| Custom internal targets | _(empty)_ | Free-text site-specific internal hostnames / IPs the agent should prioritize (one per line) |
+
+#### Example Workflow
+
+> **You**: "Test for SSRF on the avatar URL importer at https://target.tld/api/profile/import-avatar"
+
+1. **Step 1**: Agent queries the graph for known fetcher endpoints, finds the importer in the project graph
+2. **Phase transition**: Agent requests transition to exploitation
+3. **Step 2**: Spawns `interactsh-client` in the background, captures the registered callback domain
+4. **Step 3**: Submits the avatar URL pointing at `http://127.0.0.1:6379/`; gets back a Redis NOAUTH response in the body -- internal Redis confirmed
+5. **Step 4**: Switches to `http://169.254.169.254/latest/meta-data/iam/security-credentials/` and exfiltrates the IAM role document
+6. **Reports**: Pre-signed credentials, AWS account ID, role name, severity Critical
+
+---
+
+### Remote Code Execution (RCE)
+
+**Classification**: `rce`
+**Badge**: RCE (rose)
+**Tools**: `execute_curl`, `execute_code`, `kali_shell` (commix, sstimap, ysoserial, interactsh-client), `execute_playwright`, `query_graph`
+
+RCE testing across six primitives in one coherent skill: shell-metachar command injection (commix), server-side template injection (sstimap), insecure deserialization gadget chains (ysoserial / phpggc / pickle / Marshal / BinaryFormatter), eval / OGNL / SpEL / MVEL expression injection, media + document pipeline RCE (ImageMagick / Ghostscript / ExifTool / LaTeX), and SSRF-to-RCE chains (Redis, FastCGI, Docker socket). Built around an OWASP-aligned 4-stage rigor framework: Confirmation -> Fingerprint -> Targeted Exfiltration -> Critical Impact.
+
+**Workflow:**
+
+1. **Reuse recon** -- `query_graph` pulls existing endpoints / parameters / technologies before re-enumerating
+2. **Surface candidate sinks** -- `execute_curl` and `execute_playwright` enumerate parameters that look likely to reach `system()` / template renderers / object deserializers
+3. **Establish a quiet oracle** -- `interactsh-client` background process FIRST, before any noisy payloads, so blind RCE produces a deterministic signal
+4. **Confirm exactly one primitive** (OWASP Stage 1) -- single-payload confirmation per primitive: backtick / `;` / `|` for command injection, `{{7*7}}` family for SSTI, ysoserial URLDNS oracle for Java deserialization, etc.
+5. **Fingerprint the execution context** (Stage 2) -- OS, shell, language runtime, container vs host, available tooling
+6. **Demonstrate impact** (Stage 3) -- read-only proofs by default: `id`, `hostname`, `/etc/passwd`, environment variables, IAM credential file
+7. **Critical impact** (Stage 4) -- gated on `RCE_AGGRESSIVE_PAYLOADS`: file write, persistent web shells, container / k8s escape probes, mandatory cleanup
+8. **Long-running exploitation** -- commix / sstimap > 120s use the same background-process pattern as the SQLi long-scan workflow
+9. **Reporting** -- proof level 1-4 per Shannon-derived rigor framework, false-positive gate
+
+**OOB / Blind RCE Workflow** (gated on `RCE_OOB_CALLBACK_ENABLED`): same interactsh setup pattern; payloads exfiltrate `whoami` / `id` / hostname output as DNS subdomain labels (`$(id | base32 | head -c 30).REGISTERED_DOMAIN`), and the agent polls the interactsh log for `protocol: dns` entries.
+
+**Deserialization Workflow** (gated on `RCE_DESERIALIZATION_ENABLED`): per-language playbook -- ysoserial gadget selection (URLDNS / CommonsCollections1-7 / Spring), .NET BinaryFormatter / TypeNameHandling / LosFormatter, PHP `__wakeup` / `__destruct` chains (manual, since phpggc is not preinstalled), Python pickle, Ruby Marshal, Jackson / FastJSON typing.
+
+**Aggressive Mode Block**: `RCE_AGGRESSIVE_PAYLOADS=False` (default) installs an explicit "no destructive payloads, read-only proofs only" notice. `True` swaps in a permissive block that allows file write, web shells, and container escape probes with mandatory cleanup steps.
+
+#### Project Settings
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| OOB callback enabled | true | Allow interactsh DNS / HTTP oracle for blind-RCE detection |
+| Deserialization enabled | true | Include the Java / PHP / Python / Ruby deserialization gadget workflow in the RCE prompt |
+| Aggressive payloads | false | Permit Stage 4 payloads: file write, persistent web shells, container / k8s escape probes. Default off = read-only proofs only |
+
+#### Example Workflow
+
+> **You**: "Try RCE on the Jinja2-rendered notification preview at https://target.tld/admin/notifications/preview"
+
+1. **Step 1-2**: Agent queries the graph + Playwright-renders the form, confirms the `{{ user_input }}` is template-evaluated server-side
+2. **Phase transition**: Agent requests transition to exploitation
+3. **Step 3**: Background interactsh ready; oracle domain captured
+4. **Step 4 (Stage 1)**: `{{7*7}}` returns `49` -- SSTI confirmed; sstimap fingerprints Jinja2
+5. **Step 5 (Stage 2)**: `{{ ''.__class__.__mro__[1].__subclasses__() }}` enumerates available classes
+6. **Step 6 (Stage 3)**: Reads `/etc/passwd` and AWS credentials via `subprocess.Popen`
+7. **Reports**: Engine, payload, captured `cat /etc/passwd`, severity Critical
+
+---
+
+### Path Traversal / LFI / RFI
+
+**Classification**: `path_traversal`
+**Badge**: PATH (teal)
+**Tools**: `execute_curl`, `execute_ffuf`, `execute_playwright`, `kali_shell` (interactsh-client), `query_graph`, `execute_code`
+
+File-disclosure testing covering classic path traversal, Local File Inclusion (LFI), Remote File Inclusion (RFI), PHP wrapper-driven source disclosure (`php://filter`, `data://`, `expect://`, `zip://`, `phar://`), log poisoning to RCE, /proc and cloud-credential file reads, parser/normalisation mismatches across nginx + backend, and archive-extraction Zip Slip.
+
+**Workflow:**
+
+1. **Reuse recon** -- `query_graph` to find file-bearing parameters: `file=`, `path=`, `template=`, `download=`, `lang=`, `include=`, image-proxy / preview / export endpoints
+2. **Surface candidate sinks** -- `execute_curl`, `execute_playwright`, `execute_ffuf` to enumerate file-handling endpoints
+3. **Establish a deterministic oracle** -- request a known-good file (`/etc/hostname`, `/etc/issue`) BEFORE noisy traversal; gives a content-baseline to diff against
+4. **Confirm exactly one primitive** (OWASP Stage 1) -- standard `../etc/passwd`, encoded variants (`%2e%2e%2f`, `%252f` double-decode, `..%c0%af`), absolute paths, nginx alias bypasses (`..;/`)
+5. **Fingerprint the disclosure context** (Stage 2) -- determine OS, web server, backend language, file-handling policy
+6. **Targeted exfiltration** (Stage 3) -- prioritized targets: source code via `php://filter/convert.base64-encode/`, `.env`, AWS credentials at `~/.aws/credentials`, `/proc/self/environ`, web.config / wp-config.php
+7. **Long-running automation** -- ffuf with SecLists `LFI-Jhaddix.txt` for high-fanout traversal sweeps
+8. **Reporting** -- proof level 1-4 with the Shannon-derived rigor framework, false-positive gate (e.g., HTML error pages that contain `/etc/passwd` content as documentation)
+
+**PHP Wrappers + Log Poisoning** (gated on `PATH_TRAVERSAL_PHP_WRAPPERS_ENABLED`): per-wrapper playbook -- `php://filter` to base64-encode source, `data://` for inline payloads, `expect://` for direct command execution, `zip://` and `phar://` chains, log poisoning via Apache / nginx access log + LFI for RCE, session and upload-temp-file inclusion.
+
+**OOB / RFI Workflow** (gated on `PATH_TRAVERSAL_OOB_CALLBACK_ENABLED`): interactsh as the RFI oracle -- if the target accepts remote inclusion (`http://...`), the agent points it at the OAST domain and watches for HTTP fetches.
+
+**Archive Extraction (Zip Slip / TarSlip)** -- gated on `PATH_TRAVERSAL_ARCHIVE_EXTRACTION_ENABLED` (default OFF because these primitives WRITE files outside the target directory, which is state-mutating).
+
+#### Project Settings
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| OOB callback enabled | true | Allow interactsh OOB oracle for RFI / blind-LFI detection |
+| PHP wrappers enabled | true | Include the PHP-specific wrapper / log-poisoning sub-section. Trim for non-PHP targets to reduce prompt bloat |
+| Archive extraction enabled | false | Allow Zip Slip / TarSlip primitives that WRITE files outside the destination directory. Default off because writing to the target is state-mutating |
+| Payload reference enabled | true | Inject the encoding / bypass / wrapper payload reference (~3 KB extra). Disable for a leaner prompt |
+| Request timeout | 10s | curl `--max-time` / `--connect-timeout` for traversal probes |
+| OOB provider | `oast.fun` | interactsh-client server for RFI / OOB callbacks. Override when oast.fun is blocked |
+
+#### Example Workflow
+
+> **You**: "Look for LFI on the report download endpoint at https://target.tld/reports?file=summary.pdf"
+
+1. **Step 1**: Agent finds the endpoint already mapped in the graph
+2. **Phase transition**: Agent requests transition to exploitation
+3. **Step 3 (oracle)**: Requests `?file=/etc/hostname`, gets the hostname back -- traversal confirmed without payload
+4. **Step 4 (Stage 1)**: `?file=../../../../etc/passwd` returns the passwd file
+5. **Step 5 (Stage 2)**: PHP detected from response headers
+6. **Step 6 (Stage 3)**: `?file=php://filter/convert.base64-encode/resource=index.php` returns base64-encoded source
+7. **Reports**: Endpoint, working payload, exfiltrated source / credentials, severity High
 
 ---
 
