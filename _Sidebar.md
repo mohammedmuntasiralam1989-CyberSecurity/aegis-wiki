@@ -35,6 +35,7 @@
 - [Knowledge Base & Web Search](Knowledge-Base-Web-Search)
 - [Agent Skills](Agent-Skills)
 - [Chat Skills](Chat-Skills)
+- [Tradecraft Lookup](Tradecraft-Lookup)
 - [Playwright Browser Automation](Playwright-Browser-Automation)
 - [CypherFix — Automated Remediation](CypherFix-Automated-Remediation)
 - [Rules of Engagement (RoE)](Rules-of-Engagement)
