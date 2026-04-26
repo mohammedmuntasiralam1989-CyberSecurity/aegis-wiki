@@ -41,6 +41,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [JS Reconnaissance](JS-Reconnaissance) | Deep JavaScript analysis -- secrets, endpoints, dependency confusion, source maps, DOM sinks, framework detection |
 | [GraphQL Security Testing](GraphQL-Security-Testing) | Dedicated GraphQL scanner -- endpoint discovery, introspection leaks, schema extraction, sensitive-field detection, 12 graphql-cop misconfig checks |
 | [Subdomain Takeover Detection](Subdomain-Takeover-Detection) | Layered takeover scanner -- Subjack + Nuclei takeover templates + BadDNS (AGPL-3.0 isolated sidecar), dedup across tools, confidence scoring, verdicts |
+| [VHost & SNI Enumeration](VHost-and-SNI-Enumeration) | Hidden virtual host discovery via L7 (HTTP Host header) + L4 (TLS SNI) probes per candidate hostname; reveals reverse-proxy / k8s ingress / Cloudflare routing |
 | [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning) | Network-level scanning with OpenVAS, scan profiles, viewing results |
 | [GitHub Secret Hunting](GitHub-Secret-Hunting) | Creating a GitHub token, configuring and running secret scans |
 | [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning) | TruffleHog 700+ detector secret scanning with live API verification |
@@ -95,6 +96,7 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **JS Reconnaissance** -- deep JavaScript analysis with 90+ secret patterns, source map discovery, dependency confusion detection, and endpoint extraction
 - **GraphQL Security Testing** -- dedicated scanner for GraphQL APIs with introspection detection, schema extraction, sensitive-field flagging, and 12 graphql-cop misconfig checks
 - **Subdomain Takeover Detection** -- three-engine layered scanner (Subjack + Nuclei takeover templates + BadDNS AGPL-3.0 sidecar) with cross-tool dedup, 12+ auto-exploitable providers, and confidence-scored verdicts
+- **VHost & SNI Enumeration** -- finds hidden virtual hosts on every target IP by probing each candidate at both the HTTP Host header (L7) and the TLS SNI (L4); reveals admin panels, k8s ingress backends, staging environments, and proxy-routing inconsistencies that DNS doesn't expose
 - **Attack Surface Graph** -- Neo4j knowledge graph with 22 node types + EvoGraph evolutionary attack chain tracking
 - **Recon Presets** -- 21 built-in reconnaissance configurations plus AI-generated custom presets for instant project setup
 - **245+ Project Settings** — fine-grained control over every tool and behavior

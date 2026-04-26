@@ -24,6 +24,7 @@
 - [JS Reconnaissance](JS-Reconnaissance)
 - [GraphQL Security Testing](GraphQL-Security-Testing)
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection)
+- [VHost & SNI Enumeration](VHost-and-SNI-Enumeration)
 - [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning)
 - [GitHub Secret Hunting](GitHub-Secret-Hunting)
 - [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning)
