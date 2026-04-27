@@ -170,6 +170,215 @@ Browser (xterm.js) → WebSocket → Agent proxy (/ws/kali-terminal) → kali-sa
 
 ---
 
+## redagraph CLI (in-terminal graph queries)
+
+`redagraph` is a small command-line tool installed on the **kali-sandbox** image and reachable from the RedAmon Terminal tab. It lets you query the project's Neo4j attack-surface graph from inside the shell, with the active **user_id** and **project_id** automatically injected into every query so cross-tenant data is never returned.
+
+The point of `redagraph` is to close the loop between **what the recon pipeline already discovered** and **what you want to throw a Kali tool at next**. Instead of opening the Graph view, copying URLs or IPs by hand, and pasting them into a tool, you run a one-liner:
+
+```bash
+redagraph ls Subdomain | httpx -title -status-code
+redagraph ls IP -a address | naabu -p 1-65535
+redagraph ls Endpoint -a baseurl > urls.txt && nuclei -l urls.txt -t cves/
+redagraph cypher 'MATCH (s:Subdomain)-[:RESOLVES_TO]->(i:IP) RETURN i.address' | sort -u | masscan -iL - -p 80,443
+```
+
+Every Kali tool that reads targets from stdin or a file becomes a first-class consumer of the graph.
+
+### Why this matters for manual testing
+
+The recon pipeline produces a rich graph (Subdomain, IP, Port, Service, Technology, Endpoint, BaseURL, Header, DNSRecord, CVE, Vulnerability, Secret, ...) with all the relationships between them. When you want to **manually test a single Kali tool** against a real subset of that graph, `redagraph` is the bridge:
+
+| Without `redagraph` | With `redagraph` |
+|---------------------|------------------|
+| Open Graph view, filter by node type, copy each value, paste into a target list | `redagraph ls <NodeType> -a <attr>` produces the list directly |
+| Write a Cypher query in the Graph AI assistant, re-type it in `cypher-shell`, hand-strip the tenant filter | Run the same Cypher with `redagraph cypher '...'` (tenant filter is silent and automatic) |
+| Risk hitting the wrong target (other project's data) | Cross-project isolation is enforced by the CLI, not by you remembering it |
+| No piping into Kali tools | Native pipe support; output composes with grep/sort/uniq/awk/jq/wc and shell redirection |
+
+Concretely, this is what manual workflows look like:
+
+```bash
+# Run httpx only against subdomains the recon pipeline marked as live (status_code is set)
+redagraph cypher \
+  'MATCH (s:Subdomain) WHERE s.status_codes IS NOT NULL RETURN s.name' \
+  | httpx -silent -tech-detect
+
+# Run sqlmap against every endpoint that recon flagged with query parameters
+redagraph cypher \
+  'MATCH (e:Endpoint) WHERE e.query_string <> "" RETURN e.url' \
+  | xargs -I{} sqlmap -u {} --batch --level 2
+
+# Pre-filter ffuf wordlist pass to only subdomains that resolve to the same /24 as a known IP
+redagraph cypher \
+  'MATCH (s:Subdomain)-[:RESOLVES_TO]->(i:IP) WHERE i.address STARTS WITH "203.0.113." RETURN s.name' \
+  | xargs -I{} ffuf -u https://{}/FUZZ -w common.txt
+
+# Feed nuclei a hand-crafted target list from BaseURLs that have a specific technology
+redagraph cypher \
+  'MATCH (b:BaseURL)-[:USES]->(t:Technology {name: "WordPress"}) RETURN b.url' \
+  > wp-targets.txt
+nuclei -l wp-targets.txt -tags wordpress
+```
+
+Because tenant scoping is silent, you can move between projects (top-right project switcher) and the **same exact one-liner** now points at a different scope without any code change. That is the primary value over running raw `cypher-shell` against Neo4j: you stop carrying tenant state in your head.
+
+### Invocation
+
+```
+redagraph [global options] <subcommand> [subcommand options]
+```
+
+The shell only reads `REDAMON_USER_ID` and `REDAMON_PROJECT_ID` from the environment. These are injected automatically when you open the terminal via the webapp Graph -> Terminal tab (the browser sends them as the first WebSocket frame, and the sandbox PTY forks the shell with them set). A `docker exec`-spawned shell does not have them, so `redagraph` exits with a hint.
+
+### Global options
+
+| Flag | Default | Effect |
+|---|---|---|
+| `-h`, `--help` | | Print help. Available on the top level and on each subcommand. |
+| `-f`, `--format {plain,json,tsv}` | `plain` | Output format. `plain` emits one value per line for single-column results, falls back to TSV for multi-column. `json` emits NDJSON (one JSON object per record), suitable for `jq`. `tsv` emits a header + tab-separated values. |
+| `-o`, `--output FILE` | (stdout) | Write to FILE instead of stdout. Equivalent to `> FILE`; provided for shells where redirection is awkward. |
+
+### Subcommands
+
+| Subcommand | Purpose | Required | Optional |
+|---|---|---|---|
+| `whoami` | Print the active `user_id` / `project_id` and the Neo4j and agent endpoints `redagraph` is configured to use. | | |
+| `types` | List the distinct node labels that have at least one node in the active project. Tenant-scoped via explicit `WHERE n.user_id=... AND n.project_id=...`. | | |
+| `schema` | Dump the live Neo4j schema (labels, relationships, indexes, constraints) by calling `db.schema.visualization()`. The schema is database-wide, not tenant-specific (it describes structure, not data). | | |
+| `ls <NodeType>` | List every node of a given label, emitting one attribute per line (default: `name`). | `<NodeType>` (label, e.g. `Subdomain`) | `-a <attr>` (attribute to emit, default `name`); `--limit N` (cap rows; 0 = unlimited) |
+| `cypher <query>` | Run a literal Cypher query. The CLI rejects writes (CREATE, MERGE, DELETE, SET, REMOVE, DROP, GRANT, LOAD CSV, `apoc.create.*`, `apoc.cypher.runWrite`, `dbms.*`, etc.) and refuses queries with no labelled node patterns (since the inline tenant filter cannot scope them). | `<query>` (single-quoted Cypher) | |
+| `ask <question...>` | Natural-language question. Calls the agent's `/text-to-cypher` endpoint with `for_graph_view=false` (so the LLM is free to RETURN scalar properties), then runs the generated Cypher with the tenant filter applied. Multiple words are joined automatically: `redagraph ask domain list` works without quotes. | `<question...>` (one or more words) | `--show` (print the generated Cypher to stderr, prefixed with `#`) |
+
+### Tenant scoping (what happens under the hood)
+
+For every Cypher query, `redagraph`:
+
+1. Rejects writes via a static regex check (read-only enforcement, local).
+2. Rewrites every labelled node pattern `(d:Domain {...})` into `(d:Domain {..., user_id: $tenant_user_id, project_id: $tenant_project_id})` so the query can only match nodes owned by the current `(user_id, project_id)`.
+3. Refuses queries that have **no** labelled node patterns (e.g. `MATCH (n) RETURN n`), because the inline rewrite cannot reach them and the query would otherwise leak cross-tenant data. `redagraph types` is the documented exception, since it filters explicitly with `WHERE`.
+4. Passes `tenant_user_id` and `tenant_project_id` as parameters to Neo4j.
+
+You never type the tenant filter, and you cannot accidentally query a different project from the terminal. To target a different project, switch projects in the top-right project switcher; the terminal reconnects with the new tenant context.
+
+### Output formats
+
+`plain` (default) is designed to compose with the rest of the shell:
+
+| Result shape | Plain output |
+|---|---|
+| Single column of scalars | One value per line. Empty values produce empty lines. |
+| Single column of nodes | One line per record, formatted as `key=value key=value ...` so all properties are visible. (Use `-f json` if you want machine-parseable structure.) |
+| Multiple columns | Header on **stderr**, TSV rows on **stdout**, so pipes stay clean: `redagraph cypher '...' | sort` works as expected. |
+
+`json` always emits NDJSON (one JSON object per row). Nodes and relationships are converted to `{"_kind":"node","labels":[...],"properties":{...}}` so they survive the trip to text.
+
+`tsv` adds a header row to stdout and uses tab separators.
+
+### Examples
+
+#### Listing things you want to feed into Kali tools
+
+```bash
+# All subdomains, one per line
+redagraph ls Subdomain
+
+# All Endpoint baseurls into a file, then nuclei them
+redagraph ls Endpoint -a baseurl > urls.txt
+nuclei -l urls.txt -t exposures/ -t misconfiguration/
+
+# Just the IPs that have at least one open port
+redagraph cypher 'MATCH (i:IP)-[:HAS_PORT]->(p:Port) RETURN DISTINCT i.address' \
+  | naabu -p 80,443,8080,8443
+
+# Endpoints with query strings, ready for parameter fuzzing
+redagraph cypher 'MATCH (e:Endpoint) WHERE e.query_string <> "" RETURN e.url' \
+  | head -50 \
+  | xargs -I{} ffuf -u "{}&FUZZ=test" -w params.txt
+```
+
+#### Counting and aggregating
+
+```bash
+# How many subdomains have we discovered
+redagraph ls Subdomain | wc -l
+
+# How many distinct Technology names show up across all BaseURLs
+redagraph ls Technology | sort -u | wc -l
+
+# Open-port distribution
+redagraph cypher 'MATCH (p:Port) RETURN p.number AS port, count(*) AS n ORDER BY n DESC'
+```
+
+#### Joining graph data with Kali tool output
+
+```bash
+# Diff: which discovered subdomains do NOT respond to httpx?
+redagraph ls Subdomain > all-subs.txt
+httpx -l all-subs.txt -silent | sed 's|https\?://||;s|/.*||' | sort -u > live-subs.txt
+comm -23 <(sort -u all-subs.txt) live-subs.txt > dead-subs.txt
+echo "$(wc -l < dead-subs.txt) subdomains in the graph but not responding"
+
+# Filter nuclei runs to only versions of nginx the graph claims are vulnerable
+redagraph cypher 'MATCH (t:Technology {name: "nginx"})-[:HAS_CVE]->(c:CVE) RETURN c.cve_id' \
+  | sort -u > our-nginx-cves.txt
+nuclei -l urls.txt -tags cve | grep -F -f our-nginx-cves.txt
+```
+
+#### Natural-language exploration
+
+```bash
+# Whatever the LLM thinks "list all the CVEs we know" means
+redagraph ask list all CVEs
+
+# Show the generated Cypher (good for prompt debugging or learning the schema)
+redagraph ask --show subdomains with status 200
+
+# Pipe NL output into a tool. JSON keeps the structure if the LLM picked nodes.
+redagraph -f json ask all endpoints with a query string \
+  | jq -r '.e.properties.url'
+```
+
+#### Output formats side by side
+
+```bash
+redagraph ls Subdomain --limit 3                           # plain
+# a.example.com
+# b.example.com
+# c.example.com
+
+redagraph -f json ls Subdomain --limit 3                   # NDJSON
+# {"name": "a.example.com"}
+# {"name": "b.example.com"}
+# {"name": "c.example.com"}
+
+redagraph -f tsv cypher 'MATCH (s:Subdomain) RETURN s.name AS name, s.status AS status LIMIT 2'
+# name  status
+# a.example.com  200
+# b.example.com  no_http
+```
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Success |
+| 2 | Argument or usage error (missing tenant env, invalid label/attr, `-o` cannot open file, argparse failure) |
+| 3 | Query rejected (write operation, or no labelled node patterns to scope) |
+| 4 | Agent unreachable or `/text-to-cypher` returned an error (only relevant for `ask`) |
+
+### Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `redagraph: no active project. Open the terminal via the webapp Graph -> Terminal tab so the project context is set.` | The shell was opened via `docker exec` instead of the webapp, so `REDAMON_USER_ID` / `REDAMON_PROJECT_ID` are missing. Open the terminal from the webapp, or `export` them manually for testing. |
+| `redagraph: write operation rejected (CREATE). This CLI is read-only.` | Working as intended. The CLI does not allow mutations. Use the agent or the webapp graph view if you need to write. |
+| `redagraph: query has no labelled node patterns; tenant filter cannot scope it.` | Add a label, e.g. `MATCH (n:Subdomain) ...`. Anonymous matches are blocked because they would silently bypass tenant scoping. |
+| `redagraph: cannot reach agent at http://agent:8080` | Only affects `ask`. The agent container is down or unreachable from the sandbox network. Check `docker compose ps agent`. |
+| `redagraph ask` returns whole nodes instead of names | The LLM did not narrow the projection. Either rephrase ("**only** the names"), or use `redagraph ls <Type>` / `redagraph cypher 'MATCH (...) RETURN x.name'`. |
+
+---
+
 ## Graph Canvas
 
 The graph canvas is the main visualization area where your attack surface is displayed as an interactive node-link diagram.
