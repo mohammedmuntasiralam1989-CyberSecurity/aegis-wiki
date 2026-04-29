@@ -132,7 +132,7 @@ Just below the toolbar, five tabs let you switch views:
 | **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to the Kali sandbox container via xterm.js |
 | **RoE** | Shield | Rules of Engagement configuration and status |
 
-When in **Data Table** mode, a header chevron opens the preset picker. Each preset renders its own header row with per-table search, refresh, and XLSX export buttons.
+When in **Data Table** mode, a header chevron opens the preset picker. Each preset renders its own header row with per-table search, refresh, and three export buttons — **XLSX**, **JSON**, and **MD** (Markdown). See [Data Export & Import](Data-Export-and-Import) for format details.
 
 ---
 
@@ -416,7 +416,7 @@ During active reconnaissance, the graph **auto-refreshes every 5 seconds** to sh
 <!-- Screenshot: 08-data-table.png — Data table view showing rows of nodes with columns for type, name, and properties, plus the search bar and export button -->
 ![Data Table](images/08-data-table.png)
 
-The **Data Table** tab opens a dropdown with 15 presets: 2 base views plus 13 Red Zone finding tables. Every preset shares the same shell: per-table search, refresh, and XLSX export in the header; paginated scroll body.
+The **Data Table** tab opens a dropdown with 15 presets: 2 base views plus 13 Red Zone finding tables. Every preset shares the same shell: per-table search, refresh, and three export buttons (**XLSX**, **JSON**, **MD**) in the header; paginated scroll body. The active search filter applies to exports — only matching rows are written.
 
 ### Base views
 

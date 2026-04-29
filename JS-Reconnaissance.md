@@ -540,7 +540,7 @@ JS Recon results are displayed in the **Red Zone** via a dedicated table compone
 | **Security** | Frameworks (name, version), DOM sinks (type, pattern, severity), dev comments, IDOR candidates |
 | **Attack Surface** | New subdomains, cloud assets (S3/GCP/Azure), emails, internal IPs, external domains |
 
-Features: full-text search across all fields, pagination (50 items/page), and XLSX export with separate worksheets per category.
+Features: full-text search across all fields, pagination (50 items/page), and three export formats — **XLSX** (one worksheet per category), **JSON** (object keyed by section name), and **MD** (one `## Section` per category, GFM table per section). See [Data Export & Import](Data-Export-and-Import) for format details.
 
 ---
 

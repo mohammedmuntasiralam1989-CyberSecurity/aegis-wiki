@@ -212,13 +212,98 @@ Common patterns:
 
 These skills ship with RedAmon and can be loaded via the **Import from Community** button in Global Settings > Chat Skills or directly from the skill picker in the chat.
 
-### Active Directory (1 skill)
+### Active Directory (4 skills)
 
 | Skill | `/skill` command | Description |
 |-------|-----------------|-------------|
 | AD Kill Chain | `/skill ad_kill_chain` | End-to-end Active Directory kill chain from zero-credential LAN access to DCSync / Golden Ticket; BloodHound-driven path selection via NetworkX |
+| Kerberoasting + ASREPRoast | `/skill kerberoasting` | SPN enumeration, TGS extraction, ASREP without preauth, hashcat / john modes (18200 / 13100 / 19600 / 19700), tiered cracking strategy |
+| AD-CS ESC | `/skill ad_cs_esc` | ESC1-ESC15 lookup table, certipy command matrix, NTLM relay to ICPR, Certifried (CVE-2022-26923), Golden Certificate |
+| BloodHound Path-to-DA | `/skill bloodhound` | bhgraph (NetworkX) load / own / path-to-da, edge-walk recipes per BloodHound edge type, saturation strategy |
 
-> **More skills coming.** The shipped library is intentionally lean for now. New reference skills will be added over time, and **community contributions are welcome** -- open a Pull Request with your `.md` under `agentic/skills/<category>/` and it can ship with the next release. See [Share Your Chat Skills with the Community](#share-your-chat-skills-with-the-community) for the full contribution flow.
+### Cloud (3 skills)
+
+| Skill | `/skill` command | Description |
+|-------|-----------------|-------------|
+| AWS Pentesting | `/skill aws` | IAM-role abuse, IMDSv1/v2 escape, S3 anonymous, Lambda env-var leaks, Cognito misconfig, SSM, SSRF-to-cloud chains |
+| Azure Pentesting | `/skill azure` | Tenant enum, token forging, Managed Identity abuse, Logic Apps, illicit consent grant, nOAuth |
+| GCP Pentesting | `/skill gcp` | Service-account theft, IAM role-chain, GCS public bucket, metadata server, Cloud Functions, Workspace DWD |
+
+### Post-Exploitation (3 skills)
+
+| Skill | `/skill` command | Description |
+|-------|-----------------|-------------|
+| Docker Escape | `/skill docker_escape` | docker.sock abuse, CAP_SYS_ADMIN, hostPath, privileged container, kernel CVEs (CVE-2024-21626 leaky-vessels, CVE-2022-0847 Dirty Pipe) |
+| Linux Privesc | `/skill linux_privesc` | Enumerate-then-abuse via linpeas / LinEnum / pspy64, GTFOBins-driven sudo / SUID / capabilities, kernel CVEs |
+| Windows Privesc | `/skill windows_privesc` | Token impersonation (Potato variants), AlwaysInstallElevated, unquoted services, DLL hijacking, LOLBAS, kernel CVEs |
+
+### Tooling (9 skills)
+
+| Skill | `/skill` command | Description |
+|-------|-----------------|-------------|
+| ffuf playbook | `/skill ffuf` | Path / vhost / parameter / POST-body fuzzing reference with non-interactive defaults and matcher/filter strategy |
+| httpx playbook | `/skill httpx` | Live-host probing, scheme handling, technology detection, response storage, JSONL output |
+| katana playbook | `/skill katana` | Crawler depth / JS-aware crawling, headless mode, known-files mode, proxy-instrumented runs |
+| naabu playbook | `/skill naabu` | Port scanning: connect vs SYN modes, rate controls, verification, proxy support |
+| nmap playbook | `/skill nmap` | Two-pass nmap workflow with NSE enrichment, timing templates, sandbox-friendly scoping |
+| nuclei playbook | `/skill nuclei` | Bounded template-driven scanning, severity filtering, OAST controls, JSONL output |
+| semgrep playbook | `/skill semgrep` | Source-aware static analysis with rule-pack selection and a black-box bridge for operator-supplied repos |
+| sqlmap playbook | `/skill sqlmap` | Non-interactive scans, technique selection, tamper chains, bounded enumeration / dumping |
+| subfinder playbook | `/skill subfinder` | Passive subdomain enumeration with source selection, recursion, rate limits, JSONL output |
+
+### Protocols (4 skills)
+
+| Skill | `/skill` command | Description |
+|-------|-----------------|-------------|
+| GraphQL Security | `/skill graphql` | Introspection, alias-batched IDOR, resolver auth gaps, federation entity probes, persisted-query abuse, complexity DoS |
+| WebSocket Security | `/skill websocket` | CSWSH, per-message auth, token-in-URL leak, subprotocol abuse, frame fragmentation, STOMP / MQTT / SignalR / socket.io |
+| SOAP WS-Security | `/skill soap` | WSDL discovery, XML Signature Wrapping, Binary Security Token injection, UsernameToken brute, WS-Addressing, WS-Trust |
+| SAML Attacks | `/skill saml` | XSW (8 variants), Comment Injection, Golden SAML, replay across SPs, RelayState abuse, audience confusion, algorithm downgrade |
+
+### API Security (1 skill)
+
+| Skill | `/skill` command | Description |
+|-------|-----------------|-------------|
+| OpenAPI Swagger Exposure | `/skill openapi` | Spec discovery paths, hidden / deprecated / internal operations, server-URL env leaks, parameter-shape mining, Nuclei OpenAPI input |
+
+### Technologies (2 skills)
+
+| Skill | `/skill` command | Description |
+|-------|-----------------|-------------|
+| Firebase Firestore | `/skill firebase` | Security Rules, Cloud Storage, Cloud Functions, ID-token validation, App Check bypass |
+| Supabase | `/skill supabase` | Row Level Security, PostgREST filters, RPC SECURITY DEFINER, Storage policies, Realtime channels, Edge Functions |
+
+### Frameworks (3 skills)
+
+| Skill | `/skill` command | Description |
+|-------|-----------------|-------------|
+| Next.js | `/skill nextjs` | Middleware bypass (CVE-2025-29927-class), Server Actions, RSC cache leaks, image-optimizer SSRF, NextAuth flows |
+| FastAPI | `/skill fastapi` | OpenAPI mining, dependency-injection auth gaps, Pydantic validation bypass, CORS / proxy header trust, Jinja SSTI |
+| NestJS | `/skill nestjs` | Swagger mining, guard bypasses, ValidationPipe gaps, multi-transport auth (HTTP/WS/microservice), serializer leaks |
+
+### Vulnerabilities (17 skills)
+
+| Skill | `/skill` command | Description |
+|-------|-----------------|-------------|
+| JWT Attacks | `/skill jwt` | JWT/JWS forgery, algorithm confusion, header-driven key abuse (kid/jku/x5u/jwk), claim manipulation, token confusion |
+| OAuth 2.0 / OIDC | `/skill oauth` | OAuth/OIDC flow attacks: redirect-URI abuse, PKCE downgrades, state/nonce gaps, mix-up, nOAuth, refresh-token replay |
+| Open Redirect | `/skill open_redirect` | Allowlist evasion, parser differentials, OAuth code interception, server-side fetcher chaining, multi-hop bypass |
+| Information Disclosure | `/skill information_disclosure` | DVCS / backups, debug endpoints, source maps, observability leaks, CDN cache differentials, triage rubric |
+| CSRF | `/skill csrf` | SameSite nuance, token-strength patterns, content-type / method bypasses, JSON-as-form, GraphQL / WebSocket CSRF |
+| Race Conditions | `/skill race_conditions` | Single-packet attack, HTTP/2 last-byte sync, idempotency-key abuse, distributed-lock escape, end-to-end probes |
+| Business Logic Flaws | `/skill business_logic` | Invariant modeling, state-machine probing, refund / coupon / quota abuse, multi-tenant bleed, saga / idempotency gaps |
+| LDAP Injection | `/skill ldap` | RFC 4515 filter abuse, blind boolean / time probes, AD attribute enumeration, DN injection, extensible-match tricks |
+| XPath Injection | `/skill xpath` | Auth bypass, blind boolean extraction, XPath 2.0+ doc() / unparsed-text() OOB exfil, XQuery write primitives |
+| Web Cache Poisoning | `/skill web_cache_poisoning` | Unkeyed-header probes, fat-GET, parameter cloaking, cache deception via path confusion, CDN-specific quirks |
+| Prototype Pollution | `/skill prototype_pollution` | Client + server Node.js gadgets, lodash / jQuery / mongoose CVE landscape, RCE via shell / NODE_OPTIONS pollution |
+| CORS Misconfigurations | `/skill cors` | Origin reflection, null-origin, wildcard-suffix abuse, ACAC + ACAO bypass classes, CSWSH adjacency |
+| Host Header Injection | `/skill host_header` | Reset poisoning, virtual-host bypass, X-Forwarded-Host trust, JWT iss poisoning, cache-key abuse |
+| Clickjacking | `/skill clickjacking` | XFO / CSP frame-ancestors strictness, drag-drop tricks, double-clickjacking, OAuth consent hijack |
+| CRLF Injection | `/skill crlf` | Header injection, cookie smuggling, log forging, redirect smuggling, parser-differential probes |
+| ReDoS | `/skill redos` | Catastrophic-backtracking patterns, language risk matrix, payload construction, timing oracles |
+| 2FA OTP Bypass | `/skill 2fa` | Rate-limit gaps, replay, response manipulation, session-state downgrades, recovery-flow chains, MFA fatigue |
+
+> **More skills coming.** New reference skills will be added over time, and **community contributions are welcome** -- open a Pull Request with your `.md` under `agentic/skills/<category>/` and it can ship with the next release. See [Share Your Chat Skills with the Community](#share-your-chat-skills-with-the-community) for the full contribution flow.
 
 ---
 
@@ -229,6 +314,51 @@ A growing collection of ready-to-use Chat Skill reference files contributed by t
 | Skill | Category | Focus |
 |-------|----------|-------|
 | **[AD Kill Chain](https://github.com/samugit83/redamon/blob/master/agentic/skills/active_directory/ad_kill_chain.md)** | Active Directory | Zero-credential LAN → DCSync / Golden Ticket; BloodHound-driven NetworkX path selection |
+| **[ffuf playbook](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/ffuf.md)** | Tooling | Path / vhost / parameter / POST-body fuzzing reference; non-interactive defaults; matcher/filter strategy |
+| **[httpx playbook](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/httpx.md)** | Tooling | Live-host probing, scheme handling, technology detection, response storage, JSONL output |
+| **[katana playbook](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/katana.md)** | Tooling | Crawler depth / JS-aware crawling, headless mode, known-files mode, proxy-instrumented runs |
+| **[naabu playbook](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/naabu.md)** | Tooling | Port scanning: connect vs SYN modes, rate controls, verification, proxy support |
+| **[nmap playbook](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/nmap.md)** | Tooling | Two-pass nmap workflow with NSE enrichment, timing templates, sandbox-friendly scoping |
+| **[nuclei playbook](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/nuclei.md)** | Tooling | Bounded template-driven scanning, severity filtering, OAST controls, JSONL output |
+| **[sqlmap playbook](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/sqlmap.md)** | Tooling | Non-interactive scans, technique selection, tamper chains, bounded enumeration / dumping |
+| **[subfinder playbook](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/subfinder.md)** | Tooling | Passive subdomain enumeration with source selection, recursion, rate limits, JSONL output |
+| **[JWT Attacks](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/jwt_attacks.md)** | Vulnerabilities | JWT/JWS forgery, algorithm confusion, header-driven key abuse (kid/jku/x5u/jwk), claim manipulation, token confusion |
+| **[OAuth 2.0 / OIDC](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/oauth_oidc.md)** | Vulnerabilities | OAuth/OIDC flow attacks: redirect-URI abuse, PKCE downgrades, state/nonce gaps, mix-up, nOAuth, refresh-token replay |
+| **[semgrep playbook](https://github.com/samugit83/redamon/blob/master/agentic/skills/tooling/semgrep.md)** | Tooling | Source-aware static analysis with rule-pack selection and a black-box bridge for operator-supplied repos |
+| **[GraphQL Security](https://github.com/samugit83/redamon/blob/master/agentic/skills/protocols/graphql.md)** | Protocols | Introspection, alias-batched IDOR, resolver auth gaps, federation entity probes, persisted-query abuse, complexity DoS |
+| **[Firebase Firestore](https://github.com/samugit83/redamon/blob/master/agentic/skills/technologies/firebase_firestore.md)** | Technologies | Security Rules, Cloud Storage, Cloud Functions, ID-token validation, App Check bypass |
+| **[Supabase](https://github.com/samugit83/redamon/blob/master/agentic/skills/technologies/supabase.md)** | Technologies | Row Level Security, PostgREST filters, RPC SECURITY DEFINER, Storage policies, Realtime channels, Edge Functions |
+| **[Next.js](https://github.com/samugit83/redamon/blob/master/agentic/skills/frameworks/nextjs.md)** | Frameworks | Middleware bypass, Server Actions, RSC cache leaks, image-optimizer SSRF, NextAuth flows |
+| **[FastAPI](https://github.com/samugit83/redamon/blob/master/agentic/skills/frameworks/fastapi.md)** | Frameworks | OpenAPI mining, dependency-injection auth gaps, Pydantic validation bypass, CORS / proxy header trust, Jinja SSTI |
+| **[NestJS](https://github.com/samugit83/redamon/blob/master/agentic/skills/frameworks/nestjs.md)** | Frameworks | Swagger mining, guard bypasses, ValidationPipe gaps, multi-transport auth, serializer leaks |
+| **[Open Redirect](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/open_redirect.md)** | Vulnerabilities | Allowlist evasion, parser differentials, OAuth code interception, server-side fetcher chaining, multi-hop bypass |
+| **[Information Disclosure](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/information_disclosure.md)** | Vulnerabilities | DVCS / backups, debug endpoints, source maps, observability leaks, CDN cache differentials, triage rubric |
+| **[CSRF](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/csrf.md)** | Vulnerabilities | SameSite nuance, token-strength patterns, content-type / method bypasses, JSON-as-form, GraphQL / WebSocket CSRF |
+| **[Race Conditions](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/race_conditions.md)** | Vulnerabilities | Single-packet attack, HTTP/2 last-byte sync, idempotency-key abuse, distributed-lock escape |
+| **[Business Logic Flaws](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/business_logic.md)** | Vulnerabilities | Invariant modeling, state-machine probing, refund / coupon / quota abuse, multi-tenant bleed, saga / idempotency gaps |
+| **[LDAP Injection](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/ldap_injection.md)** | Vulnerabilities | RFC 4515 filter abuse, blind boolean / time probes, AD attribute enumeration, DN injection |
+| **[XPath Injection](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/xpath_injection.md)** | Vulnerabilities | Auth bypass, blind boolean extraction, XPath 2.0+ OOB exfil, XQuery write primitives |
+| **[Web Cache Poisoning](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/web_cache_poisoning.md)** | Vulnerabilities | Unkeyed-header probes, fat-GET, parameter cloaking, cache deception via path confusion |
+| **[Prototype Pollution](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/prototype_pollution.md)** | Vulnerabilities | Client + server Node.js gadgets, library CVE landscape, RCE via shell / NODE_OPTIONS pollution |
+| **[CORS Misconfigurations](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/cors_misconfig.md)** | Vulnerabilities | Origin reflection, null-origin, wildcard-suffix abuse, CSWSH adjacency |
+| **[Host Header Injection](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/host_header_injection.md)** | Vulnerabilities | Reset poisoning, virtual-host bypass, X-Forwarded-Host trust, JWT iss poisoning |
+| **[Clickjacking](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/clickjacking.md)** | Vulnerabilities | XFO / CSP frame-ancestors strictness, drag-drop tricks, double-clickjacking, OAuth consent hijack |
+| **[CRLF Injection](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/crlf_injection.md)** | Vulnerabilities | Header injection, cookie smuggling, log forging, redirect smuggling, parser-differential probes |
+| **[ReDoS](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/redos.md)** | Vulnerabilities | Catastrophic-backtracking patterns, language risk matrix, payload construction, timing oracles |
+| **[2FA OTP Bypass](https://github.com/samugit83/redamon/blob/master/agentic/skills/vulnerabilities/two_fa_otp_bypass.md)** | Vulnerabilities | Rate-limit gaps, replay, response manipulation, session-state downgrades, recovery chains, MFA fatigue |
+| **[WebSocket Security](https://github.com/samugit83/redamon/blob/master/agentic/skills/protocols/websocket_security.md)** | Protocols | CSWSH, per-message auth, token-in-URL leak, subprotocol abuse, frame fragmentation, STOMP / MQTT / SignalR |
+| **[SOAP WS-Security](https://github.com/samugit83/redamon/blob/master/agentic/skills/protocols/soap_ws_security.md)** | Protocols | WSDL discovery, XML Signature Wrapping, BST injection, UsernameToken brute, WS-Addressing |
+| **[SAML Attacks](https://github.com/samugit83/redamon/blob/master/agentic/skills/protocols/saml_attacks.md)** | Protocols | XSW (8 variants), Comment Injection, Golden SAML, replay, RelayState, audience confusion |
+| **[OpenAPI Swagger Exposure](https://github.com/samugit83/redamon/blob/master/agentic/skills/api_security/openapi_swagger_exposure.md)** | API Security | Spec discovery paths, hidden / deprecated operations, server-URL env leaks, parameter-shape mining |
+| **[Kerberoasting + ASREPRoast](https://github.com/samugit83/redamon/blob/master/agentic/skills/active_directory/kerberoasting.md)** | Active Directory | SPN enumeration, TGS extraction, ASREP without preauth, hashcat / john modes, tiered cracking strategy |
+| **[AD-CS ESC](https://github.com/samugit83/redamon/blob/master/agentic/skills/active_directory/ad_cs_esc.md)** | Active Directory | ESC1-ESC15 lookup, certipy matrix, NTLM relay to ICPR, Certifried, Golden Certificate |
+| **[BloodHound Path-to-DA](https://github.com/samugit83/redamon/blob/master/agentic/skills/active_directory/bloodhound_path_to_da.md)** | Active Directory | bhgraph load / own / path-to-da, edge-walk recipes per BloodHound edge type, saturation strategy |
+| **[AWS Pentesting](https://github.com/samugit83/redamon/blob/master/agentic/skills/cloud/aws.md)** | Cloud | IAM-role abuse, IMDS escape, S3 anonymous, Lambda env-var leaks, Cognito, SSRF-to-cloud chains |
+| **[Azure Pentesting](https://github.com/samugit83/redamon/blob/master/agentic/skills/cloud/azure.md)** | Cloud | Tenant enum, token forging, Managed Identity, Logic Apps, illicit consent grant, nOAuth |
+| **[GCP Pentesting](https://github.com/samugit83/redamon/blob/master/agentic/skills/cloud/gcp.md)** | Cloud | Service-account theft, IAM role-chain, GCS, metadata server, Cloud Functions, Workspace DWD |
+| **[Docker Escape](https://github.com/samugit83/redamon/blob/master/agentic/skills/post_exploitation/docker_escape.md)** | Post-Exploitation | docker.sock, CAP_SYS_ADMIN, hostPath, privileged container, kernel CVEs (leaky-vessels, Dirty Pipe) |
+| **[Linux Privesc](https://github.com/samugit83/redamon/blob/master/agentic/skills/post_exploitation/linux_privesc.md)** | Post-Exploitation | linpeas / LinEnum / pspy64, GTFOBins-driven sudo / SUID / capabilities, kernel CVEs |
+| **[Windows Privesc](https://github.com/samugit83/redamon/blob/master/agentic/skills/post_exploitation/windows_privesc.md)** | Post-Exploitation | Token impersonation (Potato), AlwaysInstallElevated, unquoted services, DLL hijack, LOLBAS, kernel CVEs |
 
 **More reference skills will land here over time.** The catalog is intentionally small so every shipped skill is battle-tested. If you have a reference doc (tool playbook, vulnerability theory, framework notes) that has proven useful in your own engagements, please open a PR -- see below.
 

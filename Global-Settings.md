@@ -33,6 +33,7 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 | **Tavily API Key** | AI Agent | `web_search` tool — CVE research, exploit lookups, and general web queries |
 | **Shodan API Key** | AI Agent, Recon Pipeline, Uncover | `shodan` tool -- internet-wide OSINT (host info, reverse DNS, domain DNS, passive CVEs) |
 | **SerpAPI Key** | AI Agent | `google_dork` tool — Google dorking OSINT (`site:`, `inurl:`, `filetype:`). Free tier: 250 searches/month |
+| **PDCP API Key** | AI Agent | `cve_intel` tool — ProjectDiscovery vulnx CVE database (NVD + CISA KEV + EPSS + PoCs + Nuclei templates). **Optional**: works anonymously at 10 req/min; key lifts the rate limit. Free signup at [cloud.projectdiscovery.io](https://cloud.projectdiscovery.io). The key is never written to `docker-compose.yml`, env vars, or build args — it lives only in your user settings and is silently injected per call. |
 | **NVD API Key** | Recon Pipeline | NIST NVD API key — increases CVE lookup rate limit from 5 to 120 requests/30s |
 | **Vulners API Key** | Recon Pipeline | Vulners CVE database — alternative to NVD for vulnerability lookups with richer exploit data |
 | **URLScan API Key** | Recon Pipeline | URLScan.io OSINT enrichment — higher rate limits and access to private scans |
@@ -102,7 +103,7 @@ Upload and manage on-demand reference skills for the AI agent chat. Unlike Agent
 
 Each skill card shows the skill **name**, **description**, **category** badge, and **upload date**, with actions to **edit description**, **download**, or **delete**.
 
-- **Import from Community** -- bulk-imports all reference skills from the community folder (`agentic/skills/`) into your library. The folder starts empty; click this to populate it with the 36 shipped skills (vulnerability guides, tool playbooks, scan modes, framework notes). Skills with the same name are skipped.
+- **Import from Community** -- bulk-imports all reference skills from the community folder (`agentic/skills/`) into your library. The folder starts empty; click this to populate it with the 46 shipped skills (vulnerabilities, tooling, protocols, technologies, frameworks, Active Directory, cloud, post-exploitation). Skills with the same name are skipped.
 - **Upload Skill (.md)** -- upload a custom reference document with name, description, and category.
 - **Delete** -- removes the skill from your library.
 

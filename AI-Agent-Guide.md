@@ -171,7 +171,7 @@ The agent gathers intelligence without any offensive actions:
 - Discovers hidden parameters with arjun, fuzzes paths with ffuf
 - Uses 50+ Kali tools via kali_shell (nikto, whatweb, testssl, dnsrecon, enum4linux-ng, netexec, etc.)
 
-**Available tools:** query_graph, web_search, shodan, google_dork, execute_curl, execute_httpx, execute_naabu, execute_nmap, execute_nuclei, execute_wpscan, execute_subfinder, execute_gau, execute_amass, execute_katana, execute_jsluice, execute_arjun, execute_ffuf, execute_playwright, kali_shell
+**Available tools:** query_graph, web_search, cve_intel, shodan, google_dork, execute_curl, execute_httpx, execute_naabu, execute_nmap, execute_nuclei, execute_wpscan, execute_subfinder, execute_gau, execute_amass, execute_katana, execute_jsluice, execute_arjun, execute_ffuf, execute_playwright, kali_shell
 
 ### Phase 2: Exploitation
 
@@ -498,6 +498,26 @@ The agent calls `web_search` when it needs external context not in the graph -- 
 
 ---
 
+### cve_intel
+
+**Purpose:** Structured CVE intelligence — exploitability scores, KEV status, public PoC links, Nuclei template availability.
+
+The agent calls `cve_intel` when it needs **structured CVE answers** that semantic search can't give: numeric scores (CVSS, EPSS), boolean flags (`is_kev`, `is_template`, `is_poc`), or compound filtered queries (e.g. *"critical CVEs in confluence with EPSS > 0.5 and a Nuclei template"*). It wraps the [ProjectDiscovery `vulnx` CLI](https://github.com/projectdiscovery/vulnx), which aggregates NVD + CISA KEV + EPSS + HackerOne + public GitHub PoCs + Nuclei templates + CPE mappings into a single dataset (refreshed every ~6 hours).
+
+**Subcommands:** `id CVE-X` (single CVE) | `search "lucene query"` (multi-CVE) | `filters` (list all 69 searchable fields) | `analyze --field X` (aggregations) | `healthcheck`. Always pass `--json --limit N`; for multi-record `search` add `--fields cve_id,severity,epss_score,is_kev,is_template` to slash token usage.
+
+**Lucene filters:** `severity:critical`, `cvss_score:>7`, `epss_score:>0.5`, `is_kev:true`, `is_template:true`, `is_poc:true`, `vendor:apache`, `product:confluence`, `age_in_days:<30`, `vstatus:confirmed`, plus 60+ more. Combine with `AND` / `OR` / `NOT`, ranges, wildcards, parens.
+
+**Requires:** Nothing — works fully without an API key (anonymous mode: 10 req/min). Optional [PDCP API key](Global-Settings#api-keys) lifts the rate limit and is silently injected at call time (LLM never sees it).
+
+**Composes well with:** `query_graph` (find CVEs in scope) → `cve_intel` (rank by exploitability) → `execute_nuclei` (verify the high-leverage candidates).
+
+**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous** (no confirmation prompt). **No RoE category** (passive — sends no traffic to the target). Stealth mode: NO RESTRICTIONS.
+
+> See the dedicated **[CVE Intel](CVE-Intel)** wiki page for the full filter catalog, query patterns, and integration details.
+
+---
+
 ### shodan
 
 **Purpose:** Internet-wide OSINT via the Shodan API.
@@ -658,16 +678,23 @@ Detects vulnerable plugins, themes, users, and misconfigurations on WordPress si
 
 **Purpose:** General shell execution in the Kali Linux sandbox.
 
-Full bash shell access with 50+ Kali tools organized by category:
+Full bash shell access with 70+ Kali tools organized by category:
 
-- **Exploitation:** msfvenom, searchsploit, sqlmap, dalfox (XSS), interactsh-client (blind OOB callbacks)
-- **Password cracking:** john, hashid (hash identification), cewl (wordlist from target site)
-- **Web/infra scanning:** nikto (web server misconfigs), whatweb (tech fingerprinting), testssl (SSL/TLS audit), commix (command injection), sstimap (SSTI)
-- **DNS:** dig, nslookup, host, dnsrecon (zone transfers, SRV, DNSSEC walk), dnsx (fast bulk DNS)
-- **Windows/AD:** smbclient, sshpass, enum4linux-ng (SMB/RPC enumeration), netexec/nxc (SMB, WinRM, LDAP, MSSQL, RDP), bloodhound-python (AD relationship collection), certipy-ad (AD-CS ESC1-ESC13), ldapdomaindump, impacket-* (wmiexec, psexec, smbexec, secretsdump, GetNPUsers, GetUserSPNs)
-- **API/GraphQL:** jwt_tool, graphql-cop, graphqlmap
-- **Secrets:** gitleaks (git repo secret scanning)
+- **Exploitation:** msfvenom, searchsploit, sqlmap, dalfox (XSS), kxss (per-param XSS reflection), interactsh-client (blind OOB callbacks), sstimap (SSTI: Jinja2/Twig/Freemarker/Velocity/Mako/Tornado/Pebble), tplmap (SSTI complement: Smarty + extra Velocity), ysoserial (Java deserialization gadget chains), phpggc (PHP unserialize/PHAR gadgets)
+- **Password cracking:** hashcat (modes 18200 AS-REP / 13100 Kerberoast / 1000 NTLM / 22 bcrypt), john, hashid (hash identification), cewl (wordlist from target site)
+- **Web/infra scanning:** nikto (web server misconfigs), whatweb (tech fingerprinting), testssl (SSL/TLS audit), commix (command injection)
+- **DNS / subdomain takeover:** dig, nslookup, host, dnsrecon (zone transfers, SRV, DNSSEC walk), dnsx (fast bulk DNS), subzy (90+ provider takeover signatures)
+- **Windows / Active Directory:** smbclient, sshpass, enum4linux-ng, netexec/nxc (SMB / WinRM / LDAP / MSSQL / RDP, with `--pass-pol` and `--continue-on-success`), kerbrute (pre-auth user enum + spray), bloodhound-python (AD relationship collection), bhgraph (NetworkX path-finder over BloodHound JSON, no Neo4j; `path-to-da` / `kerberoastable` / `asreproastable` / `unconstrained` / `dcsyncers` / `high-value`), certipy-ad (AD-CS ESC1-ESC15), bloodyAD (live AD abuse aligned to BloodHound edges), gMSADumper (ReadGMSAPassword), gpp-decrypt (SYSVOL GPP cpassword), ldapdomaindump, impacket-* (wmiexec, psexec, smbexec, secretsdump, GetNPUsers, GetUserSPNs, ticketer, getST, addcomputer, rbcd, dacledit, ntlmrelayx)
+- **API / GraphQL:** jwt_tool (JWT all-tests / alg-confusion / kid-injection / jku-spoofing), graphql-cop, graphqlmap
+- **Secrets / SAST:** gitleaks (git repo secret scanning), semgrep (source-aware static analysis: `p/default`, `p/owasp-top-ten`, `p/secrets`, `p/python`, `p/javascript`, `p/typescript`, `p/golang`, `p/java` packs)
+- **Passive recon:** paramspider, gau, amass
 - **Tunneling:** ngrok, chisel
+- **DoS / stress:** hping3, slowhttptest
+- **Node.js runtime:** node + npm (for prototype-pollution gadget testing and any JS exploit POC)
+- **Python libs available** (importable via `python3 -c` or `execute_code`): requests, beautifulsoup4, pycryptodome, PyJWT, paramiko, impacket, pwntools, websockets (CSWSH probes), zeep (SOAP / WS-Security), python3-saml (XSW / Comment Injection / Golden SAML), boto3 (AWS), msal / azure-identity / azure-mgmt-resource (Entra ID + Azure resources), google-auth / google-api-python-client / google-cloud-storage (GCP)
+- **Pre-staged post-exploit toolkits** (served to footholds via `python3 -m http.server`):
+  - `/opt/tools/linux/`: `linpeas.sh` (PEASS-ng auditor), `LinEnum.sh` (rebootuser/LinEnum), `pspy64` (real-time process snooper, no root), `deepce.sh` (Docker container-escape primitive scanner)
+  - `/opt/tools/windows/`: `winPEASx64.exe` (PEASS-ng), `PowerUp.ps1` (PowerSploit), `PrivescCheck.ps1` (itm4n)
 - **General utils:** netcat, socat, rlwrap, jq, git, wget, perl, gcc/g++/make
 
 **Do not use** for tasks that have a dedicated MCP tool (curl, httpx, nmap, naabu, nuclei, jsluice, subfinder, amass, gau, katana, ffuf, arjun, wpscan, hydra, msfconsole, playwright) or for writing multi-line scripts (use `execute_code` instead).

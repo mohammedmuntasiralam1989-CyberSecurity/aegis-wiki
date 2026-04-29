@@ -4,6 +4,8 @@ The Knowledge Base (KB) adds **offline, RAG-enhanced search** to the RedAmon age
 
 > For the full technical reference (ingestion pipeline internals, Neo4j schema, security model, on-disk layout, and more), see the [Knowledge Base Technical Reference](../readmes/README.KBASE.md).
 
+> **For structured CVE queries**, prefer **[`cve_intel`](CVE-Intel)** instead of `web_search(include_sources=["nvd"])`. The KB's NVD source is good for prose descriptions; `cve_intel` queries the live ProjectDiscovery vulnx dataset and gives structured fields (EPSS, KEV flag, Nuclei template availability, public PoC links) that semantic search cannot reliably extract.
+
 ---
 
 ## How It Works (The Big Picture)

@@ -21,14 +21,36 @@ Download buttons only appear after the respective scan has completed.
 
 ## Data Table Export
 
-The **Data Table** view (accessible via the "Data Table" tab on the Red Zone) supports Excel export:
+Every page-level table on the Attack Surface Graph supports three export formats: **XLSX**, **JSON**, and **Markdown** (`MD`). The three buttons sit next to each other in the table header bar.
 
-1. Switch to **Data Table** view using the view tabs below the toolbar
-2. Optionally filter the data using the search bar
-3. Click the **Export to XLSX** button
-4. An Excel file downloads containing all visible rows and columns
+| Format | Use case | Notes |
+|--------|----------|-------|
+| **XLSX** | Spreadsheets, pivot tables, sharing with non-technical stakeholders | Numbers, booleans and dates keep their native cell type for sorting/filtering. Cells that exceed Excel's 32 767-char limit are truncated; XML-illegal control characters (e.g. NUL bytes from raw banners) are stripped so Excel does not flag the file as corrupt. |
+| **JSON** | Programmatic post-processing, diffing, ingestion into other tools | Native arrays/objects are preserved (no flattening), `null`-normalised, pretty-printed (2-space indent). |
+| **MD** | Pasting into pentest reports, notes, GitHub issues, Slack | Renders as a GitHub-flavoured Markdown table. Pipes inside cells are escaped, newlines collapsed to spaces, multi-section docs (JS Recon) get `## Section` headings per finding type. |
 
-This exports all graph nodes in a flat table format with sortable columns.
+All three buttons honour the current search/filter state — only visible/filtered rows are exported.
+
+### Tables that expose all three buttons
+
+| Tab / Sub-tab | XLSX filename | JSON filename | MD filename |
+|---|---|---|---|
+| **All Nodes** (Data Table) | `redamon-data-<ts>.xlsx` | `redamon-data-<ts>.json` | `redamon-data-<ts>.md` |
+| **JS Recon** | `js-recon-<ts>.xlsx` | `js-recon-<ts>.json` | `js-recon-<ts>.md` |
+| **Red Zone** sub-tables (Kill-Chain, Blast Radius, Secrets, Web Init Access, Net Init Access, Param Matrix, GraphQL, DNS Email, DNS Drift, Threat Intel, Supply Chain, Shared Infra, Subdomain Takeover) | `redzone-<slug>-<ts>.xlsx` | `redzone-<slug>-<ts>.json` | `redzone-<slug>-<ts>.md` |
+
+`<ts>` is `YYYY-MM-DD-HH-MM-SS` (UTC).
+
+### Step-by-step
+
+1. Open the project on the **Attack Surface Graph**
+2. Switch to the **Table** view using the view tabs below the toolbar
+3. (Optional) pick a sub-tab — All Nodes, JS Recon, or any Red Zone analytic
+4. (Optional) filter the data using the search bar or node-type chips
+5. Click **XLSX**, **JSON**, or **MD** in the header bar of the table
+6. The browser downloads the file immediately — a toast confirms success or surfaces the error reason
+
+> **Note:** XLSX export validates the workbook before it leaves the browser; if a row contains data Excel cannot represent (e.g. corrupt UTF-8, raw binary), the file is repaired automatically rather than silently producing a file Excel refuses to open.
 
 ---
 
