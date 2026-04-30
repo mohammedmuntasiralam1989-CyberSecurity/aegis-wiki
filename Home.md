@@ -6,7 +6,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 > **New here?** Start with [Getting Started](Getting-Started) to install and launch RedAmon, then follow the guide sequentially.
 
-> **Want the deep technical view?** This wiki is the **operator-facing user guide**. For the architectural deep dive — the Scatter-Gather ReAct (SG-ReAct) pattern, every node of the agent state machine, the four-layer guardrail stack, the EvoGraph schema, the fireteam fan-out internals, and an impartial code-verified benchmark against PentAGI / PentestGPT / Strix / Shannon — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md)** in the project repository.
+> **Want the deep technical view?** This wiki is the **operator-facing user guide**. For the architectural deep dive — the Scatter-Gather ReAct (SG-ReAct) pattern, every node of the agent state machine, the four-layer guardrail stack, the EvoGraph schema, the fireteam fan-out internals, and an impartial code-verified benchmark against other ai pentesting repos — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md)** in the project repository.
 
 ---
 
