@@ -127,7 +127,7 @@ Just below the toolbar, five tabs let you switch views:
 | Tab | Icon | Description |
 |-----|------|-------------|
 | **Graph Map** | Waypoints | The interactive graph visualization (default) |
-| **Data Table** | (varies) | Dropdown tab exposing 15 presets: 2 base views + 13 Red Zone finding tables. See [Data Table](#data-table) below. |
+| **Data Table** | (varies) | Dropdown tab exposing 16 presets: 3 base views (Node Inspector, All Nodes, JS Recon) + 13 Red Zone finding tables. See [Data Table](#data-table) below. |
 | **Reverse Shell** | Terminal | Manage agent-opened sessions (meterpreter, netcat, reverse/bind shells, listeners — formerly "Remote Shells") |
 | **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to the Kali sandbox container via xterm.js |
 | **RoE** | Shield | Rules of Engagement configuration and status |
@@ -416,68 +416,108 @@ During active reconnaissance, the graph **auto-refreshes every 5 seconds** to sh
 <!-- Screenshot: 08-data-table.png — Data table view showing rows of nodes with columns for type, name, and properties, plus the search bar and export button -->
 ![Data Table](images/08-data-table.png)
 
-The **Data Table** tab opens a dropdown with 15 presets: 2 base views plus 13 Red Zone finding tables. Every preset shares the same shell: per-table search, refresh, and three export buttons (**XLSX**, **JSON**, **MD**) in the header; paginated scroll body. The active search filter applies to exports — only matching rows are written.
+The **Data Table** tab opens a dropdown with 16 presets: 3 base views plus 13 Red Zone finding tables. Every preset shares the same shell: per-table search, refresh, and three export buttons (**XLSX**, **JSON**, **MD**) in the header; paginated scroll body. The active search filter applies to exports — only matching rows are written.
+
+> **Default preset:** **Node Inspector** is selected the first time you open the Data Table tab — it's the most common entry point for one-type-at-a-time exploration. You can switch to any other preset from the dropdown; your last-selected preset is not yet persisted across reloads.
 
 ### Base views
 
 | # | Entry | Icon | What it is |
 |---|---|---|---|
-| 1 | **All Nodes** | Table2 | Flat list of every node in the graph. Row-expand shows all node properties. Filtered by node type via the bottom-bar legend. |
-| 2 | **JS Recon** | Code | Full JS reconnaissance dataset with sub-tabs: Secrets, Endpoints, Dependencies, Source Maps, Security, Attack Surface. |
+| 1 | **Node Inspector** | Layers | Per-type attribute browser. Pick one node type at a time and see every property as its own sortable column. Column visibility is per-user, per-node-type, persisted in the DB. |
+| 2 | **All Nodes** | Table2 | Flat list of every node in the graph. Row-expand shows all node properties. Filtered by node type via the bottom-bar legend. |
+| 3 | **JS Recon** | Code | Full JS reconnaissance dataset with sub-tabs: Secrets, Endpoints, Dependencies, Source Maps, Security, Attack Surface. |
+
+#### Node Inspector — in detail
+
+<!-- Screenshot: 08b-node-inspector.png — Node Inspector view with the type selector dropdown, columns menu, search bar, and table showing one node type's rows with each property as a column -->
+![Node Inspector](images/08b-node-inspector.png)
+
+**Why it exists.** "All Nodes" is great for a flat overview but every property is buried inside an expandable row. Node Inspector flips that: pick one type, get a wide table where every attribute is a first-class column you can sort, copy, and export. It's the fastest way to answer questions like "show me all `Vulnerability` rows with their `cwe_id`, `severity`, and `description` side-by-side" or "list every `Domain` with its WHOIS registrar and country".
+
+**Toolbar (top of the panel).**
+
+| Control | Behavior |
+|---|---|
+| **Search** (left) | Filters visible rows by node name OR any property value (case-insensitive substring). Honored by exports — only matching rows are written. |
+| **Row count badge** | Shows `filtered/total` rows for the selected type. |
+| **XLSX / JSON / MD buttons** | Download the current view (filtered + visible columns only). Filename pattern: `redamon-<nodetype-slug>-<YYYY-MM-DD-HH-MM-SS>.{xlsx\|json\|md}`. |
+| **Type selector** (right, with colored swatch) | Single-select dropdown listing every node type present in the current graph data, sorted alphabetically with per-type counts. Defaults to the first type alphabetically. |
+| **Columns menu** (right, badge shows `visible/total`) | Multi-toggle popover with one checkbox per hideable column, plus **Show all** / **Hide all**. Toggling persists to the DB (debounced 400 ms). |
+
+**Column model.**
+
+| Position | Column | Hideable | Source |
+|---|---|---|---|
+| 1 | Expand chevron | No | Opens the same expanded-row detail used by All Nodes (full property list + connections in/out + 2-hop / 3-hop). |
+| 2 | **Name** | No | Node name. Rendered as a clickable external link when the node is web-addressable (Domain/Subdomain → `https://`, IP → `http://`, anything with an explicit `url`/`endpoint`/`href` property → that URL). |
+| 3 ... N | **Dynamic property columns** | Yes | One column per property key found across at least one node of the selected type, sorted alphabetically. Internal scoping fields (`project_id`, `user_id`) are always excluded. |
+| N + 1 | **In** | Yes | Count of incoming graph relationships. |
+| N + 2 | **Out** | Yes | Count of outgoing graph relationships. |
+
+**Auto-linkified cells.** Property values that match known patterns are rendered as external links automatically — URLs (pass-through), IPs (→ `http://<ip>`), hostnames (→ `https://<host>`), CVE IDs (→ NVD detail), CWE IDs (→ MITRE), CAPEC IDs (→ MITRE), emails (→ `mailto:`), GitHub `owner/repo` slugs (→ github.com), `host:port` (→ `http://host:port`). Plain words (e.g. registrar names like `GoDaddy`) and file names (e.g. `config.xml`) stay as text — there's a deny-list for common file extensions to avoid false positives.
+
+**Persistence.** Hidden-column selections are stored on the User row in Postgres under `uiPreferences.nodeDetailsTable.<NodeType>.hiddenColumns` (only the HIDDEN keys are stored, so a newly discovered property defaults to visible without any DB write). Selections are per-user AND per-node-type — hiding `country` on `Domain` doesn't affect `IP`. All three Show all / Hide all / single-toggle actions persist via the same debounced PATCH so a rapid burst of clicks produces one network write.
+
+**Behavior with empty/missing data.**
+
+- A type with zero rows after filtering shows the empty pagination state — the type selector and Columns menu remain operative.
+- A property that exists on only ONE node of the type still appears as a column (rows lacking it show empty).
+- A previously-hidden column that no longer appears in the current data is silently kept in the saved hidden list — preserves intent if the property returns later.
 
 ### Red Zone finding tables
 
 Every table below is a graph-native aggregation driven by a single Cypher query. Rows represent actionable pentesting findings, not raw nodes.
 
-#### 3. Kill-Chain Explorer <sub>(Target icon)</sub>
+#### 4. Kill-Chain Explorer <sub>(Target icon)</sub>
 
 Row = one attack path. Walks `Subdomain -> IP -> Port -> Service -> Technology -> CVE -> MitreData -> Capec`, flags a KEV badge when an `ExploitGvm` node links the CVE. Sorted CISA-KEV first, then max CVSS. Empty until nmap + nuclei vuln_scan + CVE enrichment have run.
 
-#### 4. Technology Blast Radius <sub>(Zap icon)</sub>
+#### 5. Technology Blast Radius <sub>(Zap icon)</sub>
 
 Per-Technology aggregate: CVE count, max CVSS, KEV count, number of BaseURLs / IPs / subdomains transitively affected by that version. Converts scattered CVE nodes into a patch-priority queue. Empty until Technology nodes have linked CVE nodes.
 
-#### 5. Subdomain Takeover <sub>(Flag icon)</sub>
+#### 6. Subdomain Takeover <sub>(Flag icon)</sub>
 
 Every `Vulnerability{source='takeover_scan'}` with verdict (confirmed / likely / manual_review), provider (github-pages, heroku, aws-s3, fastly, ...), CNAME target, confidence score, evidence snippet, and the tool sources that detected it (subjack, nuclei, baddns). Sorted confirmed -> likely -> manual_review. Empty until Subdomain Takeover Detection has run.
 
-#### 6. Secrets & Credentials <sub>(Key icon)</sub>
+#### 7. Secrets & Credentials <sub>(Key icon)</sub>
 
 Every `:Secret` node whether attached via `BaseURL-[:HAS_SECRET]->` (resource_enum) or `JsReconFinding{js_file}-[:HAS_SECRET]->` (js_recon). Columns: secret type, key category, redacted sample, entropy, validation status (validated / format_validated / unvalidated), detection method, source URL, subdomain. Sorted validated > format_validated > unvalidated, then by type priority. Empty until js_recon or resource_enum has discovered credentials.
 
-#### 7. Net Initial-Access <sub>(Server icon)</sub>
+#### 8. Net Initial-Access <sub>(Server icon)</sub>
 
 Merges (a) open sensitive ports (SSH, RDP, SMB, SMTP, MySQL, Postgres, MSSQL, Mongo, Redis, Elasticsearch, K8s API, VNC, etc.) with (b) network-layer security_check vulnerabilities (`direct_ip_http`, `direct_ip_https`, `waf_bypass`, `redis_no_auth`, `database_exposed`, `kubernetes_api_exposed`, `smtp_open_relay`). Joins each (IP, Port) to its subdomains and ASN/country/CDN metadata. Empty until port_scan + security_checks have run.
 
-#### 8. GraphQL Risk Ledger <sub>(Boxes icon)</sub>
+#### 9. GraphQL Risk Ledger <sub>(Boxes icon)</sub>
 
 Every `Endpoint{is_graphql=true}` with its graphql-scan flags (introspection, graphiql_exposed, field_suggestions_enabled, GET-allowed, batching, tracing), operation counts (queries / mutations / subscriptions), schema hash, sensitive-field sample, and linked `graphql_scan` / `graphql_cop` vulnerabilities. Sorted introspection-enabled first. Empty until graphql_scan has run.
 
-#### 9. Web Initial-Access <sub>(LockKeyhole icon)</sub>
+#### 10. Web Initial-Access <sub>(LockKeyhole icon)</sub>
 
 Per-BaseURL view of auth / admin endpoints (`/login`, `/admin/*`, category = auth / admin / login), with a present/missing grid for six security headers (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy), linked web-layer vulnerabilities (`login_no_https`, `basic_auth_no_tls`, `session_no_secure`, `session_no_httponly`, `cache_control_missing`, `csp_unsafe_inline`, `insecure_form_action`, `no_rate_limiting`), and an A-to-F grade. Empty until http_probe + resource_enum + security_checks have run.
 
-#### 10. Parameter Matrix <sub>(Bug icon)</sub>
+#### 11. Parameter Matrix <sub>(Bug icon)</sub>
 
 Every `:Parameter{is_injectable=true}` or any Parameter reached by a Nuclei DAST finding via `AFFECTS_PARAMETER`. Columns: parameter name, position (query / body / header / cookie / path / form), endpoint path, method, linked vulnerability, template_id, matcher_name, fuzzing_method/position, CVSS, matched_at URL. Empty until vuln_scan fuzzing has produced DAST findings.
 
-#### 11. Shared Infrastructure <sub>(Network icon)</sub>
+#### 12. Shared Infrastructure <sub>(Network icon)</sub>
 
 Three cluster kinds unified into one table: Certificate SAN overlap (same cert serves multiple hostnames), ASN grouping (multiple IPs under the same autonomous system), origin-IP sharing (multiple subdomains on the same IP). Surfaces cross-tenant attack pivots and scope-creep during external engagements. Empty until http_probe has collected Certificate nodes and port_scan has enriched IP ASN.
 
-#### 12. DNS & Email Posture <sub>(Mail icon)</sub>
+#### 13. DNS & Email Posture <sub>(Mail icon)</sub>
 
 One row per Domain: SPF presence + strictness (`-all` vs `~all` vs `+all`), DMARC presence + policy (`reject` / `quarantine` / `none`), DNSSEC enablement, zone-transfer open flag, MX and NS records, WHOIS registrar + contact emails, days-to-expiry, VT / OTX reputation. Missing-flags derived from TXT-record absence AND `spf_missing` / `dmarc_missing` / `dnssec_missing` / `zone_transfer` security-check vulns. Empty until domain_recon + WHOIS + security_checks have run.
 
-#### 13. Threat Intel Overlay <sub>(ShieldAlert icon)</sub>
+#### 14. Threat Intel Overlay <sub>(ShieldAlert icon)</sub>
 
 Unified Domain and IP view with any threat-intel signal: VT malicious / suspicious / reputation / JARM / tags, OTX pulse count + adversaries + malware families + ATT&CK IDs + TLP, CriminalIP risk grade (domain) or score + Tor/VPN/proxy/darkweb/hosting/scanner flags (IP), plus `ThreatPulse` and `Malware` linkage counts. Sorted by pulse count desc, VT malicious desc. Empty until OSINT enrichers (otx_enrich, virustotal_enrich, criminalip_enrich) have run.
 
-#### 14. Supply-Chain <sub>(Package icon)</sub>
+#### 15. Supply-Chain <sub>(Package icon)</sub>
 
 JS reconnaissance findings with supply-chain impact: `dependency_confusion` (unclaimed npm packages in production code), `source_map_exposure` + `source_map_reference` (reachable .map files leaking original sources), `framework` (React / Vue / Angular version disclosure), `dev_comment` (leaked internal comments and TODOs), `cloud_asset` (S3 / GCS / Azure blob URLs leaked in client code). Columns preserve package name, version, cloud provider/type, evidence, and parent JS file URL. Empty until js_recon has run with these scanners enabled.
 
-#### 15. Historic DNS Drift <sub>(History icon)</sub>
+#### 16. Historic DNS Drift <sub>(History icon)</sub>
 
 Per-Domain temporal view combining OTX passive-DNS history (`HISTORICALLY_RESOLVED_TO` edges with `first_seen`, `last_seen`, `record_type`), `:ExternalDomain` sightings from redirect chains (sources, `times_seen`, `countries_seen`, `redirect_from_urls`), and dangling `:Subdomain` nodes (`has_dns_records=false` or `status='no_http'`). Derives ASN drift and country drift by diffing historic vs current resolutions. Empty until OSINT enrichment and domain_recon have both run.
 
@@ -495,6 +535,10 @@ The bottom bar displays a **scrollable row of color-coded chips**, one for each 
 | **All / None** | Quick actions to show all or hide all node types |
 
 This is especially useful for large graphs where you want to focus on specific node types (e.g., only Vulnerabilities and CVEs).
+
+> **Persistence.** Your selection (which chips are hidden) is saved to your user account, scoped per-project. Hide `Vulnerability` here and it stays hidden when you reload the page; switch to a different project and that project has its own independent selection. Newly discovered node types (e.g. `AttackChain` appearing after a scan) are auto-shown the first time. The bar itself auto-hides on table modes other than "All Nodes" — Node Inspector and the Red Zone tables don't need it because they have their own type controls.
+
+> **Other persistent UI state.** The **2D / 3D** toggle and **Labels** toggle in the View Tabs are also persisted per-user per-project. The **Theme** (dark / light) is persisted per-user globally — flipping it on one device follows your account to others.
 
 ---
 

@@ -35,17 +35,20 @@ All three buttons honour the current search/filter state — only visible/filter
 
 | Tab / Sub-tab | XLSX filename | JSON filename | MD filename |
 |---|---|---|---|
+| **Node Inspector** (Data Table, default) | `redamon-<nodetype>-<ts>.xlsx` | `redamon-<nodetype>-<ts>.json` | `redamon-<nodetype>-<ts>.md` |
 | **All Nodes** (Data Table) | `redamon-data-<ts>.xlsx` | `redamon-data-<ts>.json` | `redamon-data-<ts>.md` |
 | **JS Recon** | `js-recon-<ts>.xlsx` | `js-recon-<ts>.json` | `js-recon-<ts>.md` |
 | **Red Zone** sub-tables (Kill-Chain, Blast Radius, Secrets, Web Init Access, Net Init Access, Param Matrix, GraphQL, DNS Email, DNS Drift, Threat Intel, Supply Chain, Shared Infra, Subdomain Takeover) | `redzone-<slug>-<ts>.xlsx` | `redzone-<slug>-<ts>.json` | `redzone-<slug>-<ts>.md` |
 
-`<ts>` is `YYYY-MM-DD-HH-MM-SS` (UTC).
+`<ts>` is `YYYY-MM-DD-HH-MM-SS` (UTC). For **Node Inspector**, `<nodetype>` is the lower-cased, dash-normalised type slug (e.g. `domain`, `chain-step`).
+
+> **Node Inspector exports** are scoped to the currently selected node type AND honor the user's column-visibility preferences — only visible columns are written, in display order (Name, then dynamic property columns alphabetically, then In/Out if visible). The JSON variant additionally includes a header object: `{ nodeType, generatedAt, columns, rows }`. The Markdown variant uses `# <NodeType> — Node Inspector Export` as the title.
 
 ### Step-by-step
 
 1. Open the project on the **Attack Surface Graph**
 2. Switch to the **Table** view using the view tabs below the toolbar
-3. (Optional) pick a sub-tab — All Nodes, JS Recon, or any Red Zone analytic
+3. (Optional) pick a sub-tab — Node Inspector (default), All Nodes, JS Recon, or any Red Zone analytic
 4. (Optional) filter the data using the search bar or node-type chips
 5. Click **XLSX**, **JSON**, or **MD** in the header bar of the table
 6. The browser downloads the file immediately — a toast confirms success or surfaces the error reason
