@@ -50,7 +50,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 | Page | What You'll Learn |
 |------|-------------------|
-| [AI Model Providers](AI-Model-Providers) | Setting up OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, OpenRouter, AWS Bedrock, OpenAI-Compatible (Ollama, vLLM, …) |
+| [AI Model Providers](AI-Model-Providers) | Setting up OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, AWS Bedrock, OpenAI-Compatible (Ollama, vLLM, …) |
 | [Agent Skills](Agent-Skills) | Built-in skills (CVE, SQLi, XSS, brute force, phishing, DoS), user-defined agent skills, classification badge, skill authoring |
 | [Chat Skills](Chat-Skills) | On-demand reference injection via `/skill` command -- tool playbooks, vulnerability guides, framework notes |
 | [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
@@ -100,4 +100,4 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **Attack Surface Graph** -- Neo4j knowledge graph with 22 node types + EvoGraph evolutionary attack chain tracking
 - **Recon Presets** -- 21 built-in reconnaissance configurations plus AI-generated custom presets for instant project setup
 - **245+ Project Settings** — fine-grained control over every tool and behavior
-- **400+ AI Models** — support for 10 providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, OpenRouter, Bedrock, OpenAI-Compatible) plus local models via Ollama
+- **400+ AI Models** — support for 12 providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, Bedrock, OpenAI-Compatible) plus local models via Ollama

@@ -1,6 +1,6 @@
 # AI Model Providers
 
-RedAmon supports **ten AI providers** out of the box, giving you access to **400+ language models** through a single, unified interface. The model selector in project settings dynamically fetches available models from each configured provider — no hardcoded lists, no manual updates.
+RedAmon supports **twelve AI providers** out of the box, giving you access to **400+ language models** through a single, unified interface. The model selector in project settings dynamically fetches available models from each configured provider — no hardcoded lists, no manual updates.
 
 ---
 
@@ -15,6 +15,8 @@ RedAmon supports **ten AI providers** out of the box, giving you access to **400
 | **GLM (Zhipu AI)** (Direct) | GLM-4 family — Plus, Air, Flash, AirX, multilingual reasoning |
 | **Kimi (Moonshot)** (Direct) | Moonshot-V1 (8k/32k/128k contexts), Kimi-K2 long-context |
 | **Qwen (Alibaba)** (Direct) | Qwen-Max, Qwen-Plus, Qwen-Turbo, Qwen3-Coder |
+| **xAI (Grok)** (Direct) | Grok 3, Grok 3 Fast, Grok 3 Mini, Grok 2 |
+| **Mistral AI** (Direct) | Mistral Large, Mistral Small, Nemo, Codestral Mamba |
 | **OpenRouter** | 300+ models — Llama 4, Gemini 3, Mistral, Qwen, DeepSeek |
 | **AWS Bedrock** | ~60 foundation models — Claude, Titan, Llama, Cohere, Mistral |
 | **OpenAI-Compatible** | Any self-hosted or third-party OpenAI-compatible API |
@@ -41,7 +43,7 @@ All providers are configured exclusively in **Global Settings** (http://localhos
 <!-- Screenshot: 23-openai-compatible-form.png — The Add OpenAI-Compatible Provider form with base URL preset, model identifier, and test connection -->
 ![OpenAI-Compatible Provider Form](images/23-openai-compatible-form.png)
 
-4. **Provider prefix convention** — models are stored with a provider prefix (`custom/`, `openrouter/`, `bedrock/`, `deepseek/`, `gemini/`, `glm/`, `kimi/`, `qwen/`) so the agent knows which SDK to use at runtime. OpenAI and Anthropic models are detected by name pattern (no prefix needed).
+4. **Provider prefix convention** — models are stored with a provider prefix (`custom/`, `openrouter/`, `bedrock/`, `deepseek/`, `gemini/`, `glm/`, `kimi/`, `qwen/`, `xai/`, `mistral/`) so the agent knows which SDK to use at runtime. OpenAI and Anthropic models are detected by name pattern (no prefix needed).
 5. **Test Connection** — each provider can be tested before saving using the "Test Connection" button.
 
 ---
@@ -81,6 +83,14 @@ Enter your API key from [platform.moonshot.ai/console/api-keys](https://platform
 ### Qwen (Alibaba) (Direct)
 
 Enter your API key from [bailian.console.aliyun.com](https://bailian.console.aliyun.com/?apiKey=1#/api-key). Uses the international DashScope endpoint at `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`. Strong open-source family with cost-effective Turbo / Plus / Max tiers and a coder-tuned `qwen3-coder-plus` variant.
+
+### xAI (Grok) (Direct)
+
+Enter your API key from [console.x.ai](https://console.x.ai/). Uses the OpenAI-compatible endpoint at `https://api.x.ai/v1`; the available model list is fetched live, with a curated fallback (Grok 3 / 3-Fast / 3-Mini / 2) used if the listing endpoint is unreachable. Grok models excel at real-time reasoning and benefit from xAI's distinctive training corpus.
+
+### Mistral AI (Direct)
+
+Enter your API key from [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys/). Uses Mistral's OpenAI-compatible endpoint at `https://api.mistral.ai/v1`; models are discovered live, with a fallback covering Mistral Large, Mistral Small, Nemo, and Codestral Mamba if discovery fails. Use the **Direct** provider rather than the OpenAI-Compatible preset to get automatic model discovery and the `mistral/` prefix routing.
 
 ### OpenRouter
 
@@ -157,8 +167,8 @@ The easiest way to run local LLMs:
 ## Important Notes
 
 - **Global Settings only** — All AI provider keys and Tavily API key are configured exclusively in the Global Settings page. They are not read from `.env` or environment variables.
-- **Multiple providers at once** — you can configure all ten providers simultaneously. The model selector shows all available models from all providers, grouped by provider.
-- **OpenAI-Compatible** — each entry in Global Settings configures a single model+endpoint. For key-based providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, OpenRouter, Bedrock), all models are auto-discovered from a single API key.
+- **Multiple providers at once** — you can configure all twelve providers simultaneously. The model selector shows all available models from all providers, grouped by provider.
+- **OpenAI-Compatible** — each entry in Global Settings configures a single model+endpoint. For key-based providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, Bedrock), all models are auto-discovered from a single API key.
 - **Switching models** — you can change the model per project at any time. Switch between a free Llama model on OpenRouter for testing and Claude Opus on Anthropic for production assessments.
 
 ---
