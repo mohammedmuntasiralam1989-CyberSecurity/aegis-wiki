@@ -1,6 +1,6 @@
 # AI Model Providers
 
-RedAmon supports **five AI providers** out of the box, giving you access to **400+ language models** through a single, unified interface. The model selector in project settings dynamically fetches available models from each configured provider — no hardcoded lists, no manual updates.
+RedAmon supports **ten AI providers** out of the box, giving you access to **400+ language models** through a single, unified interface. The model selector in project settings dynamically fetches available models from each configured provider — no hardcoded lists, no manual updates.
 
 ---
 
@@ -10,9 +10,14 @@ RedAmon supports **five AI providers** out of the box, giving you access to **40
 |----------|--------|
 | **OpenAI** (Direct) | ~30 chat models — GPT-5.2, GPT-5, GPT-4.1, o3, o4-mini |
 | **Anthropic** (Direct) | ~15 models — Claude Opus 4.6, Sonnet 4.6/4.5, Haiku 4.5 |
-| **OpenAI-Compatible** | Any self-hosted or third-party OpenAI-compatible API |
+| **Google Gemini** (Direct) | Gemini 3, 2.5, 2.0 (Pro / Flash / Flash-Lite families) |
+| **DeepSeek** (Direct) | DeepSeek-V4 Pro, V4 Flash, Chat, Reasoner |
+| **GLM (Zhipu AI)** (Direct) | GLM-4 family — Plus, Air, Flash, AirX, multilingual reasoning |
+| **Kimi (Moonshot)** (Direct) | Moonshot-V1 (8k/32k/128k contexts), Kimi-K2 long-context |
+| **Qwen (Alibaba)** (Direct) | Qwen-Max, Qwen-Plus, Qwen-Turbo, Qwen3-Coder |
 | **OpenRouter** | 300+ models — Llama 4, Gemini 3, Mistral, Qwen, DeepSeek |
 | **AWS Bedrock** | ~60 foundation models — Claude, Titan, Llama, Cohere, Mistral |
+| **OpenAI-Compatible** | Any self-hosted or third-party OpenAI-compatible API |
 
 All providers are configured exclusively in **Global Settings** (http://localhost:3000/settings → gear icon in the header). API keys are stored per-user in the database.
 
@@ -36,7 +41,7 @@ All providers are configured exclusively in **Global Settings** (http://localhos
 <!-- Screenshot: 23-openai-compatible-form.png — The Add OpenAI-Compatible Provider form with base URL preset, model identifier, and test connection -->
 ![OpenAI-Compatible Provider Form](images/23-openai-compatible-form.png)
 
-4. **Provider prefix convention** — models are stored with a provider prefix (`custom/`, `openrouter/`, `bedrock/`) so the agent knows which SDK to use at runtime. OpenAI and Anthropic models are detected by name pattern (no prefix needed).
+4. **Provider prefix convention** — models are stored with a provider prefix (`custom/`, `openrouter/`, `bedrock/`, `deepseek/`, `gemini/`, `glm/`, `kimi/`, `qwen/`) so the agent knows which SDK to use at runtime. OpenAI and Anthropic models are detected by name pattern (no prefix needed).
 5. **Test Connection** — each provider can be tested before saving using the "Test Connection" button.
 
 ---
@@ -51,9 +56,31 @@ Enter your API key from [platform.openai.com/api-keys](https://platform.openai.c
 
 ### Anthropic (Direct)
 
-Enter your API key from [console.anthropic.com](https://console.anthropic.com/).
+Enter your API key from [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys).
 
 > **Recommended** — Claude Opus 4.6 is the default model and generally provides the best results for autonomous pentesting tasks.
+
+### Google Gemini (Direct)
+
+Enter your API key from [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey). Uses the AI Studio endpoint (`generativelanguage.googleapis.com/v1beta`); the available model list is fetched live so new Gemini releases appear automatically.
+
+> **Free-tier note:** Gemini Pro / preview models often have a free-tier quota of zero. If a chat hangs and the agent log shows `429 RESOURCE_EXHAUSTED ... limit: 0`, switch to a Flash-class model (e.g. `gemini-2.5-flash`) or enable billing on the linked Google Cloud project.
+
+### DeepSeek (Direct)
+
+Enter your API key from [platform.deepseek.com/api_keys](https://platform.deepseek.com/api_keys). DeepSeek's `/v1/models` endpoint is queried live; if the listing endpoint is rate-limited the agent falls back to a curated list of known-good model IDs so the dropdown is never empty.
+
+### GLM (Zhipu AI) (Direct)
+
+Enter your API key from [open.bigmodel.cn/usercenter/apikeys](https://open.bigmodel.cn/usercenter/apikeys). Uses the OpenAI-compatible endpoint at `https://open.bigmodel.cn/api/paas/v4`. Best suited for tasks requiring strong Chinese-language reasoning or multilingual analysis.
+
+### Kimi (Moonshot) (Direct)
+
+Enter your API key from [platform.moonshot.ai/console/api-keys](https://platform.moonshot.ai/console/api-keys). Uses the international endpoint at `https://api.moonshot.ai/v1`. Moonshot specializes in long-context models — `moonshot-v1-128k` and `kimi-k2-*` accept very large documents in a single request, making them useful when ingesting large recon outputs.
+
+### Qwen (Alibaba) (Direct)
+
+Enter your API key from [bailian.console.aliyun.com](https://bailian.console.aliyun.com/?apiKey=1#/api-key). Uses the international DashScope endpoint at `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`. Strong open-source family with cost-effective Turbo / Plus / Max tiers and a coder-tuned `qwen3-coder-plus` variant.
 
 ### OpenRouter
 
@@ -130,8 +157,8 @@ The easiest way to run local LLMs:
 ## Important Notes
 
 - **Global Settings only** — All AI provider keys and Tavily API key are configured exclusively in the Global Settings page. They are not read from `.env` or environment variables.
-- **Multiple providers at once** — you can configure all five providers simultaneously. The model selector shows all available models from all providers.
-- **OpenAI-Compatible** — each entry in Global Settings configures a single model+endpoint. For key-based providers (OpenAI, Anthropic, OpenRouter, Bedrock), all models are auto-discovered from a single API key.
+- **Multiple providers at once** — you can configure all ten providers simultaneously. The model selector shows all available models from all providers, grouped by provider.
+- **OpenAI-Compatible** — each entry in Global Settings configures a single model+endpoint. For key-based providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, OpenRouter, Bedrock), all models are auto-discovered from a single API key.
 - **Switching models** — you can change the model per project at any time. Switch between a free Llama model on OpenRouter for testing and Claude Opus on Anthropic for production assessments.
 
 ---
