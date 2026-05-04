@@ -1350,7 +1350,29 @@ Security Checks runs **after every other recon module** so it has the full graph
 
 Each category targets a specific class of misconfiguration:
 
-**Network Exposure** — checks whether the target's origin IPs are directly reachable, which is a WAF-bypass primitive. `check_direct_ip_http` and `check_direct_ip_https` open raw IP-based connections (`http://198.51.100.42/`) and check whether the response is the same as the hostname-based response. Identical responses mean the WAF is hostname-only and direct-IP routes through it. `check_ip_api_exposed` does the same for API-shaped endpoints. `check_waf_bypass` is the consolidated finding.
+**Network Exposure**: checks whether origin IPs leak past a CDN / WAF (the classic WAF-bypass primitive). `check_direct_ip_http` and `check_direct_ip_https` open raw IP-based connections (`http://198.51.100.42/`), but emit a finding only when the IP exposure is a real risk. Without filtering, every cloud-hosted site's load balancer would generate findings; three layers suppress that noise.
+
+1. **Pre-filter on known edges.** IPs in Cloudflare's published prefix list (`cloudflare.com/ips-v4`, `ips-v6`, fetched per scan with a hardcoded fallback), IPs in known CDN ASNs (Cloudflare 13335 / 209242), and IPs flagged `is_cdn=true` by Naabu or httpx with a *reliable edge CDN name* are removed before any probe. The reliable list is `cloudflare`, `cloudfront`, `akamai`, `fastly`, `imperva`, `incapsula`, `sucuri`, `stackpath`, `azurefrontdoor`, `gcore`. Generic cloud-provider labels (`aws`, `amazon`, `azure`, `gcp`, `google`) are deliberately excluded because they cover bare ALB / EC2 / Cloud-LB origins that legitimately serve the application; trusting those would suppress real findings on Cloudflare-fronted apps whose origin happens to be on AWS.
+
+2. **Response fingerprint.** Each remaining IP probe is inspected for edge markers: headers `cf-ray`, `cf-cache-status`, `x-amz-cf-id`, `x-served-by: cache-...`, `Server: cloudflare`, and body matching `Error 1003` / `Direct IP access not allowed` / `Attention Required! | Cloudflare`. Match suppresses the finding.
+
+3. **Bare-origin comparison test.** The IP response is compared against the response of every hostname that resolves to it. If any hostname and the IP return the same status code, the same `Server` header, similar content size (within 10% or 500 bytes), and neither carries CDN/WAF markers, the IP *is* the bare public origin and there is no protection layer in between, so the finding is suppressed. If the hostname carries CDN markers (`cf-ray`, `Server: cloudflare`, ...) absent from the IP response, that is a real WAF bypass and the finding fires.
+
+`check_ip_api_exposed` runs the same prefilter-and-fingerprint flow against API-shaped paths (`/api`, `/graphql`, `/v1`, ...). `check_waf_bypass` is the consolidated higher-severity finding produced when the comparison test concludes that the hostname goes through a different stack from the IP.
+
+A Direct IP Access finding therefore means one of:
+
+- Hostname goes through a CDN / WAF, IP does not: **real origin leak**
+- IP serves materially different content from the hostname (different status, different `Server`, large size delta): **misconfigured exposure**
+- No hostnames resolved to the IP, comparison could not run, IP still responds: **bare-IP scan target**, informational
+- IP 30x-redirects to a hostname: legacy info-severity finding (the IP responds at all, even though it enforces hostname-based access)
+
+It does NOT fire for:
+
+- Cloudflare / CloudFront / Akamai / Fastly edge IPs (pre-filtered)
+- AWS ALB / Azure Front Door / GCP LB origins where the IP IS the public endpoint by design (suppressed by the bare-origin comparison)
+- IPs that respond with CDN error templates (response fingerprint match)
+- IPs that are unreachable or return 5xx
 
 **TLS / Certificate** — `get_ssl_certificate` opens a TLS handshake (`ssl.create_default_context`, `verify_mode=CERT_NONE` to allow self-signed) and pulls the cert. `parse_cert_date` parses the validity range, `check_tls_expiring_soon` computes days-to-expiry against the configurable threshold (default 30 days). Note that `verify_mode=CERT_NONE` is intentional: scanning self-signed staging hosts is a common need; cert chain verification is a separate concern handled by the broader Certificate node analysis.
 
