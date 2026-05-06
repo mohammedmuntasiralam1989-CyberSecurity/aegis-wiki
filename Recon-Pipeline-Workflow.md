@@ -331,6 +331,114 @@ The **Run** button is disabled when there are validation errors or when no targe
 
 ---
 
+## AI in Pipeline
+
+Most security tools ship with static lists -- FFuf has its built-in extensions list, Nuclei has its `cve,xss,sqli,...` default tags, security checks have their hard-coded WAF header tokens. These lists were curated at one point in time, but the targets aren't static. CVE-2026 templates land monthly. WAF vendors rebrand their `Server` headers and rotate cookie names. A new tech stack pops up that nobody added rules for. The lists drift, and recon ends up firing thousands of irrelevant probes (every WordPress tag against a Node app, every PHP extension against ASP.NET) while silently missing what it can't recognise (a Cloudflare Workers WAF that strips `cf-ray`).
+
+**AI in Pipeline** is RedAmon's answer to this drift. At specific decision points inside the recon pipeline, the relevant tool's planner pauses, asks the LLM "given the actual response/fingerprint we just observed, what should I run?", and feeds the answer back into the tool's command before execution. The pipeline still runs deterministically end-to-end -- this is **decision augmentation**, not agent autonomy. The LLM doesn't choose targets, doesn't write its own scans, doesn't sequence tools. It only narrows or sharpens decisions that the tool was about to make anyway.
+
+This is a different layer from the **agent** features in the rest of RedAmon. The agent (chat, fireteam, attack-paths) operates **above** the recon pipeline, making strategic decisions across runs. AI in Pipeline operates **inside** a single recon run, replacing static look-ups with response-aware ones. The two are independent: you can run the agent on top of a fully static recon, or run AI in Pipeline without ever talking to the agent. They share the same per-user provider keys and the same model picker, but they're triggered by different parts of the system.
+
+Four concrete benefits drive most projects to enable it:
+
+- **Less wasted work.** AI-driven tag/extension lists drop ~30-50% of irrelevant probes. The bandwidth and time you save go into deeper coverage where it matters.
+- **Higher recall on modern targets.** The WAF AI classifier catches header-stripped or rebranded firewalls the static path silently misses, reducing false negatives in WAF-bypass checks.
+- **Fewer false positives in findings.** The Nuclei response filter and takeover disambiguator distinguish real findings from WAF block pages, so injection findings on AWS-WAF-fronted targets and high-severity takeover alerts on Cloudflare-protected hostnames stop pinging on-call at 3am.
+- **Self-updating coverage.** New tech buckets and CVE-year tags land in the candidate pool automatically (read live from the Nuclei templates volume) -- no recon rebuild needed when ProjectDiscovery ships a new template category.
+
+**AI in Pipeline** is a master switch in the project's **Target** tab that unlocks per-tool AI hooks. When the master is OFF, no LLM calls are made by the recon container and every per-tool AI flag is forced OFF (defense-in-depth -- the cascade prevents drift between the master and the individual flags).
+
+<!-- Screenshot: ai-in-pipeline-target-tab.png -- The "AI in Pipeline" panel inside the Target tab of the Project Settings form, showing: the master "Enable AI in Pipeline" toggle ON, the AI Model picker set to "Claude Sonnet 4", and the five per-tool toggles below (FFuf: Use AI for Extensions, Nuclei: Use AI for Tag Selection, Security Checks: WAF AI Classifier, Nuclei: Use AI to Filter False-Positive Block Pages, Takeover: Use AI to Disambiguate WAF "No-Host" Pages) all enabled with their explanatory paragraphs visible -->
+![AI in Pipeline -- Target tab](images/ai-in-pipeline-target-tab.png)
+
+### How the master toggle works
+
+- **Master OFF (default).** Every per-tool AI flag is forced OFF and disabled in the UI. The recon pipeline runs entirely on static configuration. Zero LLM calls, zero per-user API key usage.
+- **Master ON.** Each per-tool toggle becomes editable and individually controllable. You can mix and match -- run Nuclei AI without FFuf AI, or only enable the WAF classifier for security checks.
+- **AI Model.** Pick the model used by every AI hook in the recon pipeline. This is independent of the agent's own model selection -- pick a cheaper model here if cost matters more than peak quality.
+
+### Bidirectional toggles
+
+Each per-tool AI toggle appears in **two places**:
+- The master **AI in Pipeline** panel in the Target tab (shown above).
+- The tool's own settings section (FFuf, Nuclei, ...).
+
+Both controls are bound to the same form field, so flipping either updates the other automatically. The tool's section additionally **dims the static input that the AI replaces** when the toggle is on (e.g. the FFuf "Extensions" textbox is greyed out when "Use AI for Extensions" is enabled).
+
+### The five current AI hooks
+
+| Hook | Tool | Pattern | Replaces / augments |
+|------|------|---------|---------------------|
+| FFuf: AI for Extensions | FFuf (resource enumeration) | Per-target, cached by tech fingerprint | The static `ffufExtensions` list |
+| Nuclei: AI for Tag Selection | Nuclei (vulnerability scan) | Per-scan, aggregated tech fingerprint | The static `nucleiTags` include list |
+| WAF AI Classifier | Security Checks (`check_waf_bypass`, `_has_cdn_markers`) | Per-response, cached by response fingerprint | Augments the static header-token list |
+| Nuclei: AI Response Filter | Nuclei (`is_false_positive`) | Per-finding, cached by response fingerprint | Augments the static WAF/rate-limit keyword list |
+| Takeover AI Classifier | Subdomain Takeover (`_apply_ai_waf_disambiguation`) | Per-finding, cached by response fingerprint | Disambiguates static fingerprint matches from WAF block pages |
+
+#### FFuf: AI for Extensions
+
+Before each FFuf fuzz, the planner sends a single HEAD request to the target and asks the configured model to suggest the most likely file extensions based on the response headers (`Server`, `X-Powered-By`, `X-AspNet-Version`). When on, the static FFuf extensions list is **ignored**. A per-fingerprint cache means N hosts behind the same stack collapse to one LLM call per scan.
+
+- Helper: `recon/helpers/ai_planner/ffuf_extensions.py`
+- Agent endpoint: `POST /llm/ffuf-extensions`
+- Setting: `FFUF_AI_EXTENSIONS` (camelCase: `ffufAiExtensions`)
+- Typical impact: **30-50% fewer FFuf requests** per target with no recall loss, because the AI drops extensions that don't match the detected stack (e.g. `.aspx` on Apache+PHP).
+
+#### Nuclei: AI for Tag Selection
+
+Once per scan, the planner aggregates the detected tech stack from `http_probe` (Wappalyzer technologies + Server headers) and asks the model to prune the Nuclei `-tags` list to ones matching the stack. Drops irrelevant tags like `wordpress` on a Node site, adds tech-specific ones like `apache` or `wp-plugin` when detected. The candidate tag pool is built dynamically from the live `nuclei-templates` volume (filtered to tags with at least 50 templates -- about 125 broad-category tags). When on, the static Include Tags list in the Nuclei module is **ignored**.
+
+If `http_probe` data is missing (partial-recon-with-bare-URLs case), the planner does an opportunistic HEAD probe of up to 5 URLs to extract `Server` / `X-Powered-By` headers before calling the LLM. If even that yields no signal, the AI call is skipped and the user's static list is kept.
+
+- Helper: `recon/helpers/ai_planner/nuclei_tags.py`
+- Agent endpoint: `POST /llm/nuclei-tags`
+- Setting: `NUCLEI_AI_TAGS` (camelCase: `nucleiAiTags`)
+- Typical impact: **~50% fewer templates loaded** at scan time (the count column in the recon drawer drops from ~12,000 templates to ~6,000), with the same vulnerability coverage for the detected stack.
+
+#### WAF AI Classifier
+
+Modern WAFs (Cloudflare, Imperva, Akamai, F5, ...) often strip or rebrand the headers that static detection keys off of. The classifier sends each suspect response (status, headers, body sample, response time) to the LLM, which scores WAF presence on a 0-100 confidence scale based on body fingerprints (challenge pages, "Request blocked"), cookie shapes (`__cf_bm`, `incap_ses_`), latency outliers, and status+body mismatches that no fixed list can capture.
+
+The classifier runs as a **second pass** after the static check inside `_has_cdn_markers()`. If the static path returns false but the AI is confident (>= 70%) a WAF is present, the verdict flips. This catches header-stripped WAFs that the static path silently misses, reducing false negatives in `check_waf_bypass` (which compares hostname vs IP responses to detect bypassable origins). A per-response-fingerprint cache prevents repeated LLM calls for the same fingerprint.
+
+- Helper: `recon/helpers/ai_planner/waf_classifier.py`
+- Agent endpoint: `POST /llm/waf-classify`
+- Setting: `WAF_AI_CLASSIFIER` (camelCase: `wafAiClassifier`)
+- Typical impact: catches modern WAFs with rebranded/stripped headers that the static token list misses, without false-positive bursts (the classifier returns a deterministic safe fallback on any failure).
+
+#### Nuclei: AI Response Filter
+
+Nuclei's existing false-positive filter (`is_false_positive`) keyword-matches response bodies for terms like `"Access Denied"`, `"Cloudflare"`, `"WAF"`, `"ModSecurity"`. That works for vendor-branded blocks but has two failure modes: (a) the keyword `"WAF"` appears in legitimate response bodies (admin panels with `"WAF settings: enabled"`, API responses with `waf_status: "ok"`, docs pages), so real findings get silently demoted; (b) rebranded WAF blocks (AWS WAF JSON `{"message": "Forbidden"}`, custom Imperva pages, Fortinet themed pages, empty 406 bodies) contain none of the keywords and ship as findings.
+
+The AI filter runs as a **second pass** after the keyword check, but only when the keyword list missed AND the response shape still looks like a block (status 403/406/418/429/503 paired with an injection-class tag like `sqli`/`xss`/`rce`). The LLM classifies the body as `is_blocked: true|false` with calibrated confidence; if blocked at confidence >= 70%, the finding is moved to the `false_positives` list and never ships as a vuln. Pure 200 OK responses bypass the AI call to keep cost bounded. A per-response-fingerprint cache collapses identical block pages across many findings to a single LLM call per scan.
+
+- Helper: `recon/helpers/ai_planner/nuclei_response_filter.py`
+- Agent endpoint: `POST /llm/nuclei-fp-filter`
+- Setting: `NUCLEI_AI_RESPONSE_FILTER` (camelCase: `nucleiAiResponseFilter`)
+- Typical impact: suppresses fake injection findings on AWS-WAF-fronted targets and surfaces real findings the keyword filter wrongly hides (admin panels mentioning WAF terms in legitimate context).
+
+#### Takeover: AI Classifier
+
+Subjack and Nuclei takeover templates fingerprint response bodies for strings like `"There's nothing here yet"` (Heroku), `"NoSuchBucket"` (S3), `"The page you have requested does not exist"` (Bitbucket). WAFs gating a hostname they don't recognise return very similar text — `"The requested resource was not found"`, `"Forbidden"`, generic `"page not found"` 404s. The collision produces critical-severity false positives that page on-call.
+
+The classifier runs as an **enrichment pass** between CNAME validation and dedupe/scoring. For each takeover candidate the scanner probes the hostname (HTTPS first, HTTP fallback, 4KB body cap). If the response carries an unambiguous third-party vendor token (`Heroku-Request-Id`, `x-amz-bucket-region`, `Server: GitHub.com`, `Server: Netlify`, ...), the AI is **skipped** — the third-party fingerprint is genuine. Otherwise the LLM classifies the body as `is_waf_block: true|false`. AI-flagged collisions get `ai_waf_likely=true` set on the finding, which feeds back into `score_finding` as a -40 score penalty — enough to demote the strongest possible static signal (subjack + nuclei + auto-exploitable provider + cname method = score 100) into the `manual_review` bucket. Per-response-fingerprint cache deduplicates across hostnames behind the same WAF.
+
+- Helper: `recon/helpers/ai_planner/takeover_classifier.py`
+- Agent endpoint: `POST /llm/takeover-classify`
+- Setting: `TAKEOVER_AI_CLASSIFIER` (camelCase: `takeoverAiClassifier`)
+- Typical impact: keeps the strongest takeover findings (multi-tool confirmed, auto-exploitable provider, cname method) but deflects WAF-block collisions into manual_review where they can be reviewed without paging on-call.
+
+### Operational notes
+
+- All five hooks **never raise**. On any LLM failure (network error, no API key, malformed response, rejected output) they fall back to the user's static configuration and log `[!][{Tool}-AI] ...` lines in the recon drawer.
+- Logs prefixed `[*][{Tool}-AI]` (normal events) and `[!][{Tool}-AI]` (warnings/fallbacks) surface in the recon drawer SSE stream so you can verify the hook is firing at scan time.
+- The `aiPipelineModel` setting controls which model every hook uses. The recon container delegates each LLM call to the agent's `/llm/*` endpoints, so per-user provider API keys live in a single place (`Global Settings -> LLM Providers`).
+- Stealth mode and AI in Pipeline are independent toggles. When both are on, stealth's narrowing (lower rate limits, expanded exclude lists, DAST off) still applies on top of whatever the AI picks -- AI cannot bypass stealth.
+
+> **Tip:** AI in Pipeline is most cost-effective on large scans (many subdomains, many BaseURLs). For a single-target test, the static lists are usually fast enough; the AI shines when N targets share a stack and the cache amortizes one LLM call across all of them.
+
+---
+
 ## Next Steps
 
 - [Running Reconnaissance](Running-Reconnaissance) -- start a scan and monitor progress
