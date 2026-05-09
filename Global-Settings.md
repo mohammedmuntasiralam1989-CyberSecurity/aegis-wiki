@@ -5,7 +5,7 @@ Global Settings is the personal configuration page for the current user. Setting
 <!-- Screenshot: global-settings-topbar.png — The top navigation bar with the gear icon highlighted on the far right -->
 ![Top bar — Global Settings icon](images/global-settings-topbar.png)
 
-The page is divided into six sections: **LLM Providers**, **Agent Skills**, **Chat Skills**, **Tradecraft**, **API Keys & Tunneling**, and **System**.
+The page is divided into seven sections: **LLM Providers**, **Agent Skills**, **Chat Skills**, **Tradecraft**, **API Keys & Tunneling**, **MCP Tool Plugins**, and **System**.
 
 <!-- Screenshot: global-settings-overview.png — The full Global Settings page showing all sections -->
 ![Global Settings page overview](images/global-settings-overview.png)
@@ -322,3 +322,21 @@ Plus three runtime knobs:
 | `TRADECRAFT_TIER2_THRESHOLD_BYTES` | 800 | Tier-1 response size below which the tool escalates to Playwright |
 | `TRADECRAFT_DEFAULT_TTL_SEC` | 86400 | Fallback cache TTL when both type-default and per-resource override are zero |
 | `TRADECRAFT_SECTION_PICKER_MODEL` | `claude-haiku-4-5-20251001` | Small model used for the at-query-time "which page best answers this?" decision |
+
+---
+
+## MCP Tool Plugins
+
+Plug any **Model-Context-Protocol (MCP) server** into the agent as a *tool plugin* — Shodan, GitHub, Burp Suite, Censys, your own internal tools — without editing code, rebuilding containers, or running migrations. Every tool the plugin exposes auto-appears in every project's Tool Matrix with phase toggles.
+
+<!-- Screenshot: mcp-tool-plugins-tab.png — Global Settings page with the "MCP Tool Plugins" tab highlighted in the tab bar -->
+![MCP Tool Plugins tab in Global Settings](images/mcp-tool-plugins-tab.png)
+
+Two paths to add a plugin:
+
+- **Quick add** — pick from 39 prefilled preset cards (DeepWiki, GitHub, Hugging Face, Shodan, VirusTotal, Censys, mitmproxy, Burp Suite, …). Click → form opens prefilled with everything except your API key.
+- **Add MCP** (red button, top right) — manual form for custom / internal MCPs. Three transports supported: `stdio` (subprocess), `streamable_http` (recommended HTTP), `sse` (legacy HTTP).
+
+Each saved plugin's tools are auto-injected into the agent's system prompt within ~1 second of Save. The orange **Discover and add new tools** button on the form runs a live MCP `list_tools()` against your draft and auto-imports the discovered tool list into your form — names, descriptions, and JSON-schema-derived `args_format` all populated automatically.
+
+> **Full operator manual** — every form field, every preset, the auth flow, the discovery workflow, the validation rules, troubleshooting, and the storage / security model: see the **[MCP Tool Plugins wiki page](MCP-Tool-Plugins)**.

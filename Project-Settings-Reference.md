@@ -2039,3 +2039,5 @@ A matrix controlling which tools the agent can use in each operational phase. Ea
 | msf_restart | -- | ✓ | ✓ |
 
 > This matrix is configurable per project in the dedicated **Tool Matrix** tab of the project settings form (under the **AI Agent** tab group).
+
+> **User MCP Tool Plugins also surface here**: any Model-Context-Protocol server you add as a tool plugin via **Global Settings → MCP Tool Plugins** appears in this same Tool Matrix as a separate "MCP Tool Plugins" group below the built-ins, with the same 3-phase checkboxes per tool. New tools default to all three phases enabled. See the **[MCP Tool Plugins wiki page](MCP-Tool-Plugins)** for the full operator manual.

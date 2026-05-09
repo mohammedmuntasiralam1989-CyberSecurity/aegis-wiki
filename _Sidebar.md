@@ -32,6 +32,7 @@
 **AI & Automation**
 
 - [AI Model Providers](AI-Model-Providers)
+- [MCP Tool Plugins](MCP-Tool-Plugins)
 - [Knowledge Base & Web Search](Knowledge-Base-Web-Search)
 - [Agent Skills](Agent-Skills)
 - [Chat Skills](Chat-Skills)

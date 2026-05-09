@@ -468,7 +468,9 @@ After a successful exploit, the agent can transition to post-exploitation (if en
 
 ## Agent Tools Reference
 
-The agent has access to 23 tools, each designed for a specific purpose. Tools are gated by the current operational phase -- configured in the dedicated **Tool Matrix** tab of the project settings (see [Tool Phase Restrictions](Project-Settings-Reference#tool-phase-restrictions)).
+The agent has access to 23 built-in tools out of the box, each designed for a specific purpose. Tools are gated by the current operational phase -- configured in the dedicated **Tool Matrix** tab of the project settings (see [Tool Phase Restrictions](Project-Settings-Reference#tool-phase-restrictions)).
+
+> **Adding more tools**: beyond the 23 built-ins documented below, you can plug **any Model-Context-Protocol (MCP) server** into the agent as a tool plugin — Shodan, GitHub, Censys, Hugging Face, Burp Suite, your own internal MCPs, and 35+ pre-vetted presets. They auto-appear in this section's Tool Matrix and in the agent's system prompt within ~1 second of save. See **[MCP Tool Plugins](MCP-Tool-Plugins)** for the full operator manual.
 
 ### query_graph
 
