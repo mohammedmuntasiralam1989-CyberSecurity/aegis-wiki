@@ -128,14 +128,18 @@ There are **four ways** ingestion can start:
 
 ### 1. Automatic on Install / Up / Restart
 
+The KB is **opt-in**. Pass `--kbase` once at install time to enable it; the choice is persisted (via the `.skipkbase` flag file) and respected by subsequent `update` / `up` / `restart` runs without re-passing the flag.
+
 ```bash
-./redamon.sh install    # builds lite profile automatically
-./redamon.sh up         # builds lite profile automatically
-./redamon.sh restart    # builds lite profile automatically
+./redamon.sh install --kbase   # opt in: builds lite profile after install
+./redamon.sh up                # rebuilds lite profile if KB was enabled at install
+./redamon.sh restart           # rebuilds lite profile if KB was enabled at install
 ```
 
-When you run any of these commands, RedAmon automatically:
-1. Checks if KB is enabled (`KB_ENABLED` env var, default `true`)
+`./redamon.sh install` (no flag) skips the KB entirely and runs in Tavily-only mode.
+
+When KB is enabled, RedAmon automatically:
+1. Checks if KB is enabled (`KB_ENABLED` env var, set to `false` when `--kbase` was not passed at install)
 2. Runs `make kb-build-lite` inside the agent container
 3. Downloads and indexes the lite sources (~30-60 seconds)
 4. If ingestion fails, the agent starts anyway in Tavily-only mode (non-fatal)
