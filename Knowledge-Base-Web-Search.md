@@ -128,7 +128,7 @@ There are **four ways** ingestion can start:
 
 ### 1. Automatic on Install / Up / Restart
 
-The KB is **opt-in**. Pass `--kbase` once at install time to enable it; the choice is persisted (via the `.skipkbase` flag file) and respected by subsequent `update` / `up` / `restart` runs without re-passing the flag.
+The KB is **opt-in**. Pass `--kbase` once at install time to enable it; the choice is persisted (via the `.kbase-enabled` flag file) and respected by subsequent `update` / `up` / `restart` runs without re-passing the flag.
 
 ```bash
 ./redamon.sh install --kbase   # opt in: builds lite profile after install
