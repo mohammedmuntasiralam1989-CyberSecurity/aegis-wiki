@@ -17,6 +17,7 @@
 - [Running Reconnaissance](Running-Reconnaissance)
 - [AI Agent Guide](AI-Agent-Guide)
 - [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)
+- [Agent Workspace](Agent-Workspace)
 - [Reverse Shells](Reverse-Shells)
 
 **Scanning & OSINT**

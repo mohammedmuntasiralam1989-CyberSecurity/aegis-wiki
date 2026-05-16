@@ -113,6 +113,7 @@ Both scanners share the GitHub Access Token configured in Global Settings and ca
 
 | Element | Description |
 |---------|-------------|
+| **Workspace Folder Icon** | Opens the **FileSystem Drawer** on the left — drag-and-drop uploads, file previews, and a Jobs tab for background scans. See [Agent Workspace](Agent-Workspace) for the full reference |
 | **Conversation Badge** | Shows the number of active AI agent conversations |
 | **Phase Badge** | Current agent phase (Informational / Exploitation / Post-Exploitation) with phase-specific color |
 | **Step Counter** | Current iteration number of the agent |
@@ -583,6 +584,21 @@ Each scan type (Recon, GVM, GitHub Hunt, TruffleHog) has its own independent log
 
 The AI Agent drawer is the most feature-rich panel. It provides a full chat interface for interacting with the autonomous AI agent. See the dedicated **[AI Agent Guide](AI-Agent-Guide)** for a complete walkthrough.
 
+The drawer header also has a **folder icon** that opens the **FileSystem Drawer** on the left side of the screen — same drawer as the toolbar folder icon, convenient for dropping files mid-conversation. See [Agent Workspace](Agent-Workspace).
+
+---
+
+## FileSystem Drawer
+
+The **FileSystem Drawer** slides in from the left side of the screen and gives you direct access to the per-project workspace the AI agent is reading and writing — drag-and-drop uploads, breadcrumb file navigation, inline previews with SHA-256 / mode / mtime properties, per-folder tar.gz downloads, and a Jobs tab tracking every background scan the agent has spawned (status badges, log viewing, cancel).
+
+Two entry points open the same drawer:
+
+- The folder icon in the [Graph Toolbar](#graph-toolbar) Agent Status group.
+- The folder icon in the [AI Agent Drawer](#ai-agent-drawer) header.
+
+See the dedicated **[Agent Workspace](Agent-Workspace)** page for the full operator walkthrough, the four protected default folders (`notes/`, `tool-outputs/`, `jobs/`, `uploads/`), the 24 `fs_*` and 5 `job_*` tools the agent can call, and the auto-offload behavior for huge tool outputs.
+
 ---
 
 ## Next Steps
@@ -591,3 +607,4 @@ Now that you're familiar with the Red Zone, learn how to:
 
 - **[Run your first reconnaissance](Running-Reconnaissance)** to populate the graph
 - **[Use the AI Agent](AI-Agent-Guide)** to analyze findings and perform automated pentesting
+- **[Drop files into the Agent Workspace](Agent-Workspace)** so the agent can read them on its next think step

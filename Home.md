@@ -31,6 +31,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Running Reconnaissance](Running-Reconnaissance) | Starting scans, real-time logs, the parallelized fan-out/fan-in pipeline, downloading results |
 | [AI Agent Guide](AI-Agent-Guide) | Chat interface, agent phases, Wave Runner (parallel tools), approval workflows, guidance, reports |
 | [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists) | Fan-out the agent into N specialist sub-agents on independent angles; per-member panels, per-member tool approvals, every project parameter explained |
+| [Agent Workspace](Agent-Workspace) | Per-project filesystem the agent + the kali-sandbox + you all share — drag-and-drop drawer, 24 `fs_*` tools, 5 `job_*` background-job tools, auto-offload of huge tool outputs |
 | [Reverse Shells](Reverse-Shells) | Live session interaction, Command Whisperer, meterpreter/shell management, session upgrade |
 | [RedAmon Terminal](Red-Zone#redamon-terminal) | Direct interactive Kali sandbox shell via xterm.js — fullscreen, auto-reconnect, all pentesting tools |
 

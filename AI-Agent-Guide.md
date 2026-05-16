@@ -472,6 +472,8 @@ The agent has access to 23 built-in tools out of the box, each designed for a sp
 
 > **Adding more tools**: beyond the 23 built-ins documented below, you can plug **any Model-Context-Protocol (MCP) server** into the agent as a tool plugin — Shodan, GitHub, Censys, Hugging Face, Burp Suite, your own internal MCPs, and 35+ pre-vetted presets. They auto-appear in this section's Tool Matrix and in the agent's system prompt within ~1 second of save. See **[MCP Tool Plugins](MCP-Tool-Plugins)** for the full operator manual.
 
+> **Workspace tools (29 more):** the agent also gets **24 filesystem tools** (`fs_read`, `fs_write`, `fs_edit`, `fs_grep`, `fs_glob`, `fs_diff`, `fs_archive`, …) and **5 background-job tools** (`job_spawn`, `job_status`, `job_wait`, `job_cancel`, `job_list`) for working with the per-project workspace. They're available in all three phases. The drawer side of the same feature — drag-and-drop uploads, file previews, job status badges, log viewing — lives behind the folder icon in the graph toolbar and in the AI Agent drawer header. See **[Agent Workspace](Agent-Workspace)** for the full reference.
+
 ### query_graph
 
 **Purpose:** Query the Neo4j graph database using natural language.

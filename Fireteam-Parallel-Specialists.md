@@ -224,6 +224,7 @@ Every safety mechanism that applies to the root agent **also applies to every fi
 ## Next Steps
 
 - **[AI Agent Guide](AI-Agent-Guide)** — full operator guide for the agent, including the chat interface, phases, and approval workflows.
+- **[Agent Workspace](Agent-Workspace)** — the per-project filesystem every fireteam member shares with the parent agent; `fs_diff vs_last_read` is how members detect each other's concurrent writes, and `job_spawn` lets each member detach long-running scans without blocking the wave.
 - **[Rules of Engagement (RoE)](Rules-of-Engagement)** — the contract framework that every fireteam member inherits from the parent.
 - **[Agent Skills](Agent-Skills)** — built-in and user attack skills that drive the per-member missions when a wave is deployed.
 - **[Project Settings Reference](Project-Settings-Reference)** — full reference for every project parameter, including the `FIRETEAM_*` group.
