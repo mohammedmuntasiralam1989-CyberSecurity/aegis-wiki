@@ -93,6 +93,8 @@ The tools are organized into pipeline stages from left to right:
 | **CVE & MITRE** | CVE Lookup, MITRE | Technology-based CVE lookup and MITRE ATT&CK/CWE/CAPEC enrichment |
 | **Security Checks** | Security Checks | 26 security configuration checks (TLS, headers, DNS, auth, exposure) |
 
+> **Cross-cutting layer — Adversarial AI signal extraction.** Independently of the stages above, every Discovery, Port Scanning, and HTTP Probing tool also runs a thin AI-aware hook that tags AI services (local LLM runtimes, vector DBs, AI frontends, proxies, SDK clients) on the same graph nodes it normally writes. The hooks live inside the existing modules, gated by per-feature toggles, and produce `ai_*` / `is_ai_*` properties plus `Technology(category=ai-*)` nodes. See [Adversarial AI Recon](Adversarial-AI-Recon) for the full breakdown.
+
 ---
 
 ## Chain Breaking and Alerts

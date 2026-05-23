@@ -15,10 +15,10 @@ Represent the network topology:
 | Node | Key Properties | Description |
 |------|---------------|-------------|
 | **Domain** | name, registrar, creation_date, expiration_date, WHOIS data | Root domain with full WHOIS information |
-| **Subdomain** | name, has_dns_records, status, status_codes, http_live_url_count | Discovered hostname with HTTP liveness (status: "resolved", "no_http", or HTTP code like "200", "404") |
+| **Subdomain** | name, has_dns_records, status, status_codes, http_live_url_count, `ai_service_hint` | Discovered hostname with HTTP liveness (status: "resolved", "no_http", or HTTP code like "200", "404"). `ai_service_hint` is set when TXT/NS records reveal an AI provider tenancy -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
 | **IP** | address, version, is_cdn, cdn_name, asn | Resolved IP address with CDN/ASN metadata |
 | **Port** | number, protocol, state | Open port on an IP |
-| **Service** | name, product, version, banner | Running service with version info |
+| **Service** | name, product, version, banner, `ai_runtime_version` | Running service with version info. `ai_runtime_version` is set when Nmap's `-sV` product/version matches a known AI runtime (ollama, vllm, litellm, tgi, triton, llama.cpp) -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
 | **ExternalDomain** | domain, sources, redirect_from_urls, redirect_to_urls, status_codes_seen, times_seen | Out-of-scope domain encountered during recon (redirects, crawling, historical scans) |
 
 ### Web Application Nodes
@@ -27,8 +27,8 @@ Represent the application layer:
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **BaseURL** | url, status_code, title, server, response_time_ms, resolved_ip | Live HTTP endpoint with response metadata |
-| **Endpoint** | path, method, has_parameters, is_form, source | Discovered URL path with HTTP method |
+| **BaseURL** | url (scheme://host:port), scheme, host, source | One per HTTP service. Identifies the service location; per-path response data lives on `Endpoint`. |
+| **Endpoint** | path, method, baseurl, status_code, title, server, response_time_ms, resolved_ip, has_parameters, is_form, source, `is_ai_framework_detected`, `ai_framework_name`, `ai_frontend_product_guess` | Discovered URL path with HTTP method + full response metadata. AI-surface annotations live here -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
 | **Parameter** | name, position (query/body/header/path), is_injectable | Input parameter, flagged when vulnerable |
 
 ### Technology & Security Nodes
@@ -37,7 +37,7 @@ Represent detected software and security posture:
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **Technology** | name, version, categories, confidence, detected_by, known_cve_count | Framework, library, or server |
+| **Technology** | name, version, categories, confidence, detected_by, known_cve_count | Framework, library, or server. `category` values starting with `ai-` (`ai-runtime`, `ai-vector-db`, `ai-framework`, `ai-proxy`, `ai-frontend`, `ai-sdk-client`) flag AI-surface technologies; `detected_by` values starting with `httpx-ai-` or `*-ai-port` identify the AI signal channel -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
 | **Header** | name, value, is_security_header | HTTP response header |
 | **Certificate** | subject_cn, issuer, not_after, san, tls_version | TLS certificate details |
 | **DNSRecord** | type (A/AAAA/MX/NS/TXT/SOA), value, ttl | DNS record |
@@ -90,9 +90,9 @@ Port ──RUNS_SERVICE──> Service
 Port ──SERVES_URL──> BaseURL
 Service ──POWERED_BY──> BaseURL
 BaseURL ──HAS_ENDPOINT──> Endpoint
-BaseURL ──USES_TECHNOLOGY──> Technology
-BaseURL ──HAS_HEADER──> Header
-BaseURL ──HAS_CERTIFICATE──> Certificate
+Endpoint ──USES_TECHNOLOGY──> Technology    [http_probe — incl. AI signatures]
+Endpoint ──HAS_HEADER──> Header
+Endpoint ──HAS_CERTIFICATE──> Certificate
 Endpoint ──HAS_PARAMETER──> Parameter
 Technology ──HAS_KNOWN_CVE──> CVE
 CVE ──HAS_CWE──> MitreData

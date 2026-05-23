@@ -22,6 +22,7 @@
 
 **Scanning & OSINT**
 
+- [Adversarial AI Recon](Adversarial-AI-Recon)
 - [JS Reconnaissance](JS-Reconnaissance)
 - [GraphQL Security Testing](GraphQL-Security-Testing)
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection)

@@ -39,6 +39,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 | Page | What You'll Learn |
 |------|-------------------|
+| [Adversarial AI Recon](Adversarial-AI-Recon) | AI-surface signal extraction inside the standard recon pipeline -- DNS provider hints, AI port catalog, runtime-version regex, HTTP header/title/favicon signatures across LLM runtimes, vector DBs, frontends, proxies, and SDK clients |
 | [JS Reconnaissance](JS-Reconnaissance) | Deep JavaScript analysis -- secrets, endpoints, dependency confusion, source maps, DOM sinks, framework detection |
 | [GraphQL Security Testing](GraphQL-Security-Testing) | Dedicated GraphQL scanner -- endpoint discovery, introspection leaks, schema extraction, sensitive-field detection, 12 graphql-cop misconfig checks |
 | [Subdomain Takeover Detection](Subdomain-Takeover-Detection) | Layered takeover scanner -- Subjack + Nuclei takeover templates + BadDNS (AGPL-3.0 isolated sidecar), dedup across tools, confidence scoring, verdicts |
@@ -95,6 +96,7 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **Network Vulnerability Scanning** — GVM/OpenVAS integration with 170,000+ NVTs
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
 - **TruffleHog Secret Scanning** — 700+ secret detectors with optional live API verification
+- **Adversarial AI Recon** -- AI-surface signal extraction inside the standard recon pipeline; finds local model runtimes, vector DBs, AI frontends, AI proxies, and SDK clients via DNS hints, port catalog, Nmap regex, and HTTP header/title/favicon signatures -- all black-box, no API keys
 - **JS Reconnaissance** -- deep JavaScript analysis with 90+ secret patterns, source map discovery, dependency confusion detection, and endpoint extraction
 - **GraphQL Security Testing** -- dedicated scanner for GraphQL APIs with introspection detection, schema extraction, sensitive-field flagging, and 12 graphql-cop misconfig checks
 - **Subdomain Takeover Detection** -- three-engine layered scanner (Subjack + Nuclei takeover templates + BadDNS AGPL-3.0 sidecar) with cross-tool dedup, 12+ auto-exploitable providers, and confidence-scored verdicts
