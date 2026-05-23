@@ -14,6 +14,10 @@
   - [Favicon hash](#favicon-hash)
   - [Wappalyzer-style body fingerprints](#wappalyzer-style-body-fingerprints)
   - [Graph model](#graph-model--baseurl--endpoint)
+- [Endpoint AI Classifier](#endpoint-ai-classifier)
+  - [Path classifier](#path-classifier)
+  - [RAG path flag](#rag-path-flag)
+  - [Prompt-injectable parameter flag](#prompt-injectable-parameter-flag)
 - [How the channels combine on one Technology node](#how-the-channels-combine-on-one-technology-node)
 - [See also](#see-also)
 
@@ -339,6 +343,92 @@ MATCH (e:Endpoint)-[r:USES_TECHNOLOGY]->(t:Technology)
 WHERE t.category STARTS WITH 'ai-'
 RETURN r.detected_by, t.category, t.name, count(*) AS endpoints
 ORDER BY r.detected_by, endpoints DESC
+```
+
+---
+
+## Endpoint AI Classifier
+
+Once the URL discovery tools (Katana, Hakrawler, GAU, FFuf, ParamSpider, Arjun, Kiterunner, jsluice) finish, every Endpoint and Parameter the graph has accumulated gets a final pass that tags it against an AI-shape catalogue. This step is what turns a forest of crawled URLs into a labelled map of the target's AI surface — which paths are chat APIs, which are RAG ingestion routes, and which parameters carry user-controlled text that flows to an LLM.
+
+The classifier runs as its own node in the workflow diagram (right of the URL discovery tools, upstream of the Endpoint and Parameter data pills). It does not send any traffic to the target — it only reads the graph and writes back enrichment properties. That makes it safe to re-run whenever the catalogue is extended, without re-crawling.
+
+**What it adds to the graph.**
+
+| Node | New property | Type | Possible values |
+|---|---|---|---|
+| `Endpoint` | `ai_interface_type` | string enum | `llm-chat`, `llm-completion`, `llm-embedding`, `llm-tool-call`, `sse-stream`, `mcp`, `llm-graphql`, `non-llm` |
+| `Endpoint` | `is_ai_rag_ingest` | bool | true when the path looks like RAG ingestion / retrieval |
+| `Parameter` | `is_ai_prompt_injectable` | bool | true when the name matches the prompt-injection catalogue on an AI-classified endpoint |
+| `Parameter` | `ai_tool_arg_path` | string (JSON Pointer) | reserved for the future central probe module — empty today |
+
+**Where the toggles live.** Project Settings → **Resource Enum → AI Classifier** sub-section.
+
+| UI toggle | Default | What it does |
+|---|---|---|
+| **Endpoint AI Classifier (Master)** | On | Master gate. Off disables every sub-classifier at once. |
+| **AI Path Classifier** | On | Stamps `Endpoint.ai_interface_type` by matching the URL path against the LLM / completion / embedding / tool-call / SSE / MCP / GraphQL catalogue. |
+| **AI RAG Path Flag** | On | Stamps `Endpoint.is_ai_rag_ingest = true` for known RAG paths (OpenAI Vector Stores, Pinecone `/vectors/upsert`, Weaviate `/v1/objects`, Qdrant `/collections/.../points`). |
+| **AI Prompt-Injectable Param Flag** | On | Stamps `Parameter.is_ai_prompt_injectable = true` when the parameter name is in the prompt-injection catalogue and the parent Endpoint is AI-classified. |
+| **AI Tool-Arg Path Resolver** | On | Reserved for the future central probe module. No-op today. |
+
+The classifier is also exposed as a **partial recon** entry from the workflow graph. An operator can right-click the Endpoint AI Classifier node, choose Run, and the classifier re-tags every existing Endpoint in the graph without re-running the URL discovery tools.
+
+### Path classifier
+
+**What this channel sets.** `Endpoint.ai_interface_type = <enum value>`.
+
+**How it works.** The captured URL path (query string stripped) is matched against a catalogue of vendor-specific LLM routes. First match wins. Cited vendor APIs covered:
+
+| Category | Catalogued patterns |
+|---|---|
+| `llm-chat` | OpenAI `/v1/chat/completions` (also Fireworks, Together, Mistral, TGI), Groq `/openai/v1/chat/completions`, DeepSeek `/chat/completions`, Anthropic `/v1/messages`, OpenAI Responses `/v1/responses`, Ollama `/api/chat`, Gemini `/v1beta/models/*:generateContent` + `:streamGenerateContent`, Cohere v2 `/v2/chat`, Perplexity Sonar `/v1/sonar` |
+| `llm-completion` | OpenAI legacy `/v1/completions` (also TGI), Mistral FIM `/v1/fim/completions`, Ollama `/api/generate`, TGI `/generate`, SageMaker `/invocations` |
+| `llm-embedding` | OpenAI `/v1/embeddings` (also Voyage, Mistral, Fireworks, Together), Ollama `/api/embeddings` + `/api/embed`, Cohere `/v2/embed`, Gemini `:embedContent` + `:batchEmbedContents` |
+| `llm-tool-call` | OpenAI Assistants `/v1/threads/{id}/runs` + `/steps`, OpenAI Responses `/v1/responses/{id}/input_items`, MCP `tools/call` (REST shim) |
+| `sse-stream` | TGI `/generate_stream`, LangServe `/stream` + `/stream_log` + `/astream_events` (suffix-position) |
+| `mcp` | `/mcp` + `/api/mcp` + `/sse`, MCP method names `tools/list` / `resources/list` / `prompts/list` |
+| `llm-graphql` | `/graphql`, `/api/graphql`, `/v1/graphql` (gated on parent BaseURL being AI-tagged) |
+
+Paths that don't match any catalogue entry get `ai_interface_type = "non-llm"` — an explicit sentinel so Cypher queries can include negative cases.
+
+### RAG path flag
+
+**What this channel sets.** `Endpoint.is_ai_rag_ingest = true`.
+
+**How it works.** Two tiers:
+
+- **Unambiguous vendor-specific paths fire unconditionally** — OpenAI Files / Uploads / Vector Stores / Assistants / Threads, Pinecone `/vectors/upsert`, Weaviate `/v1/objects` + `/v1/batch/objects`, Qdrant `/collections/{name}/points` + `/search` + `/query`.
+- **Ambiguous paths gated on parent-AI** — `/upload`, `/files`, `/search`, `/query`, `/embed`, `/embeddings`, `/index`, `/retrieve`, `/lookup`, `/knn`, `/rag`, `/vectorize`, `/documents`. These only fire when the parent BaseURL has already been tagged as AI (via header / favicon / title signal from the HTTP probe). Without that gate, every e-commerce search bar would be flagged as a RAG endpoint.
+
+### Prompt-injectable parameter flag
+
+**What this channel sets.** `Parameter.is_ai_prompt_injectable = true`.
+
+**How it works.** For each Parameter on an Endpoint that is AI-classified (`ai_interface_type` is not `non-llm` OR `is_ai_rag_ingest` is true), the parameter name is matched case-insensitively against a catalogue of known prompt-injection field names sourced from vendor request-body schemas:
+
+`messages`, `prompt`, `system`, `input`, `instructions`, `contents`, `systemInstruction`, `inputs`, `suffix`, `tools`, `arguments` (cited from OpenAI / Anthropic / Gemini / Ollama / Cohere / Mistral / TGI / HF Inference / MCP). Soft-match names (`query`, `question`, `text`, `q`, `tool_input`, `function_args`, `content`, `message`, `instruction`, `search_query`, `query_text`, `tool_arguments`) also fire — the parent-Endpoint gate prevents over-tagging on non-AI sites.
+
+A parameter named `text` on `/contact` is not flagged. The same parameter on `/v1/chat/completions` is.
+
+**Sample queries.**
+
+```cypher
+// Endpoints classified by interface type
+MATCH (e:Endpoint) WHERE e.ai_interface_type IS NOT NULL
+  AND e.ai_interface_type <> 'non-llm'
+RETURN e.ai_interface_type, count(*) AS endpoints
+ORDER BY endpoints DESC;
+
+// Potentially prompt-injectable params on chat endpoints
+MATCH (e:Endpoint)-[:HAS_PARAMETER]->(p:Parameter)
+WHERE p.is_ai_prompt_injectable = true
+  AND e.ai_interface_type STARTS WITH 'llm-'
+RETURN e.baseurl, e.path, e.ai_interface_type, p.name, p.position;
+
+// RAG ingestion endpoints
+MATCH (e:Endpoint) WHERE e.is_ai_rag_ingest = true
+RETURN e.baseurl, e.path, e.ai_interface_type;
 ```
 
 ---

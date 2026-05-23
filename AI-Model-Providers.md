@@ -98,9 +98,17 @@ Enter your API key from [openrouter.ai/settings/keys](https://openrouter.ai/sett
 
 ### AWS Bedrock
 
-Enter your AWS Region, Access Key ID, and Secret Access Key. Create an IAM user with `bedrock:InvokeModel` and `bedrock:ListFoundationModels` permissions. Foundation models on Bedrock are automatically enabled across all commercial regions — no manual model access activation required.
+Bedrock supports two authentication methods. Pick one via the **Authentication Method** segmented control in the provider form.
+
+**IAM Access Keys (SigV4).** Enter your AWS Region, Access Key ID, and Secret Access Key. Create an IAM user with `bedrock:InvokeModel`, `bedrock:InvokeModelWithResponseStream`, and `bedrock:ListFoundationModels` permissions (or attach the AWS-managed `AmazonBedrockFullAccess` policy). Long-lived, traditional auth.
+
+**Long-term API Key (bearer auth).** Generate one in the Bedrock console under **API keys -> Long-term API keys**. Paste the resulting `ABSK...` token into the **Bedrock API Key** field. Single secret, simpler to rotate. Permissions are inherited from the IAM identity that issued the key. Internally this is sent as `Authorization: Bearer <token>` and works against both the Bedrock control plane and `bedrock-runtime`.
+
+> **Short-term API keys are not supported.** They expire when the AWS console session that issued them ends (≤12 h), which would silently break long-running scans. Use IAM keys or long-term API keys.
 
 > **Recommended region:** `us-east-1` (N. Virginia) has the widest model availability.
+
+> **Model access** must still be enabled per-model in the Bedrock console (**Model access** tab) before models appear in the picker. Anthropic Claude models on Bedrock require an explicit grant — instant for most, manual approval for some.
 
 ### OpenAI-Compatible Provider
 
