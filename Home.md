@@ -39,8 +39,8 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 | Page | What You'll Learn |
 |------|-------------------|
-| [Adversarial AI Recon](Adversarial-AI-Recon) | AI-surface signal extraction inside the standard recon pipeline -- DNS provider hints, AI port catalog, runtime-version regex, HTTP header/title/favicon signatures across LLM runtimes, vector DBs, frontends, proxies, and SDK clients |
-| [JS Reconnaissance](JS-Reconnaissance) | Deep JavaScript analysis -- secrets, endpoints, dependency confusion, source maps, DOM sinks, framework detection |
+| [Adversarial AI Recon](Adversarial-AI-Recon) | AI-surface signal extraction inside the standard recon pipeline -- DNS provider hints, AI port catalog, runtime-version regex, HTTP header/title/favicon signatures, endpoint AI classifier (`ai_interface_type`, `is_ai_rag_ingest`, prompt-injectable params), and JS Recon AI SDK detection (vendor SDK imports, hard-coded provider keys, dangerouslyAllowBrowser opt-in, AI-frontend product markers in JS bundles) across LLM runtimes, vector DBs, frontends, proxies, and SDK clients |
+| [JS Reconnaissance](JS-Reconnaissance) | Deep JavaScript analysis -- secrets, endpoints, dependency confusion, source maps, DOM sinks, framework detection, AI SDK detection (Phase 6 of the Adversarial AI rollout) |
 | [GraphQL Security Testing](GraphQL-Security-Testing) | Dedicated GraphQL scanner -- endpoint discovery, introspection leaks, schema extraction, sensitive-field detection, 12 graphql-cop misconfig checks |
 | [Subdomain Takeover Detection](Subdomain-Takeover-Detection) | Layered takeover scanner -- Subjack + Nuclei takeover templates + BadDNS (AGPL-3.0 isolated sidecar), dedup across tools, confidence scoring, verdicts |
 | [VHost & SNI Enumeration](VHost-and-SNI-Enumeration) | Hidden virtual host discovery via L7 (HTTP Host header) + L4 (TLS SNI) probes per candidate hostname; reveals reverse-proxy / k8s ingress / Cloudflare routing |

@@ -18,6 +18,11 @@
   - [Path classifier](#path-classifier)
   - [RAG path flag](#rag-path-flag)
   - [Prompt-injectable parameter flag](#prompt-injectable-parameter-flag)
+- [JS Recon AI SDK Detection](#js-recon-ai-sdk-detection)
+  - [Five signal channels](#five-signal-channels)
+  - [Gemini disambiguation](#gemini-disambiguation)
+  - [Constructor-context suppression](#constructor-context-suppression)
+  - [Secret enrichment (value-prefixed reuse)](#secret-enrichment-value-prefixed-reuse)
 - [How the channels combine on one Technology node](#how-the-channels-combine-on-one-technology-node)
 - [See also](#see-also)
 
@@ -68,6 +73,11 @@ Phase 4  HTTP Probing         →  Endpoint.is_ai_framework_detected
                                   Endpoint.ai_framework_name
                                   Endpoint.ai_frontend_product_guess
                                   Technology(category=ai-*) via httpx-ai-{header,title,favicon}
+Phase 5  Resource Enum         →  Endpoint.ai_interface_type
+                                  Endpoint.is_ai_rag_ingest
+                                  Parameter.is_ai_prompt_injectable
+Phase 6  JS Recon AI SDK       →  JsReconFinding(finding_type=ai-sdk-*)
+                                  Secret.ai_provider (enrichment of existing Secret nodes)
 ```
 
 Each phase reads its own settings toggle. All toggles are **default-enabled** so a fresh project picks up AI annotations with zero extra configuration.
@@ -430,6 +440,130 @@ RETURN e.baseurl, e.path, e.ai_interface_type, p.name, p.position;
 MATCH (e:Endpoint) WHERE e.is_ai_rag_ingest = true
 RETURN e.baseurl, e.path, e.ai_interface_type;
 ```
+
+---
+
+## JS Recon AI SDK Detection
+
+The previous five hooks scan signals the rest of the pipeline already gathered for free — DNS records, ports, banners, headers, titles, URL paths. **JS Recon AI SDK Detection** extends the catalogue into a place those hooks structurally cannot reach: the **JavaScript bundles** that modern SPAs ship to the browser.
+
+Bundles are a fundamentally different vantage point. The `http_probe` Wappalyzer pass scans the initial HTML response body (capped at ~512KB), which catches inline scripts and the first JS chunk. But on any Next.js / Vite / Webpack app the *interesting* AI imports — `@anthropic-ai/sdk`, `@langchain/openai`, `@google/genai`, `@modelcontextprotocol/sdk`, Pinecone/Qdrant clients — almost always live in **separate async-loaded chunks** the http_probe never sees. Worse, when developers hard-code API keys (it happens more often than you'd hope), the keys also end up in those chunks, base64-shaped and ready to grep.
+
+This phase teaches `js_recon` to run a new analysis pass over every JavaScript file it already downloads, using the same `recon/helpers/ai_signal_catalog.py` source of truth. **No new module, no new traffic** — pure pattern matching over bytes already on disk.
+
+**What it adds to the graph.** Each match becomes a new `JsReconFinding` node (the existing label for everything js_recon writes) with one of five new `finding_type` values:
+
+- `ai-sdk-client` — vendor SDK import string (`import OpenAI from "openai"`, `require("@langchain/anthropic")`, …)
+- `ai-sdk-key-literal` — a provider API key hard-coded into the bundle
+- `ai-sdk-browser-allowed` — the OpenAI/Anthropic `dangerouslyAllowBrowser: true` opt-in
+- `ai-frontend-detected` — Open WebUI, Flowise, Gradio, etc. product markers in shipped JS chunks
+- `ai-provider-url` — provider base URLs (api.openai.com, generativelanguage.googleapis.com, …)
+
+For `ai-sdk-key-literal` findings whose captured value overlaps an existing `Secret` node (caught earlier by the legacy `JS_SECRET_PATTERNS` scan), the matching Secret gets a new `ai_provider` property set to the AI vendor name. This is the "value-prefixed reuse" pattern: rather than build a parallel Secret taxonomy, AI context is grafted onto the existing one so generic-secret queries pivot straight to AI findings.
+
+**Where the toggle lives.** Project Settings → **JS Reconnaissance** → **AI SDK Detection** (default on). Pure regex over data js_recon already harvested; sends no additional traffic to the target.
+
+### Five signal channels
+
+The catalogue is a single ordered pipeline inside `match_ai_sdk(content)`:
+
+1. **Constructor-context key patterns run first.** A `new OpenAI({apiKey:"sk-proj-…"})` literal yields **one** finding with `sdk_name="OpenAI SDK constructor"`. The matched byte range goes into a "claimed" set.
+2. **Prefix-anchored key patterns run second.** Any standalone `sk-proj-…`/`sk-ant-…`/`hf_…`/`gsk_…`/etc. literal is detected — *except* matches that fall inside a claimed range from step 1 (which would be a duplicate finding for the same constructor key).
+3. **SDK imports.** Every npm package name shipped as a string literal (`"openai"`, `"@anthropic-ai/sdk"`, `"@langchain/openai"`, `"@modelcontextprotocol/sdk"`, `"@pinecone-database/pinecone"`, ~65 vendors total).
+4. **Browser-mode flags.** `dangerouslyAllowBrowser: true` (OpenAI/Anthropic), the terser-minified `!0` form, the JSON-stringified `"dangerouslyAllowBrowser":true` (Next.js `__NEXT_DATA__`).
+5. **Frontend product markers + provider URLs.** Open WebUI `WEBUI_NAME`, Gradio `customElements.define("gradio-app", …)`, Streamlit `stApp` testids, etc., plus 22 provider base URLs (OpenAI, Anthropic, Cohere, Groq, Together, Bedrock, Azure OpenAI, Cloudflare AI Gateway, …).
+
+| Category | Severity range | Confidence | Typical use |
+|---|---|---|---|
+| `ai-sdk-key-literal` (constructor) | critical | high | The smoking gun — fix immediately |
+| `ai-sdk-key-literal` (prefix, env-var leak, Bearer/x-api-key header) | high–critical | medium–high | Same gravity, multiple shapes |
+| `ai-sdk-browser-allowed` | critical (OpenAI/Anthropic) | high | Means the key is on the client by design |
+| `ai-sdk-client` | medium–high | high | Confirms AI integration even with no key visible |
+| `ai-frontend-detected` | medium | high | Confirms self-hosted AI product |
+| `ai-provider-url` | medium | high | Confirmatory; pair with import/key to escalate |
+
+### Gemini disambiguation
+
+Google's `AIzaSy[A-Za-z0-9_-]{33}` key format is shared by **Gemini, Maps, Firebase, YouTube Data, Translate**, and every other Google service — they're all the same shape. Treating every match as a Gemini leak would flood reports with false positives.
+
+The catalogue handles this with a **post-match disambiguation rule**. When the AIzaSy pattern fires, the helper scans ±2KB around the match for any of these Gemini-specific tokens:
+
+```
+@google/genai, @google/generative-ai, GoogleGenerativeAI, GoogleGenAI,
+generativelanguage.googleapis.com, gemini-1.5, gemini-2, x-goog-api-key
+```
+
+| Context found within ±2KB? | sdk_name | severity |
+|---|---|---|
+| Yes | `Google Gemini API Key` | critical |
+| No | `Google API Key (likely Maps/Firebase)` | medium |
+
+Both findings are emitted (operators can still investigate the Maps/Firebase case), but the severity-weighted risk score escalates only when there's real evidence of Gemini integration.
+
+### Constructor-context suppression
+
+The pattern `new OpenAI({apiKey: "sk-proj-…T3BlbkFJ…"})` would match TWO regexes in isolation:
+1. The constructor-context pattern (captures the SDK + key together, severity critical)
+2. The prefix-anchored pattern (captures just the `sk-proj-…` key, severity critical)
+
+Without dedup, every leaked SDK key would emit two parallel findings — same value, different framing. The matcher resolves this by running constructors first, recording their `(start, end)` spans in a `claimed_ranges` list, and suppressing any subsequent prefix match whose span falls inside a claimed range. The result is **exactly one finding per leaked key**, attributed to its specific SDK (so `Anthropic SDK constructor` instead of generic `Anthropic API Key`).
+
+### Secret enrichment (value-prefixed reuse)
+
+When `match_ai_sdk` detects a hard-coded AI key in a JS file, the legacy `JS_SECRET_PATTERNS` pass has almost certainly **also** detected it (their regex sets overlap on every common AI vendor prefix). Without coordination, the graph would carry two parallel finding nodes for one underlying problem — confusing operators, inflating counts, double-weighting the risk score.
+
+The Phase 6 graph mixin solves this with the same "value-prefixed reuse" rule the rest of the AI rollout follows. Pseudocode:
+
+```
+For every JsReconFinding(finding_type = 'ai-sdk-key-literal'):
+  1. Create the JsReconFinding node (the structural-context view: SDK
+     constructor span, byte offset, sdk_name).
+  2. MATCH any pre-existing Secret with the same source_url whose
+     matched_text starts with a known AI-key prefix (sk-, hf_, lsv2_,
+     gsk_, r8_, pcsk_, pplx-, xai-, csk-, tgp_, pa-, AIzaSy, co_, rpa_,
+     pk-lf-, fw_) AND overlaps the captured key value.
+  3. SET that Secret's ai_provider = <SDK constructor name> and
+     ai_finding_id = <new JsReconFinding id>.
+```
+
+The AI-prefix gate is critical. Without it, a Stripe `sk_live_…` literal living in the same JS file as an OpenAI key could be wrongly enriched as AI (Cypher's symmetric `CONTAINS` is a sharp tool). The strict prefix list ensures only Secret nodes that actually start with an AI vendor's key format get the enrichment.
+
+**Why this matters for the operator.** Existing secret-discovery queries — "show me every API key found in JS files" — automatically gain AI context. You don't need a new dashboard or a new query template; the same `MATCH (s:Secret)` clause now answers "and which of these are AI provider keys?" via `WHERE s.ai_provider IS NOT NULL`.
+
+**Sample queries against the graph.**
+
+```cypher
+// Every endpoint shipping an AI SDK to the browser (any vendor)
+MATCH (b:BaseURL)-[:HAS_JS_FILE]->(file:JsReconFinding {finding_type:'js_file'})
+  -[:HAS_JS_FINDING]->(jf:JsReconFinding)
+WHERE jf.finding_type = 'ai-sdk-client'
+RETURN b.url, file.source_url AS js_file, jf.sdk_name, jf.severity
+ORDER BY b.url;
+
+// CRITICAL: hard-coded AI provider keys in client-shipped JS
+MATCH (jf:JsReconFinding {finding_type:'ai-sdk-key-literal'})
+WHERE jf.severity = 'critical'
+RETURN jf.source_url AS file, jf.sdk_name AS leaked_for, jf.sample
+ORDER BY file;
+
+// Sites where the developer EXPLICITLY opted into shipping the key to the
+// browser via dangerouslyAllowBrowser
+MATCH (jf:JsReconFinding {finding_type:'ai-sdk-browser-allowed'})
+RETURN jf.source_url, jf.sdk_name;
+
+// Pivot from generic secret → AI provider (the value-prefixed reuse view)
+MATCH (s:Secret) WHERE s.ai_provider IS NOT NULL
+RETURN s.source_url, s.secret_type, s.ai_provider, s.validation_status, s.sample
+ORDER BY s.severity DESC;
+
+// Rollup: AI SDK findings by category and severity
+MATCH (jf:JsReconFinding)
+WHERE jf.finding_type STARTS WITH 'ai-'
+RETURN jf.finding_type AS category, jf.severity AS severity, count(*) AS n
+ORDER BY category, severity DESC;
+```
+
+The catalogue ships **164 patterns** across the 6 families (33 prefix-anchored keys + 18 constructor-context + 65 SDK imports + 3 browser flags + 23 frontend markers + 22 provider URLs). For end-to-end validation see the [guinea pig fixture suite](https://github.com/samugit83/redamon/tree/master/guinea_pigs/ai_surface_target) — 23 JS files served on port 9104, each engineered to exercise one specific detection branch including the Gemini disambiguation rule, constructor suppression, terser truthy-rewrites, and negative-case regression guards (jQuery + Stripe-only bundles that must produce zero AI findings).
 
 ---
 

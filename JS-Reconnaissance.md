@@ -11,7 +11,7 @@ JS Recon is RedAmon's deep JavaScript reconnaissance engine. It runs as **GROUP 
 
 ## What JS Recon Discovers
 
-JS Recon runs **six parallel analysis modules** via `ThreadPoolExecutor(max_workers=4)`:
+JS Recon runs **seven parallel analysis modules** via `ThreadPoolExecutor(max_workers=4)`:
 
 | Module | What It Finds | Severity Range |
 |--------|--------------|----------------|
@@ -21,6 +21,7 @@ JS Recon runs **six parallel analysis modules** via `ThreadPoolExecutor(max_work
 | **Dependency Confusion** | Scoped npm packages not registered on public npm (attacker could register them) | Critical - High |
 | **Endpoint Extraction** | REST APIs, GraphQL, WebSocket, router definitions, admin/debug paths, API docs | High - Info |
 | **Framework & Security** | Framework detection (12 built-in), DOM XSS sinks (15 patterns), dev comments with sensitive keywords | Critical - Info |
+| **AI SDK Detection** (Phase 6) | LLM/vector-DB SDK imports, hard-coded provider keys, `dangerouslyAllowBrowser` opt-in, AI-frontend product markers in JS chunks, provider base URLs | Critical - Info |
 
 ---
 
@@ -167,6 +168,52 @@ React, Next.js, Vue.js, Nuxt, Angular, jQuery, Svelte, Ember.js, Backbone.js, Lo
 **Dev comment extraction** finds TODO/FIXME/HACK comments containing sensitive keywords (password, secret, admin, bypass, hardcoded).
 
 **Custom frameworks:** Upload a JSON file with additional framework signatures.
+
+---
+
+### 7. AI SDK Detection (Phase 6 — Adversarial AI rollout)
+
+Detects AI/LLM signals inside every JavaScript file the previous modules already downloaded. Reads from [`recon/helpers/ai_signal_catalog.py`](https://github.com/samugit83/redamon/blob/master/recon/helpers/ai_signal_catalog.py) — the same single source of truth used by every other Adversarial AI hook. Pure pattern matching; sends no additional traffic to the target.
+
+**Five new `JsReconFinding.finding_type` values:**
+
+| `finding_type` | What it catches | Typical severity |
+|---|---|---|
+| `ai-sdk-client` | Vendor SDK imports shipped to the browser. `openai`, `@anthropic-ai/sdk`, `@google/genai`, `@langchain/*` (12 sub-packages), `@llamaindex/*`, `ai/react` + `@ai-sdk/*` (12 providers), `@modelcontextprotocol/sdk`, Pinecone/Qdrant/Chroma/Weaviate clients, `langfuse`, `langsmith`, `portkey-ai`, `ollama`. 65 SDK families total. | medium–high |
+| `ai-sdk-key-literal` | Hard-coded provider API keys. Two tiers: prefix-anchored (OpenAI `sk-proj-*T3BlbkFJ*`, Anthropic `sk-ant-api03-*AA`, HuggingFace `hf_*`, Groq `gsk_*`, Replicate `r8_*`, Langfuse `sk-lf-*`, Pinecone `pcsk_*`, OpenRouter `sk-or-v1-*`, etc.) and constructor-context (paired with the SDK class to suppress false positives). Includes `NEXT_PUBLIC_*` env-var hydration leaks and `Bearer <key>`/`x-api-key` header literals. | critical |
+| `ai-sdk-browser-allowed` | The OpenAI/Anthropic SDK `dangerouslyAllowBrowser: true` escape hatch. Catches bareword JS, terser-minified `!0`, and JSON-stringified `"dangerouslyAllowBrowser":true` (the form seen in Next.js `__NEXT_DATA__` blobs). | critical |
+| `ai-frontend-detected` | AI-product markers in shipped JS chunks the http_probe HTML/title channels cannot see (those live in async-loaded chunks). Open WebUI `WEBUI_*` constants, Gradio `customElements.define("gradio-app",...)`, Streamlit `stApp` testids, Flowise `chatflowid`, LobeChat `@lobehub/*`, AnythingLLM, NextChat, BetterChatGPT, SillyTavern, ComfyUI, AUTOMATIC1111, InvokeAI, Jupyter-AI, Chainlit. | medium–high |
+| `ai-provider-url` | Provider base URLs hard-coded in bundles. OpenAI, Anthropic, Cohere, Gemini, Vertex AI, HuggingFace Inference, Replicate, Groq, Together, DeepSeek, Perplexity, Fireworks, Mistral, xAI, OpenRouter, AWS Bedrock regional endpoints, Azure OpenAI, Helicone/Portkey/Cloudflare AI gateways, Langfuse Cloud, LangSmith API. | medium |
+
+**Catalogue size:** 164 patterns across the 5 channels (33 prefix-anchored keys + 18 constructor-context + 65 SDK imports + 3 browser flags + 23 frontend markers + 22 provider URLs).
+
+**Constructor-context suppression.** The pattern `new OpenAI({apiKey: "sk-proj-...T3BlbkFJ..."})` would match both the constructor-context regex AND the prefix-anchored regex. Without dedup that's two findings for one underlying problem. The matcher records each constructor match's byte range in a "claimed" set; subsequent prefix matches whose span falls inside a claimed range are suppressed. **Result: exactly one finding per leaked key, attributed to its SDK** (`OpenAI SDK constructor` rather than generic `OpenAI API Key`).
+
+**Gemini disambiguation.** Google's `AIzaSy[A-Za-z0-9_-]{33}` key shape is shared by Gemini, Maps, Firebase, YouTube Data, Translate, and Cloud Functions. A naive match would flood reports with false positives. The catalogue scans ±2KB around each match for Gemini-specific tokens (`@google/genai`, `@google/generative-ai`, `GoogleGenerativeAI`, `generativelanguage.googleapis.com`, `gemini-1.5`, `x-goog-api-key`); if any are present the finding escalates to `Google Gemini API Key` / critical, otherwise it stays at `Google API Key (likely Maps/Firebase)` / medium.
+
+**Secret enrichment (value-prefixed reuse).** When an `ai-sdk-key-literal` finding's captured value overlaps an existing Secret node (caught earlier by the legacy `JS_SECRET_PATTERNS` scan), the matching Secret gets `ai_provider` and `ai_finding_id` properties set. The Cypher dedup is gated on the Secret's `matched_text` starting with a known AI-key prefix (`sk-`, `hf_`, `lsv2_`, `gsk_`, `r8_`, `pcsk_`, `pplx-`, `xai-`, `csk-`, `tgp_`, `pa-`, `AIzaSy`, `co_`, `rpa_`, `pk-lf-`, `fw_`) so Stripe/Slack/AWS literals that happen to co-locate in the same JS file are never wrongly enriched. Existing "show me all leaked API keys" queries automatically gain AI context: `MATCH (s:Secret) WHERE s.ai_provider IS NOT NULL`.
+
+**Toggle.** `JS Recon → AI SDK Detection` (default on). Disabling skips the pass entirely; existing js_recon findings are unaffected.
+
+**Example queries.**
+
+```cypher
+// Sites shipping an LLM SDK to the browser
+MATCH (b:BaseURL)-[:HAS_JS_FILE]->(:JsReconFinding {finding_type:'js_file'})
+  -[:HAS_JS_FINDING]->(jf:JsReconFinding {finding_type:'ai-sdk-client'})
+RETURN b.url, jf.sdk_name, jf.source_url AS js_file
+ORDER BY b.url;
+
+// CRITICAL: hard-coded keys in client-shipped JS
+MATCH (jf:JsReconFinding {finding_type:'ai-sdk-key-literal', severity:'critical'})
+RETURN jf.source_url, jf.sdk_name, jf.sample;
+
+// Pivot from generic Secret to AI provider
+MATCH (s:Secret) WHERE s.ai_provider IS NOT NULL
+RETURN s.source_url, s.secret_type, s.ai_provider, s.validation_status;
+```
+
+For the full catalogue rationale, signal channel architecture, and per-vendor cite list see [Adversarial AI Recon → JS Recon AI SDK Detection](Adversarial-AI-Recon#js-recon-ai-sdk-detection). For an end-to-end fixture suite (23 fixture JS files exercising every detection branch) see `guinea_pigs/ai_surface_target/` on port 9104.
 
 ---
 
@@ -495,7 +542,11 @@ JS Recon creates and updates the following Neo4j node types:
 
 All nodes include `user_id` and `project_id` for multi-tenant isolation. Graph updates run in a dedicated background thread.
 
-**JsReconFinding `finding_type` values:** `js_file`, `dependency_confusion`, `source_map_exposure`, `dom_sink`, `dev_comment`, `framework`, `email`, `internal_ip`, `object_reference`, `cloud_asset`, `external_domain`
+**JsReconFinding `finding_type` values:** `js_file`, `dependency_confusion`, `source_map_exposure`, `dom_sink`, `dev_comment`, `framework`, `email`, `internal_ip`, `object_reference`, `cloud_asset`, `external_domain`, plus the Phase 6 AI SDK values: `ai-sdk-client`, `ai-sdk-key-literal`, `ai-sdk-browser-allowed`, `ai-frontend-detected`, `ai-provider-url`
+
+**AI SDK findings carry extra properties** beyond the core set: `sdk_name` (canonical vendor product name), `ai_provider` (mirror of `sdk_name` for prefix-consistent queries), `sample` (redacted form of captured key — first 6 chars + `...` + last 4, never the full secret), `byte_offset` (stable across re-scans for idempotent MERGE), `detection_method='ai_sdk_catalogue'`.
+
+**Secret enrichment.** For `ai-sdk-key-literal` findings, the Phase 6 mixin also enriches matching `Secret` nodes (caught by the legacy `JS_SECRET_PATTERNS` scan) with `ai_provider` and `ai_finding_id`. This means existing "all leaked secrets" queries automatically gain AI context without a parallel taxonomy.
 
 **JsReconFinding core properties:** `id`, `finding_type`, `severity`, `confidence`, `title`, `detail`, `evidence`, `source_url`, `base_url`, `source`, `discovered_at`, `user_id`, `project_id`, `updated_at`
 

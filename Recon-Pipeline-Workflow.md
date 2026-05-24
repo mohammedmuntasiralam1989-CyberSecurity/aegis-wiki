@@ -93,7 +93,7 @@ The tools are organized into pipeline stages from left to right:
 | **CVE & MITRE** | CVE Lookup, MITRE | Technology-based CVE lookup and MITRE ATT&CK/CWE/CAPEC enrichment |
 | **Security Checks** | Security Checks | 26 security configuration checks (TLS, headers, DNS, auth, exposure) |
 
-> **Cross-cutting layer — Adversarial AI signal extraction.** Independently of the stages above, every Discovery, Port Scanning, and HTTP Probing tool also runs a thin AI-aware hook that tags AI services (local LLM runtimes, vector DBs, AI frontends, proxies, SDK clients) on the same graph nodes it normally writes. The hooks live inside the existing modules, gated by per-feature toggles, and produce `ai_*` / `is_ai_*` properties plus `Technology(category=ai-*)` nodes. See [Adversarial AI Recon](Adversarial-AI-Recon) for the full breakdown.
+> **Cross-cutting layer — Adversarial AI signal extraction.** Independently of the stages above, every Discovery, Port Scanning, HTTP Probing, Resource Enum, and JS Recon tool also runs a thin AI-aware hook that tags AI services (local LLM runtimes, vector DBs, AI frontends, proxies, SDK clients) on the same graph nodes it normally writes. The hooks live inside the existing modules, gated by per-feature toggles. Coverage so far: DNS provider hints (Phase 1), AI port catalog (Phase 2), Nmap runtime regex (Phase 3), HTTP header/title/favicon/Wappalyzer signatures (Phase 4), endpoint AI classifier with `ai_interface_type`/`is_ai_rag_ingest`/prompt-injectable params (Phase 5), and JS Recon AI SDK detection writing five new `JsReconFinding.finding_type ai-sdk-*` values + Secret enrichment (Phase 6). All hooks produce `ai_*` / `is_ai_*` properties plus `Technology(category=ai-*)` nodes; zero new graph labels. See [Adversarial AI Recon](Adversarial-AI-Recon) for the full breakdown.
 
 ---
 
@@ -190,7 +190,7 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 
 | Tool | Consumes | Produces | Enriches |
 |------|----------|----------|----------|
-| JS Recon | BaseURL, Endpoint | Secret, Endpoint | -- |
+| JS Recon | BaseURL, Endpoint | Secret, Endpoint, JsReconFinding (incl. Phase 6 `ai-sdk-*` finding types: `ai-sdk-client`, `ai-sdk-key-literal`, `ai-sdk-browser-allowed`, `ai-frontend-detected`, `ai-provider-url`) | Secret (Phase 6 mixin sets `ai_provider` + `ai_finding_id` on Secret nodes whose `matched_text` matches an AI key prefix and overlaps a Phase 6 captured value) |
 
 ### Vulnerability & Security Stage
 

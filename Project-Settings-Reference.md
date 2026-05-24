@@ -672,6 +672,7 @@ Files are downloaded via `urllib.request` with `Concurrency` workers, capped at 
 | DOM Sink Detection | true | Detect 15 DOM XSS sink patterns (innerHTML, eval, __proto__, etc.) |
 | Framework Detection | true | Identify 12 frameworks with version extraction |
 | Dev Comment Extraction | true | Extract TODO/FIXME/HACK comments with sensitive keywords |
+| AI SDK Detection | true | **Phase 6 — Adversarial AI**. Scan each JS file for AI/LLM SDK imports (OpenAI, Anthropic, Gemini, LangChain, LlamaIndex, Vercel AI SDK, MCP, vector DBs — ~65 vendors), hard-coded provider keys (sk-, sk-ant-, hf_, lsv2_, gsk_, r8_, AIzaSy with Gemini disambiguation, etc.), the OpenAI/Anthropic `dangerouslyAllowBrowser` opt-in (bareword, terser `!0`, and JSON-stringified forms), AI-frontend product markers in async-loaded chunks the http_probe Wappalyzer pass cannot see (Open WebUI, Flowise, Gradio, Streamlit, ComfyUI, SillyTavern, etc.), and provider base URLs. Writes `JsReconFinding` nodes with `finding_type ai-sdk-*` and enriches matching `Secret` nodes with `ai_provider`. Pure regex, no extra traffic. See [Adversarial AI Recon → JS Recon AI SDK Detection](Adversarial-AI-Recon#js-recon-ai-sdk-detection). |
 
 **Secret Validation:**
 

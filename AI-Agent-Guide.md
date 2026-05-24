@@ -126,26 +126,53 @@ When **Deep Think** is enabled (default: on — toggle it in **Project Settings 
 
 1. **Start of session** — first iteration, to establish an initial attack strategy before any tools are called
 2. **Phase transition** — immediately after moving to a new phase (e.g., informational → exploitation), to re-evaluate strategy with the new tool set
-3. **Failure loop** — when 3 or more consecutive tool executions fail (the agent detects repeated errors, failed exploits, or "no session" outcomes in the last 6 steps)
+3. **Unproductive streak** — when the LLM-classified productivity verdict marks 3 of the last 6 steps as `no_progress` / `duplicate` / `blocked`, or those steps hit the keyword-failure heuristic. Catches both hard errors AND the "successful-but-useless" loop (HTTP 200 on empty results, identical fuzzing fingerprints, repeated stable 404s) that a keyword-only failure check would miss.
 4. **Self-request** — the agent can trigger it on demand by setting `need_deep_think: true` when it feels stuck, stagnating, or unsure which vector to pursue
 
-**What the output contains (5 sections):**
+**What the output contains (6 sections):**
 
 | Section | Description |
 |---------|-------------|
 | **Situation** | Summary of what is known and where the agent stands |
+| **Competing Hypotheses** | ≥2 candidate explanations for the current evidence, each with `supporting_evidence` (specific iterations/steps that support it) and `disambiguating_probe` (ONE concrete test that would tell the alternatives apart). Required when the trigger is "unproductive streak" or when any chain finding has confidence ≥60. This is the anti-confirmation-bias mechanism: forcing the strategist to articulate ≥2 explanations before pivoting prevents locking onto the first plausible-sounding inference. |
 | **Attack Vectors** | All identified attack vectors worth considering |
-| **Approach** | The chosen strategy and rationale for why it is the best path forward |
+| **Approach** | The chosen strategy and rationale for why it is the best path forward, including which hypothesis it tests and how the chosen probe would falsify the alternatives |
 | **Priority** | Ordered list of next action steps (shown as arrows: step 1 → step 2 → step 3) |
 | **Risks** | What could go wrong and how to mitigate it |
 
-The analysis is injected into the agent's system prompt and guides all subsequent reasoning steps — the agent follows the plan unless new information invalidates it.
+The analysis is injected into the agent's system prompt and guides all subsequent reasoning steps — the agent follows the plan unless new information invalidates it. The Competing Hypotheses block leads the next iteration's prompt, pushing the agent toward a disambiguating probe rather than a confirming one.
 
 **Self-request mechanism:** The agent continuously evaluates its own progress. If it detects stagnation (repeating similar tools without new results, hitting a wall after multiple approaches, or facing too many options with no clear winner), it sets an internal flag that triggers a deep strategic re-evaluation on the very next iteration.
 
 **Performance impact:** Each trigger adds approximately one extra LLM call. For a typical session this means 1–3 additional calls (start + phase transition + occasional failure recovery). Recommended for complex targets with multiple services where strategic planning pays off.
 
-**UI:** Deep Think cards show a compact preview (the Situation line) when collapsed. Expand to see all 5 sections. A copy button lets you copy the full analysis to clipboard.
+**UI:** Deep Think cards show a compact preview (the Situation line) when collapsed. Expand to see all sections. A copy button lets you copy the full analysis to clipboard.
+
+### Diagnostic Annotations in Chain Context
+
+Every executed tool step is tagged with a diagnostic `error_class` and a `duration_ms` measurement, surfaced inline in the chain context the agent reads on every iteration:
+
+```
+- execute_curl [3ms, application_5xx_fast]: {'args': '-X POST .../jobs ...'}
+- execute_curl [105ms, application_4xx]: {'args': '-s .../robots.txt'}
+- execute_curl [77ms, tool_internal_error]: {'args': '-sv .../ 2>&1'}
+```
+
+The seven classes are:
+
+| Class | Meaning |
+|---|---|
+| `success` | 2xx response, no embedded error |
+| `shell_parser_error` | Bash/quoting failure — request never sent |
+| `transport_error` | DNS/connection/network failure — request never reached the app |
+| `tool_internal_error` | Tool wrapper itself failed (curl returncode, MCP error) |
+| `application_4xx` | Server returned 4xx — legitimate semantic rejection |
+| `application_5xx_fast` | 5xx in <50ms — parse-time crash, input likely never reached business logic |
+| `application_5xx_normal` | 5xx in ≥50ms — application or DB-level error |
+
+The split between `5xx_fast` and `5xx_normal` is the diagnostic that prevents the LLM from treating "all SQL payloads return 500" as evidence the vector is dead — a fast 5xx means the input never reached SQL execution, so the test is *inconclusive*, not *negative*.
+
+**Response-Uniformity Anomaly Detector:** when 5+ consecutive tool calls in the last 8 produce identical `error_class`, near-identical response size, AND all complete in under 50ms, a warning block is injected into the next prompt. The signature means the application is short-circuiting input uniformly (parse-time guard, framework validator, malformed request envelope) — NOT that the vulnerability class is exhausted. The warning explicitly instructs the agent: *"do not mark the current vector class 'tested' on the basis of these uniform responses — the test result is INCONCLUSIVE, not NEGATIVE."*
 
 ---
 
