@@ -120,7 +120,7 @@ The agent maintains a **todo list** that updates as it works. Items are marked a
 
 ### Deep Think Cards
 
-When **Deep Think** is enabled (default: on — toggle it in **Project Settings > Agent Behaviour**), the agent performs a structured strategic reasoning step at key decision points before acting. Deep Think cards appear in the timeline with a lightbulb icon.
+**Deep Think** is always active. The agent performs a structured strategic reasoning step at key decision points before acting. Deep Think cards appear in the timeline with a lightbulb icon.
 
 **When it triggers (4 conditions, checked in priority order):**
 
@@ -1012,7 +1012,6 @@ Key settings that control agent behavior (configured in project settings > Agent
 | Setting | Default | Description |
 |---------|---------|-------------|
 | LLM Model | claude-opus-4-6 | The AI model powering the agent |
-| Deep Think | true | Strategic reasoning at session start, phase transitions, and failure loops |
 | Max Iterations | 100 | Maximum reasoning-action loops |
 | Approval for Exploitation | true | Require your approval before exploitation |
 | Approval for Post-Exploitation | true | Require your approval before post-exploitation |
