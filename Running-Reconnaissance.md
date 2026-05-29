@@ -63,7 +63,7 @@ While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds
 - **Threat intelligence** properties populate on IP and Domain nodes -- OTX pulse data, VirusTotal reputation scores, Censys service data, FOFA/ZoomEye/Netlas/CriminalIP host intelligence (GROUP 3b -- 7 tools parallel)
 - **Port** nodes get enriched with product/version/CPE, **Technology** and **Vulnerability** nodes appear from NSE scripts (GROUP 3.5 — Nmap service detection)
 - **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
-- **Endpoint** and **Parameter** nodes branch out (GROUP 5 -- parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + Arjun)
+- **Endpoint** and **Parameter** nodes branch out (GROUP 5 -- parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + ZAP Ajax Spider + Arjun)
 - **Secret**, **Endpoint**, and **JsReconFinding** nodes appear from JavaScript analysis (GROUP 5b -- JS Recon: 6 modules parallel)
 - **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 Phase A -- Nuclei || GraphQL Security || Subdomain Takeover || VHost & SNI run in parallel; Phase B -- MITRE enrichment)
 - **GraphQL Endpoint** capability flags (`graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, etc.) populate on Endpoint nodes discovered as GraphQL services
@@ -103,6 +103,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | | **Parameter Mining** | ParamSpider (Wayback CDX) | Passive | Parallel with crawlers |
 | | **JS Analysis** | jsluice | Active | Sequential (post-crawl) |
 | | **Directory Fuzzing** | FFuf | Active | Sequential (post-jsluice) |
+| | **Browser Crawling** | ZAP Ajax Spider | Active | Sequential (post-FFuf), per-seed Docker containers in parallel |
 | | **Parameter Discovery** | Arjun | Active / Passive | Methods parallel (GET/POST/JSON/XML) |
 | | **API Discovery** | Kiterunner | Active | Sequential per wordlist |
 | **JS Reconnaissance** | **JS Recon** | 90+ secret patterns, source map discovery, dependency confusion, endpoint extraction, DOM sinks, framework detection | Passive | 6 modules parallel (GROUP 5b) |
@@ -293,7 +294,7 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 
 ### GROUP 5: Resource Enumeration (internally parallel + sequential)
 
-**Purpose:** Discover every reachable endpoint and hidden parameter. Four tools run simultaneously, then jsluice, FFuf, and Arjun run sequentially.
+**Purpose:** Discover every reachable endpoint and hidden parameter. Four tools run simultaneously, then jsluice, FFuf, ZAP Ajax Spider, and Arjun run sequentially.
 
 | Tool | Type | Description |
 |------|------|-------------|
@@ -303,9 +304,10 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 | **Kiterunner** | Active | API brute-forcer testing REST/GraphQL route wordlists |
 | **jsluice** | Active | JavaScript analysis — downloads and extracts URLs, endpoints, and embedded secrets (AWS keys, API tokens, etc.) from .js files discovered by Katana/Hakrawler |
 | **FFuf** | Active | Directory/endpoint fuzzing using wordlists (SecLists + custom uploads) to discover hidden content |
+| **ZAP Ajax Spider** | Active | Browser-driven crawling via OWASP ZAP — runs headless Firefox to execute JavaScript and capture XHR/fetch endpoints, SPA route changes, cascade-revealed routes, and post-auth surface invisible to static crawlers. Off by default; auto-disabled in stealth mode |
 | **Arjun** | Active / Passive | Hidden HTTP parameter discovery — tests ~25,000 parameter names against discovered endpoints. Multiple methods (GET/POST/JSON/XML) run in parallel |
 
-Katana, Hakrawler, GAU, and Kiterunner run in parallel. Once crawling completes, jsluice analyzes the discovered JavaScript files sequentially, FFuf brute-forces directory paths using wordlists, then Arjun discovers hidden parameters on the discovered endpoints (with selected methods running in parallel).
+Katana, Hakrawler, GAU, and Kiterunner run in parallel. Once crawling completes, jsluice analyzes the discovered JavaScript files sequentially, FFuf brute-forces directory paths using wordlists, ZAP Ajax Spider drives a real browser through the discovered endpoints to capture JS-only XHRs and SPA routes (its own per-seed Docker containers run in parallel up to `Parallelism`), then Arjun discovers hidden parameters on the discovered endpoints (with selected methods running in parallel).
 
 Results are merged, deduplicated, and classified:
 - **Categories:** auth, file_access, api, dynamic, static, admin
@@ -320,7 +322,7 @@ Results are merged, deduplicated, and classified:
 **Purpose:** Deep JavaScript analysis to extract secrets, endpoints, dependency confusion risks, source map exposures, DOM XSS sinks, and framework fingerprints from client-side code. Runs whenever `JS_RECON_ENABLED` is true, independently of resource enumeration. When resource_enum is active, JS Recon analyzes its discovered JS files; when resource_enum is disabled, JS Recon analyzes manually uploaded files only.
 
 **How it works:**
-1. Collects all JS URLs discovered by Katana, Hakrawler, GAU, and jsluice in GROUP 5
+1. Collects all JS URLs discovered by Katana, Hakrawler, ZAP Ajax Spider, GAU, and jsluice in GROUP 5
 2. Downloads up to 500 JS files concurrently (10 threads), skipping third-party libraries
 3. Merges with any manually uploaded JS files
 4. Runs **six analysis modules in parallel** (4-worker thread pool):

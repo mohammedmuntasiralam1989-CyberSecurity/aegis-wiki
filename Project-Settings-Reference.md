@@ -22,6 +22,7 @@ Every project in RedAmon has **245+ configurable parameters** that control the b
 - [Technology Detection (Wappalyzer)](#technology-detection-wappalyzer)
 - [Banner Grabbing](#banner-grabbing)
 - [Web Crawler (Katana)](#web-crawler-katana)
+- [Web Crawler (ZAP Ajax Spider)](#web-crawler-zap-ajax-spider)
 - [Passive URL Discovery (GAU)](#passive-url-discovery-gau)
 - [ParamSpider Passive Parameter Discovery](#paramspider-passive-parameter-discovery)
 - [API Discovery (Kiterunner)](#api-discovery-kiterunner)
@@ -571,6 +572,70 @@ Hakrawler (by hakluke) is a lightweight Go-based crawler run as `jauderho/hakraw
 | Parallelism | 4 | Number of URLs to crawl in parallel Docker containers (1-10) |
 
 > **Stealth mode:** Hakrawler is automatically **disabled** in stealth mode to reduce the active crawling footprint.
+
+---
+
+## Web Crawler (ZAP Ajax Spider)
+
+Browser-driven web crawling for JavaScript-heavy applications, SPAs, and authenticated post-login surfaces that static crawlers cannot reach.
+
+**Graph nodes — consumes:** BaseURL, Endpoint | **produces:** Endpoint, Parameter, BaseURL, ExternalDomain
+
+### How it works
+
+ZAP Ajax Spider runs OWASP ZAP as `ghcr.io/zaproxy/zaproxy:stable` inside a Docker container with `--net=host`. Unlike Katana and Hakrawler, which parse HTML statically, ZAP drives a real headless Firefox through the page: every JavaScript-triggered fetch, SPA route change, click cascade, and form submission gets captured as a real HTTP request. This closes the JS-heavy SPA blind spot in resource enumeration.
+
+**The four discovery channels static crawlers miss:**
+
+1. **JS-only XHR/fetch** — endpoints called only from inside `onclick` handlers or runtime-constructed URLs (e.g. `` `/api/projects/${id}` ``) never appear in the static HTML. ZAP clicks the buttons and records the resulting network traffic.
+2. **SPA route changes** — React Router, Vue Router, Next.js dynamic routes, and `history.pushState` navigation produce no HTTP traffic for the route itself, but the data fetches that follow do — ZAP captures those.
+3. **Cascade-revealed routes** — links that only appear in the DOM after a previous click (modal openers, "show more" handlers, authenticated-view reveals) are followed when ZAP clicks through each newly-rendered element.
+4. **Authenticated post-login surface** — routes invisible to unauthenticated probes become visible when an `Authorization` header is injected via ZAP's Replacer (see Custom Headers below).
+
+**Two seed modes (`zapAjaxSpiderSeedMode`):**
+
+- **`base_urls`** (default) — ZAP receives only the BaseURL list from HTTP probing. Best for first-time scans and when prior crawlers haven't run yet.
+- **`base_urls_and_endpoints`** — ZAP also receives every Endpoint URL that earlier crawlers (Katana, Hakrawler) already discovered. Each becomes its own seed, so ZAP starts headless Firefox directly at deep routes like `/admin/users` instead of having to navigate there from the homepage. Significantly better coverage on apps where the homepage doesn't link to authenticated areas.
+
+**Custom headers via ZAP's Replacer:** the `Request Header Lines` textarea accepts standard HTTP header lines (one per line, e.g. `Authorization: Bearer eyJhbGc...` and `Cookie: session=abc`). These get injected into a ZAP automation-plan `replacer` job, which rewrites every outgoing browser request to include them. This is the entire authenticated-crawl flow: paste the bearer/cookie you captured from your logged-in browser, and ZAP sees the post-auth attack surface end-to-end.
+
+**Logout avoidance:** the heuristic skip of anchors/buttons whose text or href matches "logout", "signout", "exit", etc. Without this, the spider would happily click "Sign out" mid-crawl and invalidate the session. Belt-and-suspenders pattern: combine with the `Exclude Patterns` regex list (e.g. `/api/auth/logout`) for explicit deny rules.
+
+**Per-seed Docker isolation + parallelism:** each seed URL spawns its own ZAP container with a random ephemeral proxy port (allocated via socket bind so concurrent containers don't collide on 8080). With `Parallelism: 3` and 20 seeds, three containers run simultaneously in a sliding window: as soon as one finishes, the next pending seed gets dispatched. There's also a per-container parallelism — `Number of Browsers` runs multiple Firefox windows inside a single ZAP. Total concurrent browsers = `Parallelism × Number of Browsers`.
+
+**Why it's off by default:** browser-driven crawling is heavy (~1.5 GB RAM per container, 10-minute default per seed) and loud (real Firefox traffic from non-standard sources). For static HTML targets where Katana already finds everything, ZAP would just duplicate effort. Enable it when the target is a JS-heavy SPA, when you have authenticated headers to test post-login surface, or when prior scans show suspiciously few endpoints for a clearly-interactive app.
+
+**Stops when any cap fires first:** ZAP exits the spider when `Max Duration` (minutes), `Max Crawl Depth` (clicks deep from seed), `Max Crawl States` (distinct DOM states explored), or `Max URLs` (post-filter ingest cap) is hit. On a small SPA each seed finishes in seconds; on a large authenticated dashboard it can hit the 10-minute cap.
+
+**Source attribution:** every discovered Endpoint is tagged with `sources` containing `"zap_ajax_spider"`. If the same endpoint was previously discovered by Katana, the array becomes `["katana", "zap_ajax_spider"]` (union, not overwrite). Use this to query "which crawler discovered this?" — useful for confidence ranking when multiple tools agree.
+
+
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enable ZAP Ajax Spider | false | Master toggle. Off by default — enable explicitly or via a preset |
+| Docker Image | ghcr.io/zaproxy/zaproxy:stable | OWASP ZAP image to use |
+| Seed Mode | base_urls | `base_urls` (BaseURLs only) or `base_urls_and_endpoints` (deep seeding) |
+| Max Duration | 10 | Max minutes per seed URL (also caps wall-clock when nothing more to click) |
+| Max Crawl Depth | 5 | How many clicks deep from the seed page |
+| Max Crawl States | 0 | Max distinct DOM states per seed (0 = unlimited) |
+| Number of Browsers | 1 | Concurrent Firefox windows per ZAP container (1-10) |
+| Browser ID | firefox-headless | Browser to use (`firefox-headless`, `chrome-headless`, `firefox`) |
+| Event Wait | 1000 | Milliseconds to wait after each browser event for JS/XHR to settle |
+| Reload Wait | 1000 | Milliseconds to wait after page reloads / navigation changes |
+| Click Default Elements | true | Click standard interactive elements (a, button, inputs with handlers) |
+| Click Elements Once | true | Prevent infinite loops on toggleable UI |
+| Random Inputs | false | Fill `<input>` fields with generated values before submitting forms |
+| Logout Avoidance | true | Skip anchors/buttons whose text/href looks like a logout action |
+| Scope Check | Strict | `Strict` (same-origin only) or `Flexible` (broader same-context navigation) |
+| Custom Headers | [] | Header lines injected via Replacer on every browser request (Authorization, Cookie, custom auth tokens) |
+| Exclude Patterns | [] | Regex patterns to skip — logout routes, static assets, noisy paths |
+| Max URLs | 1000 | Max in-scope URLs to ingest into the graph per seed (cap protects against firehose) |
+| Parallelism | 3 | Number of ZAP containers running simultaneously across seeds (1-10). Adapts down to seed count |
+
+> **Stealth mode:** ZAP Ajax Spider is automatically **disabled** in stealth mode. Browser-driven crawling is the loudest tool in the resource-enumeration phase and is incompatible with the Tor proxy path.
+
+> **IP-mode projects:** the scope filter correctly accepts localhost / private / configured target IPs in IP-mode projects. No manual configuration needed when targeting `127.0.0.1`, RFC1918 ranges, or IPv6 loopback.
 
 ---
 

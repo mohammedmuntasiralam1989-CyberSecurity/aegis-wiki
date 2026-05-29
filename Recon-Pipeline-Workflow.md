@@ -87,7 +87,7 @@ The tools are organized into pipeline stages from left to right:
 | **OSINT** | Shodan, OSINT Enrichment | Passive intelligence gathering from 7+ sources (Censys, FOFA, OTX, Netlas, VirusTotal, ZoomEye, CriminalIP) |
 | **Port Scanning** | Naabu, Masscan, Nmap | Active port discovery and service version detection |
 | **HTTP Probing** | Httpx | Probe discovered hosts for live HTTP/HTTPS services, detect technologies |
-| **Resource Enum** | Katana, Hakrawler, jsluice, FFuf, GAU, ParamSpider, Kiterunner, Arjun | Crawl, fuzz, and discover endpoints, parameters, and secrets |
+| **Resource Enum** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, GAU, ParamSpider, Kiterunner, Arjun | Crawl, fuzz, and discover endpoints, parameters, and secrets |
 | **JS Recon** | JS Recon | Deep JavaScript analysis -- secrets, endpoints, frameworks, dependency confusion |
 | **Vuln Scanning** | Nuclei, GraphQL Scan, Subdomain Takeover, VHost & SNI | Template-based vulnerability scanning with 9,000+ checks (Nuclei) + GraphQL introspection/misconfig testing + layered subdomain takeover detection + hidden virtual host discovery via L7/L4 probes. All four run in parallel (GROUP 6 Phase A) |
 | **CVE & MITRE** | CVE Lookup, MITRE | Technology-based CVE lookup and MITRE ATT&CK/CWE/CAPEC enrichment |
@@ -104,14 +104,14 @@ The workflow view makes **dependency issues immediately visible**. When a tool i
 1. The **data node** turns red with a pulsing animation (starved -- no tool is feeding it)
 2. The **tool node** shows an amber warning icon with a detailed tooltip explaining what's missing
 
-<!-- Screenshot: workflow-chain-broken.png -- Workflow view showing a chain break: Httpx is disabled, the BaseURL data node is red/starved, and downstream tools (Katana, Hakrawler, Nuclei) show amber warning icons with the tooltip "Katana requires BaseURL data but no active tool is producing it" -->
+<!-- Screenshot: workflow-chain-broken.png -- Workflow view showing a chain break: Httpx is disabled, the BaseURL data node is red/starved, and downstream tools (Katana, ZAP Ajax Spider, Hakrawler, Nuclei) show amber warning icons with the tooltip "Katana requires BaseURL data but no active tool is producing it" -->
 ![Chain Breaking](images/workflow-chain-broken.png)
 
 ### Common Chain Break Scenarios
 
 | Scenario | Starved Data Node | Affected Tools |
 |----------|------------------|----------------|
-| Httpx + GAU + ParamSpider all disabled | BaseURL | Katana, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks |
+| Httpx + GAU + ParamSpider all disabled | BaseURL | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks |
 | All port scanners (Naabu, Masscan) + Shodan + OSINT Enrichment + Uncover all disabled | Port, Service | Nmap, Httpx |
 | Nmap + Httpx all disabled | Technology | CVE Lookup |
 | Shodan + OSINT Enrichment + Nmap + Nuclei all disabled | CVE | MITRE |
@@ -178,6 +178,7 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 | Tool | Consumes | Produces | Enriches |
 |------|----------|----------|----------|
 | Katana | BaseURL | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
+| ZAP Ajax Spider | BaseURL, Endpoint | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
 | Hakrawler | BaseURL | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
 | jsluice | BaseURL, Endpoint | Endpoint, Parameter, BaseURL, Secret, ExternalDomain | -- |
 | FFuf | BaseURL, Endpoint | Endpoint, BaseURL, ExternalDomain | -- |
@@ -250,7 +251,7 @@ Different tools expose different input fields. Each field accepts one value per 
 | **Custom Subdomains** | Naabu, Httpx, GAU, ParamSpider, Security Checks | Must be a valid hostname and a subdomain of the project domain |
 | **Custom IPs** | Naabu, Masscan, Nmap, Httpx, Shodan, OSINT Enrichment, Security Checks | IPv4, IPv6, or CIDR notation. CIDR restricted to /24-/32 (v4) or /120-/128 (v6) |
 | **Custom Ports** | Nmap, Httpx | Integer 1-65535 |
-| **Custom URLs** | Katana, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks, GraphQL Scan | Must use http/https and the hostname must be in the project scope |
+| **Custom URLs** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks, GraphQL Scan | Must use http/https and the hostname must be in the project scope |
 | **JS File Upload** | JS Recon only | Upload `.js` files for offline analysis |
 
 #### Attach-To Dropdowns
@@ -281,7 +282,7 @@ The 21 supported tools fall into distinct categories based on what inputs they n
 | **Port Scanning** | Naabu, Masscan | IPs, Subdomains | Subdomains, IPs |
 | **Service Detection** | Nmap | IPs, Ports, Subdomains | Subdomains, IPs, Ports |
 | **HTTP Probing** | Httpx | Subdomains, IPs, Ports | Subdomains, IPs, Ports |
-| **Crawling / Fuzzing** | Katana, Hakrawler, jsluice, FFuf, Kiterunner | BaseURLs | URLs |
+| **Crawling / Fuzzing** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, Kiterunner | BaseURLs | URLs |
 | **Passive URL Discovery** | GAU, ParamSpider | Domain, Subdomains | Subdomains |
 | **Parameter Testing** | Arjun | BaseURLs, Endpoints | URLs |
 | **JS Analysis** | JS Recon | BaseURLs, Endpoints | URLs, JS file uploads |
