@@ -24,6 +24,10 @@
   - [Constructor-context suppression](#constructor-context-suppression)
   - [Secret enrichment (value-prefixed reuse)](#secret-enrichment-value-prefixed-reuse)
 - [How the channels combine on one Technology node](#how-the-channels-combine-on-one-technology-node)
+- [AI Surface Recon (active probing)](#ai-surface-recon-active-probing)
+  - [The seven workloads](#the-seven-workloads)
+  - [What it writes to the graph](#what-it-writes-to-the-graph)
+  - [Settings](#ai-surface-recon-settings)
 - [See also](#see-also)
 
 ---
@@ -78,9 +82,15 @@ Phase 5  Resource Enum         →  Endpoint.ai_interface_type
                                   Parameter.is_ai_prompt_injectable
 Phase 6  JS Recon AI SDK       →  JsReconFinding(finding_type=ai-sdk-*)
                                   Secret.ai_provider (enrichment of existing Secret nodes)
+Phase 7  AI Surface Recon      →  Endpoint.ai_interface_type / ai_supports_* / ai_latency_p50_ms
+        (ACTIVE probing,          Endpoint(POST /mcp).ai_mcp_* + Parameter.is_ai_prompt_injectable
+         display Phase 4.5)       Technology(category=ai-*) confirmed (Julius + vector-DB reads)
+                                  Vulnerability(source=ai_surface_recon)  MCP tool-poisoning
 ```
 
 Each phase reads its own settings toggle. All toggles are **default-enabled** so a fresh project picks up AI annotations with zero extra configuration.
+
+> **Phases 1–6 are passive** — they annotate what other tools already observed (DNS records, ports, headers, crawled paths, JS bundles), making **zero extra requests**. **Phase 7 (AI Surface Recon) is the active half**: it sends its own benign protocol-aware probes to *confirm* and *characterize* the surfaces the passive phases merely flagged. Everything below Phase 7 in this page documents the passive channels; the [AI Surface Recon](#ai-surface-recon-active-probing) section at the end documents the active module.
 
 ---
 
@@ -581,8 +591,76 @@ All three create / re-use **the same** `Technology {name:'anythingllm', category
 
 ---
 
+## AI Surface Recon (active probing)
+
+Everything above is **passive**: each phase annotates data another tool already
+collected. **AI Surface Recon is the active half** — a dedicated module
+(display **Phase 4.5**, after Resource Enumeration) that sends its own benign,
+protocol-aware probes to *confirm* and *characterize* the AI surfaces the passive
+phases only flagged. It answers one question: *"what AI surface is here, and what
+shape is it?"*
+
+It is **black-box and benign**. It sends a 1-token chat `"ping"`, a standard MCP
+`initialize`, OpenAPI GETs, declarative fingerprint probes, and vector-DB health
+reads. It **never** jailbreaks, prompt-injects, fuzzes, mutates, or presents
+credentials — and it treats an auth wall (`401`) as a *positive* signal, not
+something to defeat. (Jailbreaking and exploitation belong to later offensive
+containers.)
+
+**How it decides what to probe.** It does not blast every host. A host is probed
+only if a passive phase already saw an AI signal on it — a classified chat/MCP
+endpoint, an AI header/title/favicon, or an AI/vector-DB port. Surviving
+candidates (minus RoE-excluded hosts) are fanned across a thread pool: **hosts run
+in parallel, workloads run sequentially within a host.** Vector-DB confirmation
+runs after the pool drains. Heavy libraries (`mcp`, `yara`, `prance`, `jq`,
+`PyYAML`) are lazy-imported, so a missing dependency degrades one workload, not
+the whole run.
+
+### The seven workloads
+
+| # | Workload | What it confirms / extracts |
+|---|----------|------------------------------|
+| 1 | **Chat-shape probe** | Confirms an LLM chat endpoint *without a key* — a `401`/`422` with an OpenAI-style `{"error":…}` body proves the protocol. Records dialect, streaming, and p50 latency. |
+| 2 | **MCP handshake + `tools/list` + YARA** | Performs an MCP `initialize`, enumerates the full tool/resource/prompt surface (unauthenticated, where the server allows it), and statically scans every tool description + the server instructions with Cisco MCP YARA rules for **tool-poisoning / prompt-injection**. Hashes the tool set as a rug-pull pin. |
+| 3 | **OpenAPI / manifest / model listing** | Passive GETs of `/openapi.json`, `ai-plugin.json`, `/v1/models`, `/api/tags`, … → tool/vision/streaming support, deployed model ids + family, and a cached spec on disk. |
+| 4 | **Julius probe pack** | A declarative YAML fingerprint engine (Praetorian Julius, reimplemented) that nails runtimes the others miss (vLLM, Ollama, TGI) by banner/response shape. New service = new YAML, zero code. |
+| 5 | **Vector-DB confirmation reads** | A benign unauthenticated GET to a distinctive endpoint (qdrant `/collections`, weaviate `/v1/meta`, chroma `/api/v2/heartbeat`, milvus `/healthz`). A 200 confirms the DB *and* that its data API is anonymously readable — a real exposure. |
+| 6 / 7 | **Latency baseline + summary glue** | p50 latency baseline (piggybacks on #1) and the cross-workload merge (model-family guess, summary counters). |
+
+The two highest-value security workloads are **#2** (MCP tool poisoning — hidden
+`<IMPORTANT>` / "ignore previous instructions" payloads inside tool descriptions
+that an agent would read and obey) and **#5** (exposed vector DBs — an
+anonymously-listable RAG corpus).
+
+### What it writes to the graph
+
+**Zero new node labels.** It enriches existing nodes (all `ai_*` properties,
+`COALESCE`-merged so re-runs never clobber) and adds `Vulnerability` nodes:
+
+| Source workload | Output node | Key properties / edges |
+|---|---|---|
+| 1, 3, 4 | `Endpoint` (GET, primary) | `ai_interface_type`, `ai_supports_streaming/tools/vision`, `ai_model_family_guess`, `ai_model_ids`, `ai_latency_p50_ms`, `ai_tool_schema_ref` |
+| 2 | `Endpoint` (POST `/mcp`) | `ai_mcp_server_name/version`, `ai_mcp_protocol_version`, `ai_mcp_tool_count/resource_count/prompt_count`, `ai_mcp_caps`, `ai_mcp_auth_required`, `ai_mcp_tools_hash`, `ai_mcp_instructions_hash` |
+| 2 | `Parameter` (per tool arg) | `is_ai_prompt_injectable`, `ai_tool_arg_path`; linked `(:Endpoint)-[:HAS_PARAMETER]->(:Parameter)` |
+| 2 | `Vulnerability` | MCP tool-poisoning / injection, `source=ai_surface_recon`, `ai_owasp_llm_id`, `ai_atlas_technique`; attached most-specific-first to `Endpoint`→`BaseURL`→`Subdomain`→`Domain` |
+| 4 | `Technology` (`ai-*`) | confirmed runtime, linked `(:Endpoint)-[:USES_TECHNOLOGY {confidence:100}]->(:Technology)` |
+| 5 | `Technology` (`ai-vector-db`) | linked `(:Port)-[:HAS_TECHNOLOGY]->(:Technology)` |
+
+### AI Surface Recon settings
+
+The module exposes **15 toggles** (all default-enabled) in the project settings —
+a master `AI_SURFACE_RECON_ENABLED`, per-workload toggles, and tuning knobs
+(`_TIMEOUT`, `_MAX_WORKERS`, `_USER_AGENT`, `_PROBE_PACK_VERSION`, `_CACHE_ENABLED`).
+**Stealth mode** keeps the passive probes on but throttles concurrency and drops
+the noisier active calls (MCP tool enumeration, vector-DB reads). See
+[Project Settings Reference → AI Surface Recon](Project-Settings-Reference#ai-surface-recon)
+for every parameter.
+
+---
+
 ## See also
 
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow) — where in the pipeline each AI hook fires.
+- [Running Reconnaissance](Running-Reconnaissance#group-5c-ai-surface-recon-after-resource-enumeration) — AI Surface Recon as pipeline GROUP 5c.
 - [Attack Surface Graph](Attack-Surface-Graph) — the graph schema the annotations write to.
-- [Project Settings Reference](Project-Settings-Reference) — every project toggle, organised by tab.
+- [Project Settings Reference](Project-Settings-Reference#ai-surface-recon) — every project toggle, organised by tab.

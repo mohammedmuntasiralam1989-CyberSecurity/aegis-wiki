@@ -347,6 +347,31 @@ Results are merged, deduplicated, and classified:
 
 ---
 
+### GROUP 5c: AI Surface Recon (after resource enumeration)
+
+**Purpose:** Confirm and characterize AI/LLM/MCP/vector-DB infrastructure that generic web recon can't see. Runs as **Phase 4.5** whenever `AI_SURFACE_RECON_ENABLED` is true (gated on its own toggle, not `SCAN_MODULES`), after resource enumeration. It is **black-box and benign** — it sends a 1-token chat "ping", a standard MCP `initialize`, OpenAPI GETs, declarative fingerprint probes, and vector-DB health reads. It never jailbreaks, injects, fuzzes, or presents credentials, and treats a `401` as a positive signal.
+
+**How it works:**
+1. Gathers candidate hosts (crawled AI endpoints + http_probe AI flags + AI/vector-DB ports), drops RoE-excluded hosts
+2. Fans candidates across a thread pool (hosts in parallel, workloads sequential per host); runs seven workloads:
+
+| # | Workload | Confirms / extracts |
+|---|----------|---------------------|
+| 1 | Chat-shape probe + latency | LLM chat endpoint, dialect, streaming, p50 latency |
+| 2 | MCP handshake + `tools/list` + YARA | MCP server, tools, capabilities, tool-poisoning findings |
+| 3 | OpenAPI / manifest / model listing | tool/vision/streaming support, model ids + family, cached spec |
+| 4 | Julius probe pack (YAML) | confirmed AI `Technology` (vLLM, Ollama, …) |
+| 5 | Vector-DB confirmation reads | qdrant / chroma / weaviate / milvus, unauthenticated read exposure |
+| 6 / 7 | latency baseline + summary glue | counters, merged model family |
+
+3. Updates the Neo4j graph in a background thread (annotates `Endpoint`/`Parameter`/`Technology`, adds MCP tool-poisoning `Vulnerability` nodes)
+
+**Output:** `combined_result["ai_surface_recon"]`; graph enrichment via `update_graph_from_ai_surface_recon`.
+
+> **Full details:** See [Adversarial AI Recon](Adversarial-AI-Recon#ai-surface-recon-active-probing).
+
+---
+
 ### GROUP 6 Phase A: Nuclei + GraphQL Security + Subdomain Takeover + VHost & SNI (parallel)
 
 **Purpose:** Test discovered endpoints for security vulnerabilities and uncover hidden infrastructure. All four scanners read from the same `combined_result` dict (each pulls a different slice — `BaseURL`/`Endpoint`/`Technology` for Nuclei + GraphQL, `Subdomain`/`DNS`/`alive URLs` for Takeover, `IP`/`Port`/`SAN list` for VHost & SNI) and write `Vulnerability` nodes, but have zero data dependency on each other — so they run concurrently via `ThreadPoolExecutor` using `_isolated` wrappers that deep-copy the shared result dict to avoid race conditions. Wall-time is dominated by Nuclei (5-30 min); the other three complete within minutes (Takeover) or seconds (VHost & SNI).

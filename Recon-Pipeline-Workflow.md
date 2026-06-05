@@ -193,6 +193,14 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 |------|----------|----------|----------|
 | JS Recon | BaseURL, Endpoint | Secret, Endpoint, JsReconFinding (incl. Phase 6 `ai-sdk-*` finding types: `ai-sdk-client`, `ai-sdk-key-literal`, `ai-sdk-browser-allowed`, `ai-frontend-detected`, `ai-provider-url`) | Secret (Phase 6 mixin sets `ai_provider` + `ai_finding_id` on Secret nodes whose `matched_text` matches an AI key prefix and overlaps a Phase 6 captured value) |
 
+### AI Surface Recon Stage
+
+Runs as **Phase 4.5** (after Resource Enumeration / JS Recon, before Vulnerability scanning). Sends benign, protocol-aware probes to confirm and characterize AI/LLM/MCP/vector-DB surfaces. Deterministic — it makes **no LLM calls** (distinct from the [AI in Pipeline](#ai-in-pipeline) decision hooks).
+
+| Tool | Consumes | Produces | Enriches |
+|------|----------|----------|----------|
+| AI Surface Recon | BaseURL, Endpoint (`ai_interface_type`), IP/Port (`ai-vector-db`), http_probe AI flags | Vulnerability (MCP tool-poisoning, `source=ai_surface_recon`), Parameter (MCP tool args), Technology (`ai-*` confirmed via Julius + vector-DB reads) | Endpoint (`ai_supports_tools/vision/streaming`, `ai_model_family_guess`, `ai_model_ids`, `ai_latency_p50_ms`, `ai_mcp_*`, `ai_tool_schema_ref`); Port (`HAS_TECHNOLOGY` → `ai-vector-db`) |
+
 ### Vulnerability & Security Stage
 
 | Tool | Consumes | Produces | Enriches |

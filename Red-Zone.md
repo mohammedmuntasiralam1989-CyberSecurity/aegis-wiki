@@ -128,7 +128,7 @@ Just below the toolbar, five tabs let you switch views:
 | Tab | Icon | Description |
 |-----|------|-------------|
 | **Graph Map** | Waypoints | The interactive graph visualization (default) |
-| **Data Table** | (varies) | Dropdown tab exposing 16 presets: 3 base views (Node Inspector, All Nodes, JS Recon) + 13 Red Zone finding tables. See [Data Table](#data-table) below. |
+| **Data Table** | (varies) | Dropdown tab exposing 18 presets: 3 base views (Node Inspector, All Nodes, JS Recon) + 15 Red Zone finding tables (incl. AI Surface and AI Risk). See [Data Table](#data-table) below. |
 | **Reverse Shell** | Terminal | Manage agent-opened sessions (meterpreter, netcat, reverse/bind shells, listeners — formerly "Remote Shells") |
 | **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to the Kali sandbox container via xterm.js |
 | **RoE** | Shield | Rules of Engagement configuration and status |
@@ -417,7 +417,7 @@ During active reconnaissance, the graph **auto-refreshes every 5 seconds** to sh
 <!-- Screenshot: 08-data-table.png — Data table view showing rows of nodes with columns for type, name, and properties, plus the search bar and export button -->
 ![Data Table](images/08-data-table.png)
 
-The **Data Table** tab opens a dropdown with 16 presets: 3 base views plus 13 Red Zone finding tables. Every preset shares the same shell: per-table search, refresh, and three export buttons (**XLSX**, **JSON**, **MD**) in the header; paginated scroll body. The active search filter applies to exports — only matching rows are written.
+The **Data Table** tab opens a dropdown with 18 presets: 3 base views plus 15 Red Zone finding tables. Every preset shares the same shell: per-table search, refresh, and three export buttons (**XLSX**, **JSON**, **MD**) in the header; paginated scroll body. The active search filter applies to exports — only matching rows are written.
 
 > **Default preset:** **Node Inspector** is selected the first time you open the Data Table tab — it's the most common entry point for one-type-at-a-time exploration. You can switch to any other preset from the dropdown; your last-selected preset is not yet persisted across reloads.
 
@@ -521,6 +521,34 @@ JS reconnaissance findings with supply-chain impact: `dependency_confusion` (unc
 #### 16. Historic DNS Drift <sub>(History icon)</sub>
 
 Per-Domain temporal view combining OTX passive-DNS history (`HISTORICALLY_RESOLVED_TO` edges with `first_seen`, `last_seen`, `record_type`), `:ExternalDomain` sightings from redirect chains (sources, `times_seen`, `countries_seen`, `redirect_from_urls`), and dangling `:Subdomain` nodes (`has_dns_records=false` or `status='no_http'`). Derives ASN drift and country drift by diffing historic vs current resolutions. Empty until OSINT enrichment and domain_recon have both run.
+
+#### 17. AI / LLM Attack Surface <sub>(Bot icon)</sub>
+
+> In the dropdown this preset sits directly after **JS Recon**, grouped with the discovery views.
+
+Multi-sheet inventory of every AI / LLM / MCP / vector-DB surface, aggregating AI enrichment from **all** modules (http_probe AI header/title/favicon, port_scan AI port catalogue, resource_enum AI classifier, js_recon AI SDK, and the central `ai_surface_recon` module). Sub-sheets:
+
+- **LLM Endpoints** — every `Endpoint` with `ai_interface_type` set or `is_ai_framework_detected`: interface type (llm-chat / llm-completion / sse-stream / mcp), streaming / tools / vision support, model family, p50 latency, RAG-ingest flag, framework name, and detection source.
+- **MCP Servers** — `Endpoint{ai_interface_type='mcp'}`: server name/version, protocol version, tool / resource / prompt counts, capabilities, auth-required, and the rug-pull `tools_hash`.
+- **AI Technologies** — `Technology{category` starts `ai-}`: name, category (ai-runtime / ai-frontend / ai-proxy / ai-sdk-client / ai-framework / ai-vector-db), version, `detected_by` (httpx-ai-header / httpx-ai-title / naabu-ai-port / ai-surface-recon-julius / ai-surface-recon-probe), and attach count.
+- **Vector DBs** — confirmed `ai-vector-db` Technologies with host, port, and detection source (Chroma / Qdrant / Weaviate / Milvus).
+- **Model Inventory** — flattened `ai_model_ids` (model id, family, source endpoint) discovered from `/v1/models` + `/api/tags`.
+
+Empty until a scan with AI awareness enabled (or the **AI / LLM Surface Recon** preset) has run.
+
+#### 18. AI Risk (OWASP-LLM / ATLAS) <sub>(Radiation icon)</sub>
+
+> In the dropdown this preset sits directly after **AI / LLM Attack Surface**.
+
+Multi-sheet offensive view of the attackable AI findings, mapped to OWASP LLM Top-10 / MITRE ATLAS. Sub-sheets:
+
+- **MCP Tool Poisoning** — `Vulnerability{source='ai_surface_recon'}`: type (`mcp_tool_poisoning` / `mcp_data_exfiltration` / `mcp_annotation_mismatch` / ...), severity, `ai_owasp_llm_id`, `ai_atlas_technique`, payload class, the MCP endpoint, and evidence.
+- **Injectable Params** — `Parameter{is_ai_prompt_injectable=true}` with endpoint, base URL, and resolved `ai_tool_arg_path` (the prompt-injection entry points).
+- **RAG Ingestion** — `Endpoint{is_ai_rag_ingest=true}`: the indirect-prompt-injection sink endpoints.
+- **Exposed Runtimes** — `ai-runtime` / `ai-proxy` Technologies reachable on `host:port` (Ollama / vLLM / TGI / LiteLLM / gateway exposure).
+- **Unauthenticated MCP** — MCP servers with `ai_mcp_auth_required=false`.
+
+Empty until the **AI Surface Recon** module has run.
 
 ---
 

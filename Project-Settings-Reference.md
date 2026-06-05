@@ -33,6 +33,7 @@ Every project in RedAmon has **245+ configurable parameters** that control the b
 - [GraphQL Security Testing](#graphql-security-testing)
 - [Subdomain Takeover Detection](#subdomain-takeover-detection)
 - [VHost & SNI Enumeration](#vhost--sni-enumeration)
+- [AI Surface Recon](#ai-surface-recon)
 - [Vulnerability Scanner (Nuclei)](#vulnerability-scanner-nuclei)
 - [CVE Enrichment](#cve-enrichment)
 - [MITRE Mapping](#mitre-mapping)
@@ -1247,6 +1248,38 @@ If both layers are off the module exits with `{ "skipped_reason": "all_layers_di
 > **Stealth tuning:** there is no automatic stealth-mode override at the runtime layer. Stealth is handled at the preset layer instead — `red-team-operator` sets `VHOST_SNI_TEST_L4=false`, `VHOST_SNI_USE_DEFAULT_WORDLIST=false`, `VHOST_SNI_CONCURRENCY=5`. `stealth-recon` disables the module entirely (2,380 probes through Tor would be catastrophic).
 
 > **Partial recon:** VHost & SNI is a Partial Recon tool. The modal accepts custom subdomains (added as candidate hostnames, must be in scope) and custom IPs (added as extra targets, validated as IPv4 or CIDR /24-/32). `VHOST_SNI_ENABLED` is force-set to `true` for partial runs. Rescans converge on the same `Vulnerability.id` (deterministic `vhost_sni_<host>_<ip>_<port>_<layer>`) instead of duplicating. When both graph and custom inputs are empty, the run exits with a "no IP targets" message. See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-recon).
+
+---
+
+## AI Surface Recon
+
+The **detection / fingerprinting half** of the adversarial-AI pipeline (display **Phase 4.5**, after Resource Enumeration). It sends benign, protocol-aware probes to confirm and characterize AI/LLM/MCP/vector-DB surfaces and writes `ai_*` annotations + MCP tool-poisoning `Vulnerability` nodes to the graph. It is **black-box and benign** — no jailbreaking, no injection, no credentials — and treats a `401` as a positive signal. See [Adversarial AI Recon](Adversarial-AI-Recon#ai-surface-recon-active-probing) for the full module walkthrough.
+
+### How it works
+
+Gated on its own master toggle (not `SCAN_MODULES`). Probes only hosts that a passive phase already flagged as AI (classified endpoints, AI headers/ports). Seven workloads run per host (hosts in parallel, workloads sequential): chat-shape probe, MCP handshake + `tools/list` + YARA, OpenAPI/model listing, Julius probe pack, vector-DB confirmation reads, latency baseline, and the summary glue. Each workload is independently toggleable, so you can run (say) MCP discovery without the chat probe. Heavy dependencies are lazy-imported, so a missing library degrades one workload rather than the whole run.
+
+### Parameters
+
+| Setting (camelCase) | Type | Default | Description |
+|---------------------|------|---------|-------------|
+| `aiSurfaceReconEnabled` | bool | `true` | **Master toggle.** When off, the whole Phase 4.5 module is skipped. |
+| `aiSurfaceReconTimeout` | int | `10` | Per-request timeout (seconds) for every probe. |
+| `aiSurfaceReconMaxWorkers` | int | `5` | Thread-pool size — how many hosts are probed concurrently. |
+| `aiSurfaceReconUserAgent` | string | `RedAmon-AISurfaceRecon/1.0` | User-Agent sent on every probe. |
+| `aiSurfaceReconChatShapeProbeEnabled` | bool | `true` | **Workload 1** — POST a 1-token chat "ping" to confirm an LLM endpoint, dialect, and streaming. |
+| `aiSurfaceReconMcpHandshakeEnabled` | bool | `true` | **Workload 2 (detect)** — MCP `initialize` handshake to confirm an MCP server. |
+| `aiSurfaceReconMcpListToolsEnabled` | bool | `true` | **Workload 2 (enumerate)** — `tools/list` + `resources/list` + `prompts/list` (skipped when the server is auth-gated). |
+| `aiSurfaceReconMcpYaraEnabled` | bool | `true` | **Workload 2 (analyze)** — Cisco MCP YARA rules over tool descriptions + server instructions → tool-poisoning findings. |
+| `aiSurfaceReconOpenapiDiscoveryEnabled` | bool | `true` | **Workload 3** — GET OpenAPI / `ai-plugin.json` specs → tool/vision/streaming support + cached spec. |
+| `aiSurfaceReconModelListEnabled` | bool | `true` | **Workload 3 (models)** — read `/v1/models` / `/api/tags` to harvest deployed model ids + family. |
+| `aiSurfaceReconVectorDbReadEnabled` | bool | `true` | **Workload 5** — benign unauthenticated reads to confirm qdrant / chroma / weaviate / milvus. |
+| `aiSurfaceReconJuliusProbePackEnabled` | bool | `true` | **Workload 4** — declarative YAML fingerprint engine (vLLM, Ollama, TGI, …). |
+| `aiSurfaceReconLatencyBaselineEnabled` | bool | `true` | **Workload 6** — record p50 latency baseline (piggybacks on Workload 1). |
+| `aiSurfaceReconCacheEnabled` | bool | `true` | Cache probe results to avoid re-hitting the same surface within a run. |
+| `aiSurfaceReconProbePackVersion` | string | `latest` | Which vendored Julius probe-pack version to load. |
+
+> **Stealth tuning:** stealth mode keeps the passive/marginal probes on but quiets the noisy actives — `aiSurfaceReconMaxWorkers` → `2`, `aiSurfaceReconMcpListToolsEnabled` → `false` (extra JSON-RPC calls), `aiSurfaceReconVectorDbReadEnabled` → `false` (one GET per service). The chat-shape probe, MCP handshake detection, OpenAPI GETs, and Julius packs stay on.
 
 ---
 
