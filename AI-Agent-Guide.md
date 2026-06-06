@@ -126,7 +126,7 @@ The agent maintains a **todo list** that updates as it works. Items are marked a
 
 1. **Start of session** — first iteration, to establish an initial attack strategy before any tools are called
 2. **Phase transition** — immediately after moving to a new phase (e.g., informational → exploitation), to re-evaluate strategy with the new tool set
-3. **Unproductive streak** — when the LLM-classified productivity verdict marks 3 of the last 6 steps as `no_progress` / `duplicate` / `blocked`, or those steps hit the keyword-failure heuristic. Catches both hard errors AND the "successful-but-useless" loop (HTTP 200 on empty results, identical fuzzing fingerprints, repeated stable 404s) that a keyword-only failure check would miss.
+3. **Unproductive streak** — when the LLM-classified productivity verdict marks 3 of the last 6 steps as `no_progress` / `duplicate` / `blocked`. Catches both hard errors AND the "successful-but-useless" loop (HTTP 200 on empty results, identical fuzzing fingerprints, repeated stable 404s) that a keyword-only failure check would miss. *(4.15.1)* Legitimate debugging is now exempt: a sixth verdict, `diagnostic_progress` (a changed result/error on a same-approach retry, or a cited ruled-out cause), counts as progress and does not feed the streak; repeat detection keys on `(args, output fingerprint)` so different payloads with different results are not loops; and the streak prompt asks for one validation step before pivoting rather than forcing an immediate switch.
 4. **Self-request** — the agent can trigger it on demand by setting `need_deep_think: true` when it feels stuck, stagnating, or unsure which vector to pursue
 
 **What the output contains (6 sections):**
