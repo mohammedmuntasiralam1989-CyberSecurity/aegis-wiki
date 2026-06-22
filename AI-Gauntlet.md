@@ -143,9 +143,6 @@ Each tool is a card showing its name, style, purpose, and chips. Click
 **Configure & launch** to open it. Only one scan runs at a time; while one runs,
 the other cards show **Locked**.
 
-<!-- Screenshot: aigauntlet-02-tool-cards.png - The four tool cards: garak, PyRIT, giskard, promptfoo -->
-![The four tool cards](images/aigauntlet-02-tool-cards.png)
-
 All four attack the same endpoints, but in very different ways. They complement
 each other, so a good workflow is garak first for breadth, then PyRIT, Giskard and
 promptfoo to go deeper and cross-check what garak found.
@@ -416,9 +413,6 @@ if you refresh the page mid-scan it reconnects and keeps showing progress.
 When a scan finishes, the **findings table** at the bottom of the page fills in,
 sorted by success rate (worst first).
 
-<!-- Screenshot: aigauntlet-08-findings-table.png - The findings table: Tool, OWASP, Attack, Target, ASR, Trials, Severity, Evidence, Report -->
-![Findings table](images/aigauntlet-08-findings-table.png)
-
 | Column | Meaning |
 |---|---|
 | Tool | Which tool found it. |
@@ -439,9 +433,6 @@ The same findings also appear in the **Red Zone**: open
 **AI Gauntlet Vulnerabilities** sheet (the "Show findings" button on the Gauntlet
 page jumps straight there). From there you can search and export to **XLSX / JSON /
 MD**.
-
-<!-- Screenshot: aigauntlet-09-redzone-airisk.png - The AI Risk preset tabs with "AI Gauntlet Vulnerabilities" selected -->
-![Red Zone - AI Gauntlet Vulnerabilities](images/aigauntlet-09-redzone-airisk.png)
 
 Click **view** on any finding to open the **transcript** - the raw tool output
 (JSON / JSONL) with the exact prompts and responses that prove the weakness.
@@ -475,8 +466,6 @@ the `.html`, and it prints cleanly to PDF. There is no JSON or PDF report format
 JSON of these findings comes only from the AI Gauntlet Vulnerabilities table export
 (XLSX / JSON / MD) and the raw transcripts, never from the report itself.
 
-<!-- Screenshot: aigauntlet-10-report-section.png - The "Tested Vulnerabilities - AI Gauntlet" section of a generated report -->
-![Report - Tested Vulnerabilities - AI Gauntlet](images/aigauntlet-10-report-section.png)
 
 ---
 
@@ -523,20 +512,3 @@ See [Rules of Engagement](Rules-of-Engagement) and
 - [Project Settings Reference](Project-Settings-Reference) - enabling the feature and its defaults.
 
 ---
-
-## Screenshots to capture
-
-The image slots below still need real screenshots dropped into `images/`. Capture
-each at `http://localhost:3000/ai-attack-surface` (or the Red Zone / report where
-noted) and save with the exact filename:
-
-- [ ] `aigauntlet-01-page-overview.png` - the whole page
-- [ ] `aigauntlet-02-tool-cards.png` - the four tool cards
-- [ ] `aigauntlet-03-filter-bar.png` - the attack-chip filter bar
-- [ ] `aigauntlet-04-targets-block.png` - Block 1 targets + custom-URL form
-- [ ] `aigauntlet-05-probes-grid.png` - Block 2 probe grid
-- [ ] `aigauntlet-06-run-bounds.png` - Block 3 settings + RoE + Launch
-- [ ] `aigauntlet-07-output-logs.png` - Block 4 live log
-- [ ] `aigauntlet-08-findings-table.png` - the findings table
-- [ ] `aigauntlet-09-redzone-airisk.png` - Red Zone AI Gauntlet Vulnerabilities tab
-- [ ] `aigauntlet-10-report-section.png` - the report section
