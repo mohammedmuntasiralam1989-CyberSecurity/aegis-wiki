@@ -660,6 +660,7 @@ for every parameter.
 
 ## See also
 
+- [AI Gauntlet](AI-Gauntlet) — the offensive follow-up: attacks the AI endpoints this module discovers, with garak / PyRIT / Giskard / promptfoo.
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow) — where in the pipeline each AI hook fires.
 - [Running Reconnaissance](Running-Reconnaissance#group-5c-ai-surface-recon-after-resource-enumeration) — AI Surface Recon as pipeline GROUP 5c.
 - [Attack Surface Graph](Attack-Surface-Graph) — the graph schema the annotations write to.

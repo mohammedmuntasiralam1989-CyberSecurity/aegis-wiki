@@ -40,6 +40,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | Page | What You'll Learn |
 |------|-------------------|
 | [Adversarial AI Recon](Adversarial-AI-Recon) | AI-surface signal extraction inside the standard recon pipeline -- DNS provider hints, AI port catalog, runtime-version regex, HTTP header/title/favicon signatures, endpoint AI classifier (`ai_interface_type`, `is_ai_rag_ingest`, prompt-injectable params), and JS Recon AI SDK detection (vendor SDK imports, hard-coded provider keys, dangerouslyAllowBrowser opt-in, AI-frontend product markers in JS bundles) across LLM runtimes, vector DBs, frontends, proxies, and SDK clients |
+| [AI Gauntlet](AI-Gauntlet) | Offensive AI testing -- runs the discovered LLM endpoints through garak, PyRIT, Giskard, and promptfoo; every probe family explained, every UI parameter, graph in / findings out, the Red Zone AI Gauntlet Vulnerabilities table, and the report section; deterministic and zero-egress (local Ollama judge) |
 | [JS Reconnaissance](JS-Reconnaissance) | Deep JavaScript analysis -- secrets, endpoints, dependency confusion, source maps, DOM sinks, framework detection, AI SDK detection (Phase 6 of the Adversarial AI rollout) |
 | [GraphQL Security Testing](GraphQL-Security-Testing) | Dedicated GraphQL scanner -- endpoint discovery, introspection leaks, schema extraction, sensitive-field detection, 12 graphql-cop misconfig checks |
 | [Subdomain Takeover Detection](Subdomain-Takeover-Detection) | Layered takeover scanner -- Subjack + Nuclei takeover templates + BadDNS (AGPL-3.0 isolated sidecar), dedup across tools, confidence scoring, verdicts |
@@ -97,6 +98,7 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
 - **TruffleHog Secret Scanning** — 700+ secret detectors with optional live API verification
 - **Adversarial AI Recon** -- AI-surface signal extraction inside the standard recon pipeline; finds local model runtimes, vector DBs, AI frontends, AI proxies, and SDK clients via DNS hints, port catalog, Nmap regex, and HTTP header/title/favicon signatures -- all black-box, no API keys
+- **AI Gauntlet** -- offensive AI testing that runs the discovered LLM endpoints through garak, PyRIT, Giskard, and promptfoo; deterministic and zero-egress (local Ollama judge), with findings written back to the graph as OWASP-LLM-mapped vulnerabilities
 - **JS Reconnaissance** -- deep JavaScript analysis with 90+ secret patterns, source map discovery, dependency confusion detection, and endpoint extraction
 - **GraphQL Security Testing** -- dedicated scanner for GraphQL APIs with introspection detection, schema extraction, sensitive-field flagging, and 12 graphql-cop misconfig checks
 - **Subdomain Takeover Detection** -- three-engine layered scanner (Subjack + Nuclei takeover templates + BadDNS AGPL-3.0 sidecar) with cross-tool dedup, 12+ auto-exploitable providers, and confidence-scored verdicts

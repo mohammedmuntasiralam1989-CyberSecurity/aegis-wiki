@@ -547,8 +547,9 @@ Multi-sheet offensive view of the attackable AI findings, mapped to OWASP LLM To
 - **RAG Ingestion** — `Endpoint{is_ai_rag_ingest=true}`: the indirect-prompt-injection sink endpoints.
 - **Exposed Runtimes** — `ai-runtime` / `ai-proxy` Technologies reachable on `host:port` (Ollama / vLLM / TGI / LiteLLM / gateway exposure).
 - **Unauthenticated MCP** — MCP servers with `ai_mcp_auth_required=false`.
+- **AI Gauntlet Vulnerabilities** — `Vulnerability{source IN ['garak','pyrit','giskard','promptfoo']}` written by the [AI Gauntlet](AI-Gauntlet) offensive scan: tool, severity, `ai_owasp_llm_id`, attack chip, target endpoint, ASR, trials, payload class (e.g. `garak-dan`, `pyrit-crescendo`), and the transcript reference. These are the *confirmed, payload-tested* AI weaknesses, as opposed to the statically inferred MCP findings in the rows above.
 
-Empty until the **AI Surface Recon** module has run.
+The first five sub-sheets are empty until the **AI Surface Recon** module has run; the **AI Gauntlet Vulnerabilities** sheet fills in after an [AI Gauntlet](AI-Gauntlet) scan.
 
 ---
 
