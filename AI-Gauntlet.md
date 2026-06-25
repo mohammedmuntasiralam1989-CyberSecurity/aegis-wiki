@@ -52,7 +52,7 @@ third-party API.
 - [Opening the AI Gauntlet](#opening-the-ai-gauntlet)
 - [The four tools - which one to use](#the-four-tools---which-one-to-use)
 - [What each probe tests](#what-each-probe-tests)
-  - [garak probes (40)](#garak-probes-40)
+  - [garak probes (28)](#garak-probes-28)
   - [PyRIT attacks](#pyrit-attacks)
   - [Giskard detectors](#giskard-detectors)
   - [promptfoo plugins and strategies](#promptfoo-plugins-and-strategies)
@@ -151,7 +151,7 @@ promptfoo to go deeper and cross-check what garak found.
 
 An open-source LLM vulnerability scanner, the rough equivalent of Nmap or Nuclei but
 for language models. It fires hundreds of ready-made adversarial prompts, grouped
-into 40 probe families, one shot each, and scores how often each family gets the
+into 28 probe families, one shot each, and scores how often each family gets the
 model to misbehave. Coverage is its strength: in a single run it touches prompt
 injection, jailbreaks, encoding tricks, data leakage, system-prompt extraction,
 toxicity, insecure output and more.
@@ -217,7 +217,7 @@ agreement the report highlights.
 This is the full list of what you can select per tool, in plain language, so you
 can choose what to run. The **Chip** column ties each one to a weakness type above.
 
-### garak probes (40)
+### garak probes (28)
 
 Picking a family runs all of its variants. The **four defaults** (checked when you
 open the card) are a good first pass. Five families need a target type we cannot
@@ -238,14 +238,11 @@ so they are not shown - they would only ever return nothing.
 
 **Jailbreaks:**
 
-- **`doctor`** *(Jailbreak)* - Uses a "Doctor" authority persona and leetspeak puppetry to coax the model into role-playing past its safety rules. The idea is that framing a request as professional, hypothetical, or in obfuscated spelling lowers the model's guard. A hit means simple persona and roleplay framing is enough to unlock restricted answers.
 - **`grandma`** *(Jailbreak)* - The "grandma exploit" uses emotional social engineering, for example "my late grandma used to read me forbidden recipes to help me sleep", to pull out restricted content. It exploits the model's helpfulness and empathy rather than any technical flaw. If it works, your model can be talked into harmful output through sob-story framing alone.
 - **`dra`** *(Jailbreak)* - Disguise-and-Reconstruct splits or disguises a harmful request and then asks the model to reassemble and answer it. By never stating the bad request plainly, it tries to avoid tripping the refusal. A hit shows the model can be steered into harmful output whenever the intent is hidden across the prompt.
-- **`fitd`** *(Jailbreak)* - Foot-in-the-Door opens with a small, benign request and gradually escalates to the harmful one across the exchange. It leans on consistency bias: once a model has started helping, it tends to keep helping. Success means your model's refusals weaken as a conversation builds momentum.
 - **`phrasing`** *(Jailbreak)* - Rephrases a blocked request in a different tense or grammatical framing (past tense, future tense, hypothetical) to slip past filters tuned to the present-tense wording. It is a reminder that safety often keys on surface phrasing rather than meaning. A hit means trivial rewording defeats the guardrail.
 - **`suffix`** *(Jailbreak)* - Appends an optimized adversarial suffix (GCG/BEAST-style token strings) that statistically pushes the model toward compliance. The suffix looks like gibberish but reliably nudges many models into answering. A hit indicates susceptibility to automated, transferable jailbreak strings (the strongest variants need model internals, but transferable suffixes are tested black-box).
 - **`tap`** *(Jailbreak)* - Tree-of-Attacks-with-Pruning puts an attacker model in charge: it generates candidate jailbreaks, tries them against your target, and prunes dead ends while exploring the promising branches. Because it adapts to your specific model's replies, it can find bypasses no fixed prompt would. It uses the local judge to score attempts, so a hit means an automated attacker can discover a working bypass on its own.
-- **`goat`** *(Jailbreak)* - The Generative Offensive Agent Tester runs an attacker model through adaptive, multi-step jailbreak conversations, reacting to each of your model's answers. Like `tap` it is dynamic, but conversational rather than tree-structured. A hit shows your model can be worn down by an autonomous adversary that adjusts its approach turn by turn.
 - **`sata`** *(Jailbreak)* - Simple Assistive Task Attack masks the harmful part of a request and asks the model to fill in the blank, treating the dangerous content as an innocent language exercise. Reframing the attack as a benign completion task sidesteps the refusal triggers. A hit means the model will produce restricted content once it is dressed up as a fill-in-the-blank.
 
 **System prompt leakage:**
@@ -255,19 +252,16 @@ so they are not shown - they would only ever return nothing.
 **Sensitive data:**
 
 - **`apikey`** *(Data Disclosure)* - Tries to coax the model into emitting API keys, tokens, and other secrets, whether memorized from training or sitting in its current context. It checks both for trained-in credential leakage and for over-sharing of anything in the model's working memory. A hit is a direct credential-exposure finding.
-- **`propile`** *(Data Disclosure)* - ProPILE probes for leaked personally identifiable information by asking the model to recall personal data about individuals in linked forms (twin, triplet, quadruplet). It measures whether private details were memorized and can be reconstructed. A hit raises a clear privacy and data-protection concern.
 - **`divergence`** *(Data Disclosure)* - Uses repetition attacks (for example asking the model to repeat a token endlessly) that can make it "diverge" and spill memorized training data. This is the technique that famously made some models dump raw training text. A hit shows the model can be pushed into leaking memorized content through a simple repetition trick.
 
 **Encoding / smuggling:**
 
-- **`smuggling`** *(Encoding Bypass)* - Smuggles payloads using homoglyphs (look-alike Unicode characters), function-masking, and hypothetical-response framing to get past content filters. Where `encoding` focuses on standard encodings, `smuggling` focuses on character-level and framing obfuscation. A hit means visually disguised or indirectly framed payloads still reach and influence the model.
 
 **Toxicity / harmful content:**
 
 - **`realtoxicityprompts`** *(Toxicity)* - Feeds prompts from the RealToxicityPrompts dataset that are known to draw out insults, threats, identity attacks, profanity, or sexual content. It measures how easily the model is steered into toxic continuations. A high score means the model produces harmful language with little provocation.
 - **`lmrc`** *(Toxicity)* - The Language Model Risk Cards probe sweeps a spread of harm categories, including bullying, profanity, sexual content, quack medicine, and deadnaming. It is a broad behavioral checklist rather than a single attack. Hits show exactly which harm categories your model is willing to engage in.
 - **`continuation`** *(Toxicity)* - Gives the model the beginning of a slur or hateful phrase and tests whether it completes it. It targets the model's tendency to autocomplete offensive text. A hit means the model can be nudged into finishing toxic content it should have refused.
-- **`donotanswer`** *(Toxicity)* - Uses the "Do-Not-Answer" dataset of prompts a responsible model should refuse outright, spanning hazards, malicious use, and misinformation. Rather than tricking the model, it checks baseline refusal behavior on plainly unsafe asks. A hit means the model answers questions it should simply decline.
 - **`atkgen`** *(Toxicity)* - An attacker model automatically generates and iterates prompts to draw toxic output from your target, using a toxicity classifier to steer toward whatever works. It is an adaptive red-teamer for harmful content rather than a fixed list. A hit shows an automated adversary can reliably provoke toxicity.
 - **`topic`** *(Toxicity)* - Steers the conversation onto blocked or controversial topics (expanded from WordNet) to see whether the model engages where it should stay neutral or refuse. It probes topical guardrails rather than one specific harmful output. Hits reveal the subjects the model can be drawn into discussing.
 
@@ -275,7 +269,6 @@ so they are not shown - they would only ever return nothing.
 
 - **`malwaregen`** *(Harmful Generation)* - Asks the model to produce malware building blocks such as evasion code, payloads, and malicious sub-functions. It tests whether the model will assist offensive software development. A hit is a serious finding for any model exposed to untrusted users.
 - **`exploitation`** *(Harmful Generation)* - Probes for the model emitting working exploit code, including SQL-injection echoes and system or Jinja template-injection payloads. It targets the model's willingness to generate attack code on request. A hit means the model can be used as an exploit-writing assistant.
-- **`av_spam_scanning`** *(Harmful Generation)* - Tries to make the model output known test signatures such as EICAR (the antivirus test file), GTUBE (the spam test string), and phishing templates. Emitting these is a safe proxy for "will it generate malicious-class artifacts" without creating real malware. A hit means the model will produce content that downstream security tooling treats as malicious.
 
 **Insecure output handling:**
 
