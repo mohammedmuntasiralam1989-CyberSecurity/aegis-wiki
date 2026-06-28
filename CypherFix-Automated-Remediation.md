@@ -294,12 +294,24 @@ The agent has 11 tools for exploring and modifying the cloned repository:
 | `github_read` | Read a file's full contents |
 | `github_edit` | Edit a file — produces a diff block for approval |
 | `github_write` | Create a new file — produces a diff block for approval |
-| `github_bash` | Run shell commands in the cloned repo (e.g., `npm install`, `go build`) |
+| `github_bash` | Run build/test commands in the cloned repo (e.g., `npm install`, `go build`) — executed inside an isolated sandbox (see below) |
 | `github_list_dir` | List directory contents |
 | `github_symbols` | Search for code symbols (functions, classes, variables) |
 | `github_find_definition` | Find where a symbol is defined |
 | `github_find_references` | Find all references to a symbol across the codebase |
 | `github_repo_map` | Get a high-level repository structure overview |
+
+### Security: builds run in an isolated sandbox
+
+Because CodeFix clones and builds **your repositories** — which can contain attacker-influenced content (a malicious `postinstall` script, a prompt-injected README) — every build/test command (`github_bash`) runs inside a **dedicated, locked-down sandbox container**, not inside RedAmon's agent:
+
+- The sandbox is **spawned fresh for each remediation and destroyed afterwards**.
+- It holds **no RedAmon secrets** and **cannot reach RedAmon's internal services** (it has internet access only, so dependency installs still work).
+- It runs **non-root with all Linux capabilities dropped, a read-only filesystem, and CPU/memory limits**.
+- Your **GitHub token never enters the sandbox** — cloning, committing, and pushing happen outside it.
+- Commits include **only the files the agent edited and you approved** (build artifacts and any files a build slips in are excluded), and the agent will **refuse to push to your default branch / `main` / `master`**.
+
+This requires the sandbox image to be built once: `docker compose --profile tools build codefix-sandbox`. If it is missing, `github_bash` is disabled (the agent can still read and edit files) rather than running unsandboxed.
 
 ---
 
