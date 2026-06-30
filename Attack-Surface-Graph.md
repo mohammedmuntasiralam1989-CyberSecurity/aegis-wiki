@@ -48,7 +48,7 @@ Represent security findings and successful attacks:
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **Vulnerability** | id, name, severity (lowercase), source (nuclei/gvm/security_check/nmap_nse), curl_command | Scanner finding with evidence |
+| **Vulnerability** | id, name, severity (lowercase), source (nuclei/gvm/security_check/nmap_nse/graphql/subdomain_takeover/vhost_sni/cache_poisoning), curl_command | Scanner finding with evidence. Cache-poisoning findings add `confidence_tier`, `cache_header`, `cache_impact`, `cache_buster`, `poc_link` |
 | **CVE** | id, cvss, severity (uppercase), description, published | Known vulnerability from NVD |
 | **MitreData** | cve_id, cwe_id, cwe_name, abstraction | CWE weakness mapping |
 | **Capec** | capec_id, name, likelihood, severity, execution_flow | Common attack pattern |
@@ -141,6 +141,7 @@ Vulnerabilities connect differently depending on their source:
 | **GVM** (network level) | Linked via `HAS_VULNERABILITY` directly to IP and Subdomain nodes |
 | **Nmap NSE** (service level) | Linked via `AFFECTS` to Port, `FOUND_ON` to Technology, and `HAS_CVE` to CVE |
 | **Security checks** (DNS/email/headers) | Linked via `HAS_VULNERABILITY` to Subdomain or Domain |
+| **Web cache poisoning** (`cache_poisoning`) | Linked via `HAS_VULNERABILITY` to the Endpoint and its BaseURL (both MERGEd on the fly so the finding always lands in a connected subgraph). See [Web Cache Poisoning](Web-Cache-Poisoning#graph-schema) |
 
 ---
 

@@ -33,6 +33,7 @@ Every project in RedAmon has **245+ configurable parameters** that control the b
 - [GraphQL Security Testing](#graphql-security-testing)
 - [Subdomain Takeover Detection](#subdomain-takeover-detection)
 - [VHost & SNI Enumeration](#vhost--sni-enumeration)
+- [Web Cache Poisoning](#web-cache-poisoning)
 - [AI Surface Recon](#ai-surface-recon)
 - [Vulnerability Scanner (Nuclei)](#vulnerability-scanner-nuclei)
 - [CVE Enrichment](#cve-enrichment)
@@ -1248,6 +1249,61 @@ If both layers are off the module exits with `{ "skipped_reason": "all_layers_di
 > **Stealth tuning:** there is no automatic stealth-mode override at the runtime layer. Stealth is handled at the preset layer instead — `red-team-operator` sets `VHOST_SNI_TEST_L4=false`, `VHOST_SNI_USE_DEFAULT_WORDLIST=false`, `VHOST_SNI_CONCURRENCY=5`. `stealth-recon` disables the module entirely (2,380 probes through Tor would be catastrophic).
 
 > **Partial recon:** VHost & SNI is a Partial Recon tool. The modal accepts custom subdomains (added as candidate hostnames, must be in scope) and custom IPs (added as extra targets, validated as IPv4 or CIDR /24-/32). `VHOST_SNI_ENABLED` is force-set to `true` for partial runs. Rescans converge on the same `Vulnerability.id` (deterministic `vhost_sni_<host>_<ip>_<port>_<layer>`) instead of duplicating. When both graph and custom inputs are empty, the run exits with a "no IP targets" message. See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-recon).
+
+---
+
+## Web Cache Poisoning
+
+Active scanner for **web cache poisoning** and **web cache deception**. It finds URLs served through a cache and tests whether an attacker-controlled, *unkeyed* request component (a header, query parameter, or path trick) can be smuggled into a **shared cache entry** and served to other visitors. Detection is a **two-engine pipeline**: the third-party **WCVS** (Hackmanit, Go, Docker-in-Docker) provides broad technique coverage ("find suspects"), then a **RedAmon-native 5-phase confirmation engine** re-validates every suspect with a safe baseline → poison → clean → persistence sequence ("prove it"). Runs in parallel with Nuclei in **GROUP 6 Phase A**. **Active and disabled by default.**
+
+> **Full module walkthrough:** [Web Cache Poisoning](Web-Cache-Poisoning) covers the macro flow, both engines, the cache oracle, the FP-guard, the scoring tiers, and the graph schema in detail.
+
+**Why two engines:** WCVS casts a wide net across 10+ technique classes but is high-noise - a "vulnerable" verdict needs re-proof. The native confirmer turns "looks vulnerable" into a trustworthy, scored finding by isolating each test in its own cache-buster slot, injecting a benign `.invalid` canary, and checking whether the poison **persists on a clean follow-up request** (the real proof). It detects both a **reflected** canary and a **non-reflective** behavioural change (persisted status flip / `Location` redirect / body diff), the latter guarded by requiring the affected dimension to be stable across two clean baselines.
+
+**Safety:** benign non-resolving canaries only; every test isolated in a unique cache-buster slot so the real page is never poisoned; CPDoS off unless both the `research` profile and the CPDoS toggle are set; RoE-filtered; disabled entirely in stealth mode; target list capped at 200 URLs.
+
+**Graph nodes -- consumes:** BaseURL, Endpoint, Technology | **produces:** Vulnerability (`source=cache_poisoning`, `vulnerability_type=web_cache_poisoning`)
+
+### Core settings
+
+| Setting | Default | Clamp | Description |
+|---------|---------|-------|-------------|
+| Enable Web Cache Poisoning | `false` | - | Master toggle for the scanner (GROUP 6 Phase A). Active, opt-in |
+| Scan Profile | `safe-confirm` | - | `safe-confirm` (production - benign, isolated, no CPDoS) · `extended` (owned test targets) · `research` (lab only - the only profile that can enable CPDoS) |
+| Min Confidence | `0.8` | 0–1 | Finding gate. Only findings scoring at or above this become `Vulnerability` nodes. `0.8` keeps **Confirmed + Strong** and drops Tentative/Rejected |
+| WCVS Threads (`CONCURRENCY`) | `10` | 1–50 | Parallelism for the WCVS breadth sweep (`-t`). Higher = faster, louder |
+| Confirmation Workers | `6` | 1–16 | How many URLs the native confirmation tests in parallel (bounds in-flight requests; speed + stealth knob). `1` = fully sequential. Vectors within one URL are always confirmed sequentially |
+| Max Requests/sec per Host | `0` | 0–1000 | Rate cap passed to WCVS (`-rr`). `0` = unlimited. Low values stay under WAF thresholds |
+| Custom Cache Header | `""` | - | Override the cache hit/miss header if the target uses a non-standard one (WCVS `-ch`). Blank = auto-detect |
+| WCVS Timeout | `1800` | - | WCVS subprocess timeout in seconds. WCVS is thorough and slow (hundreds of requests/URL) - budget accordingly |
+| Per-Request Timeout | `10` | - | Native confirmation per-request timeout in seconds |
+| Verify SSL | `true` | - | Verify TLS certificates during native confirmation. Disable for self-signed/untrusted certs |
+| Cache-Buster Param | `rdmncb` | - | The isolation cache-buster query-param name minted fresh for every test |
+| Docker Image | `redamon-wcvs:latest` | - | The locally-built WCVS image to run (`docker compose --profile tools build wcvs`) |
+
+### Technique toggles
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Framework Hypothesis Packs | `true` | Fire Next.js / Nuxt / Remix-specific vectors (`x-invoke-status`, `__nextDataReq`, `/_payload.json`, `_data`) **only when the technology fingerprint matches**. Off → generic header vectors only |
+| Silent-Cache Detection (Behavioral Oracle) | `true` | Catch caches that emit no `X-Cache`/`Age` headers (default Varnish/nginx, hardened CDNs) by fetching twice across a short delay and checking whether the origin `Date` is frozen. Without this, silent caches are skipped |
+| Behavioral Probe Delay | `1.1` | 0.5–10 s wait between the two frozen-Date probes. Larger = more reliable on slow origins, but adds latency per silent URL. Only used when Silent-Cache Detection is on |
+| Non-Reflective (Differential) Detection | `true` | Also confirm poisons that change the response *behaviour* (persisted status code, `Location` redirect, or body) with no echoed marker. FP-guarded by requiring stability across two clean baselines. Catches CPDoS status flips and scheme/redirect poisoning. Adds **one extra baseline request per vector** |
+| Allow Web Cache Deception | `true` | Path-confusion tricks (`/account/x.css`) that fool the cache into storing a private page. Maps to WCVS `-st deception,css` skip removal |
+| Allow CPDoS | `false` | Oversized-header / meta-char tests that can serve errors to all visitors. **Only honored in the `research` profile** (requires both this toggle and the profile). Off by default |
+| Cross-Vantage Revalidation | `false` | Re-confirm findings from a second network vantage. Requires extra egress infrastructure; off by default (infra-gated, hook only) |
+
+### Scan profiles
+
+| Profile | Use case | Behaviour |
+|---------|----------|-----------|
+| `safe-confirm` | Production recon (default) | Benign canaries, isolated cache buckets, no destructive payloads, CPDoS hard-off |
+| `extended` | Owned test targets | Same safety controls, broader technique allowance |
+| `research` | Lab only | The only profile that can enable CPDoS (still requires the Allow-CPDoS toggle) |
+
+> **Stealth mode:** there is no graceful stealth tuning - Web Cache Poisoning is **disabled entirely** under stealth (`WEB_CACHE_POISON_ENABLED=false`), because active poisoning probes (header mutation + repeated baseline/poison/clean fetches) are loud and high-volume, incompatible with stealth/Tor. CPDoS is also force-disabled.
+
+> **Partial recon:** Web Cache Poisoning is a Partial Recon tool. The modal accepts custom in-scope URLs (injected as extra targets) and pulls existing BaseURLs + Endpoints from the graph. `WEB_CACHE_POISON_ENABLED` is force-set to `true` for partial runs, and the Include-Root-Domain scope toggle drops apex BaseURLs when root-domain scope is off. Rescans converge on the same deterministic `Vulnerability.id` (`cache_<user>_<project>_<technique>_<baseurl>_<path>_<vector>`) via MERGE instead of duplicating. See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-recon).
 
 ---
 

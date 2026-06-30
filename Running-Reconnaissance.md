@@ -65,7 +65,7 @@ While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds
 - **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
 - **Endpoint** and **Parameter** nodes branch out (GROUP 5 -- parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + ZAP Ajax Spider + Arjun)
 - **Secret**, **Endpoint**, and **JsReconFinding** nodes appear from JavaScript analysis (GROUP 5b -- JS Recon: 6 modules parallel)
-- **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 Phase A -- Nuclei || GraphQL Security || Subdomain Takeover || VHost & SNI run in parallel; Phase B -- MITRE enrichment)
+- **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 Phase A -- Nuclei || GraphQL Security || Subdomain Takeover || VHost & SNI || Web Cache Poisoning run in parallel; Phase B -- MITRE enrichment)
 - **GraphQL Endpoint** capability flags (`graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, etc.) populate on Endpoint nodes discovered as GraphQL services
 
 ---
@@ -110,7 +110,8 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | **Vulnerability Scanning** | **Vulnerability Scanning** | Nuclei (9,000+ templates + DAST + custom template upload) | Active | Parallel with GraphQL + Subdomain Takeover + VHost & SNI (GROUP 6 Phase A) |
 | **GraphQL Security** | **GraphQL Security Testing** | Endpoint discovery, introspection test, schema extraction, sensitive-field detection, graphql-cop 12 misconfig checks | Active / Passive | Parallel with Nuclei + Subdomain Takeover + VHost & SNI (GROUP 6 Phase A) |
 | **Subdomain Takeover** | **Subdomain Takeover Detection** | Subjack + Nuclei takeover templates + BadDNS sidecar, layered detection across CNAME/NS/MX/TXT/SPF | Active | Parallel with Nuclei + GraphQL + VHost & SNI (GROUP 6 Phase A) |
-| **VHost & SNI** | **VHost & SNI Enumeration** | Hidden virtual host discovery via L7 (HTTP Host header) + L4 (TLS SNI) probes per candidate hostname; reveals reverse-proxy / k8s ingress / Cloudflare routing | Active | Parallel with Nuclei + GraphQL + Subdomain Takeover (GROUP 6 Phase A) |
+| **VHost & SNI** | **VHost & SNI Enumeration** | Hidden virtual host discovery via L7 (HTTP Host header) + L4 (TLS SNI) probes per candidate hostname; reveals reverse-proxy / k8s ingress / Cloudflare routing | Active | Parallel with Nuclei + GraphQL + Subdomain Takeover + Web Cache Poisoning (GROUP 6 Phase A) |
+| **Web Cache Poisoning** | **Web Cache Poisoning** | WCVS breadth sweep + native 5-phase confirmation (cache oracle, isolated cache-buster, framework hypotheses, baseline&rarr;poison&rarr;clean persistence, scoring); reflected + non-reflective detection of cache poisoning & deception | Active | Parallel with Nuclei + GraphQL + Subdomain Takeover + VHost & SNI (GROUP 6 Phase A) |
 | **Security Checks** | **Security Checks** | WAF bypass, direct IP access, TLS expiry, missing headers, cache-control | Active | Parallel workers |
 | **CVE & MITRE** | **CVE Enrichment** | NVD API, Vulners API | Passive | Sequential |
 | | **MITRE Enrichment** | CWE / CAPEC mapping | Passive | Sequential |
@@ -372,9 +373,9 @@ Results are merged, deduplicated, and classified:
 
 ---
 
-### GROUP 6 Phase A: Nuclei + GraphQL Security + Subdomain Takeover + VHost & SNI (parallel)
+### GROUP 6 Phase A: Nuclei + GraphQL Security + Subdomain Takeover + VHost & SNI + Web Cache Poisoning (parallel)
 
-**Purpose:** Test discovered endpoints for security vulnerabilities and uncover hidden infrastructure. All four scanners read from the same `combined_result` dict (each pulls a different slice — `BaseURL`/`Endpoint`/`Technology` for Nuclei + GraphQL, `Subdomain`/`DNS`/`alive URLs` for Takeover, `IP`/`Port`/`SAN list` for VHost & SNI) and write `Vulnerability` nodes, but have zero data dependency on each other — so they run concurrently via `ThreadPoolExecutor` using `_isolated` wrappers that deep-copy the shared result dict to avoid race conditions. Wall-time is dominated by Nuclei (5-30 min); the other three complete within minutes (Takeover) or seconds (VHost & SNI).
+**Purpose:** Test discovered endpoints for security vulnerabilities and uncover hidden infrastructure. All five scanners read from the same `combined_result` dict (each pulls a different slice - `BaseURL`/`Endpoint`/`Technology` for Nuclei + GraphQL + Web Cache Poisoning, `Subdomain`/`DNS`/`alive URLs` for Takeover, `IP`/`Port`/`SAN list` for VHost & SNI) and write `Vulnerability` nodes, but have zero data dependency on each other - so they run concurrently via `ThreadPoolExecutor` using `_isolated` wrappers that deep-copy the shared result dict to avoid race conditions. Wall-time is dominated by Nuclei (5-30 min) and Web Cache Poisoning (WCVS is thorough and slow - hundreds of requests/URL, 1800 s default budget); the other three complete within minutes (Takeover) or seconds (VHost & SNI).
 
 **Nuclei capabilities:**
 - **9,000+ community templates** for known CVEs, misconfigurations, exposed panels
@@ -399,9 +400,19 @@ Results are merged, deduplicated, and classified:
 - **RoE enforcement** — out-of-scope endpoints (wildcards supported) are skipped and counted in `endpoints_skipped`
 - **Endpoint capability flags** — booleans like `graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, `graphql_batching_enabled` are persisted on the Endpoint node even for negative results
 
-**Output:** Vulnerability and CVE nodes linked to Endpoints and Parameters. GraphQL adds: introspection findings (with sensitive field lists), graphql-cop misconfiguration findings, and capability flags on the Endpoint nodes.
+**Web Cache Poisoning scanner capabilities:**
+- **Two-engine detection** - the third-party **WCVS** (Hackmanit, Docker-in-Docker) sweeps 10+ technique classes for breadth ("find suspects"), then a RedAmon-native **5-phase confirmation engine** re-proves every suspect with a safe baseline&rarr;poison&rarr;clean&rarr;persistence sequence ("prove it")
+- **Cache oracle** - confirms a URL is actually served through a cache via `X-Cache`/`CF-Cache-Status`/`Age`/`Via` headers, with a behavioural fallback (frozen-Date probe) for silent caches that emit no cache headers; non-cacheable URLs are skipped
+- **Isolated, benign testing** - every test mints a unique cache-buster so it lands in its own slot and never poisons the real page; payloads are non-resolving `.invalid` canaries, never live XSS or real domains
+- **Native hypotheses** - generic unkeyed-header families (`X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Forwarded-For`, URL-override, …) plus fingerprint-gated framework packs for Next.js / Nuxt / Remix
+- **Reflected + non-reflective detection** - confirms both an echoed canary and a *persisted behavioural change* (status flip, `Location` redirect, body diff), the latter guarded against false positives by requiring stability across two clean baselines
+- **Confidence scoring** - findings are tiered Confirmed / Strong / Tentative / Rejected; only those at or above the `Min confidence` gate (default 0.8) become `Vulnerability {source:'cache_poisoning'}` nodes
+
+**Output:** Vulnerability and CVE nodes linked to Endpoints and Parameters. GraphQL adds: introspection findings (with sensitive field lists), graphql-cop misconfiguration findings, and capability flags on the Endpoint nodes. Web Cache Poisoning adds: scored `cache_poisoning` Vulnerability nodes carrying the unkeyed vector, cache signals, impact, and a clickable PoC link + `curl` verification command.
 
 > **Stealth mode overrides (GraphQL):** rate limit forced to 2/s, concurrency to 1 (sequential), timeout to 60s, and the four DoS-class graphql-cop tests (alias overloading, batch query, directive overloading, circular introspection) are forced off.
+
+> **Stealth mode (Web Cache Poisoning):** the module is **disabled entirely** - active poisoning probes are loud and high-volume, incompatible with stealth/Tor. CPDoS stays force-off regardless.
 
 ---
 

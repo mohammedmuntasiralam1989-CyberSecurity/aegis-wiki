@@ -89,7 +89,7 @@ The tools are organized into pipeline stages from left to right:
 | **HTTP Probing** | Httpx | Probe discovered hosts for live HTTP/HTTPS services, detect technologies |
 | **Resource Enum** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, GAU, ParamSpider, Kiterunner, Arjun | Crawl, fuzz, and discover endpoints, parameters, and secrets |
 | **JS Recon** | JS Recon | Deep JavaScript analysis -- secrets, endpoints, frameworks, dependency confusion |
-| **Vuln Scanning** | Nuclei, GraphQL Scan, Subdomain Takeover, VHost & SNI | Template-based vulnerability scanning with 9,000+ checks (Nuclei) + GraphQL introspection/misconfig testing + layered subdomain takeover detection + hidden virtual host discovery via L7/L4 probes. All four run in parallel (GROUP 6 Phase A) |
+| **Vuln Scanning** | Nuclei, GraphQL Scan, Subdomain Takeover, VHost & SNI, Web Cache Poisoning | Template-based vulnerability scanning with 9,000+ checks (Nuclei) + GraphQL introspection/misconfig testing + layered subdomain takeover detection + hidden virtual host discovery via L7/L4 probes + active web cache poisoning/deception detection (WCVS breadth + native 5-phase confirmation). All five run in parallel (GROUP 6 Phase A) |
 | **CVE & MITRE** | CVE Lookup, MITRE | Technology-based CVE lookup and MITRE ATT&CK/CWE/CAPEC enrichment |
 | **Security Checks** | Security Checks | 26 security configuration checks (TLS, headers, DNS, auth, exposure) |
 
@@ -207,6 +207,7 @@ Runs as **Phase 4.5** (after Resource Enumeration / JS Recon, before Vulnerabili
 |------|----------|----------|----------|
 | Nuclei | BaseURL, Endpoint, Technology, Domain | Vulnerability, Endpoint, Parameter, CVE, MitreData, Capec | -- |
 | GraphQL Scan | BaseURL, Endpoint, Domain | Vulnerability, CVE | Endpoint (GraphQL capability flags: `graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, `graphql_field_suggestions_enabled`, `graphql_batching_enabled`, `graphql_cop_ran`, schema hash, operation counts) |
+| Web Cache Poisoning | BaseURL, Endpoint, Technology | Vulnerability (`source=cache_poisoning`, with `confidence_tier`, `cache_header`/`cache_param`, `cache_impact`, `cache_buster`, `poc_link`, `curl_verify`) | -- |
 | CVE Lookup | Technology | CVE, MitreData, Capec | -- |
 | MITRE | CVE | MitreData, Capec | -- |
 | Security Checks | BaseURL, IP, Subdomain, Domain | Vulnerability | IP |
@@ -259,7 +260,7 @@ Different tools expose different input fields. Each field accepts one value per 
 | **Custom Subdomains** | Naabu, Httpx, GAU, ParamSpider, Security Checks | Must be a valid hostname and a subdomain of the project domain |
 | **Custom IPs** | Naabu, Masscan, Nmap, Httpx, Shodan, OSINT Enrichment, Security Checks | IPv4, IPv6, or CIDR notation. CIDR restricted to /24-/32 (v4) or /120-/128 (v6) |
 | **Custom Ports** | Nmap, Httpx | Integer 1-65535 |
-| **Custom URLs** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks, GraphQL Scan | Must use http/https and the hostname must be in the project scope |
+| **Custom URLs** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks, GraphQL Scan, Web Cache Poisoning | Must use http/https and the hostname must be in the project scope |
 | **JS File Upload** | JS Recon only | Upload `.js` files for offline analysis |
 
 #### Attach-To Dropdowns
@@ -282,7 +283,7 @@ For tools that benefit from API keys (Shodan, URLScan, Uncover, OSINT Enrichment
 
 ### Tool Input Categories
 
-The 21 supported tools fall into distinct categories based on what inputs they need:
+The supported tools fall into distinct categories based on what inputs they need:
 
 | Category | Tools | Primary Graph Inputs | Custom Inputs Accepted |
 |----------|-------|---------------------|----------------------|
@@ -296,6 +297,7 @@ The 21 supported tools fall into distinct categories based on what inputs they n
 | **JS Analysis** | JS Recon | BaseURLs, Endpoints | URLs, JS file uploads |
 | **Vuln Scanning** | Nuclei | BaseURLs, Endpoints | URLs |
 | **GraphQL Security** | GraphQL Scan | BaseURLs, Endpoints, JS Recon findings | URLs (validated against project scope; injected via `GRAPHQL_ENDPOINTS`) |
+| **Web Cache Poisoning** | Web Cache Poisoning | BaseURLs, Endpoints | URLs (validated against project scope; injected as extra targets) |
 | **Security Checks** | Security Checks | IPs, Subdomains, BaseURLs | Subdomains, IPs, URLs |
 | **OSINT** | Shodan, OSINT Enrichment | IPs | IPs |
 

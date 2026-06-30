@@ -28,6 +28,7 @@
 - [GraphQL Security Testing](GraphQL-Security-Testing)
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection)
 - [VHost & SNI Enumeration](VHost-and-SNI-Enumeration)
+- [Web Cache Poisoning](Web-Cache-Poisoning)
 - [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning)
 - [GitHub Secret Hunting](GitHub-Secret-Hunting)
 - [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning)
