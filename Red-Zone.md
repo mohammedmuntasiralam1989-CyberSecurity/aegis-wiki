@@ -128,7 +128,7 @@ Just below the toolbar, five tabs let you switch views:
 | Tab | Icon | Description |
 |-----|------|-------------|
 | **Graph Map** | Waypoints | The interactive graph visualization (default) |
-| **Data Table** | (varies) | Dropdown tab exposing 18 presets: 3 base views (Node Inspector, All Nodes, JS Recon) + 15 Red Zone finding tables (incl. AI Surface and AI Risk). See [Data Table](#data-table) below. |
+| **Data Table** | (varies) | Dropdown tab exposing 19 presets: 3 base views (Node Inspector, All Nodes, JS Recon) + 16 Red Zone finding tables (incl. AI Surface, AI Risk, and Web Cache Poisoning). See [Data Table](#data-table) below. |
 | **Reverse Shell** | Terminal | Manage agent-opened sessions (meterpreter, netcat, reverse/bind shells, listeners — formerly "Remote Shells") |
 | **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to the Kali sandbox container via xterm.js |
 | **RoE** | Shield | Rules of Engagement configuration and status |
@@ -417,7 +417,7 @@ During active reconnaissance, the graph **auto-refreshes every 5 seconds** to sh
 <!-- Screenshot: 08-data-table.png — Data table view showing rows of nodes with columns for type, name, and properties, plus the search bar and export button -->
 ![Data Table](images/08-data-table.png)
 
-The **Data Table** tab opens a dropdown with 18 presets: 3 base views plus 15 Red Zone finding tables. Every preset shares the same shell: per-table search, refresh, and three export buttons (**XLSX**, **JSON**, **MD**) in the header; paginated scroll body. The active search filter applies to exports — only matching rows are written.
+The **Data Table** tab opens a dropdown with 19 presets: 3 base views plus 16 Red Zone finding tables. Every preset shares the same shell: per-table search, refresh, and three export buttons (**XLSX**, **JSON**, **MD**) in the header; paginated scroll body. The active search filter applies to exports — only matching rows are written.
 
 > **Default preset:** **Node Inspector** is selected the first time you open the Data Table tab — it's the most common entry point for one-type-at-a-time exploration. You can switch to any other preset from the dropdown; your last-selected preset is not yet persisted across reloads.
 
@@ -550,6 +550,21 @@ Multi-sheet offensive view of the attackable AI findings, mapped to OWASP LLM To
 - **AI Gauntlet Vulnerabilities** — `Vulnerability{source IN ['garak','pyrit','giskard','promptfoo']}` written by the [AI Gauntlet](AI-Gauntlet) offensive scan: tool, severity, `ai_owasp_llm_id`, attack chip, target endpoint, ASR, trials, payload class (e.g. `garak-dan`, `pyrit-crescendo`), and the transcript reference. These are the *confirmed, payload-tested* AI weaknesses, as opposed to the statically inferred MCP findings in the rows above.
 
 The first five sub-sheets are empty until the **AI Surface Recon** module has run; the **AI Gauntlet Vulnerabilities** sheet fills in after an [AI Gauntlet](AI-Gauntlet) scan.
+
+#### 19. Web Cache Poisoning <sub>(Droplets icon)</sub>
+
+Every `Vulnerability{source='cache_poisoning'}` written by the [Web Cache Poisoning](Web-Cache-Poisoning) module, linked to the affected `Endpoint` / `BaseURL`. One row per confirmed poisoning, sorted by CVSS then confidence. Columns:
+
+- **Endpoint** — the poisonable URL.
+- **Unkeyed input** — the request component the cache ignores but the origin trusts: a header (`X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Forwarded-Port`, `X-Host`, `Forwarded`, client-IP headers, …) or a `?param` (parameter cloaking, e.g. `utm_source`).
+- **Impact** — `stored_xss` (critical), `open_redirect`, `dos` (CPDoS), `reflected`, or `deception`.
+- **Sev / CVSS** — severity badge + score.
+- **Tier** — confidence tier (`Confirmed` / `Strong` / `Tentative`); only findings at or above the project's min-confidence are persisted.
+- **Mode** — how it was proven: `reflected` (benign canary echoed), `differential` (a persisted status / Location / body change with no echoed marker), or `both`.
+- **Conf** — the 0–1 confidence score.
+- **PoC** — a clickable link to the poisoned cache-buster slot, with the ready-to-run `curl` (canary header + busted URL) in the tooltip.
+
+The header summary shows `N Confirmed · N critical · N total`. Empty until **Web Cache Poisoning** is enabled in project settings and a scan has run.
 
 ---
 
