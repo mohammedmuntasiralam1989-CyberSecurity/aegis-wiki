@@ -73,6 +73,14 @@ RedAmon with the full GVM stack requires significant resources. If containers ar
    ./redamon.sh up             # Subsequent starts
    ```
 
+**Build killed with `exit 137` / `Killed`.** If `install` or `update` dies while building images (usually during the `webapp` build), the host ran out of memory building multiple images at once. RedAmon already builds the RAM-heavy `webapp` image on its own and auto-caps build parallelism from the memory reported by `docker info`. On a tight machine you can force it lower:
+
+```bash
+REDAMON_BUILD_PARALLEL=1 ./redamon.sh update   # build one image at a time
+```
+
+Set `REDAMON_BUILD_PARALLEL=0` to disable the cap (unbounded). On macOS/Windows, raising Docker Desktop's memory (Settings > Resources) also helps; on Linux, adding swap does.
+
 ### Port conflicts
 
 If a port is already in use on your host:
