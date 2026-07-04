@@ -67,4 +67,5 @@
 **Reference & Help**
 
 - [Project Settings Reference](Project-Settings-Reference)
+- [Memory Management](Memory-Management)
 - [Troubleshooting](Troubleshooting)
