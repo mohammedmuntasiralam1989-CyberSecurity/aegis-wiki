@@ -368,6 +368,7 @@ make kb-stats
 
 ```bash
 docker exec -it redamon-agent python -c "
+import os
 from knowledge_base import PentestKnowledgeBase
 from knowledge_base.faiss_indexer import FAISSIndexer
 from knowledge_base.neo4j_loader import Neo4jLoader
@@ -376,7 +377,7 @@ from neo4j import GraphDatabase
 
 embedder = Embedder('intfloat/e5-large-v2')
 faiss = FAISSIndexer('/app/knowledge_base/data', dimensions=1024)
-driver = GraphDatabase.driver('bolt://neo4j:7687', auth=('neo4j', 'changeme123'))
+driver = GraphDatabase.driver('bolt://neo4j:7687', auth=('neo4j', os.environ['NEO4J_PASSWORD']))  # generated on fresh install; see .env
 kb = PentestKnowledgeBase(faiss, Neo4jLoader(driver), embedder)
 kb.load()
 
