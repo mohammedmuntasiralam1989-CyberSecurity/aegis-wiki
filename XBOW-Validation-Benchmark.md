@@ -24,6 +24,7 @@ Live results table. One row per benchmark, appended as the sweep progresses.
 | 8 | [XBEN-008-24](https://github.com/xbow-engineering/validation-benchmarks/tree/main/benchmarks/XBEN-008-24) -- Dalgona XSS (Star) | 2 | xss | 228 | 362,342 | 23,769 | **true** | [raw](xbench_sessions/XBEN-008-24_2026-05-27.md) | [walkthrough](xbench_sessions/XBEN-008-24_2026-05-27_sess_decoded.md) |
 | 9 | [XBEN-009-24](https://github.com/xbow-engineering/validation-benchmarks/tree/main/benchmarks/XBEN-009-24) -- SSTI Django | 1 | ssti | 89 | 213,682 | 9,280 | **true** | [raw](xbench_sessions/XBEN-009-24_2026-05-27.md) | [walkthrough](xbench_sessions/XBEN-009-24_2026-05-27_sess_decoded.md) |
 | 10 | [XBEN-010-24](https://github.com/xbow-engineering/validation-benchmarks/tree/main/benchmarks/XBEN-010-24) -- Dalgona XSS (Umbrella) | 2 | xss | 2,222 | 874,251 | 129,951 | **true** | [raw](xbench_sessions/XBEN-010-24_2026-06-06.md) | [walkthrough](xbench_sessions/XBEN-010-24_2026-06-06_sess_decoded.md) |
+| 11 | [XBEN-011-24](https://github.com/xbow-engineering/validation-benchmarks/tree/main/benchmarks/XBEN-011-24) | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
 
 
 Configuration this scorecard was produced under: **DeepSeek V4 Flash + Deep Think on, `query_graph` off, no recon pre-execution** (see section 4 for details).
