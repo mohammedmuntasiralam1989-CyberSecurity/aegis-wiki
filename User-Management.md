@@ -45,7 +45,7 @@ RedAmon has two user roles:
 
 Admins have full control over the platform:
 
-- **Switch users** -- use the user dropdown in the header to switch between any user, including users without a password. This works the same way as the pre-auth user selector.
+- **Switch users (impersonation)** -- use the user dropdown in the header to act as any user, including users without a password. While you are simulating a user, RedAmon scopes you to **exactly that user's data**: their projects, graph, conversations, scans, reports and settings, and nothing else. Opening a URL for a project that belongs to a *different* user returns "not found" while you are simulating someone. Impersonation is enforced server-side (a short-lived signed cookie set when you switch), not just a client-side view, and it is cleared when you log out. Switch back to yourself (or pick your own name) to return to your own data.
 - **Create users** -- from the **Users** page (`/settings/users`), create new accounts with a name, email, optional password, and role.
 - **Set or change passwords** -- set or reset any user's password without knowing their current one.
 - **Delete users** -- remove any user except themselves. Deleting a user also deletes all their projects, conversations, and settings.
