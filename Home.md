@@ -17,6 +17,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | Page | What You'll Learn |
 |------|-------------------|
 | [Getting Started](Getting-Started) | Prerequisites, installation, environment setup, first launch |
+| [Deploying to a Server](Deploying-to-a-Server) | Put a full instance on a public Linux server (EC2, DigitalOcean, Hetzner) over HTTPS with one command |
 | [User Management](User-Management) | Creating users, switching between users, deleting users |
 | [Creating a Project](Creating-a-Project) | Setting up a target (domain or IP/CIDR), configuring scan modules, the 16-tab project form |
 | [Recon Presets](Recon-Presets) | 21 built-in presets, user-saved presets, AI-generated presets -- configure 328+ parameters in one click |

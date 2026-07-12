@@ -5,6 +5,7 @@
 **Getting Started**
 
 - [Getting Started](Getting-Started)
+- [Deploying to a Server](Deploying-to-a-Server)
 - [User Management & Roles](User-Management)
 - [Creating a Project](Creating-a-Project)
 - [Recon Presets](Recon-Presets)

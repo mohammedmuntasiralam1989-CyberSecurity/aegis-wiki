@@ -2,6 +2,8 @@
 
 For installation instructions, environment setup, build commands, and first launch, see the **[README.md](https://github.com/samugit83/redamon#quick-start)** in the main repository.
 
+> **Deploying to a server instead of your laptop?** This page covers running RedAmon locally on `localhost`. To put a shared, internet-reachable instance on a Linux server (EC2, DigitalOcean, Hetzner) over HTTPS, follow **[Deploying to a Server](Deploying-to-a-Server)**: one command from your laptop, no manual server setup.
+
 ---
 
 ## Platform Notes
