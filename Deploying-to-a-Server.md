@@ -259,6 +259,7 @@ This is the full configuration surface, grouped exactly as it appears in `.env.e
 | `REDAMON_SKIP_RAM_GATE` | `false` | `true` bypasses RedAmon's hard 8 GB RAM floor so it will boot on an undersized box. Risky; if you use it, keep `SWAP_SIZE_GB` on and expect heavy swapping. |
 | `REDAMON_BUILD_PARALLEL` | *(empty)* | Caps how many container images build concurrently. Blank lets RedAmon auto-size from the host's CPU/RAM. Lower it (e.g. `1` or `2`) if the build itself runs out of memory. |
 | `DOCKER_DNS` | *(empty)* | Comma-separated resolvers (e.g. `8.8.8.8,8.8.4.4`) merged into `/etc/docker/daemon.json`. Set this **only** if container DNS resolution is broken on your host; otherwise leave it blank. |
+| `DOCKER_BUILD_CACHE_MAX_GB` | *(empty)* | Ceiling (GB) for the Docker **BuildKit build cache**, applied as `builder.gc.defaultKeepStorage` in `/etc/docker/daemon.json` so the daemon auto-garbage-collects the cache to that size. `update` reuses the cache for fast incremental rebuilds but never prunes it, so over many updates it grows unbounded and slowly eats disk. Set e.g. `30` to bound it without slowing rebuilds (the cap only evicts the least-useful layers). Blank leaves Docker's default GC. Changing it triggers a one-time `docker restart` during bootstrap. |
 
 ### Engagement / offensive knobs
 
