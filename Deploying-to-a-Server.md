@@ -41,9 +41,11 @@ RedAmon is heavy. Pick a size:
 
 | Profile | vCPU | RAM | Disk | Example (AWS) | Notes |
 |---|---|---|---|---|---|
-| **Bare minimum** (core only) | 2 | 8 GB | 50-60 GB | t3.large | Works, but slow and swappy. |
-| **Recommended** (core + occasional scans) | 4 | 16 GB | 60-80 GB | m5.xlarge | The sane default. |
-| **Full** (GVM + Knowledge Base + local AI judge) | 8 | 32 GB | 100-120 GB | m5.2xlarge | Needed if you enable the heavy features. |
+| **Bare minimum** (core only) | 2 | 8 GB | 100 GB | t3.large | Fits the ~90 GB platform with almost no operational headroom. Slow and swappy. |
+| **Recommended** (core + real scans, no GVM) | 4 | 16 GB | 200 GB | m5.xlarge | ~90 GB platform + ~100 GB free for your data. The sane default. |
+| **Full** (GVM + Knowledge Base + local AI judge) | 8 | 32 GB | 250 GB | m5.2xlarge | ~120 GB platform + ~100 GB operational. Needed for the heavy features. |
+
+> **Disk sizing.** The **fixed platform footprint** is **~90 GB without GVM** (OS ~9 GB + the 13 built images ~60 GB + build cache ~20 GB) and **~120 GB with GVM** (its images plus the vulnerability-feed volumes/DB add ~25-30 GB and keep growing on feed updates). On top of that, plan for **~100 GB of free space for operational data** - the Neo4j attack graph, scan artifacts/outputs, Postgres, and container logs all grow as you use it. So: **200 GB without GVM, 250 GB with GVM**, each leaving about 100 GB free for operations. gp3-style volumes resize online, so you can start smaller and grow in place; set [`DOCKER_BUILD_CACHE_MAX_GB`](#the-env-reference-every-variable) so the build cache can't slowly eat that headroom.
 
 > **8 GB RAM is a hard floor.** RedAmon refuses to start below it. If you must run on something smaller, you can override the check (see [Troubleshooting](#troubleshooting)), but expect it to be painful.
 
