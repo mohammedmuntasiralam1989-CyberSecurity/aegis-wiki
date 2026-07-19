@@ -223,7 +223,7 @@ Partial Recon lets you run **any single tool** from the pipeline independently, 
 
 Results are **merged** back into the existing graph using Neo4j `MERGE` operations -- duplicates are updated, not recreated. This makes partial recon fully incremental: you can run the same tool multiple times and the graph stays clean.
 
-> **Important:** Partial recon uses the **settings saved on the project**. Every parameter you configured in the project form (timeouts, wordlists, thread counts, API keys, proxy settings, Tor usage, etc.) applies to the partial run. The tool's enabled flag is force-set to `true` regardless of whether you disabled it in the project settings -- everything else uses your saved configuration.
+> **Important:** Partial recon uses the **settings saved on the project**. Every parameter you configured in the project form (timeouts, wordlists, thread counts, API keys, etc.) applies to the partial run. The tool's enabled flag is force-set to `true` regardless of whether you disabled it in the project settings -- everything else uses your saved configuration.
 
 ### How It Works
 

@@ -49,9 +49,9 @@ The built-in library contains **21 presets** organized as a card grid. Each card
 | 9 | **Web App Pentester** | Web application focused. Aggressive crawling, directory fuzzing with recursion, parameter discovery, Nuclei DAST with all severities |
 | 10 | **JS Secret Miner** | Deep JS analysis pipeline. Maximize JS file discovery, extract secrets, endpoints, and source maps |
 | 11 | **Subdomain Takeover Hunter** | Maximize subdomain discovery and detect takeover opportunities. All subdomain tools at high limits, httpx CNAME probing, Nuclei takeover templates |
-| 12 | **Stealth Recon** | Minimal detection footprint. All traffic routed through Tor, passive tools preferred, extremely low rate limits on active probes |
+| 12 | **Stealth Recon** | Minimal detection footprint. Passive tools preferred, extremely low rate limits on active probes |
 | 13 | **CVE Hunter** | Find known CVEs through port scanning, service detection, Nuclei templates, and passive CVE sources |
-| 14 | **Red Team Operator** | Balanced stealth with targeted active validation. Connect scan, throttled probes, Tor routing, critical-only Nuclei, full OSINT enrichment |
+| 14 | **Red Team Operator** | Balanced stealth with targeted active validation. Connect scan, throttled probes, critical-only Nuclei, full OSINT enrichment |
 | 15 | **Directory & Content Discovery** | Maximize hidden content discovery. ffuf with deep recursion, Kiterunner for API routes, deep crawling, GAU historical URLs |
 | 16 | **Cloud & External Exposure** | Cloud-focused security assessment. OSINT providers for cloud-exposed services, TLS probes, security checks for cloud misconfigs |
 | 17 | **Compliance & Header Audit** | Security posture validation. httpx with all header probes, TLS analysis, SPF/DMARC/DNSSEC checks, Nuclei misconfig scanning |

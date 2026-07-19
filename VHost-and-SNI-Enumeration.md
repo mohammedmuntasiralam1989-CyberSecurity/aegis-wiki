@@ -456,7 +456,7 @@ All 22 recon presets have an explicit decision recorded:
 | web-app-pentester | enabled | Webapp pentest staple |
 | full-passive-scan | **explicit false** | Preset's identity is "no packets to target" |
 | osint-investigator | **explicit false** | "No active scanning" |
-| stealth-recon | **explicit false** | 2,380 probes through Tor would be catastrophic |
+| stealth-recon | **explicit false** | 2,380 probes would be catastrophically slow and noisy |
 | large-network | **explicit false** | Per-IP serial loop × thousands of IPs = days |
 | dns-email-security | leave default | DNS/email-only, not a web preset |
 | secret-miner | leave default | Pure JS analysis, no host discovery |

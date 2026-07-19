@@ -131,7 +131,6 @@ Domain Discovery (root — always on)
 | Field | Default | Description |
 |-------|---------|-------------|
 | **Update Graph Database** | true | Auto-import results into Neo4j |
-| **Use Tor for Recon** | false | Route all recon traffic through Tor |
 | **Use Bruteforce for Subdomains** | true | Enable Knockpy active subdomain brute-forcing |
 | **WHOIS Max Retries** | 3 | Retry attempts for WHOIS lookups |
 | **DNS Max Retries** | 3 | Retry attempts for DNS resolution |

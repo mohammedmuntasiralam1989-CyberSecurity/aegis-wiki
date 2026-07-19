@@ -467,7 +467,7 @@ Web cache poisoning is an **active** test; a careless probe can poison a product
 - **CPDoS off by default** - enabling it requires *both* the `research` profile *and* the Allow-CPDoS toggle.
 - **WCVS safety skips** - the runner always passes `-st dos` (suppress the oversized-header CPDoS probes) unless CPDoS is allowed, and `-st deception,css` unless deception is allowed; `-stime` always disables FP-prone time-based detection.
 - **RoE-gated** - out-of-scope hosts are filtered before any request fires.
-- **Stealth mode disables the module entirely** - active poisoning probes are loud and high-volume, incompatible with stealth/Tor. Stealth also force-disables CPDoS.
+- **Stealth mode disables the module entirely** - active poisoning probes are loud and high-volume, incompatible with stealth. Stealth also force-disables CPDoS.
 - **Disabled by default** - opt-in master toggle.
 
 ---

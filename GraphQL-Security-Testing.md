@@ -100,12 +100,12 @@ When `GRAPHQL_COP_ENABLED` is on, the scanner launches the `dolevf/graphql-cop:1
 
 **Command shape:**
 ```bash
-docker run --rm [--network host]  dolevf/graphql-cop:1.14 \
+docker run --rm --network host  dolevf/graphql-cop:1.14 \
        -t <endpoint> -o json [-f] [-d] \
-       [-H '{"Authorization":"Bearer ..."}'] [-T] [-x <proxy>]
+       [-H '{"Authorization":"Bearer ..."}']
 ```
 
-**Network mode:** defaults to the Docker bridge network. When `USE_TOR_FOR_RECON` is on at the project level, the container is launched with `--network host` and passed `-T` to route all probes through Tor. A global `HTTP_PROXY` is forwarded via `-x`.
+**Network mode:** graphql-cop always runs with `--network host` so it can reach loopback and local-lab targets (e.g. `127.0.0.1`, RFC1918 ranges).
 
 ### The 12 tests
 

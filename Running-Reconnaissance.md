@@ -412,7 +412,7 @@ Results are merged, deduplicated, and classified:
 
 > **Stealth mode overrides (GraphQL):** rate limit forced to 2/s, concurrency to 1 (sequential), timeout to 60s, and the four DoS-class graphql-cop tests (alias overloading, batch query, directive overloading, circular introspection) are forced off.
 
-> **Stealth mode (Web Cache Poisoning):** the module is **disabled entirely** - active poisoning probes are loud and high-volume, incompatible with stealth/Tor. CPDoS stays force-off regardless.
+> **Stealth mode (Web Cache Poisoning):** the module is **disabled entirely** - active poisoning probes are loud and high-volume, incompatible with stealth. CPDoS stays force-off regardless.
 
 ---
 

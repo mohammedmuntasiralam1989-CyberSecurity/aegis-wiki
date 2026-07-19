@@ -68,7 +68,6 @@ Every project in RedAmon has **245+ configurable parameters** that control the b
 | Ownership Token | (auto) | Unique token for TXT record verification |
 | Ownership TXT Prefix | `_redamon` | DNS record name prefix |
 | Stealth Mode | false | Forces passive-only techniques — disables active scanning, brute force, and GVM |
-| Use Tor | false | Route all recon traffic through the Tor network |
 | Use Bruteforce | true | Enable Knockpy active subdomain bruteforcing. Domain mode only |
 
 ---
@@ -96,7 +95,7 @@ domain_discovery (root)
 
 ## Port Scanner (Masscan)
 
-High-speed SYN port scanner optimized for large networks and IP/CIDR ranges. Runs in parallel with Naabu — results are merged and deduplicated automatically. Incompatible with Tor (raw SYN packets bypass TCP stack). Both scanners are enabled by default.
+High-speed SYN port scanner optimized for large networks and IP/CIDR ranges. Runs in parallel with Naabu — results are merged and deduplicated automatically. Uses raw SYN packets. Both scanners are enabled by default.
 
 **Graph nodes — consumes:** IP, Domain | **produces:** Port, Service
 
@@ -115,7 +114,7 @@ High-speed SYN port scanner optimized for large networks and IP/CIDR ranges. Run
 
 ### How it works
 
-Masscan is a stateless asynchronous SYN scanner — instead of completing TCP handshakes, it crafts and sends raw SYN packets directly via a custom user-space TCP/IP stack and listens promiscuously for SYN-ACK replies. The custom stack is what makes it fast (the OS kernel TCP stack is the throughput ceiling for normal scanners) and what makes it Tor-incompatible (raw packets ignore the SOCKS proxy entirely).
+Masscan is a stateless asynchronous SYN scanner — instead of completing TCP handshakes, it crafts and sends raw SYN packets directly via a custom user-space TCP/IP stack and listens promiscuously for SYN-ACK replies. The custom stack is what makes it fast (the OS kernel TCP stack is the throughput ceiling for normal scanners).
 
 The module first calls `resolve_targets_to_ips(recon_data)` to extract every IPv4 from the in-progress recon graph (subdomain A records, raw IPs, anything with a numeric address), filtering out non-routable space. Hostnames are not passed to masscan — it only scans IPs — but a `ip_to_hostnames` map is preserved so the parser can stamp the original hostname back onto each discovered Port for the graph merge.
 
@@ -171,8 +170,6 @@ The module starts by checking that the Docker daemon is reachable (`is_docker_in
 - `-exclude-cdn` and `-display-cdn` toggle CDN-IP behaviour: by default naabu **skips deep scanning of CDN-fronted IPs** (since you'd just be scanning Cloudflare's datacenters) but still records that the IP belongs to a CDN
 
 **Passive Mode**: when on, naabu is bypassed entirely and the module instead queries `https://internetdb.shodan.io/{ip}` for each IP — Shodan's free, key-less InternetDB endpoint that returns the ports it has cataloged for that IP. Zero packets are sent to the target. Useful for stealth scans, pre-engagement reconnaissance, and any case where you want a port snapshot without burning rate-limit budget on the target's network.
-
-**Tor / proxychains**: when Tor is enabled, naabu is run with the `-proxy <socks5>` flag pointing at the bundled Tor SOCKS5 proxy. Note that Tor's bandwidth ceiling makes Naabu over Tor extremely slow — 1000 ports × 50 hosts can take an hour. SYN scans are not supported over Tor (they bypass SOCKS); the module forces CONNECT mode under Tor.
 
 `parse_naabu_output` ingests the JSON-line output and emits `(host, ip, port, service)` tuples. The service guess comes from naabu's IANA service-name table baked into the binary — these are advisory and get refined by httpx's tech detection in the next phase.
 
@@ -635,7 +632,7 @@ ZAP Ajax Spider runs OWASP ZAP as `ghcr.io/zaproxy/zaproxy:stable` inside a Dock
 | Max URLs | 1000 | Max in-scope URLs to ingest into the graph per seed (cap protects against firehose) |
 | Parallelism | 3 | Number of ZAP containers running simultaneously across seeds (1-10). Adapts down to seed count |
 
-> **Stealth mode:** ZAP Ajax Spider is automatically **disabled** in stealth mode. Browser-driven crawling is the loudest tool in the resource-enumeration phase and is incompatible with the Tor proxy path.
+> **Stealth mode:** ZAP Ajax Spider is automatically **disabled** in stealth mode. Browser-driven crawling is the loudest tool in the resource-enumeration phase.
 
 > **IP-mode projects:** the scope filter correctly accepts localhost / private / configured target IPs in IP-mode projects. No manual configuration needed when targeting `127.0.0.1`, RFC1918 ranges, or IPv6 loopback.
 
@@ -985,7 +982,7 @@ An optional Phase 2 scanner that wraps `dolevf/graphql-cop:1.14` and runs 12 add
 | Force Scan | false | Pass the `-f` flag to scan the endpoint even when graphql-cop does not detect it as GraphQL. Useful when the endpoint returns non-standard errors or custom wrappers |
 | Debug Mode | false | Pass the `-d` flag to add `X-GraphQL-Cop-Test` header to every request for correlation with target logs |
 
-> **Network mode:** graphql-cop uses the default Docker bridge network. When `Use Tor` is enabled at the project level, the container is started with `--network host` and passed the `-T` flag to route probes through Tor. When a global `HTTP_PROXY` is set, it is forwarded via `-x`.
+> **Network mode:** graphql-cop always runs with `--network host` so it can reach loopback and local-lab targets (e.g. `127.0.0.1`, RFC1918 ranges).
 
 > **Heavy-traffic tests:** `alias_overloading`, `batch_query`, `directive_overloading`, and `circular_query_introspection` send DoS-class probes. In stealth mode the four DoS toggles are automatically forced to `false`. Because graphql-cop 1.14 doesn't honor `-e`, those probes still hit the target if the master toggle is on — use the master `Enable graphql-cop` toggle for true stealth.
 
@@ -1246,7 +1243,7 @@ If both layers are off the module exits with `{ "skipped_reason": "all_layers_di
 
 > **Hostname injection safety:** the candidate pipeline ends with an RFC-1123 validator anchored with `\Z` (not `$`, which would let `evil\n.example.com` slip past). Colons, newlines, spaces, quotes, backticks, dollar signs, NUL bytes, underscores, and labels longer than 63 chars are all rejected before reaching `curl --resolve`. Subprocess calls use `subprocess.run([...], shell=False)` — defense in depth even though shell metacharacters can never reach a shell.
 
-> **Stealth tuning:** there is no automatic stealth-mode override at the runtime layer. Stealth is handled at the preset layer instead — `red-team-operator` sets `VHOST_SNI_TEST_L4=false`, `VHOST_SNI_USE_DEFAULT_WORDLIST=false`, `VHOST_SNI_CONCURRENCY=5`. `stealth-recon` disables the module entirely (2,380 probes through Tor would be catastrophic).
+> **Stealth tuning:** there is no automatic stealth-mode override at the runtime layer. Stealth is handled at the preset layer instead — `red-team-operator` sets `VHOST_SNI_TEST_L4=false`, `VHOST_SNI_USE_DEFAULT_WORDLIST=false`, `VHOST_SNI_CONCURRENCY=5`. `stealth-recon` disables the module entirely (2,380 probes would be catastrophically slow and noisy).
 
 > **Partial recon:** VHost & SNI is a Partial Recon tool. The modal accepts custom subdomains (added as candidate hostnames, must be in scope) and custom IPs (added as extra targets, validated as IPv4 or CIDR /24-/32). `VHOST_SNI_ENABLED` is force-set to `true` for partial runs. Rescans converge on the same `Vulnerability.id` (deterministic `vhost_sni_<host>_<ip>_<port>_<layer>`) instead of duplicating. When both graph and custom inputs are empty, the run exits with a "no IP targets" message. See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-recon).
 
@@ -1301,7 +1298,7 @@ Active scanner for **web cache poisoning** and **web cache deception**. It finds
 | `extended` | Owned test targets | Same safety controls, broader technique allowance |
 | `research` | Lab only | The only profile that can enable CPDoS (still requires the Allow-CPDoS toggle) |
 
-> **Stealth mode:** there is no graceful stealth tuning - Web Cache Poisoning is **disabled entirely** under stealth (`WEB_CACHE_POISON_ENABLED=false`), because active poisoning probes (header mutation + repeated baseline/poison/clean fetches) are loud and high-volume, incompatible with stealth/Tor. CPDoS is also force-disabled.
+> **Stealth mode:** there is no graceful stealth tuning - Web Cache Poisoning is **disabled entirely** under stealth (`WEB_CACHE_POISON_ENABLED=false`), because active poisoning probes (header mutation + repeated baseline/poison/clean fetches) are loud and high-volume, incompatible with stealth. CPDoS is also force-disabled.
 
 > **Partial recon:** Web Cache Poisoning is a Partial Recon tool. The modal accepts custom in-scope URLs (injected as extra targets) and pulls existing BaseURLs + Endpoints from the graph. `WEB_CACHE_POISON_ENABLED` is force-set to `true` for partial runs, and the Include-Root-Domain scope toggle drops apex BaseURLs when root-domain scope is off. Rescans converge on the same deterministic `Vulnerability.id` (`cache_<user>_<project>_<technique>_<baseurl>_<path>_<vector>`) via MERGE instead of duplicating. See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-recon).
 
@@ -1702,8 +1699,6 @@ After the five engines complete, results are unioned and **deduplicated** into a
 3. **NXDOMAIN false positives** that some passive sources report stale for.
 
 After Puredns, the survivor list is passed to a **parallel DNS resolution pass** (`ThreadPoolExecutor` with up to `DNS Max Workers` threads — default 50, max 200). Each subdomain is queried for **all 7 record types simultaneously** (A, AAAA, MX, NS, TXT, SOA, CNAME) using a per-hostname inner thread pool when **DNS Record Parallelism** is on. Each record-type query has its own retry budget (default 3) with exponential backoff.
-
-**Tor / proxychains support**: when anonymous mode is on, every requests-based call goes through a Tor SOCKS session and every Docker-based call is wrapped in a `proxychains` prefix that funnels traffic through Tor. Puredns and Amass active mode are both forced off under Tor since their high-rate DNS queries would burn the circuit.
 
 **Domain ownership verification**: a `verify_domain_ownership` helper publishes a TXT record under `_redamon-verify.<domain>` and queries for it — used during scan setup to confirm the operator actually controls the target apex before active mode is allowed.
 
