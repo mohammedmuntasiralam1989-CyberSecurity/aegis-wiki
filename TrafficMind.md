@@ -71,12 +71,20 @@ When enabled, a row of runtime options appears (see the settings table below).
 
 ![TrafficMind settings card in Global Settings](images/traffic-settings.png)
 
-### 2. Per-project routing (Project settings)
+### 2. Per-project routing (TrafficMind page or the settings matrix)
 
-Open the project you want to capture and find the **TrafficMind** section
-in its settings. Toggle it on. This is the routing gate: it decides whether *this
-project's* traffic is sent through the running proxy. An **Active** badge shows
-when it is on.
+Routing is decided **per project**: it controls whether *this project's* traffic
+is sent through the running proxy. Flip it in whichever of the two places is
+handier — both write the same per-project flag:
+
+- **TrafficMind page top bar** — the `Enable traffic capture for <project name>` toggle flips
+  routing for the **currently selected project**. Quickest way to turn capture on
+  just before a run and off afterwards.
+- **Global Settings → TrafficMind → Per-project routing** — a matrix of **all
+  your projects**, each with its own toggle, so you can switch any project from
+  one place. It appears only when the master switch is on.
+
+Changes apply immediately and take effect on the project's next session.
 
 > **Rule of thumb:** the master switch runs the proxy; the per-project toggle
 > decides which projects use it. If you enable a project but the master switch is
@@ -101,8 +109,9 @@ project you route through the proxy.
 | **Redact secrets** | On | Replaces sensitive header values (Authorization, Cookie, Set-Cookie, API keys) with a salted hash before storage, so identical secrets still correlate without keeping the plaintext. |
 | **Passive detections** | On | Computes the reflected-parameter / security-header / cookie-flag signals on each response. Turn off to reduce processing on very high-volume scans. |
 
-The per-project toggle (**TrafficMind** in project settings) has no
-sub-options: it is purely the on/off routing gate for that project.
+The per-project toggle (on the **TrafficMind** page top bar, and in the
+**Per-project routing** matrix under this same card) has no sub-options: it is
+purely the on/off routing gate for that project.
 
 ---
 
@@ -283,8 +292,9 @@ space.
 ### I enabled capture but the TrafficMind view is empty
 
 Check both levels of the switch: the **master toggle** in Global Settings must be
-on (it starts the proxy), and the **per-project toggle** in the project's settings
-must be on (it routes that project). If only one is on, nothing is captured.
+on (it starts the proxy), and the **per-project toggle** must be on for that
+project — flip it from the **TrafficMind** page top bar or the **Per-project
+routing** matrix in Global Settings. If only one is on, nothing is captured.
 
 ### Some tools show up but others do not
 
@@ -322,8 +332,8 @@ complete schema, the trust-boundary model, and every code reference), read the
 
 ## Related pages
 
-- [Global Settings](Global-Settings): where the master switch and runtime options live
-- [Project Settings Reference](Project-Settings-Reference): the per-project routing toggle and the Tool Matrix
+- [Global Settings](Global-Settings): where the master switch, runtime options, and the per-project routing matrix live
+- [Project Settings Reference](Project-Settings-Reference): the Tool Matrix (which `proxy_*` tools are routed)
 - [AI Agent Guide](AI-Agent-Guide): how the agent uses tools like the `proxy_*` set
 - [Rules of Engagement (RoE)](Rules-of-Engagement): scope enforcement that also governs captured traffic
 - [Running Reconnaissance](Running-Reconnaissance): the recon runs that generate captured traffic
