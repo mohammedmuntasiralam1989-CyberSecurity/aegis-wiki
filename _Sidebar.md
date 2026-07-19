@@ -53,6 +53,7 @@
 **Analysis & Reporting**
 
 - [Insights Dashboard](Insights-Dashboard)
+- [TrafficMind](TrafficMind)
 - [Pentest Reports](Pentest-Reports)
 - [Attack Surface Graph](Attack-Surface-Graph)
 - [Surface Shaper](Surface-Shaper)

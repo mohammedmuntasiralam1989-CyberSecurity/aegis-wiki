@@ -2186,6 +2186,18 @@ A matrix controlling which tools the agent can use in each operational phase. Ea
 | execute_hydra | -- | ✓ | ✓ |
 | metasploit_console | -- | ✓ | ✓ |
 | msf_restart | -- | ✓ | ✓ |
+| proxy_search | ✓ | ✓ | ✓ |
+| proxy_get | ✓ | ✓ | ✓ |
+| proxy_sitemap | ✓ | ✓ | ✓ |
+| proxy_params | ✓ | ✓ | ✓ |
+| proxy_grep | ✓ | ✓ | ✓ |
+| proxy_diff | ✓ | ✓ | ✓ |
+| proxy_to_curl | ✓ | ✓ | ✓ |
+| proxy_query | ✓ | ✓ | ✓ |
+| proxy_replay | -- | ✓ | ✓ |
+| proxy_fuzz | -- | ✓ | ✓ |
+
+> The `proxy_*` tools operate on captured HTTP traffic and require **TrafficMind** to be enabled. The eight read tools are passive; `proxy_replay` and `proxy_fuzz` are dangerous (they resend live traffic) and are restricted or forbidden in stealth mode. See the **[TrafficMind](TrafficMind)** wiki page.
 
 > This matrix is configurable per project in the dedicated **Tool Matrix** tab of the project settings form (under the **AI Agent** tab group).
 

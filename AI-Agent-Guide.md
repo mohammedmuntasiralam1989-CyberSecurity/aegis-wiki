@@ -198,7 +198,7 @@ The agent gathers intelligence without any offensive actions:
 - Discovers hidden parameters with arjun, fuzzes paths with ffuf
 - Uses 50+ Kali tools via kali_shell (nikto, whatweb, testssl, dnsrecon, enum4linux-ng, netexec, etc.)
 
-**Available tools:** query_graph, web_search, cve_intel, shodan, google_dork, execute_curl, execute_httpx, execute_naabu, execute_nmap, execute_nuclei, execute_wpscan, execute_subfinder, execute_gau, execute_amass, execute_katana, execute_jsluice, execute_arjun, execute_ffuf, execute_playwright, kali_shell
+**Available tools:** query_graph, web_search, cve_intel, shodan, google_dork, execute_curl, execute_httpx, execute_naabu, execute_nmap, execute_nuclei, execute_wpscan, execute_subfinder, execute_gau, execute_amass, execute_katana, execute_jsluice, execute_arjun, execute_ffuf, execute_playwright, kali_shell, proxy_search, proxy_get, proxy_sitemap, proxy_params, proxy_grep, proxy_diff, proxy_to_curl, proxy_query
 
 ### Phase 2: Exploitation
 
@@ -206,7 +206,7 @@ The agent gathers intelligence without any offensive actions:
 
 When the agent identifies a viable attack path, it requests a **phase transition** to exploitation. This requires your approval (if approval gates are enabled).
 
-**Additional tools unlocked:** execute_code, execute_hydra, metasploit_console, msf_restart
+**Additional tools unlocked:** execute_code, execute_hydra, metasploit_console, msf_restart, proxy_replay, proxy_fuzz
 
 **Three classified attack paths + unclassified fallback:**
 
@@ -495,9 +495,9 @@ After a successful exploit, the agent can transition to post-exploitation (if en
 
 ## Agent Tools Reference
 
-The agent has access to 23 built-in tools out of the box, each designed for a specific purpose. Tools are gated by the current operational phase -- configured in the dedicated **Tool Matrix** tab of the project settings (see [Tool Phase Restrictions](Project-Settings-Reference#tool-phase-restrictions)).
+The agent has access to 33 built-in tools out of the box, each designed for a specific purpose. Tools are gated by the current operational phase -- configured in the dedicated **Tool Matrix** tab of the project settings (see [Tool Phase Restrictions](Project-Settings-Reference#tool-phase-restrictions)).
 
-> **Adding more tools**: beyond the 23 built-ins documented below, you can plug **any Model-Context-Protocol (MCP) server** into the agent as a tool plugin — Shodan, GitHub, Censys, Hugging Face, Burp Suite, your own internal MCPs, and 35+ pre-vetted presets. They auto-appear in this section's Tool Matrix and in the agent's system prompt within ~1 second of save. See **[MCP Tool Plugins](MCP-Tool-Plugins)** for the full operator manual.
+> **Adding more tools**: beyond the 33 built-ins documented below, you can plug **any Model-Context-Protocol (MCP) server** into the agent as a tool plugin — Shodan, GitHub, Censys, Hugging Face, Burp Suite, your own internal MCPs, and 35+ pre-vetted presets. They auto-appear in this section's Tool Matrix and in the agent's system prompt within ~1 second of save. See **[MCP Tool Plugins](MCP-Tool-Plugins)** for the full operator manual.
 
 > **Workspace tools (29 more):** the agent also gets **24 filesystem tools** (`fs_read`, `fs_write`, `fs_edit`, `fs_grep`, `fs_glob`, `fs_diff`, `fs_archive`, …) and **5 background-job tools** (`job_spawn`, `job_status`, `job_wait`, `job_cancel`, `job_list`) for working with the per-project workspace. They're available in all three phases. The drawer side of the same feature — drag-and-drop uploads, file previews, job status badges, log viewing — lives behind the folder icon in the graph toolbar and in the AI Agent drawer header. See **[Agent Workspace](Agent-Workspace)** for the full reference.
 
@@ -859,6 +859,115 @@ Full access to the Metasploit console — module context and sessions persist be
 Resets module context and clears stale state. Use when the console becomes unresponsive or when switching between unrelated exploit workflows.
 
 **Phases:** Exploitation, Post-Exploitation
+
+---
+
+### Traffic tools (proxy_*)
+
+The next ten tools let the agent work the **captured HTTP traffic** corpus: the
+Burp-style history recorded by the capture proxy. Eight are read-only analysis
+tools; two (`proxy_replay`, `proxy_fuzz`) are active and dangerous. All of them
+require **[TrafficMind](TrafficMind)** to be enabled and are
+strictly scoped to the current project and user. See the
+[TrafficMind](TrafficMind) wiki page for the full guide.
+
+### proxy_search
+
+**Purpose:** Browse the captured HTTP request history (Burp-style), returning transaction summaries only, never bodies.
+
+Filters mirror the Traffic view: host, method, status class, tool, source, session, run, hasAuth, reflected, only5xx, URL substring (`q`), and body substring (`bodyq`). The ids it returns feed `proxy_get`, `proxy_diff`, and `proxy_to_curl`.
+
+**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous** (read-only, sends no traffic).
+
+---
+
+### proxy_get
+
+**Purpose:** Fetch the full headers and body of ONE captured transaction by id.
+
+Bodies never appear in summaries, so this is how the agent pulls a specific request or response into context (truncated at 12000 characters). `part` selects request, response, or both.
+
+**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
+
+---
+
+### proxy_sitemap
+
+**Purpose:** The distinct endpoints (host + path + method) actually observed in captured traffic, with hit counts and status codes.
+
+Answers "what exists" rather than "every request", giving the agent a quick attack-surface map from real traffic.
+
+**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
+
+---
+
+### proxy_params
+
+**Purpose:** Distinct request parameters seen across the corpus, with sample values and an injectability guess (sequential id / uuid / jwt / base64).
+
+The lead generator for IDOR / BOLA and injection hunting.
+
+**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
+
+---
+
+### proxy_grep
+
+**Purpose:** Case-insensitive substring search across captured response bodies, with a snippet around each match.
+
+Finds reflected input, leaked secrets or keys, stack traces, and hardcoded endpoints.
+
+**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
+
+---
+
+### proxy_diff
+
+**Purpose:** Structural diff of two captured responses (status, length, headers, body).
+
+The detection primitive for boolean-blind SQLi, IDOR, and auth-bypass: compare a baseline response against a variant.
+
+**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
+
+---
+
+### proxy_to_curl
+
+**Purpose:** Render a captured request as a reproducible `curl` command.
+
+Read-only (produces text, sends nothing). Useful for a PoC, a report, or handoff to `kali_shell`.
+
+**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
+
+---
+
+### proxy_query
+
+**Purpose:** Ad-hoc analytical queries over the traffic table via a constrained, allowlisted query builder (no raw SQL).
+
+The escape hatch for counts and group-bys the shaped tools do not cover. Columns, aggregations, operators, and ordering are picked from an allowlist; the tenant scope is always forced in code.
+
+**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
+
+---
+
+### proxy_replay
+
+**Purpose:** Resend a captured request with fields changed, through the capture proxy.
+
+`mutate` is optional JSON: `{method, path, query, param, headers, dropHeaders, cookie, body}`. The target host, scheme, and port are **pinned to the original transaction** and cannot be changed, so a replay can never be aimed at a different host. Supports **auth-context swaps** (drop or change Cookie / Authorization) for IDOR, BOLA, and privilege-escalation testing. Each replay is recorded as a new transaction with the replay flag.
+
+**Phases:** Exploitation, Post-Exploitation. **DANGEROUS** (emits live traffic, requires confirmation). Stealth mode: RESTRICTED.
+
+---
+
+### proxy_fuzz
+
+**Purpose:** Burp-Intruder style replay: iterate a payload set over one query parameter of a captured request.
+
+Returns a per-payload status and length summary so anomalies stand out. Capped at 50 payloads and sent to the origin host only.
+
+**Phases:** Exploitation, Post-Exploitation. **DANGEROUS** (emits live traffic, noisy). Stealth mode: FORBIDDEN.
 
 ---
 

@@ -67,6 +67,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | Page | What You'll Learn |
 |------|-------------------|
 | [Insights Dashboard](Insights-Dashboard) | Analytics overview — KPI cards, attack chain charts, vulnerability intelligence, graph overview |
+| [TrafficMind](TrafficMind) | AI-aware HTTP capture proxy that records every request/response your recon tools and agent send, attributes each to its source, and gives the [AI agent](AI-Agent-Guide) ten `proxy_*` tools to search, diff, replay, and fuzz the captured traffic |
 | [Pentest Reports](Pentest-Reports) | Report generation, templates, export formats |
 | [Attack Surface Graph](Attack-Surface-Graph) | Neo4j graph schema -- 22 node types, 20+ relationships |
 | [Surface Shaper](Surface-Shaper) | Define focused attack surfaces from the full graph using natural language and AI-generated Cypher queries |
@@ -106,6 +107,7 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **Subdomain Takeover Detection** -- three-engine layered scanner (Subjack + Nuclei takeover templates + BadDNS AGPL-3.0 sidecar) with cross-tool dedup, 12+ auto-exploitable providers, and confidence-scored verdicts
 - **VHost & SNI Enumeration** -- finds hidden virtual hosts on every target IP by probing each candidate at both the HTTP Host header (L7) and the TLS SNI (L4); reveals admin panels, k8s ingress backends, staging environments, and proxy-routing inconsistencies that DNS doesn't expose
 - **Web Cache Poisoning** -- active two-engine cache poisoning + deception scanner: the WCVS breadth sweep finds suspects across 10+ technique classes, then a RedAmon-native 5-phase confirmation engine re-proves each one with a safe baseline-poison-clean-persistence sequence using benign canaries and isolated cache buckets; reflected and non-reflective (differential) detection, confidence-scored findings written back as `cache_poisoning` Vulnerability nodes
+- **TrafficMind** -- AI-aware HTTP capture proxy that records all traffic from your recon tools and the AI agent, attributes each request to its source, and exposes the corpus to the agent via ten `proxy_*` tools to search, diff, replay, and fuzz
 - **Attack Surface Graph** -- Neo4j knowledge graph with 22 node types + EvoGraph evolutionary attack chain tracking
 - **Recon Presets** -- 21 built-in reconnaissance configurations plus AI-generated custom presets for instant project setup
 - **245+ Project Settings** — fine-grained control over every tool and behavior
