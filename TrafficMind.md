@@ -71,18 +71,17 @@ When enabled, a row of runtime options appears (see the settings table below).
 
 ![TrafficMind settings card in Global Settings](images/traffic-settings.png)
 
-### 2. Per-project routing (TrafficMind page or the settings matrix)
+### 2. Per-project routing (Global Settings matrix)
 
 Routing is decided **per project**: it controls whether *this project's* traffic
-is sent through the running proxy. Flip it in whichever of the two places is
-handier — both write the same per-project flag:
+is sent through the running proxy. Enable or disable it per project in
+**Global Settings → TrafficMind → Per-project routing**: a matrix of all your
+projects, each with its own toggle. It appears when the master switch is on, and
+is **admin-only** (like the rest of the TrafficMind card).
 
-- **TrafficMind page top bar** — the `Enable traffic capture for <project name>` toggle flips
-  routing for the **currently selected project**. Quickest way to turn capture on
-  just before a run and off afterwards.
-- **Global Settings → TrafficMind → Per-project routing** — a matrix of **all
-  your projects**, each with its own toggle, so you can switch any project from
-  one place. It appears only when the master switch is on.
+The **TrafficMind page top bar** shows the current project's capture status
+(**Enabled** / **Disabled**), read-only. When it is disabled, it points you to
+Global Settings to turn it on for that project.
 
 Changes apply immediately and take effect on the project's next session.
 
@@ -94,9 +93,15 @@ Changes apply immediately and take effect on the project's next session.
 
 ## Settings reference
 
-All settings live in the **TrafficMind** card in Global Settings and
-appear once the master switch is on. They are user-scoped and apply to every
-project you route through the proxy.
+All settings live in the **TrafficMind** card in Global Settings. The card is
+**admin-only**: it is hidden from non-admin operators, and the API rejects
+capture-config writes from non-admins (defense in depth).
+
+> **These are global settings.** There is a single shared capture proxy serving
+> every user and every project, so the master switch, container config, and egress
+> guard **propagate to all of them**. A change here applies to everyone, and the
+> last save wins. The one exception is the **per-project routing** matrix, which is
+> per-project (see below).
 
 | Setting | Default | What it controls |
 |---|---|---|
@@ -109,9 +114,51 @@ project you route through the proxy.
 | **Redact secrets** | On | Replaces sensitive header values (Authorization, Cookie, Set-Cookie, API keys) with a salted hash before storage, so identical secrets still correlate without keeping the plaintext. |
 | **Passive detections** | On | Computes the reflected-parameter / security-header / cookie-flag signals on each response. Turn off to reduce processing on very high-volume scans. |
 
-The per-project toggle (on the **TrafficMind** page top bar, and in the
-**Per-project routing** matrix under this same card) has no sub-options: it is
-purely the on/off routing gate for that project.
+The per-project routing toggle (in the **Per-project routing** matrix under this
+same card) has no sub-options: it is purely the on/off routing gate for that
+project. The **TrafficMind** page top bar only *displays* that project's routing
+status (Enabled / Disabled); it is read-only.
+
+### Egress guard
+
+The capture proxy is a new outbound path, so it ships with an **egress guard**
+that stops it being abused as an [SSRF](https://owasp.org/www-community/attacks/Server_Side_Request_Forgery)
+pivot into RedAmon's own internal network (its database, the cloud metadata
+endpoint, etc.). Any request the guard refuses gets a synthetic `403` and is
+never forwarded; the attempt is still recorded for the audit trail.
+
+The **Egress guard** block (shown under the TrafficMind card when the master
+switch is on) exposes each block condition as its own toggle. **Every toggle
+defaults to block**: out of the box the guard behaves exactly as before. Turn
+one off only to deliberately allow that class of destination. Each toggle carries
+an info tooltip explaining precisely what it refuses.
+
+| Toggle | Default | Blocks (when on) |
+|---|---|---|
+| **Private IPs (RFC1918)** ⚠ | Block | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, IPv6 ULA. **Turn off to reach an internal / lab target on a private network** (e.g. a container on a `172.x` Docker bridge). See the warning below. |
+| **Link-local IPs** | Block | `169.254.0.0/16`, `fe80::/10`. Includes the cloud metadata endpoint `169.254.169.254`, a classic credential-theft SSRF target. |
+| **Loopback IPs** | Block | `127.0.0.0/8`, `::1` (the proxy host itself). |
+| **CGNAT (100.64/10)** | Block | `100.64.0.0/10` carrier-grade NAT space. |
+| **Reserved ranges** | Block | IANA-reserved address ranges. |
+| **Multicast** | Block | `224.0.0.0/4`, `ff00::/8`. |
+| **Unspecified (0.0.0.0 / ::)** | Block | The unspecified addresses. |
+| **Sensitive hostnames** | Block | `.gov` / `.mil` / `.edu` / `.int` domains + the built-in hard-guardrail denylist. |
+| **Unresolvable hosts** | Block | Hosts that do not resolve / have a bad IDNA label. *Structural:* with no IP there is nothing to connect to, so these are never forwarded regardless. |
+| **Empty host** | Block | Requests with no `Host`. *Structural*, as above. |
+| **Fail closed on guard error** ⚠ | Block | If the guard itself errors, refuse (safe). Turning this **off** makes it *fail-open*: forwarding without vetting or IP pinning. Dangerous; leave on. |
+
+> **⚠ Security: the private-IP toggle.** The guard cannot tell an *authorized*
+> private target (a lab box on `172.x`) from RedAmon's *own* services on the same
+> ranges. When you turn off **Private IPs**, the proxy can reach any private
+> address it can resolve, including RedAmon's database and other internal
+> services. Before relaxing it, pin RedAmon's own service IPs in the environment
+> denylist `CAPTURE_BLOCKED_IPS` (that denylist is **always enforced**, regardless
+> of these toggles), so unblocking private targets can never turn the proxy into
+> an SSRF pivot into RedAmon itself. Relax the narrowest set of checks you need,
+> and turn them back on when the engagement is done.
+
+Toggles are applied to the running proxy when you **Save**: the orchestrator
+recreates the proxy container with the new policy (a few seconds).
 
 ---
 
@@ -292,9 +339,10 @@ space.
 ### I enabled capture but the TrafficMind view is empty
 
 Check both levels of the switch: the **master toggle** in Global Settings must be
-on (it starts the proxy), and the **per-project toggle** must be on for that
-project — flip it from the **TrafficMind** page top bar or the **Per-project
-routing** matrix in Global Settings. If only one is on, nothing is captured.
+on (it starts the proxy), and the **per-project routing** must be on for that
+project. Flip it in the **Per-project routing** matrix in Global Settings
+(admin-only); the **TrafficMind** page top bar shows the current status but does
+not change it. If only one level is on, nothing is captured.
 
 ### Some tools show up but others do not
 
