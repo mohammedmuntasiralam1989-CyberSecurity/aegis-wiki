@@ -61,27 +61,29 @@ Capture uses a **two-level switch**. Both levels must be on for a project to be
 recorded. This lets you keep the machinery running once while choosing capture
 project by project.
 
-### 1. Master switch (Global Settings)
+### 1. Master switch (TrafficMind page → Settings)
 
-Go to **Global Settings** and find the **TrafficMind** card. Flip the
-master toggle on. This starts the capture proxy and ingest containers. Turning it
-off stops them.
+Open the **TrafficMind** page and click the **⚙ Settings** button on the
+top-right of the toolbar (next to *Delete all matching*). This button is
+**admin-only** and opens the **TrafficMind settings** dialog, a centered modal
+that scrolls vertically. Flip the master toggle on to start the capture proxy and
+ingest containers; turning it off stops them.
 
-When enabled, a row of runtime options appears (see the settings table below).
+When enabled, the container config, body-storage policy, egress guard, and
+per-project routing matrix appear in the dialog.
 
-![TrafficMind settings card in Global Settings](images/traffic-settings.png)
+![TrafficMind settings dialog — container config](images/traffic-settings-general.png)
 
-### 2. Per-project routing (Global Settings matrix)
+### 2. Per-project routing (settings matrix)
 
 Routing is decided **per project**: it controls whether *this project's* traffic
-is sent through the running proxy. Enable or disable it per project in
-**Global Settings → TrafficMind → Per-project routing**: a matrix of all your
-projects, each with its own toggle. It appears when the master switch is on, and
-is **admin-only** (like the rest of the TrafficMind card).
+is sent through the running proxy. Enable or disable it per project in the
+**Per-project routing** matrix at the bottom of the TrafficMind settings dialog:
+a matrix of all your projects, each with its own toggle. It appears when the
+master switch is on, and is **admin-only** (like the rest of the dialog).
 
 The **TrafficMind page top bar** shows the current project's capture status
-(**Enabled** / **Disabled**), read-only. When it is disabled, it points you to
-Global Settings to turn it on for that project.
+(**Enabled** / **Disabled**), read-only.
 
 Changes apply immediately and take effect on the project's next session.
 
@@ -93,8 +95,9 @@ Changes apply immediately and take effect on the project's next session.
 
 ## Settings reference
 
-All settings live in the **TrafficMind** card in Global Settings. The card is
-**admin-only**: it is hidden from non-admin operators, and the API rejects
+All settings live in the **TrafficMind settings** dialog, opened from the
+**⚙ Settings** button on the TrafficMind page toolbar. The button and dialog are
+**admin-only**: hidden from non-admin operators, and the API rejects
 capture-config writes from non-admins (defense in depth).
 
 > **These are global settings.** There is a single shared capture proxy serving
@@ -108,16 +111,47 @@ capture-config writes from non-admins (defense in depth).
 | **TrafficMind** (master) | Off | Starts / stops the capture proxy and ingest containers. |
 | **Listen port** | 8888 | The port the proxy listens on. Change only if 8888 conflicts. |
 | **Scope** | Recon + Agent | Which producers route through the proxy: `Recon + Agent`, `Recon only`, or `Agent only`. |
-| **Inline body cap (KB)** | 64 | Bodies at or below this size are stored inline; larger ones are offloaded to a content-addressed blob store and referenced by hash. |
+| **Inline body cap (KB)** | 64 | Text bodies at or below this size are stored inline in the database; larger text and all binary go to disk. A DB-vs-disk *routing* threshold, not a size limit — nothing is dropped by it. |
+| **Max store (MB)** | 5 | Hard ceiling: any body larger than this keeps only its size + hash, regardless of family policy. `0` = unlimited. This is the real size cap that keeps multi-MB blobs off disk. |
 | **Retention (days)** | 14 | How long transactions are kept before the maintenance job purges them. Set to `0` (or less) to keep forever. See the retention note below. |
-| **Store bodies** | On | When off, only sizes and hashes are kept, never the body content. Use this if you want the metadata trail without storing payloads. |
+| **Store bodies** | On | Master switch for body content. When off, only sizes and hashes are kept, never the body itself. |
+| **Store request bodies** | On | Keep request bodies (independent of responses). |
+| **Store response bodies** | On | Keep response bodies (independent of requests). |
 | **Redact secrets** | On | Replaces sensitive header values (Authorization, Cookie, Set-Cookie, API keys) with a salted hash before storage, so identical secrets still correlate without keeping the plaintext. |
 | **Passive detections** | On | Computes the reflected-parameter / security-header / cookie-flag signals on each response. Turn off to reduce processing on very high-volume scans. |
 
-The per-project routing toggle (in the **Per-project routing** matrix under this
-same card) has no sub-options: it is purely the on/off routing gate for that
-project. The **TrafficMind** page top bar only *displays* that project's routing
-status (Enabled / Disabled); it is read-only.
+The per-project routing toggle (in the **Per-project routing** matrix at the
+bottom of the dialog) has no sub-options: it is purely the on/off routing gate for
+that project. The **TrafficMind** page top bar only *displays* that project's
+routing status (Enabled / Disabled); it is read-only.
+
+### Body storage
+
+The **Body storage** section decides *where* each captured body goes, per
+content-type **family**. Every family maps to one **policy**:
+
+| Policy | What's kept | Body bytes |
+|---|---|---|
+| `auto` | size-based: small text → database, else disk | kept |
+| `inline` | forced into the database column | kept |
+| `disk` | full bytes offloaded to the content-addressed blob store | kept |
+| `meta` | only size + sha256 | dropped |
+
+Pick a **preset** with the segmented control, or set any family individually in
+the matrix:
+
+- **Minimal** — text and JSON only; everything else `meta`.
+- **Recommended** (default) — keep text / JSON / scripts, drop media noise
+  (images, fonts, video, audio) as `meta`, and offload leak-worthy downloads
+  (documents, archives, binaries) to disk.
+- **Everything** — keep every family (media to disk).
+
+The **Max store (MB)** ceiling above overrides `disk`/`inline` for oversized
+bodies (they fall back to `meta`). Fonts and images served as
+`application/octet-stream` are reclassified by their filename extension, so a
+mislabeled `.woff2` is still treated as a font.
+
+![TrafficMind settings dialog — body storage policy](images/traffic-settings-body-storage.png)
 
 ### Egress guard
 
@@ -127,11 +161,13 @@ pivot into RedAmon's own internal network (its database, the cloud metadata
 endpoint, etc.). Any request the guard refuses gets a synthetic `403` and is
 never forwarded; the attempt is still recorded for the audit trail.
 
-The **Egress guard** block (shown under the TrafficMind card when the master
-switch is on) exposes each block condition as its own toggle. **Every toggle
-defaults to block**: out of the box the guard behaves exactly as before. Turn
-one off only to deliberately allow that class of destination. Each toggle carries
-an info tooltip explaining precisely what it refuses.
+The **Egress guard** section (shown in the TrafficMind settings dialog when the
+master switch is on) exposes each block condition as its own toggle. **Every
+toggle defaults to block**: out of the box the guard blocks every internal class.
+Turn one off only to deliberately allow that class of destination. Each toggle
+carries an info tooltip explaining precisely what it refuses.
+
+![TrafficMind settings dialog — egress guard](images/traffic-settings-egress.png)
 
 | Toggle | Default | Blocks (when on) |
 |---|---|---|
@@ -157,8 +193,11 @@ an info tooltip explaining precisely what it refuses.
 > an SSRF pivot into RedAmon itself. Relax the narrowest set of checks you need,
 > and turn them back on when the engagement is done.
 
-Toggles are applied to the running proxy when you **Save**: the orchestrator
-recreates the proxy container with the new policy (a few seconds).
+Every setting in the dialog **saves automatically** the moment you change it
+(toggles, selects, and presets on change; number fields when you click away).
+Each change is applied to the running proxy — the orchestrator recreates the
+proxy container with the new policy (a few seconds). There is no separate Save
+button; **Close** just dismisses the dialog.
 
 ---
 
@@ -338,11 +377,12 @@ space.
 
 ### I enabled capture but the TrafficMind view is empty
 
-Check both levels of the switch: the **master toggle** in Global Settings must be
-on (it starts the proxy), and the **per-project routing** must be on for that
-project. Flip it in the **Per-project routing** matrix in Global Settings
-(admin-only); the **TrafficMind** page top bar shows the current status but does
-not change it. If only one level is on, nothing is captured.
+Check both levels of the switch: the **master toggle** in the TrafficMind
+settings dialog (**⚙ Settings** on the page toolbar) must be on (it starts the
+proxy), and the **per-project routing** must be on for that project. Flip it in
+the **Per-project routing** matrix in the same dialog (admin-only); the
+**TrafficMind** page top bar shows the current status but does not change it. If
+only one level is on, nothing is captured.
 
 ### Some tools show up but others do not
 
@@ -380,7 +420,7 @@ complete schema, the trust-boundary model, and every code reference), read the
 
 ## Related pages
 
-- [Global Settings](Global-Settings): where the master switch, runtime options, and the per-project routing matrix live
+- [Global Settings](Global-Settings): other operator-level settings (the TrafficMind master switch, runtime options, and per-project routing matrix live in the **⚙ Settings** dialog on the TrafficMind page)
 - [Project Settings Reference](Project-Settings-Reference): the Tool Matrix (which `proxy_*` tools are routed)
 - [AI Agent Guide](AI-Agent-Guide): how the agent uses tools like the `proxy_*` set
 - [Rules of Engagement (RoE)](Rules-of-Engagement): scope enforcement that also governs captured traffic
