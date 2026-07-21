@@ -41,7 +41,6 @@ can filter, inspect, export, and delete. The same corpus is exposed to the AI
 agent through a set of `proxy_*` tools so it can review, hunt, and even replay
 requests without leaving the platform.
 
-Capture is **off by default**. Nothing is recorded until you explicitly enable it.
 
 ```mermaid
 flowchart LR
@@ -198,6 +197,19 @@ Every setting in the dialog **saves automatically** the moment you change it
 Each change is applied to the running proxy — the orchestrator recreates the
 proxy container with the new policy (a few seconds). There is no separate Save
 button; **Close** just dismisses the dialog.
+
+### Per-project routing
+
+Choose which projects route their traffic through the proxy. Each project has its
+own toggle in the **Per-project routing** matrix at the bottom of the dialog
+(shown when the master switch is on). This is the second half of the two-level
+switch: the master switch runs the shared proxy, and this decides *which
+projects* actually send their traffic through it.
+
+Changes **apply immediately** and take effect on the project's **next session**.
+Unlike the global settings above, this toggle is **per-project**, not shared.
+
+![TrafficMind settings dialog — per-project routing matrix](images/traffic-project-routing.png)
 
 ---
 
