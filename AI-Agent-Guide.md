@@ -148,6 +148,16 @@ The analysis is injected into the agent's system prompt and guides all subsequen
 
 **UI:** Deep Think cards show a compact preview (the Situation line) when collapsed. Expand to see all sections. A copy button lets you copy the full analysis to clipboard.
 
+### Exploit-Path Search Cards
+
+**Exploit-Path Search (LATS)** is an optional, systematic tree search over exploit probes. It is a sibling of Deep Think: where Deep Think re-strategizes once and hands a plan back to the linear loop, Exploit-Path Search turns exploitation into an explicit tree, fanning out the competing attack paths, running the most promising one, scoring how close each probe got to a foothold, and backing out of WAF / 403 dead ends instead of grinding them. It is **off by default** and, when enabled, engages only during exploitation when the agent finds two or more credible attack paths on a discovered surface.
+
+When a search is active, a single **Exploit-Path Search** card appears in the drawer and mutates in place as the search runs. It shows a running badge, the phase, a rollout counter, an "observe-only" badge in shadow mode, and the final outcome when it ends; a heads-up row (probes / depth / node total against their budgets); the tree as a compact indented outline with a glyph per node status (`·` queued, `○` running, `◉` scored, `✗` pruned, `⚑` foothold, and a `!` marking a dangerous probe that will prompt for confirmation); and the current best line pinned at the bottom. An **Expand tree** button opens a central modal with the full search as an interactive graph, a per-node inspector (the exact probe, its score breakdown, and why the search chose it over its sibling), and a replay slider to step through how the search unfolded.
+
+By default the search runs in **shadow mode** (it builds and visualizes the tree but the normal agent still drives the probes), so you can watch what it would do before letting it drive. Every dangerous probe it proposes still goes through the standard approval prompt.
+
+Full guide: **[Exploit-Path Search (LATS)](Exploit-Path-Search-LATS)**. Architecture deep dive: the [whitepaper chapter](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md#exploit-path-search-lats).
+
 ### Diagnostic Annotations in Chain Context
 
 Every executed tool step is tagged with a diagnostic `error_class` and a `duration_ms` measurement, surfaced inline in the chain context the agent reads on every iteration:

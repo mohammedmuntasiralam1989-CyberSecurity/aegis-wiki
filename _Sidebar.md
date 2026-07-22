@@ -18,6 +18,7 @@
 - [Running Reconnaissance](Running-Reconnaissance)
 - [AI Agent Guide](AI-Agent-Guide)
 - [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)
+- [Exploit-Path Search (LATS)](Exploit-Path-Search-LATS)
 - [Agent Workspace](Agent-Workspace)
 - [Reverse Shells](Reverse-Shells)
 
