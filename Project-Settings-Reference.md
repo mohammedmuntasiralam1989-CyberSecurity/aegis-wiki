@@ -2077,6 +2077,20 @@ Configure the AI agent orchestrator for autonomous pentesting.
 | Log Backups | 5 | Number of rotated log backups |
 | Create Graph Image on Init | false | Generate a LangGraph visualization on startup |
 
+**Strategic Reasoning, Pressure Signal & Phase Flow:**
+
+These tune when the agent re-strategizes, how it measures whether it is actually converging, and when it moves to exploitation. Most are code-level defaults in [`agentic/project_settings.py`](https://github.com/samugit83/redamon/blob/master/agentic/project_settings.py) rather than UI controls. The Exploit-Path Search (LATS) UI settings have their own reference on the [Exploit-Path Search (LATS)](Exploit-Path-Search-LATS) page.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `PRODUCTIVITY_SCORE_DEEPTHINK_THRESHOLD` | 4.0 | Productivity score (orange tier) at which Deep Think fires. Lowered from 5.0 so re-strategizing kicks in sooner |
+| `PRODUCTIVITY_CHURN_AWARE` | true | Distinguish *attack-chain advance* (a new confirmed finding / credential / session) from mere recon *map-growth* (new endpoints / params). When on, a run that keeps discovering novel-but-useless surface without advancing the chain stops reading as "productive" and the tier ladder fires on the real stall |
+| `PRODUCTIVITY_NOVELTY_SATURATION_GRACE` | 3 | Iterations without a chain-advance before the novelty reward starts decaying and a stall-penalty is added |
+| `AUTO_TRANSITION_ON_ATTACK_SKILL` | true | When the agent classifies the objective as a concrete attack skill (RCE, XSS, SQLi, …) while still in the informational phase, auto-promote to exploitation instead of waiting for an explicit request. Still honors **Require Approval for Exploitation**; never downgrades a phase |
+| `LATS_SCORE_THRESHOLD` | 3.0 | Productivity score at which the Exploit-Path Search re-triggers. Kept strictly below the Deep Think threshold (4.0) so the cheaper tree search is the first responder in the `[3.0, 4.0)` band |
+| `LATS_FULL_CONTEXT` | true | Feed each search-expansion the live attack-chain (real discovered endpoints/params) plus the class technique playbook, so proposed probes hit the real surface instead of a guessed one |
+| `LATS_CONTEXT_WINDOW` | 12 | How many recent iterations of the attack-chain the expansion grounding includes (keeps the expand prompt bounded) |
+
 ---
 
 ## Cross-Site Scripting (XSS)

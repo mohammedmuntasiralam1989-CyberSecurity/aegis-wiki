@@ -61,6 +61,25 @@ docker compose logs <service-name>
 
 Common services to check: `webapp`, `agent`, `recon-orchestrator`, `neo4j`, `postgres`
 
+### No admin prompt at install / can't log in
+
+The installer prompts you to create an admin account once the webapp is up. On a
+heavy first boot (especially `--gvm`, or a small VM) the webapp can take a while
+to start, so the automatic prompt may be skipped and you are left with no way to
+log in.
+
+Create the admin at any time once the stack is running:
+
+```bash
+./redamon.sh status        # confirm the webapp is up
+./redamon.sh create-admin  # waits for the webapp, then prompts for name/email/password
+```
+
+`create-admin` is safe to re-run: it upserts on email, so reusing an existing
+admin's email resets that password, while a new email adds another admin. Use it
+(not `reset-password`) when no admin exists yet: `reset-password` only updates a
+user that already exists.
+
 ### Out of memory
 
 RedAmon with the full GVM stack requires significant resources. If containers are being killed:

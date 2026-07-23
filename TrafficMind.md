@@ -66,7 +66,9 @@ Open the **TrafficMind** page and click the **⚙ Settings** button on the
 top-right of the toolbar (next to *Delete all matching*). This button is
 **admin-only** and opens the **TrafficMind settings** dialog, a centered modal
 that scrolls vertically. Flip the master toggle on to start the capture proxy and
-ingest containers; turning it off stops them.
+ingest containers, or off to stop them, then click **Apply** to commit the change
+(the master switch, like every other setting in the dialog, takes effect on Apply
+— see [Settings reference](#settings-reference)).
 
 When enabled, the container config, body-storage policy, egress guard, and
 per-project routing matrix appear in the dialog.
@@ -192,11 +194,25 @@ carries an info tooltip explaining precisely what it refuses.
 > an SSRF pivot into RedAmon itself. Relax the narrowest set of checks you need,
 > and turn them back on when the engagement is done.
 
-Every setting in the dialog **saves automatically** the moment you change it
-(toggles, selects, and presets on change; number fields when you click away).
-Each change is applied to the running proxy — the orchestrator recreates the
-proxy container with the new policy (a few seconds). There is no separate Save
-button; **Close** just dismisses the dialog.
+The whole global config is batched behind a single **Apply** button. Editing any
+control (the master toggle, number fields, selects, switches, body-storage
+presets, egress toggles) changes it **locally only** and marks the dialog
+*Unsaved changes*. Nothing reaches the running proxy until you click **Apply**,
+which saves every pending change in one request. The orchestrator then recreates
+the proxy + ingest containers **once** with the new policy (a few seconds of
+capture downtime) — no matter how many settings you touched. This replaces the
+old save-on-every-change behaviour, which respawned the proxy once per click.
+
+- **Apply** is enabled only when something is dirty; it persists all changes and
+  triggers the single respawn.
+- **Revert** appears while dirty and drops every pending edit back to the saved
+  state without touching the proxy.
+- **Close** dismisses the dialog. If you have unsaved changes it asks you to
+  confirm first, so edits are never lost silently.
+
+> The **per-project routing** matrix at the bottom is the exception: it is
+> per-project, does **not** respawn the shared proxy, and still applies
+> immediately (see below).
 
 ### Per-project routing
 
