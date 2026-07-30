@@ -30,6 +30,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Red Zone](Red-Zone) | Main interface tour -- toolbar, 2D/3D graph, data table, node details, bottom bar |
 | [Recon Pipeline Workflow](Recon-Pipeline-Workflow) | Interactive visual pipeline diagram -- data flow, chain breaking, tool dependencies, produces/consumes reference |
 | [Running Reconnaissance](Running-Reconnaissance) | Starting scans, real-time logs, the parallelized fan-out/fan-in pipeline, downloading results |
+| [Scan Timeline](Scan-Timeline) | Versioned recon graphs -- keep each scan as a snapshot, view/activate any version, compare two scans (Recon Delta), Version Manager, and the Scan Scheduler |
 | [AI Agent Guide](AI-Agent-Guide) | Chat interface, agent phases, Wave Runner (parallel tools), approval workflows, guidance, reports |
 | [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists) | Fan-out the agent into N specialist sub-agents on independent angles; per-member panels, per-member tool approvals, every project parameter explained |
 | [Exploit-Path Search (LATS)](Exploit-Path-Search-LATS) | Optional value-guided tree search over exploit probes during exploitation; fans out attack paths, scores each probe, prunes WAF/403 dead ends, live tree card + expandable modal, every parameter explained |
@@ -110,6 +111,7 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **Web Cache Poisoning** -- active two-engine cache poisoning + deception scanner: the WCVS breadth sweep finds suspects across 10+ technique classes, then a RedAmon-native 5-phase confirmation engine re-proves each one with a safe baseline-poison-clean-persistence sequence using benign canaries and isolated cache buckets; reflected and non-reflective (differential) detection, confidence-scored findings written back as `cache_poisoning` Vulnerability nodes
 - **TrafficMind** -- AI-aware HTTP capture proxy that records all traffic from your recon tools and the AI agent, attributes each request to its source, and exposes the corpus to the agent via ten `proxy_*` tools to search, diff, replay, and fuzz
 - **Attack Surface Graph** -- Neo4j knowledge graph with 22 node types + EvoGraph evolutionary attack chain tracking
+- **Scan Timeline** -- version history for the recon graph: keep each scan as an immutable snapshot, view or activate any past version, diff two scans field-by-field with Recon Delta (new/removed/changed/relationships/security lenses/graph overlay), and schedule scans to run automatically
 - **Recon Presets** -- 21 built-in reconnaissance configurations plus AI-generated custom presets for instant project setup
 - **245+ Project Settings** — fine-grained control over every tool and behavior
 - **400+ AI Models** — support for 12 providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, Bedrock, OpenAI-Compatible) plus local models via Ollama

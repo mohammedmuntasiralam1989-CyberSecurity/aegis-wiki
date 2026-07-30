@@ -17,6 +17,8 @@ Each scanning module produces downloadable results from the Red Zone toolbar:
 
 Download buttons only appear after the respective scan has completed.
 
+> **Versioned graph snapshots.** [Scan Timeline](Scan-Timeline) keeps each full scan as an immutable graph version. The **Recon Delta** view can export a diff between any two versions as JSON (`recon-delta-{from}-to-{to}.json`), and the **Version Manager** lets you save the current graph as a version on demand.
+
 ---
 
 ## Data Table Export
@@ -121,4 +123,5 @@ For advanced users, the Neo4j graph database is directly accessible:
 ## Next Steps
 
 - **[Red Zone](Red-Zone)** — learn about the Data Table view
+- **[Scan Timeline](Scan-Timeline)** — version, diff, and schedule recon scans
 - **[Troubleshooting](Troubleshooting)** — resolve common issues

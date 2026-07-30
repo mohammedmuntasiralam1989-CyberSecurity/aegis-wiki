@@ -16,6 +16,7 @@
 - [Red Zone](Red-Zone)
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow)
 - [Running Reconnaissance](Running-Reconnaissance)
+- [Scan Timeline](Scan-Timeline)
 - [AI Agent Guide](AI-Agent-Guide)
 - [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)
 - [Exploit-Path Search (LATS)](Exploit-Path-Search-LATS)

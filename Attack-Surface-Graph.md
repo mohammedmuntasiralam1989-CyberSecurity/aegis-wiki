@@ -212,4 +212,5 @@ This means you can traverse from any recon graph node to see all attack chain ac
 - **[Red Zone](Red-Zone)** — learn how to explore the graph visually
 - **[AI Agent Guide](AI-Agent-Guide)** — see how the agent queries the graph
 - **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — understand the attack chain graph that bridges to the recon graph
+- **[Scan Timeline](Scan-Timeline)** — snapshot this graph as a version, activate past versions, and diff two scans (Recon Delta)
 - **[Data Export & Import](Data-Export-and-Import)** — export graph data

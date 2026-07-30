@@ -24,6 +24,7 @@ Make sure you have:
 A **confirmation modal** appears showing:
 - Your project name and target domain
 - Current graph statistics (how many nodes of each type already exist, if any)
+- If a graph already exists, an **Existing Data Found** notice with a **scan mode** choice: **Create a new version (recommended)** (snapshot the current graph before the scan overwrites it, confirm button **Save Version & Start**) or **Overwrite current version** (**Discard & Start**). This is part of [Scan Timeline](Scan-Timeline); "Create a new version" freezes the outgoing graph first (fail-closed) so nothing is lost.
 
 <!-- Screenshot: 10-recon-confirm.png — The Recon Confirmation Modal showing the project name, target domain, node count summary, and Confirm/Cancel buttons -->
 ![Recon Confirmation Modal](images/10-recon-confirm.png)
@@ -457,6 +458,7 @@ Once the scan is complete, you can:
 4. **Run GitHub Hunt** — search for leaked secrets (see [GitHub Secret Hunting](GitHub-Secret-Hunting))
 5. **Run TruffleHog** — scan repositories with 700+ secret detectors and live API verification (see [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning))
 6. **Use the AI Agent** — ask the agent to analyze findings, identify attack paths, and exploit vulnerabilities (see [AI Agent Guide](AI-Agent-Guide))
+7. **Compare scans over time** — with [Scan Timeline](Scan-Timeline), diff this scan against a previous version (Recon Delta) to see new ports, new CVEs, and resolved findings, or schedule scans to run automatically
 
 ---
 
@@ -464,3 +466,4 @@ Once the scan is complete, you can:
 
 - **[GVM Vulnerability Scanning](GVM-Vulnerability-Scanning)** — add network-level vulnerability testing
 - **[AI Agent Guide](AI-Agent-Guide)** — let the AI analyze and act on your findings
+- **[Scan Timeline](Scan-Timeline)** — version your graph, diff scans over time, and schedule recurring scans
