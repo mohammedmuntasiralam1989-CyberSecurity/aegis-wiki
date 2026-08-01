@@ -25,10 +25,10 @@ Everything you do with versions (switch, compare, rename, delete, schedule) oper
 Scan Timeline surfaces in two places on the **[Red Zone](Red-Zone)**:
 
 - **The version switcher** in the global header, next to the target name. It reads `Scan N — <date> UTC` and opens the list of versions.
-- **Two top-level tabs** next to **Graph Map**: **Recon Delta** and **Scan Schedule** (each carries a green **NEW** badge).
+- **Two top-level tabs** next to **Graph Map**: **Recon Delta** and **Scan Scheduler** (each carries a green **NEW** badge).
 
-<!-- Screenshot placeholder: scan-timeline-tabs.png -- The Red Zone header + tab bar showing (left to right) the version switcher "Scan 2 — 2026-07-30 20:00 UTC" dropdown, then the tabs: Graph Map, Recon Delta (NEW badge), Scan Schedule (NEW badge), Node Inspector. Also visible: the "PAUSE ALL" emergency button. -->
-![Scan Timeline entry points: the version switcher and the Recon Delta / Scan Schedule tabs](images/scan-timeline-tabs.png)
+<!-- Screenshot placeholder: scan-timeline-tabs.png -- The Red Zone header + tab bar showing (left to right) the version switcher "Scan 2 — 2026-07-30 20:00 UTC" dropdown, then the tabs: Graph Map, Recon Delta (NEW badge), Scan Scheduler (NEW badge), Node Inspector. Also visible: the "PAUSE ALL" emergency button. -->
+![Scan Timeline entry points: the version switcher and the Recon Delta / Scan Scheduler tabs](images/scan-timeline-tabs.png)
 
 ---
 
@@ -191,10 +191,10 @@ By default the overlay hides unchanged nodes so the diff stands out. Tick **Show
 
 ## Scan Scheduler
 
-The **Scan Schedule** tab lets a project run recon **automatically** on a cadence, without you clicking Start Recon. It has two parts: the schedule list (top) and the run history (bottom).
+The **Scan Scheduler** tab lets a project run recon **automatically** on a cadence, without you clicking Start Recon. It has two parts: the schedule list (top) and the run history (bottom).
 
-<!-- Screenshot placeholder: scan-timeline-scan-schedule.png -- The Scan Schedule tab. Show the "Scheduled scans" create form (When / Previous graph / Label / Add schedule), the schedules table (Label, Schedule, Previous graph, Next run, Last run, State, Actions), and below it the "Run history" table (Trigger, Mode, Status, Version, Started, Duration, Nodes, Reason) with a mix of completed / deferred_ram / failed rows. -->
-![The Scan Schedule tab: scheduled scans and the run history](images/scan-timeline-scan-schedule.png)
+<!-- Screenshot placeholder: scan-timeline-scan-schedule.png -- The Scan Scheduler tab. Show the "Scheduled scans" create form (When / Previous graph / Label / Add schedule), the schedules table (Label, Schedule, Previous graph, Next run, Last run, State, Actions), and below it the "Run history" table (Trigger, Mode, Status, Version, Started, Duration, Nodes, Reason) with a mix of completed / deferred_ram / failed rows. -->
+![The Scan Scheduler tab: scheduled scans and the run history](images/scan-timeline-scan-schedule.png)
 
 ### Creating a schedule
 

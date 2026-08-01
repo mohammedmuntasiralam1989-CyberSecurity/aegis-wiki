@@ -135,7 +135,7 @@ Just below the toolbar, five tabs let you switch views:
 
 When in **Data Table** mode, a header chevron opens the preset picker. Each preset renders its own header row with per-table search, refresh, and three export buttons — **XLSX**, **JSON**, and **MD** (Markdown). See [Data Export & Import](Data-Export-and-Import) for format details.
 
-> **Scan Timeline tabs.** Next to **Graph Map** you will also find two tabs with a green **NEW** badge, **Recon Delta** and **Scan Schedule**, plus a version switcher in the header (`Scan N — <date> UTC`). These belong to the [Scan Timeline](Scan-Timeline) feature: keep each scan as a version, view or activate past versions, diff two scans, and schedule future scans.
+> **Scan Timeline tabs.** Next to **Graph Map** you will also find two tabs with a green **NEW** badge, **Recon Delta** and **Scan Scheduler**, plus a version switcher in the header (`Scan N — <date> UTC`). These belong to the [Scan Timeline](Scan-Timeline) feature: keep each scan as a version, view or activate past versions, diff two scans, and schedule future scans.
 
 ---
 
