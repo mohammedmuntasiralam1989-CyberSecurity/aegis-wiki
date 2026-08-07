@@ -29,7 +29,7 @@ Open **Global Settings** (gear icon, top-right of the navbar) → **MCP Tool Plu
 You'll see three areas:
 
 1. **Header** — title + the red **Add MCP** button (top right).
-2. **Quick add** — 39 prefilled preset cards in a scrollable grid.
+2. **Quick add** — 33 prefilled preset cards in a scrollable grid.
 3. **Saved plugins table** — empty until you save your first plugin.
 
 <!-- Screenshot: mcp-tool-plugins-overview.png — The full MCP Tool Plugins tab with header, Quick add grid, and empty saved-plugins state -->
@@ -39,7 +39,7 @@ You'll see three areas:
 
 ## Quick add — the easy path
 
-The 39 preset cards cover the most useful MCP servers (i.e., MCP Tool Plugins) for pentest work, all verified live with correct install commands.
+The 33 preset cards cover the most useful MCP servers (i.e., MCP Tool Plugins) for pentest work, all verified live with correct install commands.
 
 ### Preset card anatomy
 
@@ -61,7 +61,7 @@ Click a card and the manual form opens with everything filled in **except the se
 <!-- Screenshot: mcp-preset-clicked.png — The form open after clicking the GitHub preset, showing id, name, transport, url, auth fields prefilled with everything except the bearer token -->
 ![Preset prefilled into the form](images/mcp-preset-clicked.png)
 
-### The 39 presets at a glance
+### The 33 presets at a glance
 
 #### Research / Reasoning (4)
 | Preset | Auth | Pentest use |
@@ -71,7 +71,7 @@ Click a card and the manual form opens with everything filled in **except the se
 | **Hugging Face** | bearer | Security research papers, ML CVE-detection models |
 | **Wikipedia** | none | Neutral context for OSINT background |
 
-#### OSINT / Search (8)
+#### OSINT / Search (7)
 | Preset | Auth | Pentest use |
 |---|---|---|
 | **GitHub** | bearer (PAT) | Code/PR/issue search across all of GitHub |
@@ -81,9 +81,8 @@ Click a card and the manual form opens with everything filled in **except the se
 | **DuckDuckGo Search** | none | Privacy-friendly, stealth-mode OSINT |
 | **OSINT Toolkit** (badchars) | none + optional | 37 tools: DNS, WHOIS, crt.sh, GeoIP, BGP, Wayback, Hackertarget |
 | **Hunter.io** | bearer | Email enumeration → phishing & AD-username discovery |
-| **Web Fetch** | none | Generic URL fetcher with content extraction |
 
-#### Security / Threat Intel (10)
+#### Security / Threat Intel (9)
 | Preset | Auth | Pentest use |
 |---|---|---|
 | **Shodan** | env var | Internet-wide host / port / banner intel |
@@ -92,32 +91,27 @@ Click a card and the manual form opens with everything filled in **except the se
 | **HaveIBeenPwned (HIBP)** | env var | Credential breach lookup → predict valid passwords |
 | **Threat Intel** | env vars | AbuseIPDB + GreyNoise + AlienVault OTX + abuse.ch |
 | **CVE Intel (extended)** | none + optional | NVD + EPSS + CISA KEV + MITRE ATT&CK (27 tools) |
-| **Semgrep** | none | SAST static analysis with 5,000+ rules |
 | **Snyk** | env var | Open-source dependency vulnerability scanning |
 | **OWASP ZAP** | bearer | Active web-app scanner driven by ZAP locally |
 | **Trivy** | none | Container / IaC / OS-package / secret scanner |
 
-#### Cloud (3)
+#### Cloud (1)
 | Preset | Auth | Pentest use |
 |---|---|---|
-| **AWS** | env vars | S3 / DynamoDB / IAM enumeration with leaked creds |
-| **Kubernetes** | KUBECONFIG | k8s post-exploit (namespaces, secrets, escalation paths) |
 | **Prowler** | env vars + Ship CLI | Multi-cloud (AWS/Azure/GCP) audit, 300+ checks |
 
-#### Web / Browser (3)
+#### Web / Browser (2)
 | Preset | Auth | Pentest use |
 |---|---|---|
-| **Puppeteer** | none | Headless Chromium — alt to system Playwright |
 | **Browserbase** | env vars | Cloud browser w/ residential proxies — bypass bot detection |
 | **mitmproxy** | none | Intercept / modify / replay HTTP(S) traffic |
 
-#### Utility / Reasoning / Reporting (8)
+#### Utility / Reasoning / Reporting (7)
 | Preset | Auth | Pentest use |
 |---|---|---|
 | **Memory** | none | Persistent knowledge graph across sessions |
 | **Sequential Thinking** | none | Forces structured exploit-chain planning |
 | **Filesystem** | none | Sandboxed file ops in `/app/logs/sandbox` |
-| **Time** | none | Time / timezone utilities (smoke test) |
 | **SQLite** | conn-arg | Triage exfiltrated SQLite DBs (Chrome history, mobile apps, password mgrs) |
 | **PostgreSQL** | conn-string | Post-SQLi DB schema / table enumeration |
 | **Notion** | env var | Stream findings into engagement workspace |
