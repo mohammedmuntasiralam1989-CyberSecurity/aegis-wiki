@@ -98,16 +98,17 @@ The second row contains four color-coded action groups:
 
 | Button | Description |
 |--------|-------------|
-| **Other Scans** | Opens a modal containing both **GitHub Secret Hunt** and **TruffleHog Secret Scanner**. Each scanner has independent Start, Pause, Stop, Resume, Logs, and Download controls within the modal |
+| **Other Scans** | Opens a modal containing **GitHub Secret Hunt**, **TruffleHog Secret Scanner** and **Supply Chain Scanner**. Each scanner has independent Start, Pause, Stop, Resume, Logs, and Download controls within the modal |
 
-The **Other Scans** modal provides two secret scanning modules:
+The **Other Scans** modal provides three standalone scan modules, each independent of the recon pipeline:
 
 | Scanner | Description |
 |---------|-------------|
 | **GitHub Secret Hunt** | Regex-based secret scanning with 40+ patterns and Shannon entropy analysis. See [GitHub Secret Hunting](GitHub-Secret-Hunting) |
 | **TruffleHog Secret Scanner** | 700+ secret detectors with optional verification against live APIs. See [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning) |
+| **Supply Chain Scanner** | Audits an uploaded SBOM / lockfile, or a cloned GitHub repository, against the **offline** OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. Writes `Package` / `MalPackageFinding` nodes, read by the [Supply-Chain SCA](#20-supply-chain-sca-packagesearch-icon) table. Start stays disabled until an SBOM or repository is chosen. Needs `./redamon.sh supply-chain-sync npm` once, to populate the offline database |
 
-Both scanners share the GitHub Access Token configured in Global Settings and can run independently with their own lifecycle controls (Start, Pause, Stop, Resume, Logs, Download).
+The two secret scanners share the GitHub Access Token configured in Global Settings. All three run independently with their own lifecycle controls (Start, Pause, Stop, Resume, Logs, Download), and all three write the **live** graph, so none of them can be started while a saved (past) scan version is being viewed.
 
 #### Agent Status (Right side)
 
@@ -128,7 +129,7 @@ Just below the toolbar, five tabs let you switch views:
 | Tab | Icon | Description |
 |-----|------|-------------|
 | **Graph Map** | Waypoints | The interactive graph visualization (default) |
-| **Data Table** | (varies) | Dropdown tab exposing 19 presets: 3 base views (Node Inspector, All Nodes, JS Recon) + 16 Red Zone finding tables (incl. AI Surface, AI Risk, and Web Cache Poisoning). See [Data Table](#data-table) below. |
+| **Data Table** | (varies) | Dropdown tab exposing 20 presets: 3 base views (Node Inspector, All Nodes, JS Recon) + 17 Red Zone finding tables (incl. AI Surface, AI Risk, Web Cache Poisoning, and Supply-Chain SCA). See [Data Table](#data-table) below. |
 | **Reverse Shell** | Terminal | Manage agent-opened sessions (meterpreter, netcat, reverse/bind shells, listeners — formerly "Remote Shells") |
 | **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to the Kali sandbox container via xterm.js |
 | **RoE** | Shield | Rules of Engagement configuration and status |
@@ -419,7 +420,7 @@ During active reconnaissance, the graph **auto-refreshes every 5 seconds** to sh
 <!-- Screenshot: 08-data-table.png — Data table view showing rows of nodes with columns for type, name, and properties, plus the search bar and export button -->
 ![Data Table](images/08-data-table.png)
 
-The **Data Table** tab opens a dropdown with 19 presets: 3 base views plus 16 Red Zone finding tables. Every preset shares the same shell: per-table search, refresh, and three export buttons (**XLSX**, **JSON**, **MD**) in the header; paginated scroll body. The active search filter applies to exports — only matching rows are written.
+The **Data Table** tab opens a dropdown with 20 presets: 3 base views plus 17 Red Zone finding tables. Every preset shares the same shell: per-table search, refresh, and three export buttons (**XLSX**, **JSON**, **MD**) in the header; paginated scroll body. The active search filter applies to exports - only matching rows are written.
 
 > **Default preset:** **Node Inspector** is selected the first time you open the Data Table tab — it's the most common entry point for one-type-at-a-time exploration. You can switch to any other preset from the dropdown; your last-selected preset is not yet persisted across reloads.
 
@@ -516,9 +517,15 @@ One row per Domain: SPF presence + strictness (`-all` vs `~all` vs `+all`), DMAR
 
 Unified Domain and IP view with any threat-intel signal: VT malicious / suspicious / reputation / JARM / tags, OTX pulse count + adversaries + malware families + ATT&CK IDs + TLP, CriminalIP risk grade (domain) or score + Tor/VPN/proxy/darkweb/hosting/scanner flags (IP), plus `ThreatPulse` and `Malware` linkage counts. Sorted by pulse count desc, VT malicious desc. Empty until OSINT enrichers (otx_enrich, virustotal_enrich, criminalip_enrich) have run.
 
-#### 15. Supply-Chain <sub>(Package icon)</sub>
+#### 15. JS Dep Signals <sub>(Package icon)</sub>
 
-JS reconnaissance findings with supply-chain impact: `dependency_confusion` (unclaimed npm packages in production code), `source_map_exposure` + `source_map_reference` (reachable .map files leaking original sources), `framework` (React / Vue / Angular version disclosure), `dev_comment` (leaked internal comments and TODOs), `cloud_asset` (S3 / GCS / Azure blob URLs leaked in client code). Columns preserve package name, version, cloud provider/type, evidence, and parent JS file URL. Empty until js_recon has run with these scanners enabled.
+> Called **Supply-Chain** before the package/OSV feature took that name. Same table, same data, same `supplyChain` API slug. If you have a bookmark to `/graph?table=supplyChain`, it still resolves here.
+
+`JsReconFinding` nodes with supply-chain impact, all of them about the *build and the artifacts it ships*, not about the packages themselves: `dependency_confusion` (a bare import specifier that does not exist on public npm, so an attacker can register it), `source_map_exposure` + `source_map_reference` (reachable .map files leaking original sources), `framework` (React / Vue / Angular version disclosure), `dev_comment` (leaked internal comments and TODOs), `cloud_asset` (S3 / GCS / Azure blob URLs leaked in client code). Columns preserve package name, version, cloud provider/type, evidence, and parent JS file URL. Empty until js_recon has run with these scanners enabled.
+
+> **Package and Version were blank on every row until 2026-08.** They read `name` / `version`, which the js_recon writer never set. It now stores `package_name` / `package_version` (deliberately not `name`, which is what the graph viewer displays as the node label, and writing it there would relabel every framework node from "React 18.2.0" to "React"). The query coalesces, so rows written before the fix still render. Re-run js_recon to populate the columns on existing findings.
+
+For *malicious or vulnerable packages* (MAL- verdicts, CVE/GHSA advisories, GuardDog behaviour) see **Supply-Chain SCA** below.
 
 #### 16. Historic DNS Drift <sub>(History icon)</sub>
 
@@ -567,6 +574,30 @@ Every `Vulnerability{source='cache_poisoning'}` written by the [Web Cache Poison
 - **PoC** — a clickable link to the poisoned cache-buster slot, with the ready-to-run `curl` (canary header + busted URL) in the tooltip.
 
 The header summary shows `N Confirmed · N critical · N total`. Empty until **Web Cache Poisoning** is enabled in project settings and a scan has run.
+
+#### 20. Supply-Chain SCA <sub>(PackageSearch icon)</sub>
+
+> In the dropdown this preset sits directly after **JS Dep Signals**, and is flagged **NEW**.
+
+The malicious- and vulnerable-package view: `Package`, `MalPackageFinding` and `Vulnerability{source='osv'}`, the model that **all three** layers of the [supply-chain feature](../readmes/README.SUPPLY_CHAIN.md) MERGE into. An uploaded SBOM, a cloned GitHub repo and a live-target recon harvest dedup onto the same `purl`, so one row can carry evidence from several scans at once. Three sheets:
+
+- **Verdicts** - one row per `MalPackageFinding`. Verdict, severity, advisory or GuardDog rule (plus OSV aliases), package, version, ecosystem, tool, origin, anchor, title, evidence.
+- **Packages** - the inventory, one row per `Package`, with rolled-up malicious / suspicious / unchecked / advisory counts and a derived status.
+- **Advisories** - one row per `CVE` / `GHSA` the offline OSV pass matched. Filtered to `source='osv'` because `Vulnerability` is a shared label that GVM, nuclei and the GraphQL scanner also write into.
+
+Three things the table derives rather than reads, all of them about not mistaking *absence of evidence* for *evidence of safety*:
+
+| Derived | Why it exists |
+|---|---|
+| **Verdict is three-state**: `malicious` / `suspicious` / **`not analysed`** | A `soft_error` finding means GuardDog never produced a verdict (tarball download failed, time budget exhausted, dispatch error). Rendered as an ordinary low-severity suspicious hit, an *unchecked* package reads as a mildly dodgy one. |
+| **`unverdictable` package status**, plus an `unversioned (unchecked)` count in the header | osv-scanner needs a version to match a version-specific advisory. Source-map and import mining yield names with no version, so those packages were never checked at all. A short verdict list next to a large unversioned count means "mostly unchecked", not "mostly clean". |
+| **Origin**: `L1 repo` / `L1 SBOM` / `L2 live` | The layer that found the package is not stored on the node; it is inferred from the anchor (`GithubRepository`, none, or `BaseURL`). |
+
+Sheets are capped (1000 verdicts, 2000 packages/advisories) while the header counts are computed over the whole graph, so a capped sheet is labelled `SHEET CAPPED` rather than quietly presenting a partial list as the total.
+
+Deep-linkable per sheet: `/graph?table=supplyChainSca&sheet=advisories`. Exports are named `supply-chain-sca-<sheet>-<ts>.{xlsx|json|md}` (per-sheet, like the AI tables).
+
+Empty until either a **Supply-Chain** scan has run from [Other Scans](#other-scans-blue-github-icon) (SBOM / lockfile upload or a GitHub repo) or a recon scan has run with **Supply-Chain Recon** enabled. Both need the offline OSV database populated first: `./redamon.sh supply-chain-sync npm`.
 
 ---
 
