@@ -208,7 +208,7 @@ The agent gathers intelligence without any offensive actions:
 - Discovers hidden parameters with arjun, fuzzes paths with ffuf
 - Uses 50+ Kali tools via kali_shell (nikto, whatweb, testssl, dnsrecon, enum4linux-ng, netexec, etc.)
 
-**Available tools:** query_graph, web_search, cve_intel, shodan, google_dork, execute_curl, execute_httpx, execute_naabu, execute_nmap, execute_nuclei, execute_wpscan, execute_subfinder, execute_gau, execute_amass, execute_katana, execute_jsluice, execute_arjun, execute_ffuf, execute_playwright, kali_shell, proxy_search, proxy_get, proxy_sitemap, proxy_params, proxy_grep, proxy_diff, proxy_to_curl, proxy_query
+**Available tools:** query_graph, web_search, cve_intel, shodan, google_dork, execute_curl, execute_httpx, execute_naabu, execute_nmap, execute_nuclei, execute_wpscan, execute_subfinder, execute_gau, execute_amass, execute_katana, execute_jsluice, execute_arjun, execute_ffuf, execute_playwright, execute_osv_scanner, execute_guarddog, kali_shell, proxy_search, proxy_get, proxy_sitemap, proxy_params, proxy_grep, proxy_diff, proxy_to_curl, proxy_query
 
 ### Phase 2: Exploitation
 
@@ -580,6 +580,36 @@ Perform targeted Google search queries using advanced operators (`site:`, `inurl
 **Requires:** SerpAPI key (configured in Global Settings).
 
 **Phases:** Informational
+
+---
+
+### execute_osv_scanner
+
+**Purpose:** Verdict a package against the offline OSV database: is it known-malicious (`MAL-`) or known-vulnerable (`CVE` / `GHSA`)?
+
+The agent calls `execute_osv_scanner` when it has a specific package in hand (from JS Recon, a lockfile in the workspace, or an uploaded SBOM) and wants an authoritative verdict. It accepts **one** argument: a purl (`pkg:npm/lodash@4.17.21`, synthesized into a one-component CycloneDX SBOM), a workspace lockfile path (`/work/package-lock.json`), or an SBOM path (`/work/bom.cdx.json`). It returns a compact `[DATA]` summary listing malicious and vulnerable packages. A `MAL-` id is a terminal malicious verdict; `CVE-` / `GHSA-` are known-vulnerable.
+
+**Requires:** the offline OSV database, populated once with `./redamon.sh supply-chain-sync npm`.
+
+**Composes well with:** `query_graph` (find `Package` nodes in scope) → `execute_osv_scanner` (verdict a specific purl) → `execute_guarddog` (behavioural second opinion on a flagged package).
+
+**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous** (passive, fully offline, sends no traffic to the target and makes no internet call). Stealth mode: NO RESTRICTIONS.
+
+---
+
+### execute_guarddog
+
+**Purpose:** Behavioural malware analysis of one named package: does it *behave* like malware (install hooks, obfuscation, exfil, typosquat)?
+
+The agent calls `execute_guarddog` for a second opinion on a suspicious package, especially one OSV does not flag. The argument is `"<ecosystem> <name> [version]"`, where ecosystem ∈ {npm, pypi, go, crates, rubygems, github_action, extension}. A hit is `suspicious`, **never** a terminal malicious verdict (only an OSV `MAL-` id is malicious).
+
+**DANGEROUS:** GuardDog downloads the attacker-authored package tarball. The tool never unpacks anything in the Kali sandbox; it dispatches to a hardened analyzer container (`cap_drop=ALL`, read-only rootfs, non-root, resource caps, no secrets). It still triggers an approval prompt when confirmation gates are enabled.
+
+**Requires:** the offline OSV database (`./redamon.sh supply-chain-sync npm`) and the built analyzer image.
+
+**Phases:** Informational, Exploitation. **Dangerous** (confirmation prompt). Stealth mode: RESTRICTED (it fetches a package from a public registry).
+
+> See the **[Supply-Chain Scanning](Supply-Chain-Scanning)** wiki page for how these two tools relate to the standalone Supply Chain scan and the recon-pipeline harvest, and for the OSV database setup.
 
 ---
 

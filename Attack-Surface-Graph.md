@@ -6,7 +6,7 @@ RedAmon uses a **Neo4j graph database** as the single source of truth for every 
 
 ## Node Types
 
-The graph contains **22 node types** organized into seven categories.
+The graph contains **25 node types** organized into eight categories.
 
 ### Infrastructure Nodes
 
@@ -77,6 +77,18 @@ Represent findings from TruffleHog secret scanning:
 | **TrufflehogRepository** | id, name | A scanned GitHub repository |
 | **TrufflehogFinding** | detector_name, verified, redacted, repository, file, commit, line, link | Individual secret finding with verification status |
 
+### Supply-Chain Nodes
+
+Represent dependencies discovered by [Supply-Chain Scanning](Supply-Chain-Scanning) and their malicious/suspicious verdicts. Shared by all three layers (L1 SBOM/repo audit, L2 live-target harvest, L3 agent tools), so the same package deduplicates onto one node no matter how it was found:
+
+| Node | Key Properties | Description |
+|------|---------------|-------------|
+| **Package** | purl, ecosystem, name, version, source, source_path | A discovered dependency. Merge key `(purl, user_id, project_id)`. `version` is nullable (a black-box L2 sighting may not know it, which makes the package `unverdictable`). `source` ∈ {sbom, lockfile, dir, sourcemap, retirejs, import, wappalyzer, osv, finding} |
+| **MalPackageFinding** | finding_id, verdict, source_tool, advisory_id, severity, confidence, title, soft_error, aliases | A verdict about a package. `verdict` ∈ {malicious (OSV `MAL-`), suspicious (GuardDog)}; `source_tool` ∈ {osv, guarddog}. `soft_error=true` means the behavioural pass produced no verdict (rendered as *not analysed*, not a clean result). Merge key `(finding_id, user_id, project_id)` |
+| **SbomDocument** | id, name | The parent of every package read out of an uploaded SBOM / lockfile (`id: sbom-<user>-<project>-<filename>`). A GitHub-repo L1 scan uses `GithubRepository` as the anchor instead |
+
+> The `CVE` / `GHSA` half of an OSV verdict reuses the existing **Vulnerability** label with `source='osv'` (not a new node type), and a repository L1 scan anchors to the existing **GithubRepository** node shared with GitHub Secret Hunt. So only three labels are genuinely new.
+
 ---
 
 ## Relationship Chain
@@ -122,6 +134,15 @@ TruffleHog secret scanning:
 Domain ──HAS_TRUFFLEHOG_SCAN──> TrufflehogScan
 TrufflehogScan ──HAS_REPOSITORY──> TrufflehogRepository
 TrufflehogRepository ──HAS_FINDING──> TrufflehogFinding
+
+Supply-Chain scanning (L1 SBOM/repo audit + L2 live-target harvest):
+Domain ──HAS_SBOM_DOCUMENT──> SbomDocument       [L1 upload anchor, when a Domain exists]
+Domain ──HAS_REPOSITORY──> GithubRepository       [L1 repo anchor; GitHub Hunt reaches the same node via GithubHunt]
+SbomDocument ──DEPENDS_ON──> Package               [L1 uploaded SBOM/lockfile]
+GithubRepository ──DEPENDS_ON──> Package           [L1 cloned repo]
+BaseURL ──DEPENDS_ON──> Package                    [L2 live target serves this dependency]
+Package ──FLAGGED_AS──> MalPackageFinding          [malicious (OSV MAL-) / suspicious (GuardDog)]
+Package ──HAS_VULNERABILITY──> Vulnerability       [source='osv'; the CVE/GHSA half]
 
 EvoGraph bridges (attack chain → recon graph):
 AttackChain ─ ─CHAIN_TARGETS─ ─> IP / Subdomain

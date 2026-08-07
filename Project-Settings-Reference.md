@@ -47,6 +47,7 @@ Every project in RedAmon has **245+ configurable parameters** that control the b
 - [Threat Intelligence Enrichment (7 OSINT Tools)](#threat-intelligence-enrichment-7-osint-tools)
 - [GitHub Secret Hunting](#github-secret-hunting)
 - [TruffleHog Secret Scanning](#trufflehog-secret-scanning)
+- [Supply-Chain Recon](#supply-chain-recon)
 - [Agent Behavior](#agent-behavior)
 - [Cross-Site Scripting (XSS)](#cross-site-scripting-xss)
 - [Hydra Credential Testing](#hydra-credential-testing)
@@ -2016,6 +2017,26 @@ Configure TruffleHog secret scanning with 700+ detectors and optional live API v
 
 ---
 
+## Supply-Chain Recon
+
+### How it works
+
+Supply-Chain Recon (the L2 layer of [Supply-Chain Scanning](Supply-Chain-Scanning)) runs as **GROUP 5.5** of the recon pipeline, immediately after JS Recon. Against a live target with no manifest, it harvests the npm packages the target actually serves (from source maps, `http_probe` technologies, and retire.js), synthesizes a CycloneDX SBOM, and verdicts it **offline** against the local OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. The harvest is pure parsing of data JS Recon already downloaded, so it makes no new network request.
+
+It is configured in the project form's **JS Recon** tab (under **Supply Chain Recon**) and can also be run on its own as a partial-recon tool (`SupplyChainRecon`). It is **off by default**, and needs the offline OSV database populated once with `./redamon.sh supply-chain-sync npm`.
+
+**Graph nodes -- consumes:** BaseURL, Endpoint, Technology (+ JS Recon source maps/downloaded JS) | **produces:** Package, MalPackageFinding, Vulnerability (`source='osv'`) | **enriches:** BaseURL (via `DEPENDS_ON`)
+
+| Parameter | Field | Default | Description |
+|-----------|-------|---------|-------------|
+| Enable Supply Chain Recon | `supplyChainReconEnabled` | false | Runs GROUP 5.5 during a full recon scan |
+| Ecosystems | `supplyChainReconEcosystems` | `npm` | Comma-separated OSV ecosystems to verdict (npm, PyPI, Go, Maven, crates.io, Packagist, RubyGems, NuGet) |
+| Deep behavioural analysis | `supplyChainReconDeepAnalysisEnabled` | false | After the OSV pass, runs GuardDog behavioural analysis on the OSV-flagged packages inside the hardened analyzer container. Produces `suspicious` findings; a download failure becomes a `soft_error` (rendered as *not analysed*) |
+
+> The standalone L1 scan (an uploaded SBOM / lockfile, or a GitHub repository) is **not** configured here; it is launched from the **Supply Chain Scanner** card in the [Other Scans](Red-Zone#other-scans-blue-github-icon) modal. See [Supply-Chain Scanning](Supply-Chain-Scanning).
+
+---
+
 ## Agent Behavior
 
 Configure the AI agent orchestrator for autonomous pentesting.
@@ -2195,6 +2216,8 @@ A matrix controlling which tools the agent can use in each operational phase. Ea
 | execute_arjun | ✓ | ✓ | -- |
 | execute_ffuf | ✓ | ✓ | -- |
 | kali_shell | ✓ | ✓ | ✓ |
+| execute_osv_scanner | ✓ | ✓ | ✓ |
+| execute_guarddog | ✓ | ✓ | -- |
 | execute_code | -- | ✓ | ✓ |
 | execute_playwright | ✓ | ✓ | ✓ |
 | execute_hydra | -- | ✓ | ✓ |
@@ -2212,6 +2235,8 @@ A matrix controlling which tools the agent can use in each operational phase. Ea
 | proxy_fuzz | -- | ✓ | ✓ |
 
 > The `proxy_*` tools operate on captured HTTP traffic and require **TrafficMind** to be enabled. The eight read tools are passive; `proxy_replay` and `proxy_fuzz` are dangerous (they resend live traffic) and are restricted or forbidden in stealth mode. See the **[TrafficMind](TrafficMind)** wiki page.
+
+> `execute_osv_scanner` is passive and fully offline (a local OSV lookup, zero target traffic), so it is available in every phase. `execute_guarddog` is a **DANGEROUS** tool (it downloads the attacker-authored package tarball into the hardened analyzer container) and is restricted to the informational and exploitation phases. Both need the offline OSV database populated once with `./redamon.sh supply-chain-sync npm`. See **[Supply-Chain Scanning](Supply-Chain-Scanning)**.
 
 > This matrix is configurable per project in the dedicated **Tool Matrix** tab of the project settings form (under the **AI Agent** tab group).
 

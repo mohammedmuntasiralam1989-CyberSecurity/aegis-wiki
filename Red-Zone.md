@@ -102,13 +102,15 @@ The second row contains four color-coded action groups:
 
 The **Other Scans** modal provides three standalone scan modules, each independent of the recon pipeline:
 
+![The Other Scans modal with GitHub Secret Hunt, TruffleHog, and the full-width Supply Chain Scanner card](images/supply-chain-other-scans-modal.png)
+
 | Scanner | Description |
 |---------|-------------|
 | **GitHub Secret Hunt** | Regex-based secret scanning with 40+ patterns and Shannon entropy analysis. See [GitHub Secret Hunting](GitHub-Secret-Hunting) |
 | **TruffleHog Secret Scanner** | 700+ secret detectors with optional verification against live APIs. See [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning) |
-| **Supply Chain Scanner** | Audits an uploaded SBOM / lockfile, or a cloned GitHub repository, against the **offline** OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. Writes `Package` / `MalPackageFinding` nodes, read by the [Supply-Chain SCA](#20-supply-chain-sca-packagesearch-icon) table. Start stays disabled until an SBOM or repository is chosen. Needs `./redamon.sh supply-chain-sync npm` once, to populate the offline database |
+| **Supply Chain Scanner** | Audits a dependency manifest against the **offline** OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. A radio toggle picks the input source: **Uploaded SBOM / lockfile** (CycloneDX / SPDX, `package-lock.json`, `yarn.lock`, `go.sum`, ..., max 10 MB) or a **GitHub repository** (`owner/repo` + optional branch/tag, cloned shallowly in the sandbox). Writes `Package` / `MalPackageFinding` nodes, read by the [Supply-Chain SCA](#20-supply-chain-sca-packagesearch-icon) table. **Start** stays disabled until the selected source has a value. Needs `./redamon.sh supply-chain-sync npm` once, to populate the offline database. See [Supply-Chain Scanning](Supply-Chain-Scanning) |
 
-The two secret scanners share the GitHub Access Token configured in Global Settings. All three run independently with their own lifecycle controls (Start, Pause, Stop, Resume, Logs, Download), and all three write the **live** graph, so none of them can be started while a saved (past) scan version is being viewed.
+The two secret scanners share the GitHub Access Token configured in Global Settings; the Supply Chain Scanner needs it only for a **private** GitHub repository (uploads and public repos need no token). All three run independently with their own lifecycle controls (Start, Pause, Stop, Resume, Logs, Download), and all three write the **live** graph, so none of them can be started while a saved (past) scan version is being viewed.
 
 #### Agent Status (Right side)
 

@@ -349,6 +349,18 @@ Results are merged, deduplicated, and classified:
 
 ---
 
+### GROUP 5.5: Supply-Chain Recon (after JS Recon)
+
+**Purpose:** Black-box detection of known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) dependencies the live target actually serves. Runs whenever `supplyChainReconEnabled` is true, immediately after JS Recon (whose downloaded JS and detected technologies it reuses). **Off by default.**
+
+**How it works:** it harvests npm package names and versions from JS Recon's source maps, the `http_probe` technologies, and a retire.js pass; synthesizes a CycloneDX SBOM; and verdicts it **offline** against the local OSV database (zero egress, no new fetch to the target). Version-bearing packages are verdicted; names harvested without a version are recorded as inventory but flagged `unverdictable`. An optional GuardDog deep-analysis pass adds `suspicious` behavioural findings on the OSV-flagged packages.
+
+**Output:** `Package` and `MalPackageFinding` nodes plus `Vulnerability{source='osv'}`, anchored to the target's `BaseURL` nodes via `DEPENDS_ON`. Read them in the [Supply-Chain SCA](Red-Zone#20-supply-chain-sca-packagesearch-icon) table. Needs the offline OSV database populated once (`./redamon.sh supply-chain-sync npm`).
+
+> **Full details:** See [Supply-Chain Scanning](Supply-Chain-Scanning) for the three layers, the tools (OSV-Scanner, GuardDog, retire.js), and the standalone Other-Scans variant.
+
+---
+
 ### GROUP 5c: AI Surface Recon (after resource enumeration)
 
 **Purpose:** Confirm and characterize AI/LLM/MCP/vector-DB infrastructure that generic web recon can't see. Runs as **Phase 4.5** whenever `AI_SURFACE_RECON_ENABLED` is true (gated on its own toggle, not `SCAN_MODULES`), after resource enumeration. It is **black-box and benign** — it sends a 1-token chat "ping", a standard MCP `initialize`, OpenAPI GETs, declarative fingerprint probes, and vector-DB health reads. It never jailbreaks, injects, fuzzes, or presents credentials, and treats a `401` as a positive signal.

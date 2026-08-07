@@ -89,6 +89,7 @@ The tools are organized into pipeline stages from left to right:
 | **HTTP Probing** | Httpx | Probe discovered hosts for live HTTP/HTTPS services, detect technologies |
 | **Resource Enum** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, GAU, ParamSpider, Kiterunner, Arjun | Crawl, fuzz, and discover endpoints, parameters, and secrets |
 | **JS Recon** | JS Recon | Deep JavaScript analysis -- secrets, endpoints, frameworks, dependency confusion |
+| **Supply-Chain Recon** | Supply-Chain Recon | GROUP 5.5, after JS Recon. Black-box harvest of the npm packages the target serves (source maps + `http_probe` technologies + retire.js), verdicted **offline** against the local OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. Off by default. See [Supply-Chain Scanning](Supply-Chain-Scanning) |
 | **Vuln Scanning** | Nuclei, GraphQL Scan, Subdomain Takeover, VHost & SNI, Web Cache Poisoning | Template-based vulnerability scanning with 9,000+ checks (Nuclei) + GraphQL introspection/misconfig testing + layered subdomain takeover detection + hidden virtual host discovery via L7/L4 probes + active web cache poisoning/deception detection (WCVS breadth + native 5-phase confirmation). All five run in parallel (GROUP 6 Phase A) |
 | **CVE & MITRE** | CVE Lookup, MITRE | Technology-based CVE lookup and MITRE ATT&CK/CWE/CAPEC enrichment |
 | **Security Checks** | Security Checks | 26 security configuration checks (TLS, headers, DNS, auth, exposure) |
@@ -192,6 +193,14 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 | Tool | Consumes | Produces | Enriches |
 |------|----------|----------|----------|
 | JS Recon | BaseURL, Endpoint | Secret, Endpoint, JsReconFinding (incl. Phase 6 `ai-sdk-*` finding types: `ai-sdk-client`, `ai-sdk-key-literal`, `ai-sdk-browser-allowed`, `ai-frontend-detected`, `ai-provider-url`) | Secret (Phase 6 mixin sets `ai_provider` + `ai_finding_id` on Secret nodes whose `matched_text` matches an AI key prefix and overlaps a Phase 6 captured value) |
+
+### Supply-Chain Recon Stage
+
+Runs as **GROUP 5.5** (after JS Recon, before Vulnerability scanning), gated on `supplyChainReconEnabled` (off by default). It consumes only data JS Recon already downloaded, so it makes no new network request. See [Supply-Chain Scanning](Supply-Chain-Scanning).
+
+| Tool | Consumes | Produces | Enriches |
+|------|----------|----------|----------|
+| Supply-Chain Recon | source maps + `http_probe` technologies + downloaded JS (from JS Recon) | Package, MalPackageFinding, Vulnerability (`source='osv'`) | BaseURL (adds `DEPENDS_ON` -> Package for each served base URL; never mutates the BaseURL node) |
 
 ### AI Surface Recon Stage
 

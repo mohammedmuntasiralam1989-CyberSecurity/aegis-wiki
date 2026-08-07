@@ -52,6 +52,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning) | Network-level scanning with OpenVAS, scan profiles, viewing results |
 | [GitHub Secret Hunting](GitHub-Secret-Hunting) | Creating a GitHub token, configuring and running secret scans |
 | [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning) | TruffleHog 700+ detector secret scanning with live API verification |
+| [Supply-Chain Scanning](Supply-Chain-Scanning) | Detect known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages, fully offline against a local OSV database -- an SBOM/repo audit (Other Scans), a live-target harvest in recon, and two agent tools (OSV-Scanner + GuardDog + retire.js) |
 
 ### AI & Automation
 
@@ -102,6 +103,7 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **Network Vulnerability Scanning** — GVM/OpenVAS integration with 170,000+ NVTs
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
 - **TruffleHog Secret Scanning** — 700+ secret detectors with optional live API verification
+- **Supply-Chain Scanning** -- detects known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages fully offline against a local OSV database; three layers (SBOM/lockfile or GitHub-repo audit in Other Scans, a black-box live-target harvest inside recon, and two agent tools) share one engine (OSV-Scanner + GuardDog + retire.js) and one graph model
 - **Adversarial AI Recon** -- AI-surface signal extraction inside the standard recon pipeline; finds local model runtimes, vector DBs, AI frontends, AI proxies, and SDK clients via DNS hints, port catalog, Nmap regex, and HTTP header/title/favicon signatures -- all black-box, no API keys
 - **AI Gauntlet** -- offensive AI testing that runs the discovered LLM endpoints through garak, PyRIT, Giskard, and promptfoo; deterministic and zero-egress (local Ollama judge), with findings written back to the graph as OWASP-LLM-mapped vulnerabilities
 - **JS Reconnaissance** -- deep JavaScript analysis with 90+ secret patterns, source map discovery, dependency confusion detection, and endpoint extraction

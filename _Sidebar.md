@@ -35,6 +35,7 @@
 - [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning)
 - [GitHub Secret Hunting](GitHub-Secret-Hunting)
 - [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning)
+- [Supply-Chain Scanning](Supply-Chain-Scanning)
 
 **AI & Automation**
 
