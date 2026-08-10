@@ -75,8 +75,9 @@ L1 is a standalone scan you launch from the Red Zone. It audits a dependency man
 1. Open a project's graph (**Red Zone**). In the toolbar, click **Other Scans**.
 2. Scroll to the full-width **Supply Chain Scanner** card (below GitHub Secret Hunt and TruffleHog).
 3. Pick an input source with the toggle:
-   - **Uploaded SBOM / lockfile** (default), or
-   - **GitHub repository**.
+   - **Uploaded SBOM / lockfile** (default),
+   - **GitHub repository**, or
+   - **GitHub organization** (scans *every* repository in an org — see below).
 4. Provide the input for the selected source (details below).
 5. Click **Start**. The logs drawer opens and streams the scan live. Use **Pause** / **Resume** / **Stop** as needed.
 6. When the scan completes, the `Package` / `MalPackageFinding` / `Vulnerability` nodes are merged into the live graph, and **Download** yields the raw result JSON.
@@ -95,6 +96,20 @@ Enter a repository as `owner/repo` or `https://github.com/owner/repo`, and optio
 - **Private** repositories use the **GitHub Access Token** from **Global Settings > API Keys** (the same token shared with GitHub Secret Hunt and TruffleHog).
 
 An L1 GitHub-repo scan anchors its packages to a `GithubRepository` node; an uploaded SBOM anchors to an `SbomDocument` node. Both anchors hang off the project's `Domain` when one exists, so the scan is part of the graph rather than a detached island.
+
+### GitHub organization mode
+
+Auditing an organization one repository at a time does not scale, so this mode does it in bulk. Enter a GitHub **organization or user** name (letters, digits and dashes, 39 characters max) and click **Queue org batch**.
+
+RedAmon enumerates the account's repositories server-side and queues **one supply-chain scan per repository**, which then run one after another as capacity frees up. Follow their progress in the **Scans** tab → **Scan queue** (see [Scan Timeline](Scan-Timeline#scan-queue)); each finished repo also lands in **Run history** as a `Supply chain (repo)` row.
+
+- This is a **batch**, not a single scan. The card's **Start** button is deliberately disabled while this mode is selected: Start runs the project's one configured input, whereas this queues many scans.
+- Selecting this mode does **not** change the project's saved input source, so switching back to Upload or Repository finds your previous input intact.
+- Which repositories are included is governed by the project's saved supply-chain org options: **include forks**, **include archived**, **max repos**, and **deep analysis**.
+- **Public** organizations enumerate anonymously. **Private** ones need the **GitHub Access Token** from **Global Settings > API Keys**. A token that exists but lacks access is reported as an error rather than silently falling back to a partial list.
+- The queued jobs are ordinary queue entries: cancel any of them from **Scan queue** before they start.
+
+Each repository is scanned exactly as in GitHub repository mode (shallow clone in the sandbox, lockfiles audited, checkout discarded), so every repo gets its own `GithubRepository` anchor in the graph.
 
 ---
 

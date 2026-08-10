@@ -1,8 +1,8 @@
 # Scan Timeline
 
-**Scan Timeline** gives every RedAmon project a *history* of its recon scans. Instead of each new scan silently wiping and rebuilding the graph, you can keep each full scan as an immutable **version**: a point-in-time snapshot of the entire attack-surface graph. From there you can view any past version read-only, **activate** any version to make it the live graph the agent works on, **compare** two versions field by field (**Recon Delta**), rename/pin/delete versions (**Version Manager**), and **schedule** future scans to run automatically (**Scan Scheduler**).
+**Scan Timeline** gives every RedAmon project a *history* of its recon scans. Instead of each new scan silently wiping and rebuilding the graph, you can keep each full scan as an immutable **version**: a point-in-time snapshot of the entire attack-surface graph. From there you can view any past version read-only, **activate** any version to make it the live graph the agent works on, **compare** two versions field by field (**Recon Delta**), rename/pin/delete versions (**Version Manager**), and **schedule** future scans to run automatically. The **Scans** tab collects all of that scan lifecycle in one place: what will run, what is running or waiting, and what already ran.
 
-Think of it as *git for your recon graph*: the live Neo4j graph is your working copy, past versions are commits you can diff and check out, and the Scan Scheduler is your cron.
+Think of it as *git for your recon graph*: the live Neo4j graph is your working copy, past versions are commits you can diff and check out, and the **Scans** tab is your cron plus your job queue.
 
 ---
 
@@ -25,10 +25,10 @@ Everything you do with versions (switch, compare, rename, delete, schedule) oper
 Scan Timeline surfaces in two places on the **[Red Zone](Red-Zone)**:
 
 - **The version switcher** in the global header, next to the target name. It reads `Scan N — <date> UTC` and opens the list of versions.
-- **Two top-level tabs** next to **Graph Map**: **Recon Delta** and **Scan Scheduler** (each carries a green **NEW** badge).
+- **Two top-level tabs** next to **Graph Map**: **Recon Delta** and **Scans** (each carries a green **NEW** badge). *The Scans tab was called “Scan Scheduler” before it grew the live queue.*
 
-<!-- Screenshot placeholder: scan-timeline-tabs.png -- The Red Zone header + tab bar showing (left to right) the version switcher "Scan 2 — 2026-07-30 20:00 UTC" dropdown, then the tabs: Graph Map, Recon Delta (NEW badge), Scan Scheduler (NEW badge), Node Inspector. Also visible: the "PAUSE ALL" emergency button. -->
-![Scan Timeline entry points: the version switcher and the Recon Delta / Scan Scheduler tabs](images/scan-timeline-tabs.png)
+<!-- Screenshot placeholder: scan-timeline-tabs.png -- The Red Zone header + tab bar showing (left to right) the version switcher "Scan 2 — 2026-07-30 20:00 UTC" dropdown, then the tabs: Graph Map, Recon Delta (NEW badge), Scans (NEW badge), Node Inspector. Also visible: the "PAUSE ALL" emergency button. -->
+![Scan Timeline entry points: the version switcher and the Recon Delta / Scans tabs](images/scan-timeline-tabs.png)
 
 ---
 
@@ -47,7 +47,7 @@ When you click **Start Recon** (see [Running Reconnaissance](Running-Reconnaissa
 
 If the project has **no** graph yet, there is nothing to keep, so the modal skips the choice and simply starts a fresh scan.
 
-> **A note on wording.** The [Scan Scheduler](#scan-scheduler) offers the same two modes but labels them **Keep as a new version** and **Overwrite (discard)** in its **Previous graph** dropdown. Same behavior, slightly different phrasing.
+> **A note on wording.** A [schedule](#scans) offers the same two modes but labels them **Keep as a new version** and **Overwrite (discard)** in its **Previous graph** dropdown. Same behavior, slightly different phrasing.
 
 > **Fail-closed guarantee.** In `new` mode the freeze happens *before* the scan is allowed to start. If the snapshot capture fails for any reason, the scan does **not** run, so you can never lose the old graph to a half-finished freeze.
 >
@@ -189,14 +189,22 @@ By default the overlay hides unchanged nodes so the diff stands out. Tick **Show
 
 ---
 
-## Scan Scheduler
+## Scans
 
-The **Scan Scheduler** tab lets a project run recon **automatically** on a cadence, without you clicking Start Recon. It has two parts: the schedule list (top) and the run history (bottom).
+The **Scans** tab is where a project's scan lifecycle lives, in three sections, top to bottom:
 
-<!-- Screenshot placeholder: scan-timeline-scan-schedule.png -- The Scan Scheduler tab. Show the "Scheduled scans" create form (When / Previous graph / Label / Add schedule), the schedules table (Label, Schedule, Previous graph, Next run, Last run, State, Actions), and below it the "Run history" table (Trigger, Mode, Status, Version, Started, Duration, Nodes, Reason) with a mix of completed / deferred_ram / failed rows. -->
-![The Scan Scheduler tab: scheduled scans and the run history](images/scan-timeline-scan-schedule.png)
+| Section | Answers |
+|---------|---------|
+| **Scheduled scans** | What *will* run, and on what cadence. **Full recon only.** |
+| **Scan queue** | What is running or waiting **right now**, across every scan type. |
+| **Run history** | What already ran, and how it ended. |
+
+<!-- Screenshot placeholder: scan-timeline-scan-schedule.png -- The Scans tab. Show the "Scheduled scans" create form (When / Previous graph / Label / Add schedule) and its table, then the "Scan queue" table (Scan, Status, Since, Reason, Actions) with a running full recon and queued partial recons, then the "Run history" table (Type, Trigger, Mode, Status, Version, Started, Duration, Nodes, Reason) with a mix of kinds. -->
+![The Scans tab: scheduled scans, the live scan queue and the run history](images/scan-timeline-scan-schedule.png)
 
 ### Creating a schedule
+
+> **Schedules run the full recon pipeline, and only that.** The other scans — [GVM](GVM-Vulnerability-Scanning), [GitHub Secret Hunt](GitHub-Secret-Hunting), [TruffleHog](TruffleHog-Secret-Scanning), [Supply Chain](Supply-Chain-Scanning), [AI attack surface](AI-Gauntlet) — and partial recon are started by hand from their own cards; there is no cadence for them. They still appear in **Scan queue** and **Run history** once started.
 
 Under **Scheduled scans**, fill in the form:
 
@@ -220,20 +228,45 @@ Under **Scheduled scans**, fill in the form:
 | **State** | **Enabled** or **Disabled**. |
 | **Actions** | Pause/resume (disable/enable) and **Delete**. Deleting a schedule keeps its past runs in the history. |
 
-### Run history
+### Scan queue
 
-The **Run history** table records every scan that touched this project, whether it was launched manually or by a schedule.
+The **Scan queue** section is the live view: everything running or waiting for this project **right now**, of every scan type — full recon, partial recon, GVM, GitHub hunt, TruffleHog, supply chain (including per-repo org batch items) and AI attack surface.
 
 | Column | Meaning |
 |--------|---------|
+| **Scan** | The scan type. |
+| **Status** | `running`, `starting`, `paused`, `stopping`, `queued` or `needs review`. |
+| **Since** | When it started, or when it was queued if it has not started yet. |
+| **Reason** | Why a queued job is waiting, verbatim from the dispatcher (for example *"Full recon is running for project X. Stop it first."*), or the tool for a run-keyed scan. |
+| **Actions** | **Cancel** a queued job, or **Re-confirm** one waiting for review. A scan that is already running is stopped from its own card in the toolbar, not here. |
+
+Below the table, a line summarises your **other** projects (`N running, M queued`) and, on a shared install, everyone else's work as an anonymised count. Other people's scans are never listed row by row.
+
+**How a scan gets into the queue.** Starting a scan normally runs it immediately. If it *cannot* start — not enough memory, a scan already running on the project, a version activation in flight — the refusal dialog offers **Add to queue**. Queued jobs are also created by a [schedule](#creating-a-schedule) and by a [supply-chain org batch](Supply-Chain-Scanning#github-organization-mode), which queues one scan per repository. A background dispatcher then starts each job as capacity frees up, re-running every check (rules of engagement, guardrails, target validation, memory admission) at dispatch time rather than trusting the checks made when it was queued.
+
+**needs review.** If the project's scan-relevant settings changed between queueing and dispatch, the job is **not** run with stale settings: it moves to `needs_review` and waits for you to **Re-confirm** it against the current settings, or **Cancel** it.
+
+> **After an orchestrator restart.** The queue itself is stored in the database and survives restarts. A scan that was already running when the orchestrator restarted loses its live tracking, and its history row is closed as `canceled` on the next status poll even if the container is still alive.
+
+### Run history
+
+The **Run history** table records every scan that touched this project, whatever its type and whether it was launched manually, by a schedule, or by the queue.
+
+| Column | Meaning |
+|--------|---------|
+| **Type** | The scan type: `Full recon`, `Partial recon`, `GVM`, `GitHub hunt`, `TruffleHog`, `Supply chain`, `Supply chain (repo)` or `AI attack surface`. |
 | **Trigger** | `manual` or `scheduled`. |
-| **Mode** | `new`, `overwrite`, or `—`. |
+| **Mode** | `new`, `overwrite`, or `—` (only full recon versions the graph). |
 | **Status** | The outcome (see below). |
 | **Version** | The version the run produced (`v{seq}`) or `—`. |
 | **Started** | When the run began. |
 | **Duration** | How long it ran. |
 | **Nodes** | Node count produced. |
 | **Reason** | Why a run was deferred or could not start (RAM headroom, an activation in progress, or a scan already running). `—` when not applicable. |
+
+Tick the checkbox on any row to delete history records; the scans themselves and their versions are untouched, and a scan still running keeps running.
+
+> **Scans that predate this history.** Only full recon used to be recorded. Runs of the other scan types that finished before the multi-type history shipped left no row and cannot be recovered.
 
 **Status values:**
 
@@ -243,7 +276,7 @@ The **Run history** table records every scan that touched this project, whether 
 | **running** | The scan is in progress. |
 | **deferred_ram** | The scheduler postponed the run because the host did not have enough free memory. The **Reason** column explains. |
 | **failed** | The run could not start or did not finish. The **Reason** column explains (for example, a scan or version activation was already in progress). |
-| **queued** / **canceled** | Waiting to start / stopped before completion. |
+| **queued** / **canceled** | Waiting to start / stopped before completion. A run whose scan the orchestrator no longer knows about is also closed as `canceled`. |
 
 > **What if a schedule fires while a scan is already running?** RedAmon will not start a second concurrent scan on the same project. The scheduled run is **not** silently dropped: it is recorded in the run history as **failed** (or **deferred_ram** if the block was memory pressure) with the reason, so you always have a trace of every fire. The schedule then rolls forward to its next slot instead of hot-looping.
 
@@ -271,6 +304,7 @@ No. Retention can auto-clean old, unpinned versions. **Pin** any version you wan
 ## Related pages
 
 - **[Red Zone](Red-Zone)**: the main interface where the version switcher and Scan Timeline tabs live.
+- **[Supply-Chain Scanning](Supply-Chain-Scanning)**: the org batch that queues one scan per repository.
 - **[Running Reconnaissance](Running-Reconnaissance)**: starting a full scan and choosing the "Create a new version vs Overwrite" scan mode.
 - **[Attack Surface Graph](Attack-Surface-Graph)**: the Neo4j node/relationship schema that versions snapshot.
 - **[Data Export & Import](Data-Export-and-Import)**: exporting a project and its graph data.
