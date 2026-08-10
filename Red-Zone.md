@@ -581,7 +581,7 @@ The header summary shows `N Confirmed · N critical · N total`. Empty until **W
 
 > In the dropdown this preset sits directly after **JS Dep Signals**, and is flagged **NEW**.
 
-The malicious- and vulnerable-package view: `Package`, `MalPackageFinding` and `Vulnerability{source='osv'}`, the model that **all three** layers of the [supply-chain feature](../readmes/README.SUPPLY_CHAIN.md) MERGE into. An uploaded SBOM, a cloned GitHub repo and a live-target recon harvest dedup onto the same `purl`, so one row can carry evidence from several scans at once. Three sheets:
+The malicious- and vulnerable-package view: `Package`, `MalPackageFinding` and `Vulnerability{source='osv'}`, the model that **all three** layers of the [supply-chain feature](../docs/readmes/README.SUPPLY_CHAIN.md) MERGE into. An uploaded SBOM, a cloned GitHub repo and a live-target recon harvest dedup onto the same `purl`, so one row can carry evidence from several scans at once. Three sheets:
 
 - **Verdicts** - one row per `MalPackageFinding`. Verdict, severity, advisory or GuardDog rule (plus OSV aliases), package, version, ecosystem, tool, origin, anchor, title, evidence.
 - **Packages** - the inventory, one row per `Package`, with rolled-up malicious / suspicious / unchecked / advisory counts and a derived status.

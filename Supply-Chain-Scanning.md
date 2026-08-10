@@ -2,7 +2,7 @@
 
 The **Supply-Chain Scanner** detects **known-malicious** (`MAL-`) and **known-vulnerable** (`CVE` / `GHSA`) software packages across a target's dependency surface, verdicted **fully offline** against a local copy of the [OSV](https://osv.dev) database. It ships as **three layers** that share one engine and one graph model, so a repository scan, a live-target harvest, and an on-demand agent lookup all dedup into the same `Package` and `MalPackageFinding` nodes.
 
-This page is the operator guide. For the full technical reference (container topology, the DIRTY/CLEAN security split, the artifact schema, and the graph writer internals), read [README.SUPPLY_CHAIN.md](../readmes/README.SUPPLY_CHAIN.md) in the repository.
+This page is the operator guide. For the full technical reference (container topology, the DIRTY/CLEAN security split, the artifact schema, and the graph writer internals), read [README.SUPPLY_CHAIN.md](../docs/readmes/README.SUPPLY_CHAIN.md) in the repository.
 
 - [The three layers](#the-three-layers)
 - [The tools](#the-tools)
@@ -207,4 +207,4 @@ The feature separates the code that touches untrusted bytes from the code that h
 - **Offline by default:** the OSV verdict path makes zero network calls. GuardDog's registry egress is opt-in and fails closed.
 - **NO-INSTALL invariant:** RedAmon never runs `npm` / `pip install` on a target manifest (lifecycle scripts are RCE); it parses statically only.
 
-For the container topology, the broker allowlist, and the full artifact schema, see [README.SUPPLY_CHAIN.md](../readmes/README.SUPPLY_CHAIN.md).
+For the container topology, the broker allowlist, and the full artifact schema, see [README.SUPPLY_CHAIN.md](../docs/readmes/README.SUPPLY_CHAIN.md).
