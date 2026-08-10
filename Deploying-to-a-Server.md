@@ -18,7 +18,7 @@ If you already know your way around a cloud server, here's the whole flow:
 
 ```bash
 # on your laptop, in the repo
-cd deploy/single-host
+cd tooling/deploy/single-host
 cp .env.example .env
 # edit .env: HOST_IP, DOMAIN, SSH_KEY_PATH, OPERATOR_ALLOW_CIDRS,
 #            LETSENCRYPT_EMAIL, ADMIN_NAME / ADMIN_EMAIL / ADMIN_PASSWORD
@@ -84,7 +84,7 @@ Before deploying, configure your cloud provider's firewall (AWS **Security Group
 On your laptop, from the repository root:
 
 ```bash
-cd deploy/single-host
+cd tooling/deploy/single-host
 cp .env.example .env
 ```
 

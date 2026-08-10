@@ -249,7 +249,7 @@ KB_EMBEDDING_API_BASE_URL=http://host.docker.internal:11434/v1
 **Important:** Ingestion and query **must use the same embedding model**. If you switch between local and API mode (or change the API model), you must rebuild the entire KB index:
 
 ```bash
-make -C knowledge_base kb-rebuild-lite MODE=docker    # or standard/full
+make -C services/knowledge_base kb-rebuild-lite MODE=docker    # or standard/full
 ```
 
 ### CPU-Only Tips
@@ -314,7 +314,7 @@ cp .env.example .env
 #   KB_EMBEDDING_API_BASE_URL=  (leave empty for OpenAI, or set for compatible APIs)
 
 # 2. Rebuild the index (required when changing embedding model)
-make -C knowledge_base kb-rebuild-lite MODE=docker
+make -C services/knowledge_base kb-rebuild-lite MODE=docker
 
 # 3. Restart agent to pick up new env vars
 docker compose restart agent
