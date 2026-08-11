@@ -6,7 +6,7 @@ The **MCP Tool Plugins** section in Global Settings lets you plug any Model-Cont
 
 > **Why this matters**: RedAmon's agent ships with 25 baseline tools (the 5 system MCP servers wrapping Kali Linux + 7 built-ins). Beyond those, the offensive-security ecosystem has hundreds of MCP servers you can plug in — covering everything from CVE intel to cloud audit to reverse engineering. This page is the operator manual for adding them.
 
-> **Looking for the technical deep dive?** See [readmes/README.MCP.md](https://github.com/samugit83/redamon/blob/master/readmes/README.MCP.md) for the protocol-level architecture, the Python schema, the prompt-rendering pipeline, and how runtime tool dispatch works.
+> **Looking for the technical deep dive?** See [docs/readmes/README.MCP.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.MCP.md) for the protocol-level architecture, the Python schema, the prompt-rendering pipeline, and how runtime tool dispatch works.
 
 ---
 
@@ -423,7 +423,7 @@ Cross-server uniqueness is enforced after individual schemas pass.
 - **[Global Settings](Global-Settings)** — full Global Settings reference. The MCP Tool Plugins tab is one of seven; LLM Providers and API Keys live next door.
 - **[Project Settings Reference](Project-Settings-Reference)** — every project parameter, including the Tool Matrix `agentToolPhaseMap` JSON column that user MCP tools surface in.
 - **[Agent Skills](Agent-Skills)** — built-in workflows (CVE exploit, brute force, phishing) that use built-in tools. MCP tools complement skills — the LLM sees both in the same prompt.
-- **[readmes/README.MCP.md](https://github.com/samugit83/redamon/blob/master/readmes/README.MCP.md)** — protocol-level architecture, schema, and runtime tool dispatch internals.
+- **[docs/readmes/README.MCP.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.MCP.md)** — protocol-level architecture, schema, and runtime tool dispatch internals.
 
 ---
 

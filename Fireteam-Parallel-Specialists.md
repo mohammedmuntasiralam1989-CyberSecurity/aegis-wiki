@@ -4,7 +4,7 @@ The **Fireteam** is RedAmon's mechanism for fanning out the AI Agent into N spec
 
 This page explains how to enable Fireteam, what every project setting controls, and what you actually see in the chat when a fan-out is in flight.
 
-> **Architecture deep dive.** This page is the **operator-facing guide** — what the buttons do, what the settings control, what the cards mean. For the architectural deep dive — the Scatter-Gather ReAct (SG-ReAct) pattern, the 5-node member subgraph, the per-member `asyncio.Event` confirmation registry, the wave-completion merge logic, and the impartial benchmark against other ai pentesting repos — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md#fireteam--parallel-specialist-sub-agents)**.
+> **Architecture deep dive.** This page is the **operator-facing guide** — what the buttons do, what the settings control, what the cards mean. For the architectural deep dive — the Scatter-Gather ReAct (SG-ReAct) pattern, the 5-node member subgraph, the per-member `asyncio.Event` confirmation registry, the wave-completion merge logic, and the impartial benchmark against other ai pentesting repos — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md#fireteam--parallel-specialist-sub-agents)**.
 
 ---
 
@@ -182,7 +182,7 @@ The agent has **three execution modes** and chooses the right one based on the w
 | **Wave Execution** | `plan_tools` | N tools in parallel | One agent, multiple tools, single combined analysis | Several independent tool calls that share an analysis (port scan + CVE lookup + service detection on the same target) |
 | **Fireteam** | `deploy_fireteam` | N agents × M tools each | N agents, each with their own ReAct loop | Several independent investigation angles where each needs its own multi-step reasoning |
 
-> Wave Execution is also documented in the whitepaper's [Wave Execution chapter](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md#wave-execution-parallel-tool-plans).
+> Wave Execution is also documented in the whitepaper's [Wave Execution chapter](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md#wave-execution-parallel-tool-plans).
 
 ---
 
@@ -228,4 +228,4 @@ Every safety mechanism that applies to the root agent **also applies to every fi
 - **[Rules of Engagement (RoE)](Rules-of-Engagement)** — the contract framework that every fireteam member inherits from the parent.
 - **[Agent Skills](Agent-Skills)** — built-in and user attack skills that drive the per-member missions when a wave is deployed.
 - **[Project Settings Reference](Project-Settings-Reference)** — full reference for every project parameter, including the `FIRETEAM_*` group.
-- **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md#fireteam--parallel-specialist-sub-agents)** — the architectural deep dive: SG-ReAct pattern, 5-node member subgraph, per-member confirmation registry, wave-completion merge logic, comparison against other ai pentesting repos.
+- **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md#fireteam--parallel-specialist-sub-agents)** — the architectural deep dive: SG-ReAct pattern, 5-node member subgraph, per-member confirmation registry, wave-completion merge logic, comparison against other ai pentesting repos.

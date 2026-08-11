@@ -134,7 +134,7 @@ These are **off by default** because they add build time and RAM pressure. Flip 
 
 ## Step 3: Deploy
 
-Still in `deploy/single-host`, run:
+Still in `tooling/deploy/single-host`, run:
 
 ```bash
 ./deploy.sh init
@@ -221,7 +221,7 @@ This is the full configuration surface, grouped exactly as it appears in `.env.e
 | `TLS_MODE` | `letsencrypt` | How the certificate is obtained. `letsencrypt` (domain only; free, browser-trusted, auto-renewing) \| `provided` (you supply the cert) \| `self-signed` (IP only; generated on the host, browser warning expected). Consulted only for `https-*` modes. |
 | `LETSENCRYPT_EMAIL` | `ops@example.com` | **Required** for `letsencrypt`. Used for certbot registration and expiry/renewal notices. Use a mailbox you actually read. |
 | `LETSENCRYPT_STAGING` | `false` | Set `true` to issue against Let's Encrypt's **staging** CA while testing. Staging certs aren't browser-trusted, but they dodge the production limit of 5 certificates per week - invaluable while you iterate on DNS/firewall. Flip back to `false` for the real certificate. |
-| `SSL_CERT_LOCAL` | `cert/fullchain.pem` | `provided` mode only: local path (relative to `deploy/single-host`) to your full-chain certificate. It's SCP'd to `/etc/ssl/redamon/` on the host, idempotently (by md5). Drop your files in the `cert/` folder. |
+| `SSL_CERT_LOCAL` | `cert/fullchain.pem` | `provided` mode only: local path (relative to `tooling/deploy/single-host`) to your full-chain certificate. It's SCP'd to `/etc/ssl/redamon/` on the host, idempotently (by md5). Drop your files in the `cert/` folder. |
 | `SSL_KEY_LOCAL` | `cert/privkey.pem` | `provided` mode only: local path to your private key. Copied to the host with `600` permissions. |
 | `SSL_KEY_PASSWORD` | *(empty)* | The passphrase, if your provided private key is encrypted. |
 | `HSTS_ENABLE` | `true` | Emit the `Strict-Transport-Security` header on HTTPS, telling browsers to only ever use HTTPS for your domain. Automatically absent in the `http-*` modes. Leave it on for any real deployment. |
@@ -303,7 +303,7 @@ This is the full configuration surface, grouped exactly as it appears in `.env.e
 
 ## Day-2 operations
 
-All of these run from your laptop, from the same `deploy/single-host` directory. None of them (except `init`) touch your data - all your projects, scans, reports, and graph data live in Docker volumes that survive updates.
+All of these run from your laptop, from the same `tooling/deploy/single-host` directory. None of them (except `init`) touch your data - all your projects, scans, reports, and graph data live in Docker volumes that survive updates.
 
 | Command | What it does |
 |---|---|
@@ -395,7 +395,7 @@ If you deployed using a password (rather than a key), the hardening step deliber
 **A deploy step failed halfway.**
 First look at what happened: `./deploy.sh status` shows the current state, and `./deploy.sh logs <service>` tails a specific container. The non-destructive commands (`status`, `harden`, `ssl-renew`, `update`) are idempotent and safe to re-run - they detect what's already done. Note that re-running **`init`** does *not* resume: it wipes everything and rebuilds from zero (another 30-60 min). If the build failed and your config was fine, `./deploy.sh update` is usually the faster way to retry, since it rebuilds without the full wipe.
 
-For a complete, variable-by-variable reference (every `.env` key, the exact security posture, the update/rollback mechanics, and the host bootstrap matrix), see the **[single-host deploy README](https://github.com/samugit83/redamon/blob/master/deploy/single-host/README.md)** in the repository.
+For a complete, variable-by-variable reference (every `.env` key, the exact security posture, the update/rollback mechanics, and the host bootstrap matrix), see the **[single-host deploy README](https://github.com/samugit83/redamon/blob/master/tooling/deploy/single-host/README.md)** in the repository.
 
 ---
 

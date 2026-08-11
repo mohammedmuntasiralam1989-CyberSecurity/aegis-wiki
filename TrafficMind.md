@@ -17,7 +17,7 @@ itself.
 > **architectural deep dive** (the credential-free capture proxy, the signed
 > context tag, the append-only spool, the trusted ingest worker, the database
 > schema, the full trust model, and every code reference) read the
-> **[TrafficMind: Technical Reference](https://github.com/samugit83/redamon/blob/master/readmes/README.TRAFFIC.md)**
+> **[TrafficMind: Technical Reference](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRAFFIC.md)**
 > in the project repository.
 
 ---
@@ -397,7 +397,7 @@ space.
 > grows until you delete rows manually from the TrafficMind view. Deleting from the UI
 > always works and reclaims blob storage immediately. This is a known operational
 > gap noted in the
-> [technical reference](https://github.com/samugit83/redamon/blob/master/readmes/README.TRAFFIC.md).
+> [technical reference](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRAFFIC.md).
 
 ---
 
@@ -444,7 +444,7 @@ that stealth mode is not blocking `proxy_fuzz`.
 For the full architecture (the credential-free proxy, the HMAC context tag, the
 append-only spool, the trusted ingest worker with an insert-only database role, the
 complete schema, the trust-boundary model, and every code reference), read the
-**[TrafficMind: Technical Reference](https://github.com/samugit83/redamon/blob/master/readmes/README.TRAFFIC.md)**.
+**[TrafficMind: Technical Reference](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRAFFIC.md)**.
 
 ## Related pages
 

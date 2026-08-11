@@ -123,7 +123,7 @@ Quick manual recipes:
 
 ## All settings
 
-Every setting is optional; the default shown applies when it is unset. Memory sizes accept `2g`, `512m`, or a plain number of bytes. The full technical detail lives in the developer reference at `readmes/README.MEMORY_GOVERNOR.md`.
+Every setting is optional; the default shown applies when it is unset. Memory sizes accept `2g`, `512m`, or a plain number of bytes. The full technical detail lives in the developer reference at `docs/readmes/README.MEMORY_GOVERNOR.md`.
 
 ### On or off
 

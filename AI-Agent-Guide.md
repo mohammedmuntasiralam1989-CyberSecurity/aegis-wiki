@@ -2,7 +2,7 @@
 
 The AI Agent is RedAmon's autonomous pentesting engine — a LangGraph-based system that reasons about your attack surface, selects security tools, executes exploits, and reports findings, all through a real-time chat interface. This guide walks you through every aspect of using the agent.
 
-> **Operator guide vs. technical whitepaper.** This page is the **operator-facing guide** — how to use the agent, what the chat surface looks like, what every button does. If you want the **architectural deep dive** — the Scatter-Gather ReAct (SG-ReAct) pattern, every node of the agent state machine, the four-layer guardrail stack, the fireteam fan-out internals, the EvoGraph attack-chain memory model, the WebSocket event protocol, and an impartial code-verified benchmark against other ai pentesting repos — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md)**. The whitepaper covers every concept this page describes, with sequence diagrams, state schemas, configuration tables, and feature-comparison matrices.
+> **Operator guide vs. technical whitepaper.** This page is the **operator-facing guide** — how to use the agent, what the chat surface looks like, what every button does. If you want the **architectural deep dive** — the Scatter-Gather ReAct (SG-ReAct) pattern, every node of the agent state machine, the four-layer guardrail stack, the fireteam fan-out internals, the EvoGraph attack-chain memory model, the WebSocket event protocol, and an impartial code-verified benchmark against other ai pentesting repos — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md)**. The whitepaper covers every concept this page describes, with sequence diagrams, state schemas, configuration tables, and feature-comparison matrices.
 
 ---
 
@@ -156,7 +156,7 @@ When a search is active, a single **Exploit-Path Search** card appears in the dr
 
 By default the search runs in **shadow mode** (it builds and visualizes the tree but the normal agent still drives the probes), so you can watch what it would do before letting it drive. Every dangerous probe it proposes still goes through the standard approval prompt.
 
-Full guide: **[Exploit-Path Search (LATS)](Exploit-Path-Search-LATS)**. Architecture deep dive: the [whitepaper chapter](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md#exploit-path-search-lats).
+Full guide: **[Exploit-Path Search (LATS)](Exploit-Path-Search-LATS)**. Architecture deep dive: the [whitepaper chapter](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md#exploit-path-search-lats).
 
 ### Diagnostic Annotations in Chain Context
 
@@ -1178,4 +1178,4 @@ Key settings that control agent behavior (configured in project settings > Agent
 - **[Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)** — fan out the agent into N specialist sub-agents on independent angles, with per-member tool approvals and every project parameter explained
 - **[Attack Surface Graph](Attack-Surface-Graph)** — understand the graph schema the agent queries
 - **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — how the agent's actions are tracked as persistent, evolutionary attack chains
-- **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md)** — full architectural reference: SG-ReAct pattern, agent state machine, guardrails, fireteam fan-out, WebSocket protocol, comparative benchmark
+- **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md)** — full architectural reference: SG-ReAct pattern, agent state machine, guardrails, fireteam fan-out, WebSocket protocol, comparative benchmark

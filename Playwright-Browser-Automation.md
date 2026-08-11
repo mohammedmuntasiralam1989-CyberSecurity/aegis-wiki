@@ -145,4 +145,4 @@ The CSS selector does not match anything on the page. The page may:
 
 ## Technical Reference
 
-For full technical documentation including architecture diagrams, Docker setup, and implementation details, see [README.PLAYWRIGHT.md](../readmes/README.PLAYWRIGHT.md).
+For full technical documentation including architecture diagrams, Docker setup, and implementation details, see [README.PLAYWRIGHT.md](../docs/readmes/README.PLAYWRIGHT.md).

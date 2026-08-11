@@ -7,7 +7,7 @@ Two things make it different from the agent's other reference tools:
 - **You curate the sources.** The agent only consults sites you explicitly trusted. There is no open-web crawl at runtime.
 - **The catalog itself is the routing intelligence.** When you add a resource, the system writes a 250-350 word summary of what it covers. That summary is what the model reads to decide whether the resource is the right place to look. No vector database, no learned router.
 
-> The catalog is configured per-user in **Global Settings → [Tradecraft](Global-Settings#tradecraft)**. This page covers what the tool does at runtime, how the cache works, and how it differs from `web_search` and the FAISS Knowledge Base. For full implementation details and sequence diagrams, see [README.TRADECRAFT.md](https://github.com/samugit83/redamon/blob/master/readmes/README.TRADECRAFT.md).
+> The catalog is configured per-user in **Global Settings → [Tradecraft](Global-Settings#tradecraft)**. This page covers what the tool does at runtime, how the cache works, and how it differs from `web_search` and the FAISS Knowledge Base. For full implementation details and sequence diagrams, see [README.TRADECRAFT.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRADECRAFT.md).
 
 ---
 

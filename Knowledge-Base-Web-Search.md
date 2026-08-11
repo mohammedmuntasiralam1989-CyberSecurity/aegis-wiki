@@ -345,7 +345,7 @@ When chatting with the agent, it automatically decides which sources are relevan
 docker exec redamon-agent env | grep KB_ENABLED
 
 # Check if index files exist
-ls -la knowledge_base/data/index.faiss knowledge_base/data/chunk_ids.json
+ls -la services/knowledge_base/data/index.faiss services/knowledge_base/data/chunk_ids.json
 
 # Check agent logs
 docker logs redamon-agent 2>&1 | grep -i "knowledge\|kb\|faiss"

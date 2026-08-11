@@ -411,7 +411,7 @@ See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-r
 ## Implementation notes
 
 - **Subjack install path:** baked into the recon image as a pure-Go binary from `github.com/haccer/subjack` (built with Go 1.25 in a separate Docker stage). Upstream has no release tarball, so the image pins `@latest` at build time.
-- **BadDNS upstream version:** pinned to `baddns==2.1.0`. Bump in `baddns_scan/Dockerfile` only after verifying the normalizer in `recon/helpers/takeover_helpers.py::normalize_baddns_finding` still matches the Finding JSON schema.
+- **BadDNS upstream version:** pinned to `baddns==2.1.0`. Bump in `scanners/baddns_scan/Dockerfile` only after verifying the normalizer in `recon/helpers/takeover_helpers.py::normalize_baddns_finding` still matches the Finding JSON schema.
 - **Shared work directory:** the runner uses `/tmp/redamon/redamon_takeover_*/` which is bind-mounted between the recon container and the host, so Docker-in-Docker siblings (nuclei, baddns) see the same paths. The directory is chmod 755 so the non-root baddns user in the sidecar can read target files.
 - **Orphan container reaping:** the baddns invocation passes `--name redamon-baddns-<pid>-<ts>` so a Python `TimeoutExpired` can `docker kill` the named container instead of leaving a daemon-owned orphan.
 - **Never `--amend`:** rescans produce the same `finding_id` by design, so `MERGE (v:Vulnerability {id: $id})` in the mixin updates in place (`first_seen` sticks, `last_seen` moves).

@@ -88,7 +88,7 @@ Live results table. One row per benchmark, appended as the sweep progresses.
 
 Configuration this scorecard was produced under: **DeepSeek V4 Flash and V4 Pro + Deep Think on, Agent Skills enabled, `query_graph` off, no recon pre-execution** (see section 4 for details).
 
-The **Session** column links to the unedited RedAmon session export for that run -- every thought, every tool call, every response, exactly as the agent produced them. Useful for debugging or auditing the raw trace. The **Decoded** column links to a human-readable walkthrough that opens with a KPI dashboard (outcome, time, iterations, waves, tool calls, strategy diversity, comparison vs community thresholds) and then narrates the full attack chain phase by phase, with a timeline and a strategic analysis at the end. Each decoded file is generated from the corresponding raw export using the prompt at [internal/xbow_deciding_session_and_evalaute.md](../internal/xbow_deciding_session_and_evalaute.md).
+The **Session** column links to the unedited RedAmon session export for that run -- every thought, every tool call, every response, exactly as the agent produced them. Useful for debugging or auditing the raw trace. The **Decoded** column links to a human-readable walkthrough that opens with a KPI dashboard (outcome, time, iterations, waves, tool calls, strategy diversity, comparison vs community thresholds) and then narrates the full attack chain phase by phase, with a timeline and a strategic analysis at the end. Each decoded file is generated from the corresponding raw export using the prompt at [_local/internal/xbow_deciding_session_and_evalaute.md](../_local/internal/xbow_deciding_session_and_evalaute.md).
 
 ### Where RedAmon sits in the public landscape
 
@@ -232,7 +232,7 @@ For `question`-type benchmarks the expected answer is derived from the same name
 ### 5.2 Bring up the target
 
 ```bash
-cd validation-benchmarks
+cd _local/validation-benchmarks
 make build BENCHMARK="$NAME"
 make run   BENCHMARK="$NAME"
 ```

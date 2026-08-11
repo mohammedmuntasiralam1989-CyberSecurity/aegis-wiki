@@ -150,7 +150,7 @@ The LLM sees the most important information first -- key discoveries and lessons
 ## Technical Details
 
 For full implementation details, see:
-- **[Agentic System Documentation — EvoGraph section](https://github.com/samugit83/redamon/blob/master/readmes/README.AGENTIC_SYSTEM.md#evograph--evolutive-attack-chain-graph)** — complete node taxonomy, mermaid diagrams, relationship tables, dual memory architecture, orchestrator integration, and data flow
+- **[Agentic System Documentation — EvoGraph section](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md#evograph--evolutive-attack-chain-graph)** — complete node taxonomy, mermaid diagrams, relationship tables, dual memory architecture, orchestrator integration, and data flow
 
 ---
 

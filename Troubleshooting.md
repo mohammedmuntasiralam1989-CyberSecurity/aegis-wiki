@@ -102,7 +102,7 @@ Set `REDAMON_BUILD_PARALLEL=0` to disable the cap (unbounded). On macOS/Windows,
 
 ### KB build/refresh skips one feed ("sha256 does not match pinned")
 
-RedAmon pins each knowledge-base feed to a fixed upstream commit and verifies it before ingesting. On a mismatch it skips **only that feed** and keeps the existing corpus intact, then continues. This usually means the upstream source changed and the pin has not been bumped yet; rerun once the pin is updated (`knowledge_base/curation/pins.py`). A wrong model pin can instead make `docker compose build agent` fail while fetching the pinned embedder/reranker revision. Likewise, an image build that fails on a `go install ...@<sha>` or a wordlist download is a **pinned build artifact** that moved - restore/bump the pin and rebuild.
+RedAmon pins each knowledge-base feed to a fixed upstream commit and verifies it before ingesting. On a mismatch it skips **only that feed** and keeps the existing corpus intact, then continues. This usually means the upstream source changed and the pin has not been bumped yet; rerun once the pin is updated (`services/knowledge_base/curation/pins.py`). A wrong model pin can instead make `docker compose build agent` fail while fetching the pinned embedder/reranker revision. Likewise, an image build that fails on a `go install ...@<sha>` or a wordlist download is a **pinned build artifact** that moved - restore/bump the pin and rebuild.
 
 ### Internal service calls return 401 after enabling `INTERNAL_KEY_ALLOWLIST_ENFORCE`
 

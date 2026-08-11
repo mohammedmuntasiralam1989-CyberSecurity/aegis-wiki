@@ -213,7 +213,7 @@ MATCH (s:Secret) WHERE s.ai_provider IS NOT NULL
 RETURN s.source_url, s.secret_type, s.ai_provider, s.validation_status;
 ```
 
-For the full catalogue rationale, signal channel architecture, and per-vendor cite list see [Adversarial AI Recon → JS Recon AI SDK Detection](Adversarial-AI-Recon#js-recon-ai-sdk-detection). For an end-to-end fixture suite (23 fixture JS files exercising every detection branch) see `guinea_pigs/ai_surface_target/` on port 9104.
+For the full catalogue rationale, signal channel architecture, and per-vendor cite list see [Adversarial AI Recon → JS Recon AI SDK Detection](Adversarial-AI-Recon#js-recon-ai-sdk-detection). For an end-to-end fixture suite (23 fixture JS files exercising every detection branch) see `testing/guinea_pigs/ai_surface_target/` on port 9104.
 
 ---
 

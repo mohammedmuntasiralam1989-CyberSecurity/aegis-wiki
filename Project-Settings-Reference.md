@@ -1635,7 +1635,7 @@ Configure GVM/OpenVAS network-level scanning.
 
 GVM (Greenbone Vulnerability Management, the OpenVAS suite) is a separate **on-demand scanning pipeline** rather than part of the main recon flow — start it from the Red Zone toolbar after recon completes. It operates at the network layer where Nuclei doesn't reach: SMB/NetBIOS misconfigs, FTP/SMTP/POP/IMAP weaknesses, SSH cipher audits, SNMP defaults, exposed RPC, Telnet, and deep CVE matching against Nmap-style service fingerprints — all driven by 170,000+ Network Vulnerability Tests (NVTs) maintained by Greenbone.
 
-**Architecture**: GVM runs as its own dockerized service stack (`gvm_scan/`) with Greenbone Community Feed pulling NVT updates daily. The recon container talks to GVM via the `gmp` (Greenbone Management Protocol) over its native socket. The protocol is XML-based and stateful — every scan is a sequence of GMP commands: create target, create task, start task, poll for status, retrieve report, cleanup.
+**Architecture**: GVM runs as its own dockerized service stack (`scanners/gvm_scan/`) with Greenbone Community Feed pulling NVT updates daily. The recon container talks to GVM via the `gmp` (Greenbone Management Protocol) over its native socket. The protocol is XML-based and stateful — every scan is a sequence of GMP commands: create target, create task, start task, poll for status, retrieve report, cleanup.
 
 **Scan flow** for a project:
 1. **Target preparation** — depending on `Targets Strategy` (`both` / `ips_only` / `hostnames_only`), the module pulls IPs and/or hostnames from the recon graph and constructs a GMP `<create_target>` command. Targets exceed-the-default-limit are split into multiple GVM target objects (each capped at GVM's per-target host limit).
@@ -1934,7 +1934,7 @@ Queries the Criminal IP API v1 for each IP (`/v1/ip/data?full=true`) and domain 
 
 ### How it works
 
-GitHub Secret Hunting is an orchestrated dorking module that searches **public GitHub repositories** for leaked credentials, API keys, hostnames, and config files referencing the target. It runs as a separate dockerized scanner (`github_secret_hunt/`) similar to GVM — invoked from the Red Zone toolbar rather than as part of the main recon flow.
+GitHub Secret Hunting is an orchestrated dorking module that searches **public GitHub repositories** for leaked credentials, API keys, hostnames, and config files referencing the target. It runs as a separate dockerized scanner (`scanners/github_secret_hunt/`) similar to GVM — invoked from the Red Zone toolbar rather than as part of the main recon flow.
 
 **Authentication** is mandatory: the module uses GitHub's Code Search API (`https://api.github.com/search/code`) which strictly requires an authenticated request. Without a Personal Access Token (PAT), API access is rate-limited to 10 req/hr and the module is disabled in the UI. With a PAT, the limit jumps to 30 req/min — enough to run a meaningful dorking session.
 

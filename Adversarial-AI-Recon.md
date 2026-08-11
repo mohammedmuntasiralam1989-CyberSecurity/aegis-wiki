@@ -573,7 +573,7 @@ RETURN jf.finding_type AS category, jf.severity AS severity, count(*) AS n
 ORDER BY category, severity DESC;
 ```
 
-The catalogue ships **164 patterns** across the 6 families (33 prefix-anchored keys + 18 constructor-context + 65 SDK imports + 3 browser flags + 23 frontend markers + 22 provider URLs). For end-to-end validation see the [guinea pig fixture suite](https://github.com/samugit83/redamon/tree/master/guinea_pigs/ai_surface_target) — 23 JS files served on port 9104, each engineered to exercise one specific detection branch including the Gemini disambiguation rule, constructor suppression, terser truthy-rewrites, and negative-case regression guards (jQuery + Stripe-only bundles that must produce zero AI findings).
+The catalogue ships **164 patterns** across the 6 families (33 prefix-anchored keys + 18 constructor-context + 65 SDK imports + 3 browser flags + 23 frontend markers + 22 provider URLs). For end-to-end validation see the [guinea pig fixture suite](https://github.com/samugit83/redamon/tree/master/testing/guinea_pigs/ai_surface_target) — 23 JS files served on port 9104, each engineered to exercise one specific detection branch including the Gemini disambiguation rule, constructor suppression, terser truthy-rewrites, and negative-case regression guards (jQuery + Stripe-only bundles that must produce zero AI findings).
 
 ---
 
