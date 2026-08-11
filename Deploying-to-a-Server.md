@@ -257,7 +257,8 @@ This is the full configuration surface, grouped exactly as it appears in `.env.e
 
 | Variable | Default | Detail |
 |---|---|---|
-| `SWAP_SIZE_GB` | `8` | Size (GB) of the swapfile the deploy creates when host RAM is **under 16 GB**. `0` skips swap creation. On small boxes keep it on - RedAmon's 8 GB RAM floor is tight and swap prevents hard OOM kills. |
+| `SWAP_PCT` | `25` | Swapfile as a percentage of host RAM, created at **any** size. 25% is the threshold that unlocks the memory governor's higher burst factor, so leaving it on buys you headroom as well as OOM protection. `0` skips. |
+| `SWAP_SIZE_GB` | (unset) | Deprecated explicit override in GB. Blank uses `SWAP_PCT`. |
 | `REDAMON_SKIP_RAM_GATE` | `false` | `true` bypasses RedAmon's hard 8 GB RAM floor so it will boot on an undersized box. Risky; if you use it, keep `SWAP_SIZE_GB` on and expect heavy swapping. |
 | `REDAMON_BUILD_PARALLEL` | *(empty)* | Caps how many container images build concurrently. Blank lets RedAmon auto-size from the host's CPU/RAM. Lower it (e.g. `1` or `2`) if the build itself runs out of memory. |
 | `DOCKER_DNS` | *(empty)* | Comma-separated resolvers (e.g. `8.8.8.8,8.8.4.4`) merged into `/etc/docker/daemon.json`. Set this **only** if container DNS resolution is broken on your host; otherwise leave it blank. |
@@ -338,7 +339,7 @@ You don't need this to deploy, but it demystifies what the one command is doing.
 
 **`deploy.sh` is a thin remote driver around RedAmon's own `redamon.sh`.** It doesn't reimplement RedAmon - it prepares a bare host, gets the repo onto it, and drives `redamon.sh install`/`update` over SSH, then wraps the result in the internet-facing security layer (nginx + TLS + firewall + hardening) that `redamon.sh` deliberately omits because RedAmon is designed to run local-only. It never edits `redamon.sh`; it steers it through four channels: the subcommand, CLI flags on `install`, exported environment variables, and keys appended to the server-side application `.env`.
 
-**The host is bootstrapped dynamically.** On `init` (and `harden`), the deploy runs a detect-and-install matrix - each item is probed and installed only if missing or too old, idempotently: base packages (git, openssl, curl, jq, expect…), **Docker Engine + Compose v2 from Docker's official repo** (purging any old `docker.io`/v1 compose first), the docker service and group membership, nginx, certbot (only when Let's Encrypt is used), ufw, fail2ban, unattended-upgrades, an 8 GB swapfile on hosts with < 16 GB RAM, optional Docker DNS, and raised inotify limits. Nothing is assumed to be pre-installed, which is why you can point it at a stock Ubuntu image.
+**The host is bootstrapped dynamically.** On `init` (and `harden`), the deploy runs a detect-and-install matrix - each item is probed and installed only if missing or too old, idempotently: base packages (git, openssl, curl, jq, expect…), **Docker Engine + Compose v2 from Docker's official repo** (purging any old `docker.io`/v1 compose first), the docker service and group membership, nginx, certbot (only when Let's Encrypt is used), ufw, fail2ban, unattended-upgrades, a swapfile sized at `SWAP_PCT` of RAM (any host size), optional Docker DNS, and raised inotify limits. Nothing is assumed to be pre-installed, which is why you can point it at a stock Ubuntu image.
 
 **nginx runs on the host, not in a container, and only at the edge.** It listens on 80/443 and reverse-proxies to two loopback backends: the **webapp** (`127.0.0.1:3000`, serving `/` and `/api/*`) and the **agent** (`127.0.0.1:8090`, serving *only* the four `/ws/*` WebSocket paths - never any agent REST route). It is **not** a middlebox between containers: all internal service-to-service traffic (webapp ↔ agent ↔ orchestrator ↔ databases ↔ Kali) flows directly over the Docker bridge networks and never passes through nginx. That's the whole reason only port 443 needs to be public - the browser reaches the agent's WebSockets at `wss://<domain>/ws/…` on 443, and nginx forwards them to `127.0.0.1:8090` internally.
 
@@ -381,7 +382,7 @@ The one thing the tool can't do for you is your **cloud provider's firewall**. D
 ## Troubleshooting
 
 **The build aborts saying it needs ~8 GB of RAM.**
-Your server is too small. Move to a bigger instance, or (at your own risk) set `REDAMON_SKIP_RAM_GATE=true` and keep swap on with `SWAP_SIZE_GB=8`. Expect heavy swapping.
+Your server is too small. Move to a bigger instance, or (at your own risk) set `REDAMON_SKIP_RAM_GATE=true` and keep swap on with `SWAP_PCT=25`. The deploy now refuses an undersized target **before** provisioning anything, so you will see this immediately rather than after a 30-60 minute build. Expect heavy swapping.
 
 **Certificate issuance (certbot) fails.**
 Two things must be true: your `DOMAIN` must resolve to the server's IP, and **port 80 must be open to the world** in your cloud firewall (Let's Encrypt validates from unpredictable IPs). While you're sorting it out, set `LETSENCRYPT_STAGING=true` to test against Let's Encrypt's staging server without burning through the weekly rate limit - then flip it back to `false` for the real certificate.

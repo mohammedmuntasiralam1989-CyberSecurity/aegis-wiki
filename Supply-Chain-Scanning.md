@@ -99,7 +99,15 @@ An L1 GitHub-repo scan anchors its packages to a `GithubRepository` node; an upl
 
 ### GitHub organization mode
 
-Auditing an organization one repository at a time does not scale, so this mode does it in bulk. Enter a GitHub **organization or user** name (letters, digits and dashes, 39 characters max) and click **Queue org batch**.
+Auditing an organization one repository at a time does not scale, so this mode does it in bulk. Enter a GitHub **organization or user** - either a bare name (letters, digits and dashes, 39 characters max) or its URL - and click **Queue org batch**.
+
+Organization and user accounts share the same name rules, so which one you typed cannot be told from the string: RedAmon asks the API. It tries the organization endpoint first and falls back to the user endpoint on a 404. That fallback matters for what you can see:
+
+| You enter | Enumerated as | Private repos |
+| --- | --- | --- |
+| an organization you belong to | `/orgs/<name>/repos` | included, as far as your token's membership reaches |
+| another person's account | `/users/<name>/repos` | never, whatever the token |
+| your own account | `/user/repos` (authenticated) | included |
 
 RedAmon enumerates the account's repositories server-side and queues **one supply-chain scan per repository**, which then run one after another as capacity frees up. Follow their progress in the **Scans** tab → **Scan queue** (see [Scan Timeline](Scan-Timeline#scan-queue)); each finished repo also lands in **Run history** as a `Supply chain (repo)` row.
 
@@ -108,6 +116,22 @@ RedAmon enumerates the account's repositories server-side and queues **one suppl
 - Which repositories are included is governed by the project's saved supply-chain org options: **include forks**, **include archived**, **max repos**, and **deep analysis**.
 - **Public** organizations enumerate anonymously. **Private** ones need the **GitHub Access Token** from **Global Settings > API Keys**. A token that exists but lacks access is reported as an error rather than silently falling back to a partial list.
 - The queued jobs are ordinary queue entries: cancel any of them from **Scan queue** before they start.
+
+### GitHub Enterprise
+
+A self-hosted or custom-domain GitHub Enterprise server works in both GitHub modes, once it is registered:
+
+1. In **Global Settings > API Keys**, set **GitHub Enterprise Host** to the bare hostname (`ghe.example.com`; no scheme, port or path) and **GitHub Enterprise Token** to a PAT for that server.
+2. In the Supply Chain card, enter the account **as a URL**: `https://ghe.example.com/orgs/acme-corp` (or `ghe.example.com/acme-corp`). A bare name still means github.com.
+
+Two rules are enforced server-side and again inside the scan container, and neither can be relaxed from the UI:
+
+- **The host must be the one you configured.** The host you type is fetched by the webapp and ends up in a `git clone`, so an unregistered host - or an IP literal, `localhost`, or a host carrying a port or credentials - is refused before any request leaves. The error names the host and tells you to register it.
+- **Credentials are chosen by host.** A GitHub Enterprise PAT is never sent to github.com, and the github.com token is never sent to your server. A host that somehow reaches the container without matching your configured one gets no credential at all.
+
+Enumeration uses the Enterprise API root (`https://<host>/api/v3`), and clone URLs are rebuilt from the validated owner/repo on that host rather than from the `clone_url` the server returns.
+
+If your Enterprise server uses a private CA, the webapp container needs it (`NODE_EXTRA_CA_CERTS`) for enumeration and the scan container needs it (`GIT_SSL_CAINFO`) for the clone; without it both fail on certificate verification.
 
 Each repository is scanned exactly as in GitHub repository mode (shallow clone in the sandbox, lockfiles audited, checkout discarded), so every repo gets its own `GithubRepository` anchor in the graph.
 

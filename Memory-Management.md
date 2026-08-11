@@ -92,11 +92,11 @@ This budget applies across **all projects**, and it counts every kind of scan: f
 |---|---|
 | Turn the whole feature off | set `REDAMON_MEM_GOVERNOR=0` in `.env`, then `./redamon.sh up` |
 | Allow or limit how many scans run at once | set `RECON_MAX_CONCURRENT_GLOBAL=N` (a hard ceiling across all projects). `0` pauses all new scans. Leave it unset to let RAM decide. |
-| Run more scans on a small host | reserve less per scan: lower `RECON_JOB_ENVELOPE_MEM`, `SERVICE_BASELINE_MEM`, `OS_HEADROOM_MEM` |
+| Run more scans on a small host | reserve less per scan: lower `RECON_JOB_ENVELOPE_MEM`, or raise `SERVICES_PCT` down / `OS_RESERVE_PCT` down to enlarge the scan pool |
 | Get past a refused boot ("insufficient memory") | set `REDAMON_SKIP_RAM_GATE=1`, or a custom `REDAMON_MIN_RAM_MB` |
 | Add a cushion so brief spikes do not cause refusals | set `REDAMON_ENABLE_ZRAM=1` (native Linux hosts only) |
 | Limit concurrent agent chats or background jobs | set `MAX_AGENT_SESSIONS` or `MAX_BACKGROUND_JOBS` |
-| Give each tool container more or less memory | set `BROKER_TOOL_MEM_BYTES` (default `2g`) |
+| Give each tool container more or less memory | set `BROKER_TOOL_MEM_BYTES` (default: derived from the tool's measured envelope) |
 | Tune the caps to *this* host by measuring its real usage | run `bash tests/redamon_mem_calibrate.sh baseline` |
 
 > After changing any value in `.env`, apply it with `./redamon.sh up` (or `./redamon.sh update`). Settings are read at startup, so a running stack does not pick them up until you restart it.
@@ -144,8 +144,8 @@ Every setting is optional; the default shown applies when it is unset. Memory si
 
 | Variable | Default | When to change it |
 |---|---|---|
-| `OS_HEADROOM_MEM` | `2g` | RAM always kept free for the operating system. Lower it to squeeze more work onto a small host; raise it to be a better neighbour on a shared machine. |
-| `SERVICE_BASELINE_MEM` | measured, else `6g` | RAM assumed for the always-on services. Lower to allow more scans; raise if your database is heavily loaded. |
+| `OS_HEADROOM_MEM` | computed (~8% of RAM) | RAM always kept free for the operating system. Written by `redamon.sh` from your host's size; tune the share with `OS_RESERVE_PCT`. Lower it to squeeze more work onto a small host; raise it to be a better neighbour on a shared machine. |
+| `SERVICE_BASELINE_MEM` | measured, else computed (~60% of usable) | RAM assumed for the always-on services. Written by `redamon.sh` from the same computation that sets the per-service limits, so the scan pool and the service caps can no longer disagree. Lower to allow more scans; raise if your database is heavily loaded. |
 | `RECON_JOB_ENVELOPE_MEM` | measured, else `4g` | RAM reserved per scan. Lower to run more scans at once (only if your scans are light). |
 
 ### Startup check and swap cushion
@@ -161,9 +161,10 @@ Every setting is optional; the default shown applies when it is unset. Memory si
 
 | Variable | Default | When to change it |
 |---|---|---|
-| `BROKER_TOOL_MEM_BYTES` | `2g` | Memory cap for each recon tool container (naabu, katana, nuclei, and so on). |
+| `BROKER_TOOL_MEM_BYTES` | derived | Memory cap for each recon tool container (naabu, katana, nuclei, and so on). Defaults to the governor's `container_cap()` of the measured tool envelope, so a calibrated host uses its own figures; it was a flat 2 GiB that ignored calibration. |
 | `NEO4J_MEM`, `NEO4J_HEAP`, `NEO4J_PAGECACHE` | host-sized | Neo4j container limit and JVM sizing. Change `HEAP` and `NEO4J_MEM` together (the container limit must exceed the heap). |
-| `AGENT_MEM`, `POSTGRES_MEM`, `WEBAPP_MEM`, `RECON_ORCHESTRATOR_MEM`, `KALI_MEM`, `GVMD_MEM` | host-sized | Per-service container caps. |
+| `AGENT_MEM`, `POSTGRES_MEM`, `WEBAPP_MEM`, `RECON_ORCHESTRATOR_MEM`, `KALI_MEM`, `CAPTURE_PROXY_MEM`, `DOCKER_BROKER_MEM`, `TRAFFIC_INGEST_MEM`, and `GVMD_MEM` / `GVM_OSPD_MEM` / `GVM_REDIS_MEM` / `GVM_POSTGRES_MEM` / `GVM_DATA_MEM` with `--gvm` | computed | Per-service caps, each a share of your host's RAM. **Do not set these**: they are written into a managed block at the bottom of `.env` and regenerated on every `up`, so the allocation re-tunes itself when the host is resized. To pin one, set it anywhere OUTSIDE that block and it is left alone. |
+| `OS_RESERVE_PCT`, `SERVICES_PCT`, `BURST_FACTOR`, `BURST_SWAP_MIN_PCT`, `BLAST_PCT`, `REDAMON_WEIGHT_*` | see defaults | The shares the allocation is derived from. `BURST_FACTOR` is a *request*: it is clamped so the worst case can never exceed RAM + swap. |
 | `PER_CONTAINER_MAX` | about 55% of RAM | The most any single container may use, so one container can never take the whole host. |
 | `WEBAPP_DEV_MEM` | `4g` | Affects dev mode (`up dev`) only; the dev web server needs much more RAM than production. |
 
