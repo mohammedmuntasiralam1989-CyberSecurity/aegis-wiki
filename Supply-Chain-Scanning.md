@@ -7,6 +7,7 @@ This page is the operator guide. For the full technical reference (container top
 - [The three layers](#the-three-layers)
 - [The tools](#the-tools)
 - [One-time setup: the offline OSV database](#one-time-setup-the-offline-osv-database)
+- [The incident catalog (threat intel)](#the-incident-catalog-threat-intel)
 - [Layer L1: the Supply Chain Scanner (Other Scans)](#layer-l1-the-supply-chain-scanner-other-scans)
 - [Layer L2: Supply-Chain Recon (pipeline)](#layer-l2-supply-chain-recon-pipeline)
 - [Layer L3: agent tools](#layer-l3-agent-tools)
@@ -61,6 +62,60 @@ The refresh behaviour is controlled by four orchestrator environment variables, 
 | `OSV_DB_ECOSYSTEMS` | `npm` (auto-refresh set) | Ecosystems kept fresh automatically |
 | `OSV_DB_TTL_SECONDS` | `86400` | Freshness window (24h) |
 | `OSV_DB_REFRESH_TIMEOUT` | `900` | Ceiling so a slow download cannot stall a scan spawn |
+
+---
+
+## The incident catalog (threat intel)
+
+A second offline dataset sits beside the OSV database and carries what OSV does
+not: the **attacker domains**, the **remediation text**, and the **typosquat
+labels** from the public [supplychainattack.org](https://supplychainattack.org)
+incident catalog. It is ~5 MB and lives in its own read-only volume,
+`redamon-sca-intel`.
+
+```bash
+./redamon.sh sca-intel-sync             # populate it
+./redamon.sh sca-intel-sync --force     # ignore the TTL and the retry floor
+```
+
+Like the OSV database it is refreshed lazily on the scan-spawn path and a
+failure never blocks a scan. Two differences, both because 5 MB is not 208 MB:
+it **may** populate a cold volume on the scan path, and its ceiling is 120s. It
+also has a **retry floor**, so a feed that is down or serving a bad payload is
+retried once an hour rather than on every scan.
+
+| Knob | Default | Meaning |
+|---|---|---|
+| `SCA_INTEL_AUTO_REFRESH` | `true` | `false` for a strictly air-gapped deploy |
+| `SCA_INTEL_TTL_SECONDS` | `86400` | Freshness window (24h) |
+| `SCA_INTEL_RETRY_SECONDS` | `3600` | Retry floor after a failed or rejected fetch |
+| `SCA_INTEL_REFRESH_TIMEOUT` | `120` | Ceiling on the sync sidecar |
+| `SCA_INTEL_BOOTSTRAP_ON_SCAN` | `true` | `false` = never populate a cold volume on a scan |
+| `SCA_INTEL_MATCH_ENABLED` | `true` | Kill switch for the captured-traffic match |
+
+### What it adds
+
+| | What you get | Where you see it |
+|---|---|---|
+| **Incident context** | summary, remediation steps, blast radius, status and the feed revision, attached to findings that **already exist** | SCA table → Verdicts → the **Incident** column expands |
+| **Malicious hosts (recon)** | the target was seen contacting a host a published incident names | **Threat Intel** table (BaseURL rows) and the graph |
+| **Malicious hosts (traffic)** | the same, for requests the capture proxy recorded | Traffic page → the **ioc** flag |
+| **Typosquats** | harvested names that are near-misses of popular packages | SCA table → Verdicts, tool `typosquat` |
+
+Three things it deliberately does **not** do. It **never changes a verdict** —
+only an OSV `MAL-` id makes a package malicious, and a catalog match is
+name-only, which is weaker evidence. It **never creates a node for the attacker
+host**: that host is a third party your target contacted, not part of your
+target's attack surface, so it lives on the relationship instead. And a catalog
+that was never synced is recorded as *"did not run"*, **never** as a clean
+result — an empty Incident column means "not in the catalog **or** never
+synced", not "this package is fine".
+
+> **Scope, stated honestly.** Of the incidents carrying attacker domains, roughly
+> a fifth are browser-side (compromised script, CDN hijack, skimmer) and a
+> quarter are install-time (a `postinstall` phoning home during `npm install`).
+> RedAmon observes browser traffic and the JS it downloads, so it catches the
+> **browser-side** class. This is not "detects supply-chain attacks" in general.
 
 ---
 
@@ -157,6 +212,8 @@ Names harvested **without a version** are recorded as `Package` inventory but ca
 | Enable | `supplyChainReconEnabled` | Off | Runs GROUP 5.5 during a full scan |
 | Ecosystems | `supplyChainReconEcosystems` | `npm` | Which ecosystems to verdict |
 | Deep analysis | `supplyChainReconDeepAnalysisEnabled` | Off | Runs GuardDog behavioural analysis on OSV-flagged packages (opt-in) |
+| Detect malicious hosts | `scaIntelCorrelationEnabled` | **On** | Compares the hosts this scan already saw against the incident catalog. Local lookup, no extra requests |
+| Detect typosquatting | `supplyChainTyposquatEnabled` | Off | Flags names 1–2 characters from a popular package. The exact-match check against known-bad names always runs and is unaffected |
 
 You can also run just this module with **Run partial recon** on the section (tool id `SupplyChainRecon`), which fetches the served JS from the graph's `BaseURL` / `Endpoint` URLs (plus any you supply) and runs the harvest, verdict, and graph write standalone.
 
@@ -188,6 +245,17 @@ Three things the table derives rather than reads:
 - **Verdict is three-state:** `malicious` / `suspicious` / **`not analysed`**. A finding with `soft_error` is a package GuardDog never verdicted, rendered as unchecked rather than as a low-severity suspicious hit.
 - **`unverdictable`** is a first-class package status and a headline count. A short verdict list next to a large `unversioned` count means "mostly unchecked", not "mostly clean".
 - **Origin** (`L1 repo` / `L1 SBOM` / `L2 live`) is inferred from the anchor node.
+- **The verdict wording follows the tool that produced it.** A `suspicious`
+  finding from GuardDog reads as a behavioural hit; one from `typosquat` reads
+  as a near-miss of a popular name. (Before 6.10.0 every non-malicious verdict
+  was labelled a GuardDog hit regardless of its source.)
+
+The **Incident** column appears on the Verdicts sheet when the incident catalog
+matched the package. Expanding it shows the write-up: summary, status, blast
+radius, remediation steps, the feed revision that produced the enrichment, and a
+link to the incident. An empty column means the package is not in the catalog
+**or** the catalog was never synced — it is not a statement that the package is
+safe.
 
 Each sheet is deep-linkable (`/graph?table=supplyChainSca&sheet=advisories`) and exports per sheet to XLSX / JSON / MD. The table is empty until an L1 scan has run from [Other Scans](Red-Zone#other-scans-blue-github-icon) or a recon scan has run with **Supply-Chain Recon** enabled, and it needs the offline OSV database populated first (`./redamon.sh supply-chain-sync npm`). See the [Red Zone table reference](Red-Zone#20-supply-chain-sca-packagesearch-icon).
 
@@ -214,10 +282,12 @@ flowchart LR
     BU -->|DEPENDS_ON| PK
     PK -->|FLAGGED_AS| MF
     PK -->|HAS_VULNERABILITY| VU
+    BU -->|CONTACTS_MALICIOUS_HOST| TP[ThreatPulse - incident]
 ```
 
 - **`Package`** is a discovered dependency (`purl`, `ecosystem`, `name`, `version`, `source`, `source_path`). Merge key `(purl, user_id, project_id)`.
-- **`MalPackageFinding`** is a verdict about a package (`verdict` = `malicious` / `suspicious`, `source_tool` = `osv` / `guarddog`, `advisory_id`, `severity`, `soft_error`, `aliases`). Merge key `(finding_id, user_id, project_id)`.
+- **`MalPackageFinding`** is a verdict about a package (`verdict` = `malicious` / `suspicious`, `source_tool` = `osv` / `guarddog` / `typosquat`, `advisory_id`, `severity`, `soft_error`, `aliases`). Merge key `(finding_id, user_id, project_id)`. When the incident catalog matched, it also carries `incident_id`, `incident_url`, `incident_summary`, `incident_blast_radius`, `incident_remediation`, `incident_status` and `incident_feed_revised`.
+- **`ThreatPulse`** is reused for a matched incident (`pulse_id` prefixed `sca-`), reached by **`CONTACTS_MALICIOUS_HOST`** from the `BaseURL` that contacted it. That edge is **not** `APPEARS_IN_PULSE`: the OTX edge means "this asset of mine is named in the report", while this one means "my target reached someone else's malicious host". The attacker host is never a node; it rides the relationship in `matched_host`, which is part of the merge key so several hosts under one incident do not collapse onto a single edge.
 - All writes MERGE (idempotent), every key is tenant-scoped, and only OSV `MAL-` ids become `verdict=malicious`.
 
 ---

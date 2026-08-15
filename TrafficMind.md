@@ -115,6 +115,7 @@ capture-config writes from non-admins (defense in depth).
 | **Inline body cap (KB)** | 64 | Text bodies at or below this size are stored inline in the database; larger text and all binary go to disk. A DB-vs-disk *routing* threshold, not a size limit — nothing is dropped by it. |
 | **Max store (MB)** | 5 | Hard ceiling: any body larger than this keeps only its size + hash, regardless of family policy. `0` = unlimited. This is the real size cap that keeps multi-MB blobs off disk. |
 | **Retention (days)** | 14 | How long transactions are kept before the maintenance job purges them. Set to `0` (or less) to keep forever. See the retention note below. |
+| **Hosts to ignore for incident matching** | the 5 OAST providers | Captured requests are compared against the offline supply-chain incident catalog. That catalog legitimately lists OAST / interaction-server providers (`oastify.com`, `oast.fun`, `mburpcollab.com`, `canarytokens.com`, `pipedream.net`) as indicators, so without this list your own Burp Collaborator callbacks would be flagged on every engagement. Comma-separated. **Clearing the box restores the shipped list** rather than disabling suppression: to see OAST hits, replace it with a host you never use. Per-user, not per-project. |
 | **Store bodies** | On | Master switch for body content. When off, only sizes and hashes are kept, never the body itself. |
 | **Store request bodies** | On | Keep request bodies (independent of responses). |
 | **Store response bodies** | On | Keep response bodies (independent of requests). |
@@ -240,7 +241,7 @@ every captured transaction for the current project.
 
 Time, Source (a `recon` or `agent` badge), Tool, Method, Host, Path, Status
 (colored by class, or `BLK` if the proxy blocked it), Length, response Time, and
-Flags (chips for reflected input, set-cookie, replay, and out-of-scope).
+Flags (chips for reflected input, set-cookie, replay, out-of-scope, and **ioc** - the request went to a host a published supply-chain incident names; it links to the write-up when the catalog supplied one). See [Supply-Chain Scanning](Supply-Chain-Scanning#the-incident-catalog-threat-intel).
 
 ### Filters
 

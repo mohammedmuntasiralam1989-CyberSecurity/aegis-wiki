@@ -198,9 +198,17 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 
 Runs as **GROUP 5.5** (after JS Recon, before Vulnerability scanning), gated on `supplyChainReconEnabled` (off by default). It consumes only data JS Recon already downloaded, so it makes no new network request. See [Supply-Chain Scanning](Supply-Chain-Scanning).
 
+Three further passes run inside the same stage, so they inherit partial-recon
+parity automatically: **incident enrichment** (attaches the catalog write-up to
+findings that already exist), **malicious-host correlation** (compares the
+target's own base URLs and the hosts its JavaScript came from against the
+catalog's attacker domains, writing `ThreatPulse` + `CONTACTS_MALICIOUS_HOST`),
+and **typosquat detection**. All three are local lookups against the offline
+incident catalog and add no network traffic.
+
 | Tool | Consumes | Produces | Enriches |
 |------|----------|----------|----------|
-| Supply-Chain Recon | source maps + `http_probe` technologies + downloaded JS (from JS Recon) | Package, MalPackageFinding, Vulnerability (`source='osv'`) | BaseURL (adds `DEPENDS_ON` -> Package for each served base URL; never mutates the BaseURL node) |
+| Supply-Chain Recon | source maps + `http_probe` technologies + downloaded JS (from JS Recon) + the offline incident catalog | Package, MalPackageFinding, Vulnerability (`source='osv'`), ThreatPulse (`sca-` prefixed) | BaseURL (adds `DEPENDS_ON` -> Package for each served base URL, and `CONTACTS_MALICIOUS_HOST` -> ThreatPulse when a contacted host is in the catalog; never mutates the BaseURL node) |
 
 ### AI Surface Recon Stage
 

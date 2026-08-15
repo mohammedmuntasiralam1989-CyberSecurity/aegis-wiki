@@ -519,6 +519,18 @@ One row per Domain: SPF presence + strictness (`-all` vs `~all` vs `+all`), DMAR
 
 Unified Domain and IP view with any threat-intel signal: VT malicious / suspicious / reputation / JARM / tags, OTX pulse count + adversaries + malware families + ATT&CK IDs + TLP, CriminalIP risk grade (domain) or score + Tor/VPN/proxy/darkweb/hosting/scanner flags (IP), plus `ThreatPulse` and `Malware` linkage counts. Sorted by pulse count desc, VT malicious desc. Empty until OSINT enrichers (otx_enrich, virustotal_enrich, criminalip_enrich) have run.
 
+Since 6.10.0 the table has a **third kind of row**. Alongside Domain and IP rows
+(where the asset *itself* is the indicator) it lists **BaseURL** rows, where your
+target was observed **contacting** a third-party host that a published
+supply-chain incident names. Those rows fill the **Contacted host** column and
+carry the incident id, status, summary and attack vectors; the VT / OTX /
+CriminalIP columns are empty on them because they are a different kind of claim.
+The two are kept apart in the graph by the edge type - `APPEARS_IN_PULSE` versus
+`CONTACTS_MALICIOUS_HOST` - so a supply-chain incident can never masquerade as
+"your host is a known threat indicator". Populate the catalog with
+`./redamon.sh sca-intel-sync`; see
+[Supply-Chain Scanning](Supply-Chain-Scanning#the-incident-catalog-threat-intel).
+
 #### 15. JS Dep Signals <sub>(Package icon)</sub>
 
 > Called **Supply-Chain** before the package/OSV feature took that name. Same table, same data, same `supplyChain` API slug. If you have a bookmark to `/graph?table=supplyChain`, it still resolves here.
@@ -583,7 +595,7 @@ The header summary shows `N Confirmed · N critical · N total`. Empty until **W
 
 The malicious- and vulnerable-package view: `Package`, `MalPackageFinding` and `Vulnerability{source='osv'}`, the model that **all three** layers of the [supply-chain feature](../docs/readmes/README.SUPPLY_CHAIN.md) MERGE into. An uploaded SBOM, a cloned GitHub repo and a live-target recon harvest dedup onto the same `purl`, so one row can carry evidence from several scans at once. Three sheets:
 
-- **Verdicts** - one row per `MalPackageFinding`. Verdict, severity, advisory or GuardDog rule (plus OSV aliases), package, version, ecosystem, tool, origin, anchor, title, evidence.
+- **Verdicts** - one row per `MalPackageFinding`. Verdict, severity, advisory or rule (plus OSV aliases), package, version, ecosystem, tool, origin, anchor, title, evidence, and an **Incident** column that expands into the catalog write-up (summary, status, blast radius, remediation steps, feed revision, link) when the incident catalog matched the package. An empty Incident column means "not in the catalog **or** never synced", not "safe".
 - **Packages** - the inventory, one row per `Package`, with rolled-up malicious / suspicious / unchecked / advisory counts and a derived status.
 - **Advisories** - one row per `CVE` / `GHSA` the offline OSV pass matched. Filtered to `source='osv'` because `Vulnerability` is a shared label that GVM, nuclei and the GraphQL scanner also write into.
 

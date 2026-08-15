@@ -2032,6 +2032,8 @@ It is configured in the project form's **JS Recon** tab (under **Supply Chain Re
 | Enable Supply Chain Recon | `supplyChainReconEnabled` | false | Runs GROUP 5.5 during a full recon scan |
 | Ecosystems | `supplyChainReconEcosystems` | `npm` | Comma-separated OSV ecosystems to verdict (npm, PyPI, Go, Maven, crates.io, Packagist, RubyGems, NuGet) |
 | Deep behavioural analysis | `supplyChainReconDeepAnalysisEnabled` | false | After the OSV pass, runs GuardDog behavioural analysis on the OSV-flagged packages inside the hardened analyzer container. Produces `suspicious` findings; a download failure becomes a `soft_error` (rendered as *not analysed*) |
+| Detect malicious hosts | `scaIntelCorrelationEnabled` | **true** | Compares the hosts this scan already saw (the target's URLs, and the servers its JavaScript came from) against the offline supply-chain incident catalog. A local set lookup: no extra requests, nothing sent anywhere. Writes a `ThreatPulse` + `CONTACTS_MALICIOUS_HOST` edge. Populate the catalog with `./redamon.sh sca-intel-sync` |
+| Detect typosquatting | `supplyChainTyposquatEnabled` | false | Flags harvested package names 1-2 characters from a popular package without being it. Off by default because near-miss matching can produce false positives; ships **low** severity. The exact-match check against catalog-known bad names always runs and is unaffected by this switch |
 
 > The standalone L1 scan (an uploaded SBOM / lockfile, or a GitHub repository) is **not** configured here; it is launched from the **Supply Chain Scanner** card in the [Other Scans](Red-Zone#other-scans-blue-github-icon) modal. See [Supply-Chain Scanning](Supply-Chain-Scanning).
 

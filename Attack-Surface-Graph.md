@@ -84,7 +84,7 @@ Represent dependencies discovered by [Supply-Chain Scanning](Supply-Chain-Scanni
 | Node | Key Properties | Description |
 |------|---------------|-------------|
 | **Package** | purl, ecosystem, name, version, source, source_path | A discovered dependency. Merge key `(purl, user_id, project_id)`. `version` is nullable (a black-box L2 sighting may not know it, which makes the package `unverdictable`). `source` ∈ {sbom, lockfile, dir, sourcemap, retirejs, import, wappalyzer, osv, finding} |
-| **MalPackageFinding** | finding_id, verdict, source_tool, advisory_id, severity, confidence, title, soft_error, aliases | A verdict about a package. `verdict` ∈ {malicious (OSV `MAL-`), suspicious (GuardDog)}; `source_tool` ∈ {osv, guarddog}. `soft_error=true` means the behavioural pass produced no verdict (rendered as *not analysed*, not a clean result). Merge key `(finding_id, user_id, project_id)` |
+| **MalPackageFinding** | finding_id, verdict, source_tool, advisory_id, severity, confidence, title, soft_error, aliases, incident_* | A verdict about a package. `verdict` ∈ {malicious (OSV `MAL-`), suspicious (GuardDog / typosquat)}; `source_tool` ∈ {osv, guarddog, typosquat}. `soft_error=true` means the behavioural pass produced no verdict (rendered as *not analysed*, not a clean result). The seven `incident_*` properties carry the supply-chain incident write-up when the offline catalog matched; all NULL means "not in the catalog **or** never synced", never "safe". Merge key `(finding_id, user_id, project_id)` |
 | **SbomDocument** | id, name | The parent of every package read out of an uploaded SBOM / lockfile (`id: sbom-<user>-<project>-<filename>`). A GitHub-repo L1 scan uses `GithubRepository` as the anchor instead |
 
 > The `CVE` / `GHSA` half of an OSV verdict reuses the existing **Vulnerability** label with `source='osv'` (not a new node type), and a repository L1 scan anchors to the existing **GithubRepository** node shared with GitHub Secret Hunt. So only three labels are genuinely new.
@@ -141,8 +141,9 @@ Domain ──HAS_REPOSITORY──> GithubRepository       [L1 repo anchor; GitHu
 SbomDocument ──DEPENDS_ON──> Package               [L1 uploaded SBOM/lockfile]
 GithubRepository ──DEPENDS_ON──> Package           [L1 cloned repo]
 BaseURL ──DEPENDS_ON──> Package                    [L2 live target serves this dependency]
-Package ──FLAGGED_AS──> MalPackageFinding          [malicious (OSV MAL-) / suspicious (GuardDog)]
+Package ──FLAGGED_AS──> MalPackageFinding          [malicious (OSV MAL-) / suspicious (GuardDog, typosquat)]
 Package ──HAS_VULNERABILITY──> Vulnerability       [source='osv'; the CVE/GHSA half]
+BaseURL ──CONTACTS_MALICIOUS_HOST──> ThreatPulse   [target contacted a host a published incident names]
 
 EvoGraph bridges (attack chain → recon graph):
 AttackChain ─ ─CHAIN_TARGETS─ ─> IP / Subdomain
