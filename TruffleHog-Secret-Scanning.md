@@ -1,141 +1,147 @@
 # TruffleHog Secret Scanning
 
-RedAmon includes a **TruffleHog** secret scanning module that searches GitHub repositories for exposed secrets, API keys, and credentials using **700+ secret detectors** with optional verification against live APIs. It runs as an independent module (separate from the recon pipeline), triggered from the **Other Scans** modal in the Red Zone toolbar.
+RedAmon includes a **TruffleHog** secret scanner that searches **14 different kinds of target** for exposed secrets, API keys and credentials using **700+ secret detectors**, with optional verification against live APIs. It runs independently of the recon pipeline, and is started per source from the **Other Scans** modal in the Red Zone toolbar.
+
+Each configured source is its own scan. Several run **at the same time**: a Docker Hub scan and a Hugging Face scan can be in flight together, while a second run of the *same* source is refused. Admission is the same memory governor every other scan goes through — there is no TruffleHog-specific limit.
 
 ---
 
-## What It Detects
+## The 14 sources
 
-TruffleHog uses **700+ built-in secret detectors** covering:
+| Source | Scans | Credential |
+|--------|-------|------------|
+| **Git repository** | Any Git host over `https://`, `ssh://` or `file://` | Optional (public URLs clone anonymously) |
+| **GitHub** | Repositories, organizations, wikis, gists, issue/PR comments | **Required** |
+| **GitHub deleted commits** | Force-pushed and deleted commits | **Required** |
+| **GitLab** | GitLab.com or a self-hosted instance | **Required** |
+| **Docker registry** | Image layers **and the build history** baked into `RUN`/`ENV` directives | Required for a namespace scan |
+| **Hugging Face** | Models, spaces and datasets, or a whole org/user sweep | Optional |
+| **AWS S3** | Buckets, optionally across assumed roles | Required unless using instance IAM |
+| **Google Cloud Storage** | Buckets, authenticated or public-only | Required unless "Without auth" |
+| **Filesystem** | A RedAmon-owned artifact directory | None |
+| **Jenkins** | A Jenkins instance | Optional |
+| **Elasticsearch** | A cluster's indices | Optional |
+| **Postman** | Workspaces, collections, environments | **Required** |
+| **CircleCI** | Whatever the token can reach | **Required** |
+| **Travis CI** | Whatever the token can reach | **Required** |
 
-- AWS access keys, secret keys, and session tokens
-- Google Cloud credentials, service accounts, and OAuth tokens
-- Azure credentials and connection strings
-- Database connection strings (MongoDB, PostgreSQL, MySQL, Redis)
-- JWT tokens and session secrets
-- Private RSA/SSH/PGP keys
-- Slack, Discord, Stripe, Twilio, SendGrid, Mailgun tokens
-- GitHub, GitLab, Bitbucket tokens
-- Generic API keys and high-entropy strings
-- And hundreds more credential patterns
-
-### Verification
-
-Unlike regex-only scanners, TruffleHog can **verify** each finding by testing it against the live API (e.g., calling the AWS STS API with a found key). Verified findings are confirmed active credentials — a critical severity distinction.
-
-| Mode | Description |
-|------|-------------|
-| **Default** | Detects secrets and attempts verification where supported |
-| **Only Verified** | Only reports findings that were confirmed active against live APIs |
-| **No Verification** | Skips all API verification — faster but no confirmation of active credentials |
+> An exposed, unauthenticated Jenkins or Elasticsearch scans without a credential — and is itself a finding worth reporting.
 
 ---
 
-## Step 1: Configure a GitHub Personal Access Token
+## Verification: the switch that matters
 
-TruffleHog uses the same **GitHub Access Token** configured in Global Settings that is shared with the GitHub Secret Hunt module. If you have already set up a token for GitHub Secret Hunting, no additional configuration is needed.
+Unlike regex-only scanners, TruffleHog can **verify** a finding by calling the owning service's API with the credential it found (AWS STS `GetCallerIdentity`, GitHub `GET /user`, and so on). A verified finding is a **confirmed live credential** — the highest-value result in an authorised engagement.
 
-If you haven't yet:
+**This is an ACTIVE behaviour.** RedAmon sends found credentials to third-party services to test them. The scanner card's badge reflects that: **Active** when verification is on, **Passive** when off. Use the **Exclude detectors** list as the blast-radius control — an excluded detector is never contacted.
 
-1. Go to **[GitHub.com](https://github.com)** and click your **profile picture** (top-right) then **Settings**
-2. In the left sidebar, scroll down and click **Developer settings**
-3. Click **Personal access tokens** then **Tokens (classic)**
-4. Click **Generate new token** then **Generate new token (classic)**
-5. Give it a descriptive name (e.g., `redamon-secret-scan`)
-6. Set an expiration (recommended: 30 or 90 days)
-7. Select these scopes:
+Every finding carries a `validation_status`, and the four values mean genuinely different things:
 
-| Scope | Required? | Purpose |
-|-------|-----------|---------|
-| **`repo`** | Yes | Full access to public and **private** repositories. Without this scope, only public repos are scanned. |
-| **`read:org`** | If scanning orgs | List organization repositories |
+| Status | Shown as | Meaning |
+|--------|----------|---------|
+| `validated` | **LIVE** (critical) | The owning API confirmed the credential works. Act on this. |
+| `unvalidated` | not live | Verification ran and the API rejected it. |
+| `verify_error` | verify error | The verify call itself failed — **not** proof the credential is dead. |
+| `unverified` | not checked | Verification was switched off. Nobody looked; this is **not** the same as safe. |
 
-> **Private repos:** The `repo` scope grants access to all private repositories the token owner can see. To scan only specific private repos, use a **fine-grained personal access token** and grant access to individual repositories — this is the most secure option.
-
-8. Click **Generate token** and **copy the token immediately** (starts with `ghp_`). You won't see it again.
-9. Paste the token into **Global Settings > API Keys > GitHub Access Token**
+> The old UI had two independent toggles, "Only Verified" and "Skip Verification". Enabling both asked TruffleHog to report only verified results while forbidding it to verify anything — **zero findings, no error**. They are now one always-visible switch plus a separate result-type filter that greys out when verification is off.
 
 ---
 
-## Step 2: Configure TruffleHog Settings
+## Step 1: Set the keys
 
-1. Go to your **project settings** (Projects page > click project card)
-2. Navigate to the **Integrations** tab (Tab 11)
-3. Enter your TruffleHog settings:
+TruffleHog has **its own keys**, grouped under **Global Settings > API Keys > TruffleHog Secret Scanner**. They are deliberately separate from the shared *GitHub Access Token*, which stays owned by GitHub Secret Hunt and Supply Chain.
+
+There is one key per source. Each field says whether it is mandatory or optional and under what conditions. The ones worth knowing:
+
+- **TruffleHog GitHub Token** — mandatory for the GitHub sources even for public repos: unauthenticated GitHub allows only 60 requests/hour, which this scan exhausts immediately. Use `repo` scope for private repositories, or a fine-grained token scoped to individual repos.
+- **TruffleHog Docker Token** — optional for a single public image, **mandatory for a namespace scan**: Docker Hub allows only 10 anonymous pulls/hour per IP.
+- **TruffleHog Elasticsearch** — provide exactly ONE of username+password, API key, or service token.
+
+If a source's key is mandatory and empty, its **Start button is disabled** and the card names the missing key with a link straight to the field. The server re-checks at start, so a queued scan whose key was cleared in the meantime also fails closed.
+
+---
+
+## Step 2: Add the sources to scan
+
+1. Open **project settings** > **TruffleHog Secret Scanner**
+2. Set the **shared options** — they apply to every source:
 
 | Field | Default | Description |
 |-------|---------|-------------|
-| **Target Organization** | — | The GitHub org name or username to scan (e.g., `example-inc` or `johndoe`) |
-| **Target Repositories** | (all) | Comma-separated repo names to limit scope (e.g., `webapp, api-server`). Leave empty to scan all |
-| **Only Verified** | false | Only report findings verified as active against live APIs |
-| **No Verification** | false | Skip all API verification — faster scans but no confirmation |
-| **Concurrency** | 8 | Number of concurrent scanning workers |
-| **Include Detectors** | (all) | Comma-separated detector names to include (e.g., `aws, github`). Leave empty for all 700+ |
-| **Exclude Detectors** | (none) | Comma-separated detector names to exclude |
+| **Verify secrets against live APIs** | on | The switch described above |
+| **Result types** | verified, unverified, unknown | Which statuses to report (greyed out when verification is off) |
+| **Concurrency** | 8 | Concurrent scanning workers (1-32) |
+| **Include detectors** | (all) | Comma-separated; empty means all 700+ |
+| **Exclude detectors** | (none) | Takes precedence over the include list |
 
-4. Click **Save**
+3. Under **Sources**, pick a source from the dropdown and click **Add**
+4. Expand the new card and fill in its target fields — these differ per source (images and namespace for Docker, orgs and repos for GitHub, buckets for S3, a URL for Jenkins, and so on)
 
----
-
-## Step 3: Run the TruffleHog Scan
-
-1. On the **Red Zone**, locate the **Other Scans** button (blue, GitHub icon) in the toolbar
-2. Click the **"Other Scans"** button to open the modal
-3. In the modal, find the **TruffleHog Secret Scanner** section
-4. Click the **Start** button to launch the scan
-5. Click the **Logs** button to watch real-time progress
-6. When complete, click the **Download** button to save results as JSON
-
-The modal also contains the GitHub Secret Hunt scanner — both can be managed independently from the same modal.
+Repeat for every source you want to scan. One profile per source per project.
 
 ---
 
-## Understanding Results
+## Step 3: Run the scans
 
-TruffleHog findings are stored in the Neo4j graph with the following hierarchy:
+1. On the **Red Zone**, click **Other Scans** in the toolbar
+2. The **TruffleHog Scanner** card lists one row per configured source
+3. Click **Start** on a source — then start another; they run in parallel
+4. **Logs** streams that source's container output (credentials are redacted before the logs leave the orchestrator)
+5. **Stop** stops that source only; the others keep going
+6. **Download** saves every source's findings as one JSON file
+
+---
+
+## Understanding results
+
+Findings land in the Neo4j graph as one scan node per **project + source**:
 
 ```
-Domain ──HAS_TRUFFLEHOG_SCAN──> TrufflehogScan
-TrufflehogScan ──HAS_REPOSITORY──> TrufflehogRepository
-TrufflehogRepository ──HAS_FINDING──> TrufflehogFinding
+Domain ──HAS_TRUFFLEHOG_SCAN──> TrufflehogScan        (one per source)
+TrufflehogScan ──HAS_ASSET──> <asset node>
+<asset node> ──HAS_FINDING──> TrufflehogFinding
 ```
 
-Each **TrufflehogFinding** node includes:
+Asset nodes are grouped by **shape**, not one label per source, so the graph stays readable:
+
+| Label | Sources | Holds |
+|-------|---------|-------|
+| `TrufflehogRepository` | git, github, github-experimental, gitlab | `org/repo` or a clone URL |
+| `TrufflehogImage` | docker | `namespace/image:tag` |
+| `TrufflehogModel` | huggingface | `user/model` |
+| `TrufflehogBucket` | s3, gcs | bucket name |
+| `TrufflehogEndpoint` | jenkins, elasticsearch, postman, circleci, travisci, filesystem | URL, node, workspace or scan root |
+
+Each **TrufflehogFinding** carries:
 
 | Property | Description |
 |----------|-------------|
-| **detector_name** | The detector that matched (e.g., `AWS`, `GitHub`, `Slack`) |
-| **verified** | Whether the credential was confirmed active via API verification |
-| **redacted** | The redacted version of the secret |
-| **repository** | The repository where the secret was found |
-| **file** | The file path within the repository |
-| **commit** | The commit SHA where the secret appears |
-| **line** | The line number in the file |
-| **link** | A direct link to the finding on GitHub |
+| **detector_name** | The detector that matched (`AWS`, `GitHub`, `Slack`, ...) |
+| **validation_status** | `validated` / `unvalidated` / `verify_error` / `unverified` (see above) |
+| **source** | Which of the 14 sources found it |
+| **asset** | The repository, image, bucket, model or endpoint it was found in |
+| **location** | File path, layer path, object key or service reference |
+| **finding_kind** | `image_history` for a secret baked into a Dockerfile's `RUN`/`ENV` (its path is synthetic and exists in no filesystem) |
+| **redacted** | The redacted secret |
+| **commit**, **line**, **link** | Git context where applicable; `commit` is empty for non-git sources |
 
-Findings are deduplicated by repository + file + line + detector_name.
+A **live** credential renders in the danger rose and larger than its siblings on `/graph`, so it is unmistakable. Findings also appear in the **Red Zone secrets table** with a Source column and a per-source filter, ranked live-first.
 
-The AI agent can access these findings through graph queries and incorporate them into its attack analysis.
+Findings are deduplicated per source: the same secret found by two sources stays two findings, because the second source's context is a separate fact.
 
 ---
 
-## Configuration Reference
+## Security notes
 
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| Target Organization | — | GitHub org or username to scan |
-| Target Repositories | (all) | Comma-separated repo names to limit scope |
-| Only Verified | false | Only report verified (confirmed active) findings |
-| No Verification | false | Skip API verification entirely |
-| Concurrency | 8 | Concurrent scanning workers (1-20) |
-| Include Detectors | (all) | Comma-separated detector names to include |
-| Exclude Detectors | (none) | Comma-separated detector names to exclude |
-
-> **Note:** The GitHub Access Token is configured in **Global Settings > API Keys**, not in project settings. It is shared with the GitHub Secret Hunt module.
+- The scan container is **isolated**: no host networking, all capabilities dropped, a read-only root filesystem, and **no Neo4j credentials** — it receives only the one source credential it needs. The graph write happens afterwards, in the orchestrator.
+- Every operator-supplied host is resolved and checked before the scan starts. A target that resolves to a private, loopback or cloud-metadata address is refused.
+- The **Filesystem** source scans a dropdown of RedAmon-owned artifact directories, never a typed path.
+- Credentials live on your user settings and are **never** included in a project export.
 
 ---
 
 ## Next Steps
 
-- **[GitHub Secret Hunting](GitHub-Secret-Hunting)** — the complementary regex-based secret scanner
-- **[AI Agent Guide](AI-Agent-Guide)** — use the AI agent to analyze all findings including leaked secrets
+- **[GitHub Secret Hunting](GitHub-Secret-Hunting)** — the complementary regex-based scanner. It does **pattern matching only**; for live-credential verification use the TruffleHog GitHub source.
+- **[AI Agent Guide](AI-Agent-Guide)** — the agent queries these findings and can filter on `validation_status` to focus on live credentials
