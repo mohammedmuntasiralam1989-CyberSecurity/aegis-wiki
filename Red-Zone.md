@@ -52,20 +52,21 @@ The top navigation bar is present on every page.
 
 ## Graph Toolbar
 
-The toolbar is organized into **two rows** with action groups.
+The toolbar is organized into **two rows** with action groups. The **2D / 3D** and **Labels** toggles are not here: they sit on the right of the [View Tabs](#view-tabs) strip, and only while the Graph Map view is active.
 
-<!-- Screenshot: 09-toolbar-recon.png — Close-up of the Graph toolbar showing both rows: visualization controls on top, action groups below -->
+<!-- Screenshot: 09-toolbar-recon.png — The Graph toolbar action row: wiki button, version selector, PAUSE ALL, Start Recon Pipeline, GVM Scan, Other Scans, AI Agent -->
 ![Graph Toolbar](images/09-toolbar-recon.png)
 ![Graph Toolbar](images/09b-toolbar-recon.png)
 
-### Row 1 — Visualization Controls & Emergency Pause
+### Row 1 — Context & Emergency Pause
 
 | Control | Description |
 |---------|-------------|
-| **2D / 3D Toggle** | Switch between 2D force-directed and 3D WebGL graph rendering |
-| **Labels Toggle** | Show/hide node name labels on the graph |
+| **Wiki button** | Opens this page |
 | **Target Info** | Displays the current project's target domain and subdomain configuration |
 | **Stealth Indicator** | Shows if stealth mode is active (passive-only scanning) |
+| **RoE badge** | Shown when [Rules of Engagement](Rules-of-Engagement) are configured |
+| **Version selector** | `Scan N — <date> UTC`. Switches the graph to a saved [Scan Timeline](Scan-Timeline) version. While a past version is being viewed, every scan's Start is disabled |
 | **PAUSE ALL** | Emergency button (red/yellow) — instantly freezes **all** running pipelines (Recon, GVM, GitHub Hunt) and stops all AI agent conversations. The [Secret Multiscanner](Secret-Multiscanner) and partial recon have no pause, so their live runs are **stopped** instead. Disabled when nothing is running. Shows "PAUSING..." with a spinner while the operation is in progress |
 
 > **When to use PAUSE ALL:** If you notice the recon, GVM scanner, or AI agent are targeting something unintended, click this button immediately. It freezes containers via Docker cgroups (no data loss) and cancels all running agent tasks. You can resume individual pipelines afterwards using their respective Resume buttons.
@@ -110,7 +111,7 @@ The **Other Scans** modal provides three standalone scan modules, each independe
 | **Secret Multiscanner** | 1060 secret detectors across 14 sources (git hosts, container registries, Hugging Face, object storage, CI systems), with optional verification against live APIs. One startable row per configured source. See [Secret Multiscanner](Secret-Multiscanner) |
 | **Supply Chain Scanner** | Audits a dependency manifest against the **offline** OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. The input is picked in **Project Settings > Other Scans > Supply Chain Scanner** (the card's gear links there): an **Uploaded SBOM / lockfile** (CycloneDX / SPDX, `package-lock.json`, `yarn.lock`, `go.sum`, ..., max 10 MB), a **GitHub repository** (`owner/repo` + optional branch/tag, cloned shallowly in the sandbox), or a **GitHub organization** (queues one scan per repo). The card names the configured input and **Start** stays disabled until there is one. Writes `Package` / `MalPackageFinding` nodes, read by the [Supply-Chain SCA](#20-supply-chain-sca-packagesearch-icon) table. Needs `./redamon.sh supply-chain-sync npm` once, to populate the offline database. See [Supply-Chain Scanning](Supply-Chain-Scanning) |
 
-The two secret scanners share the GitHub Access Token configured in Global Settings; the Supply Chain Scanner needs it only for a **private** GitHub repository (uploads and public repos need no token). All three run independently with their own lifecycle controls (Start, Pause, Stop, Resume, Logs, Download), and all three write the **live** graph, so none of them can be started while a saved (past) scan version is being viewed.
+**GitHub Secret Hunt** and the **Supply Chain Scanner** share the GitHub Access Token configured in Global Settings, and Supply Chain needs it only for a **private** GitHub repository (uploads and public repos need no token). The [Secret Multiscanner](Secret-Multiscanner) does **not** use that token: it has its own key per source, in its own **Secret Multiscanner** group under Global Settings > API Keys. All three run independently (GitHub Secret Hunt and Supply Chain add Pause and Resume to Start / Stop / Logs / Download; the Secret Multiscanner has no pause, and its Start / Stop / Logs are **per source**), and all three write the **live** graph, so none of them can be started while a saved (past) scan version is being viewed.
 
 #### Agent Status (Right side)
 
