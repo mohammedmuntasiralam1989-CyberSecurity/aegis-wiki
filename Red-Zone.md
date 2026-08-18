@@ -102,7 +102,7 @@ The second row contains four color-coded action groups:
 
 The **Other Scans** modal provides three standalone scan modules, each independent of the recon pipeline:
 
-![The Other Scans modal with GitHub Secret Hunt and Supply Chain Scanner on the left, and the full-height Secret Multiscanner on the right](images/supply-chain-other-scans-modal.png)
+![The Other Scans modal with GitHub Secret Hunt and Supply Chain Scanner on the left, and the full-height Secret Multiscanner on the right](images/other-scans-modal.png)
 
 | Scanner | Description |
 |---------|-------------|
@@ -667,7 +667,7 @@ During any active scan (Recon, GVM, GitHub Hunt, or Secret Multiscanner), a **Lo
 | **Log messages** | Real-time streaming of scan output |
 | **Clear button** | Clear the current log display |
 
-Each scan type (Recon, GVM, GitHub Hunt, Secret Multiscanner) has its own independent logs drawer, toggled by the respective "Logs" button in the toolbar or modal.
+Each scan type (Recon, GVM, GitHub Hunt, Secret Multiscanner) has its own independent logs drawer, toggled by the respective "Logs" button in the toolbar or modal. The [Secret Multiscanner](Secret-Multiscanner) goes one level finer: its logs are **per source**, so the drawer is titled with the source being streamed, and its Logs button is enabled only while that source is running. Its phases are Preparing, Scanning and Complete, and credentials are redacted before the output leaves the orchestrator.
 
 ---
 

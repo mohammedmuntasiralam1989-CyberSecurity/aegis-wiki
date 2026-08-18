@@ -66,14 +66,17 @@ The scanner requires a **Personal Access Token (PAT)** for API access. The token
 
 ## Step 3: Run the GitHub Hunt
 
-1. On the **Red Zone**, locate the **GitHub Secret Hunt** group (orange, GitHub icon) in the toolbar
-2. Click the **"GitHub Hunt"** button
+1. On the **Red Zone**, click **Other Scans** (blue, GitHub icon) in the toolbar
+2. In the modal, find the **GitHub Secret Hunt** card and click **Start**
 
-<!-- Screenshot: 13-github-hunt.png — The GitHub hunt toolbar section showing the GitHub Hunt button, Logs button, and Download button -->
-![GitHub Hunt](images/13-github-hunt.png)
+<!-- Screenshot: other-scans-modal.png — The Other Scans modal: GitHub Secret Hunt and Supply Chain Scanner on the left, the full-height Secret Multiscanner on the right -->
+![The GitHub Secret Hunt card in the Other Scans modal](images/other-scans-modal.png)
 
 3. Click the **Logs** button to watch real-time progress
-4. When complete, click the **Download** button to save results as JSON
+4. **Pause** / **Resume** suspend and continue the run; **Stop** ends it
+5. When complete, click the **Download** button to save results as JSON
+
+> The modal also holds the [Secret Multiscanner](Secret-Multiscanner) and the [Supply Chain Scanner](Supply-Chain-Scanning). Each card is independent: starting one does not block the others.
 
 ---
 

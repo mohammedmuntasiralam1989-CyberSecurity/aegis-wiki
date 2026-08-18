@@ -123,7 +123,7 @@ synced", not "this package is fine".
 
 L1 is a standalone scan you launch from the Red Zone. It audits a dependency manifest you provide, with no live target required.
 
-![The Supply Chain Scanner in the Other Scans modal](images/supply-chain-other-scans-modal.png)
+![The Supply Chain Scanner in the Other Scans modal](images/other-scans-modal.png)
 
 **Step by step:**
 
