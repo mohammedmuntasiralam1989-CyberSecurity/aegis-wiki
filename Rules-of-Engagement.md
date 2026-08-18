@@ -193,6 +193,7 @@ The recon orchestrator enforces RoE at the infrastructure level:
 - **Excluded hosts** are filtered from all scan target lists during IP expansion
 - **Rate limit cap** applies `min(configured_rate, roeGlobalMaxRps)` to every tool's rate setting
 - **Time window** blocks scan starts outside the allowed window (returns 403)
+- **Scope check on named targets** applies to the [Secret Multiscanner](Secret-Multiscanner): every source's target (a repository, a Docker image reference, a GitHub org, a Hugging Face model, a Jenkins URL) is checked against the project's declared scope before the container is spawned, and a target outside it is refused. For a name-only target this is the only applicable check, so it composes with, rather than replaces, the internal-address egress guard
 
 ---
 

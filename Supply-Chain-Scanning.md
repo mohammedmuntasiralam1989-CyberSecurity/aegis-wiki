@@ -21,7 +21,7 @@ This page is the operator guide. For the full technical reference (container top
 
 | Layer | What it is | How you start it | Writes graph nodes? |
 |---|---|---|---|
-| **L1** | Standalone audit of an uploaded SBOM / lockfile **or** a GitHub repository | **Other Scans** modal, Red Zone toolbar | Yes: `Package`, `MalPackageFinding`, `Vulnerability{source:'osv'}` |
+| **L1** | Standalone audit of an uploaded SBOM / lockfile **or** a GitHub repository | Configured in Project Settings > Other Scans; launched from the **Other Scans** modal | Yes: `Package`, `MalPackageFinding`, `Vulnerability{source:'osv'}` |
 | **L2** | Black-box harvest of a live target's served packages | Recon pipeline (GROUP 5.5), or a partial-recon run | Yes: same nodes, anchored to `BaseURL` |
 | **L3** | On-demand lookups the AI agent calls mid-engagement | `execute_osv_scanner` / `execute_guarddog` agent tools | No: returns text to the agent |
 
@@ -127,34 +127,35 @@ L1 is a standalone scan you launch from the Red Zone. It audits a dependency man
 
 **Step by step:**
 
-1. Open a project's graph (**Red Zone**). In the toolbar, click **Other Scans**.
-2. Scroll to the full-width **Supply Chain Scanner** card (below GitHub Secret Hunt and TruffleHog).
-3. Pick an input source with the toggle:
+1. Configure **what** to scan first, in **Project Settings > Other Scans > Supply Chain Scanner** (the gear on the card links straight there). Pick one input source:
    - **Uploaded SBOM / lockfile** (default),
    - **GitHub repository**, or
    - **GitHub organization** (scans *every* repository in an org — see below).
-4. Provide the input for the selected source (details below).
-5. Click **Start**. The logs drawer opens and streams the scan live. Use **Pause** / **Resume** / **Stop** as needed.
-6. When the scan completes, the `Package` / `MalPackageFinding` / `Vulnerability` nodes are merged into the live graph, and **Download** yields the raw result JSON.
+
+   Provide the input for the selected source (details below) and **Save**. Uploads are written immediately; the other fields are saved with the form.
+2. Open the project's graph (**Red Zone**). In the toolbar, click **Other Scans**.
+3. Find the **Supply Chain Scanner** card (bottom left, below GitHub Secret Hunt). It names the input it would read; until one is configured, **Start** stays disabled and the card links to the settings section.
+4. Click **Start** (or **Queue org batch** in organization mode). The logs drawer opens and streams the scan live. Use **Pause** / **Resume** / **Stop** as needed.
+5. When the scan completes, the `Package` / `MalPackageFinding` / `Vulnerability` nodes are merged into the live graph, and **Download** yields the raw result JSON.
 
 ### Upload mode
 
-Click **Upload file** and choose a manifest. Accepted types: CycloneDX / SPDX SBOMs and lockfiles, extensions `.json`, `.xml`, `.txt`, `.lock`, `.toml`, `.mod`, `.sum`, `.yaml`, `.yml` (for example `package-lock.json`, `yarn.lock`, `poetry.lock`, `go.sum`, `Gemfile.lock`, `bom.cdx.json`). **Max 10 MB.** One file per project: a new upload replaces the current one. No API key is required for an upload.
+In the settings section, click **Upload file** and choose a manifest. Accepted types: CycloneDX / SPDX SBOMs and lockfiles, extensions `.json`, `.xml`, `.txt`, `.lock`, `.toml`, `.mod`, `.sum`, `.yaml`, `.yml` (for example `package-lock.json`, `yarn.lock`, `poetry.lock`, `go.sum`, `Gemfile.lock`, `bom.cdx.json`). **Max 10 MB.** One file per project: a new upload replaces the current one. No API key is required for an upload.
 
 > **File naming matters.** OSV-Scanner picks its parser from the file **basename**, so keep the recognized lockfile / SBOM name (for example `package-lock.json`, not `deps.json`).
 
 ### GitHub repository mode
 
-Enter a repository as `owner/repo` or `https://github.com/owner/repo`, and optionally a branch or tag. The repository is cloned **shallowly** inside the scan sandbox and its lockfiles are audited; the checkout is discarded afterwards.
+In the settings section, enter a repository as `owner/repo` or `https://github.com/owner/repo`, and optionally a branch or tag. The repository is cloned **shallowly** inside the scan sandbox and its lockfiles are audited; the checkout is discarded afterwards.
 
 - **Public** repositories clone anonymously (no token needed).
-- **Private** repositories use the **GitHub Access Token** from **Global Settings > API Keys** (the same token shared with GitHub Secret Hunt and TruffleHog).
+- **Private** repositories use the **GitHub Access Token** from **Global Settings > API Keys** (the same token shared with GitHub Secret Hunt; the [Secret Multiscanner](Secret-Multiscanner) has its own separate GitHub token).
 
 An L1 GitHub-repo scan anchors its packages to a `GithubRepository` node; an uploaded SBOM anchors to an `SbomDocument` node. Both anchors hang off the project's `Domain` when one exists, so the scan is part of the graph rather than a detached island.
 
 ### GitHub organization mode
 
-Auditing an organization one repository at a time does not scale, so this mode does it in bulk. Enter a GitHub **organization or user** - either a bare name (letters, digits and dashes, 39 characters max) or its URL - and click **Queue org batch**.
+Auditing an organization one repository at a time does not scale, so this mode does it in bulk. In the settings section, enter a GitHub **organization or user** - either a bare name (letters, digits and dashes, 39 characters max) or its URL - then **Queue org batch** from the card in Other Scans.
 
 Organization and user accounts share the same name rules, so which one you typed cannot be told from the string: RedAmon asks the API. It tries the organization endpoint first and falls back to the user endpoint on a 404. That fallback matters for what you can see:
 
@@ -166,8 +167,8 @@ Organization and user accounts share the same name rules, so which one you typed
 
 RedAmon enumerates the account's repositories server-side and queues **one supply-chain scan per repository**, which then run one after another as capacity frees up. Follow their progress in the **Scans** tab → **Scan queue** (see [Scan Timeline](Scan-Timeline#scan-queue)); each finished repo also lands in **Run history** as a `Supply chain (repo)` row.
 
-- This is a **batch**, not a single scan. The card's **Start** button is deliberately disabled while this mode is selected: Start runs the project's one configured input, whereas this queues many scans.
-- Selecting this mode does **not** change the project's saved input source, so switching back to Upload or Repository finds your previous input intact.
+- This is a **batch**, not a single scan. The card replaces **Start** with **Queue org batch** while this mode is selected: Start runs the project's one configured input, whereas this queues many scans.
+- The mode is saved with the project, which is how the card knows to offer the batch. Your upload and repository values are kept, so switching back to either finds the previous input intact.
 - Which repositories are included is governed by the project's saved supply-chain org options: **include forks**, **include archived**, **max repos**, and **deep analysis**.
 - **Public** organizations enumerate anonymously. **Private** ones need the **GitHub Access Token** from **Global Settings > API Keys**. A token that exists but lacks access is reported as an error rather than silently falling back to a partial list.
 - The queued jobs are ordinary queue entries: cancel any of them from **Scan queue** before they start.

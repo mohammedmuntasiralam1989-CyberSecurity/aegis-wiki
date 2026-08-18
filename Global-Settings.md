@@ -37,7 +37,7 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 | **NVD API Key** | Recon Pipeline | NIST NVD API key — increases CVE lookup rate limit from 5 to 120 requests/30s |
 | **Vulners API Key** | Recon Pipeline | Vulners CVE database — alternative to NVD for vulnerability lookups with richer exploit data |
 | **URLScan API Key** | Recon Pipeline | URLScan.io OSINT enrichment — higher rate limits and access to private scans |
-| **GitHub Access Token** | GitHub Secret Hunt, TruffleHog, Supply Chain | Personal Access Token (`ghp_...`) for GitHub API access, used by the GitHub Secret Hunt and TruffleHog secret scanning modules, and by [Supply-Chain Scanning](Supply-Chain-Scanning) when auditing a **private** GitHub repository (public repos clone anonymously). Requires `repo` scope for **private repo** access (public repos work without it) and `read:org` for organization scanning. For maximum security, use a **fine-grained token** scoped to specific repositories. |
+| **GitHub Access Token** | GitHub Secret Hunt, Supply Chain | Personal Access Token (`ghp_...`) for GitHub API access, used by the GitHub Secret Hunt module and by [Supply-Chain Scanning](Supply-Chain-Scanning) when auditing a **private** GitHub repository (public repos clone anonymously). **Not** used by the [Secret Multiscanner](Secret-Multiscanner), which has its own GitHub token in its own key group below. Requires `repo` scope for **private repo** access (public repos work without it) and `read:org` for organization scanning. For maximum security, use a **fine-grained token** scoped to specific repositories. |
 | **Censys API Token** | Recon Pipeline, Uncover | Censys Platform personal access token -- IP host data, open ports, TLS certs, ASN via Platform API v3. Free tier available at search.censys.io |
 | **Censys Organization ID** | Recon Pipeline, Uncover | Paired with Censys API Token. Found on your Censys account page |
 | **FOFA API Key** | Recon Pipeline, Uncover | FOFA internet asset search enrichment -- IP:port pairs, HTTP titles, server headers, geolocation. Supports legacy (`email:key`) and modern (`key`-only) auth formats. Supports key rotation |
@@ -46,6 +46,28 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 | **VirusTotal API Key** | Recon Pipeline | VirusTotal reputation for domains and IPs — AV verdicts, reputation score, categories, JARM fingerprint. Free tier: 4 requests/minute (configurable). Supports key rotation |
 | **ZoomEye API Key** | Recon Pipeline, Uncover | ZoomEye host search -- ports, service banners, device/OS fingerprints, geolocation, ASN, SSL info. Supports key rotation |
 | **CriminalIP API Key** | Recon Pipeline, Uncover | Criminal IP threat intelligence -- risk score, threat tags (VPN/Tor/proxy/C2/scanner), geolocation, abuse history. Supports key rotation |
+
+#### Secret Multiscanner
+
+The [Secret Multiscanner](Secret-Multiscanner) has its **own key group**, one key per source, rendered under the heading **Secret Multiscanner** on this page. They are deliberately separate from the shared **GitHub Access Token** above. A source whose key is mandatory cannot start until it is set, and the scan card names the missing one. Keys are stored per user and are never included in a project export.
+
+| Field | Source | Mandatory? |
+|-------|--------|------------|
+| **Secret Multiscanner GitHub Token** | github, github deleted commits | Always. Unauthenticated GitHub allows only 60 requests/hour, which the scan exhausts immediately |
+| **Secret Multiscanner GitLab Token** | gitlab | Always |
+| **Secret Multiscanner Postman Token** | postman | Always |
+| **Secret Multiscanner CircleCI Token** | circleci | Always. The token defines the scan scope |
+| **Secret Multiscanner Travis CI Token** | travisci | Always. The token defines the scan scope |
+| **Secret Multiscanner Docker Token** | docker | Only for a namespace scan or private images. Docker Hub allows 10 anonymous pulls/hour per IP |
+| **Secret Multiscanner AWS Access Key ID** / **AWS Secret Key** | s3 | Unless "Use cloud environment IAM" is on |
+| **Secret Multiscanner AWS Session Token** | s3 | Optional, STS credentials only |
+| **Secret Multiscanner GCP Service Account (JSON)** | gcs | Unless "Without auth" or cloud-environment ADC is on |
+| **Secret Multiscanner Hugging Face Token** | huggingface | Optional. Needed for private or gated assets |
+| **Secret Multiscanner Jenkins Username** / **Password** | jenkins | Optional. An exposed instance scans without them |
+| **Secret Multiscanner Elasticsearch Username** / **Password** / **API Key** / **Service Token** | elasticsearch | Optional. If secured, set exactly one of the three styles |
+| **Secret Multiscanner Git Username** / **Git Token** | git | Optional. Only for a private repository over HTTPS, or an `ssh://` target |
+
+> These keys can also be set **inline from each source card** in project settings, without leaving the form.
 
 #### Uncover (Multi-Engine Search)
 

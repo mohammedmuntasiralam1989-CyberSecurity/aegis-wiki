@@ -73,7 +73,7 @@ The governor reserves a fixed budget of memory per scan, then admits scans until
 
 These are conservative defaults chosen to keep you safe, not hard technical limits. If your targets are small and your scans are light, you can safely raise the count by telling the governor to reserve less per scan (see [Tuning for your host](#tuning-for-your-host)). If a scan is refused, that simply means the budget is full for now, wait for one to finish.
 
-This budget applies across **all projects**, and it counts every kind of scan: full recon, [Partial Recon](Running-Reconnaissance) single-tool runs, [Adversarial AI Recon](Adversarial-AI-Recon), [GVM](GVM-Vulnerability-Scanning), [GitHub Secret Hunting](GitHub-Secret-Hunting), and [TruffleHog](TruffleHog-Secret-Scanning).
+This budget applies across **all projects**, and it counts every kind of scan: full recon, [Partial Recon](Running-Reconnaissance) single-tool runs, [Adversarial AI Recon](Adversarial-AI-Recon), [GVM](GVM-Vulnerability-Scanning), [GitHub Secret Hunting](GitHub-Secret-Hunting), and the [Secret Multiscanner](Secret-Multiscanner) (which reserves per source: 768 MB by default, 1.5 GB for Docker and Hugging Face, 1.125 GB for S3 and GCS).
 
 ---
 

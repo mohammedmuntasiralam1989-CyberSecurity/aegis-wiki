@@ -66,7 +66,7 @@ The toolbar is organized into **two rows** with action groups.
 | **Labels Toggle** | Show/hide node name labels on the graph |
 | **Target Info** | Displays the current project's target domain and subdomain configuration |
 | **Stealth Indicator** | Shows if stealth mode is active (passive-only scanning) |
-| **PAUSE ALL** | Emergency button (red/yellow) — instantly freezes **all** running pipelines (Recon, GVM, GitHub Hunt, TruffleHog) and stops all AI agent conversations. Disabled when nothing is running. Shows "PAUSING..." with a spinner while the operation is in progress |
+| **PAUSE ALL** | Emergency button (red/yellow) — instantly freezes **all** running pipelines (Recon, GVM, GitHub Hunt) and stops all AI agent conversations. The [Secret Multiscanner](Secret-Multiscanner) and partial recon have no pause, so their live runs are **stopped** instead. Disabled when nothing is running. Shows "PAUSING..." with a spinner while the operation is in progress |
 
 > **When to use PAUSE ALL:** If you notice the recon, GVM scanner, or AI agent are targeting something unintended, click this button immediately. It freezes containers via Docker cgroups (no data loss) and cancels all running agent tasks. You can resume individual pipelines afterwards using their respective Resume buttons.
 
@@ -98,17 +98,17 @@ The second row contains four color-coded action groups:
 
 | Button | Description |
 |--------|-------------|
-| **Other Scans** | Opens a modal containing **GitHub Secret Hunt**, **TruffleHog Secret Scanner** and **Supply Chain Scanner**. Each scanner has independent Start, Pause, Stop, Resume, Logs, and Download controls within the modal |
+| **Other Scans** | Opens a modal containing **GitHub Secret Hunt**, **Secret Multiscanner** and **Supply Chain Scanner**, each with independent Start, Stop, Logs and Download controls (GitHub Secret Hunt and Supply Chain also pause and resume; the Secret Multiscanner does not). The Secret Multiscanner card lists **one row per configured source**, each with its own status badge, Start, Stop and Logs, and several sources can run at the same time |
 
 The **Other Scans** modal provides three standalone scan modules, each independent of the recon pipeline:
 
-![The Other Scans modal with GitHub Secret Hunt, TruffleHog, and the full-width Supply Chain Scanner card](images/supply-chain-other-scans-modal.png)
+![The Other Scans modal with GitHub Secret Hunt and Supply Chain Scanner on the left, and the full-height Secret Multiscanner on the right](images/supply-chain-other-scans-modal.png)
 
 | Scanner | Description |
 |---------|-------------|
 | **GitHub Secret Hunt** | Regex-based secret scanning with 40+ patterns and Shannon entropy analysis. See [GitHub Secret Hunting](GitHub-Secret-Hunting) |
-| **TruffleHog Secret Scanner** | 700+ secret detectors with optional verification against live APIs. See [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning) |
-| **Supply Chain Scanner** | Audits a dependency manifest against the **offline** OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. A radio toggle picks the input source: **Uploaded SBOM / lockfile** (CycloneDX / SPDX, `package-lock.json`, `yarn.lock`, `go.sum`, ..., max 10 MB) or a **GitHub repository** (`owner/repo` + optional branch/tag, cloned shallowly in the sandbox). Writes `Package` / `MalPackageFinding` nodes, read by the [Supply-Chain SCA](#20-supply-chain-sca-packagesearch-icon) table. **Start** stays disabled until the selected source has a value. Needs `./redamon.sh supply-chain-sync npm` once, to populate the offline database. See [Supply-Chain Scanning](Supply-Chain-Scanning) |
+| **Secret Multiscanner** | 1060 secret detectors across 14 sources (git hosts, container registries, Hugging Face, object storage, CI systems), with optional verification against live APIs. One startable row per configured source. See [Secret Multiscanner](Secret-Multiscanner) |
+| **Supply Chain Scanner** | Audits a dependency manifest against the **offline** OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. The input is picked in **Project Settings > Other Scans > Supply Chain Scanner** (the card's gear links there): an **Uploaded SBOM / lockfile** (CycloneDX / SPDX, `package-lock.json`, `yarn.lock`, `go.sum`, ..., max 10 MB), a **GitHub repository** (`owner/repo` + optional branch/tag, cloned shallowly in the sandbox), or a **GitHub organization** (queues one scan per repo). The card names the configured input and **Start** stays disabled until there is one. Writes `Package` / `MalPackageFinding` nodes, read by the [Supply-Chain SCA](#20-supply-chain-sca-packagesearch-icon) table. Needs `./redamon.sh supply-chain-sync npm` once, to populate the offline database. See [Supply-Chain Scanning](Supply-Chain-Scanning) |
 
 The two secret scanners share the GitHub Access Token configured in Global Settings; the Supply Chain Scanner needs it only for a **private** GitHub repository (uploads and public repos need no token). All three run independently with their own lifecycle controls (Start, Pause, Stop, Resume, Logs, Download), and all three write the **live** graph, so none of them can be started while a saved (past) scan version is being viewed.
 
@@ -655,7 +655,7 @@ When you click on a node in the graph (or a row in the data table), the **Node D
 
 ## Logs Drawer
 
-During any active scan (Recon, GVM, GitHub Hunt, or TruffleHog), a **Logs Drawer** slides in from the right showing real-time output.
+During any active scan (Recon, GVM, GitHub Hunt, or Secret Multiscanner), a **Logs Drawer** slides in from the right showing real-time output.
 
 <!-- Screenshot: 11-recon-logs.png — The Logs Drawer open during a reconnaissance scan, showing the current phase, progress indicator, and streaming log messages -->
 ![Recon Logs](images/11-recon-logs.png)
@@ -667,7 +667,7 @@ During any active scan (Recon, GVM, GitHub Hunt, or TruffleHog), a **Logs Drawer
 | **Log messages** | Real-time streaming of scan output |
 | **Clear button** | Clear the current log display |
 
-Each scan type (Recon, GVM, GitHub Hunt, TruffleHog) has its own independent logs drawer, toggled by the respective "Logs" button in the toolbar or modal.
+Each scan type (Recon, GVM, GitHub Hunt, Secret Multiscanner) has its own independent logs drawer, toggled by the respective "Logs" button in the toolbar or modal.
 
 ---
 

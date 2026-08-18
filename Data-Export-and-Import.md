@@ -13,7 +13,7 @@ Each scanning module produces downloadable results from the Red Zone toolbar:
 | **Reconnaissance** | JSON | Recon Actions group (blue) > Download icon | `recon_{projectId}.json` |
 | **GVM Vulnerability Scan** | JSON | GVM group (red) > Download icon | `gvm_{projectId}.json` |
 | **GitHub Secret Hunt** | JSON | Other Scans modal > GitHub Hunt > Download icon | `github_hunt_{projectId}.json` |
-| **TruffleHog Secret Scan** | JSON | Other Scans modal > TruffleHog > Download icon | `trufflehog_{projectId}.json` |
+| **Secret Multiscanner** | JSON | Other Scans modal > Secret Multiscanner > Download icon | One file holding every configured source's findings |
 
 Download buttons only appear after the respective scan has completed.
 

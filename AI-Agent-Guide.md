@@ -515,7 +515,7 @@ The agent has access to 33 built-in tools out of the box, each designed for a sp
 
 **Purpose:** Query the Neo4j graph database using natural language.
 
-This is the agent's **primary source of truth** for all reconnaissance data. The graph contains assets (domains, subdomains, IPs, ports, services), web data (endpoints, parameters, certificates, headers), intelligence (technologies, vulnerabilities, CVEs, MITRE CWE/CAPEC), GitHub secrets, and exploit results.
+This is the agent's **primary source of truth** for all reconnaissance data. The graph contains assets (domains, subdomains, IPs, ports, services), web data (endpoints, parameters, certificates, headers), intelligence (technologies, vulnerabilities, CVEs, MITRE CWE/CAPEC), GitHub secrets, [Secret Multiscanner](Secret-Multiscanner) findings (queryable by `source` and by `validation_status`, so the agent can isolate credentials confirmed live), and exploit results.
 
 The agent should always check the graph first before reaching for other tools.
 

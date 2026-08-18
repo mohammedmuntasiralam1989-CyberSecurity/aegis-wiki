@@ -46,7 +46,7 @@ Every project in RedAmon has **245+ configurable parameters** that control the b
 - [Uncover Multi-Engine Search](#uncover-multi-engine-search)
 - [Threat Intelligence Enrichment (7 OSINT Tools)](#threat-intelligence-enrichment-7-osint-tools)
 - [GitHub Secret Hunting](#github-secret-hunting)
-- [TruffleHog Secret Scanning](#trufflehog-secret-scanning)
+- [Secret Multiscanner](#secret-multiscanner)
 - [Supply-Chain Recon](#supply-chain-recon)
 - [Agent Behavior](#agent-behavior)
 - [Cross-Site Scripting (XSS)](#cross-site-scripting-xss)
@@ -1948,13 +1948,13 @@ GitHub Secret Hunting is an orchestrated dorking module that searches **public G
 - `extension:json "<domain>" "password"`
 - `path:.aws/credentials "<domain>"`
 
-Each dork is run in turn, paginated through results, with each hit downloading the file blob via `https://api.github.com/repos/<owner>/<repo>/contents/<path>` and running it through the same secret-detection regex bank used by JS Recon and TruffleHog. This filters regex-only false-positives (random base64 strings that aren't actually secrets) from real exposures.
+Each dork is run in turn, paginated through results, with each hit downloading the file blob via `https://api.github.com/repos/<owner>/<repo>/contents/<path>` and running it through the same secret-detection regex bank used by JS Recon. This filters regex-only false-positives (random base64 strings that aren't actually secrets) from real exposures.
 
 **Scope handling**: hits are returned with `repo`, `path`, and `html_url` — recorded as Secret nodes attached to a synthetic source identifier so the AI agent and the Insights dashboard can distinguish "secret found in a public repo" from "secret found on the target's site."
 
 **False-positive control**: GitHub's search index includes a lot of noise — sample code, security-research repos, documentation files, user-credential dumps unrelated to the target. The module applies several filters: skip repos in known-noise orgs (security blog repos that quote secret patterns), skip files matching dump-shaped paths (`leaks/`, `dumps/`, `pastebin/`), skip files where the secret is also accompanied by `[REDACTED]` or `EXAMPLE` markers. These filters cut ~80% of the noise without losing real findings.
 
-**Pair with TruffleHog**: GitHub Hunting is the public-internet sweep — it finds leaks where someone (employee, contractor, AI tool) committed a target-related secret to a public repo. **TruffleHog** is the targeted deep-dive — it clones a specific known org/repo list and walks every commit (including deleted/orphan branches) for secrets that aren't in the search index. Use both: GitHub Hunting for breadth, TruffleHog for depth on specific targets.
+**Pair with the Secret Multiscanner**: GitHub Hunting is the public-internet sweep. It finds leaks where someone (employee, contractor, AI tool) committed a target-related secret to a public repo. The [Secret Multiscanner](Secret-Multiscanner) is the targeted deep-dive: it clones a known repo or org and walks every commit (including deleted and orphan branches) for secrets that are not in the search index, and it reaches 13 other kinds of target besides GitHub. Use both: GitHub Hunting for breadth, the Secret Multiscanner for depth on specific targets.
 
 
 
@@ -1977,43 +1977,43 @@ Configure GitHub repository scanning for leaked credentials.
 
 ---
 
-## TruffleHog Secret Scanning
+## Secret Multiscanner
 
 ### How it works
 
-TruffleHog is the deep companion to GitHub Hunting. Where GitHub Hunting greps the GitHub Code Search API (which only sees what's currently in the default branch), TruffleHog **clones the entire repository locally** and walks every commit on every branch, including deleted blobs and orphan refs. The result: secrets that were committed and reverted, or rotated and force-pushed-over, are still recoverable because git's content-addressable model keeps the old blobs alive in the object database.
+The Secret Multiscanner is the deep companion to GitHub Hunting, and it is not limited to GitHub. It scans **14 kinds of target** with **1060 detectors**: git hosts, GitHub deleted commits, GitLab, Docker and OCI registries, Hugging Face, AWS S3, Google Cloud Storage, a local folder, Jenkins, Elasticsearch, Postman, CircleCI and Travis CI.
 
-**Why this matters**: the canonical secret-leakage pattern is "developer commits AWS key → tests CI → realizes they leaked → reverts → force-pushes." The current branch tip looks clean, but the original commit's blob is still in the repo's object database, reachable via reflog or via cloning. GitHub Code Search misses this entirely. TruffleHog finds it.
+Where GitHub Hunting greps the GitHub Code Search API (which only sees what is currently on the default branch), this scanner **clones the whole repository** and walks every commit on every branch, including deleted blobs and orphan refs. That matters because the canonical leak pattern is "commit an AWS key, notice, revert, force-push": the tip looks clean, but the original blob is still in the object database. A dedicated **GitHub deleted commits** source goes one step further and reconstructs force-pushed objects.
 
-**Detection engine**: 700+ regex-based detectors covering AWS, GCP, Azure, Slack, Stripe, Twilio, Okta, GitHub PATs, JWTs, SSH keys, npm tokens, Datadog, Heroku, Mailgun, SendGrid, PagerDuty, OpenAI API keys, Anthropic keys, Google service accounts, plus generic high-entropy patterns (Shannon entropy threshold + character-class checks). Each detector is a self-contained Go module with its own regex and post-match validation.
+**Live verification** is the feature that separates it from a regex scanner. For each candidate it calls the owning provider's API with the secret as auth: AWS keys go to STS `GetCallerIdentity` (a free no-side-effect call), GitHub tokens to `GET /user`, Slack tokens to `auth.test`. A confirmed credential is `validated` and is the actionable finding; a rejected one is `unvalidated`; a failed verify call is `verify_error` (not proof the credential is dead); and with verification off everything is `unverified` (nobody looked). This is an **active** behaviour, and the section badge reads ACTIVE while it is on.
 
-**Live verification mode** (the killer feature, toggleable): for each candidate secret, TruffleHog hits the corresponding provider's API with the secret as auth. AWS keys go to `https://sts.amazonaws.com/?Action=GetCallerIdentity` (a free no-side-effect call); GitHub PATs go to `https://api.github.com/user`; Slack tokens go to `https://slack.com/api/auth.test`. If the API call returns a 200 with valid identity info, the secret is **verified** (high confidence, active, critical severity). If the API returns 401/403/invalid, the secret is **unverified** (regex matched but the secret is rotated/expired/example — informational).
+**One source, one scan.** Each source you add becomes its own card in the Other Scans modal with its own Start, Stop and Logs. Distinct sources run in parallel; a second run of the same source is refused.
 
-This eliminates the regex-only false-positive problem that plagues less-sophisticated secret scanners. A typical scan returns 100 regex matches but only 5-10 verified secrets — those 5-10 are the actionable findings. The unverified ones still get recorded for completeness but are deprioritized in the Insights dashboard.
+### Settings
 
-**Targeting strategy**: TruffleHog operates on either a GitHub org/user (clones every public repo for that org) or a specific repository list. The org option is broad and slow (cloning 100 repos can take 30+ minutes over slow connections); the repo list option is fast and focused (use it when GitHub Hunting has already surfaced specific repos of interest, then deep-scan just those).
+Configure the sources to scan, then the options shared by all of them.
 
-**Authentication**: TruffleHog uses the same GitHub PAT as GitHub Hunting (configured in Global Settings → API Keys). The PAT is needed for cloning private repos when scanning your own org's private repository list, and for higher API rate limits when cloning many public repos.
+**Graph nodes, consumes:** Domain | **produces:** MultiscannerScan, MultiscannerRepository, MultiscannerImage, MultiscannerModel, MultiscannerBucket, MultiscannerEndpoint, MultiscannerFinding
 
-**Output**: every verified or unverified secret becomes a Secret node in the graph with the detector name, the verified status, and a redacted snippet of the file context. The AI agent reads verified secrets as immediate exploitation leads (a verified AWS key with `iam:*` permissions is game-over for the cloud account); unverified ones go to manual review.
+**Sources**
 
+| Control | Description |
+|---------|-------------|
+| Add a source… | Dropdown of the sources not yet configured. One profile per source per project |
+| + Add source | Creates the card and expands it |
+| Source card | Its own target fields, its own credential shortcuts, live validation, and a delete button. Changes save immediately |
 
-
-Configure TruffleHog secret scanning with 700+ detectors and optional live API verification.
-
-**Graph nodes — consumes:** Domain | **produces:** TrufflehogScan, TrufflehogRepository, TrufflehogFinding
+**Shared options**
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| Target Organization | — | GitHub org or username to scan |
-| Target Repositories | (all) | Comma-separated repo names to limit scope |
-| Only Verified | false | Only report findings verified as active against live APIs |
-| No Verification | false | Skip all API verification — faster but unconfirmed |
-| Concurrency | 8 | Concurrent scanning workers (1-20) |
-| Include Detectors | (all) | Comma-separated detector names to include |
-| Exclude Detectors | (none) | Comma-separated detector names to exclude |
+| Verify secrets against live APIs | on | Calls each owning service to confirm whether a found credential is live. Drives the ACTIVE / PASSIVE badge |
+| Result types | verified, unverified, unknown | Which statuses to report. A fourth option, filtered unverified, is off by default. Greyed out while verification is off |
+| Concurrency | 8 | Concurrent scanning workers, 1 to 32 |
+| Include detectors | (all) | Comma-separated detector names. Empty means all 1060. A browsable, filterable picker writes the exact names |
+| Exclude detectors | (none) | Takes precedence over include. An excluded detector is never contacted, which makes it the blast-radius control for verification |
 
-> **Note:** TruffleHog uses the GitHub Access Token from **Global Settings > API Keys** (shared with GitHub Secret Hunt). See [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning) for a step-by-step setup guide.
+> **Note:** the Secret Multiscanner has its **own** per-source keys under **Global Settings > API Keys > Secret Multiscanner**, deliberately separate from the shared GitHub Access Token used by GitHub Secret Hunt and Supply Chain. See [Secret Multiscanner](Secret-Multiscanner) for every source, every field and a step-by-step setup guide.
 
 ---
 
@@ -2035,7 +2035,7 @@ It is configured in the project form's **JS Recon** tab (under **Supply Chain Re
 | Detect malicious hosts | `scaIntelCorrelationEnabled` | **true** | Compares the hosts this scan already saw (the target's URLs, and the servers its JavaScript came from) against the offline supply-chain incident catalog. A local set lookup: no extra requests, nothing sent anywhere. Writes a `ThreatPulse` + `CONTACTS_MALICIOUS_HOST` edge. Populate the catalog with `./redamon.sh sca-intel-sync` |
 | Detect typosquatting | `supplyChainTyposquatEnabled` | false | Flags harvested package names 1-2 characters from a popular package without being it. Off by default because near-miss matching can produce false positives; ships **low** severity. The exact-match check against catalog-known bad names always runs and is unaffected by this switch |
 
-> The standalone L1 scan (an uploaded SBOM / lockfile, or a GitHub repository) is **not** configured here; it is launched from the **Supply Chain Scanner** card in the [Other Scans](Red-Zone#other-scans-blue-github-icon) modal. See [Supply-Chain Scanning](Supply-Chain-Scanning).
+> The standalone L1 scan (an uploaded SBOM / lockfile, a GitHub repository, or an organization to batch) is **not** configured here either: its input lives in the **Supply Chain Scanner** section of the **Other Scans** tab, and it is launched from the card of the same name in the [Other Scans](Red-Zone#other-scans-blue-github-icon) modal. See [Supply-Chain Scanning](Supply-Chain-Scanning).
 
 ---
 

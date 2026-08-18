@@ -67,15 +67,22 @@ Represent analyzed JavaScript files and their findings (hierarchical structure):
 
 > Each JS file becomes a `JsReconFinding` node with `finding_type='js_file'`. All findings, secrets, and endpoints from that file are linked to it -- not directly to Domain/BaseURL. Secrets and endpoints reuse the existing **Secret** and **Endpoint** node types with `source='js_recon'`. `external_domain` findings are the exception: they link directly to `Domain` since they have no single parent JS file. Phase 6 AI SDK findings ride on the existing `JsReconFinding` label with new `finding_type` values prefixed `ai-` — no new node labels, no parallel taxonomy.
 
-### TruffleHog Secret Scanning Nodes
+### Secret Multiscanner Nodes
 
-Represent findings from TruffleHog secret scanning:
+Represent findings from the [Secret Multiscanner](Secret-Multiscanner). One scan node per **project + source**, so a Docker scan and a GitHub scan of the same project are two independent subgraphs:
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **TrufflehogScan** | id, target_org, started_at, completed_at, total_findings, total_repositories | Scan metadata and statistics |
-| **TrufflehogRepository** | id, name | A scanned GitHub repository |
-| **TrufflehogFinding** | detector_name, verified, redacted, repository, file, commit, line, link | Individual secret finding with verification status |
+| **MultiscannerScan** | id, source, source_label, run_id, target, verification_enabled, scan_start_time, scan_end_time, duration_seconds, status, total_findings, validated_findings, assets_scanned | Scan metadata and statistics, one per project + source |
+| **MultiscannerRepository** | id, name, source, asset_kind, scan_id | A scanned repository (sources: git, github, github deleted commits, gitlab) |
+| **MultiscannerImage** | id, name, source, asset_kind, scan_id | A scanned container image, `namespace/image:tag` (source: docker) |
+| **MultiscannerModel** | id, name, source, asset_kind, scan_id | A scanned model, space or dataset (source: huggingface) |
+| **MultiscannerBucket** | id, name, source, asset_kind, scan_id | A scanned object-storage bucket (sources: s3, gcs) |
+| **MultiscannerEndpoint** | id, name, source, asset_kind, scan_id | A scanned service or scan root (sources: jenkins, elasticsearch, postman, circleci, travisci, filesystem) |
+| **MultiscannerFinding** | detector_name, validation_status, source, asset, location, finding_kind, redacted, commit, line, link, timestamp, extra_data | One deduplicated secret. `validation_status` ∈ {validated (confirmed live), unvalidated (API rejected it), verify_error (the verify call failed), unverified (verification was off)}. `finding_kind='image_history'` marks a secret baked into a Dockerfile `RUN`/`ENV` directive, whose path exists in no filesystem |
+
+> Asset nodes are grouped by **shape**, not one label per source, so 14 sources produce 5 asset labels instead of 14. Findings are deduplicated on source + asset + location + line + detector, so the same secret found by two sources stays two findings: the second source's context is a separate fact.
+
 
 ### Supply-Chain Nodes
 
@@ -130,10 +137,10 @@ JsReconFinding(js_file) ──HAS_SECRET──> Secret        [source='js_recon'
 JsReconFinding(js_file) ──HAS_ENDPOINT──> Endpoint    [source='js_recon']
 Domain ──HAS_JS_FINDING──> JsReconFinding(external_domain)   [no single parent JS file]
 
-TruffleHog secret scanning:
-Domain ──HAS_TRUFFLEHOG_SCAN──> TrufflehogScan
-TrufflehogScan ──HAS_REPOSITORY──> TrufflehogRepository
-TrufflehogRepository ──HAS_FINDING──> TrufflehogFinding
+Secret Multiscanner (one scan per project + source):
+Domain ──HAS_MULTISCANNER_SCAN──> MultiscannerScan
+MultiscannerScan ──HAS_ASSET──> MultiscannerRepository | MultiscannerImage | MultiscannerModel | MultiscannerBucket | MultiscannerEndpoint
+<asset node> ──HAS_FINDING──> MultiscannerFinding
 
 Supply-Chain scanning (L1 SBOM/repo audit + L2 live-target harvest):
 Domain ──HAS_SBOM_DOCUMENT──> SbomDocument       [L1 upload anchor, when a Domain exists]

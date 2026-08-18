@@ -105,4 +105,5 @@ The AI agent can access these findings through graph queries and incorporate the
 
 ## Next Steps
 
+- **[Secret Multiscanner](Secret-Multiscanner)** - the deep companion to this scanner. GitHub Hunting is the public-internet sweep over the code search index; the Secret Multiscanner clones a known repo or org and walks every commit (including deleted and force-pushed ones), and reaches 13 other kinds of target besides GitHub. It also **verifies** a credential against the owning API. It has its own GitHub token, separate from this one
 - **[AI Agent Guide](AI-Agent-Guide)** — use the AI agent to analyze all findings including leaked secrets

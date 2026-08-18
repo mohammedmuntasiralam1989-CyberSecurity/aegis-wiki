@@ -204,7 +204,7 @@ The **Scans** tab is where a project's scan lifecycle lives, in three sections, 
 
 ### Creating a schedule
 
-> **Schedules run the full recon pipeline, and only that.** The other scans — [GVM](GVM-Vulnerability-Scanning), [GitHub Secret Hunt](GitHub-Secret-Hunting), [TruffleHog](TruffleHog-Secret-Scanning), [Supply Chain](Supply-Chain-Scanning), [AI attack surface](AI-Gauntlet) — and partial recon are started by hand from their own cards; there is no cadence for them. They still appear in **Scan queue** and **Run history** once started.
+> **Schedules run the full recon pipeline, and only that.** The other scans — [GVM](GVM-Vulnerability-Scanning), [GitHub Secret Hunt](GitHub-Secret-Hunting), [Secret Multiscanner](Secret-Multiscanner), [Supply Chain](Supply-Chain-Scanning), [AI attack surface](AI-Gauntlet) — and partial recon are started by hand from their own cards; there is no cadence for them. They still appear in **Scan queue** and **Run history** once started.
 
 Under **Scheduled scans**, fill in the form:
 
@@ -230,7 +230,7 @@ Under **Scheduled scans**, fill in the form:
 
 ### Scan queue
 
-The **Scan queue** section is the live view: everything running or waiting for this project **right now**, of every scan type — full recon, partial recon, GVM, GitHub hunt, TruffleHog, supply chain (including per-repo org batch items) and AI attack surface.
+The **Scan queue** section is the live view: everything running or waiting for this project **right now**, of every scan type — full recon, partial recon, GVM, GitHub hunt, Secret Multiscanner (one entry per source), supply chain (including per-repo org batch items) and AI attack surface.
 
 | Column | Meaning |
 |--------|---------|
@@ -254,7 +254,7 @@ The **Run history** table records every scan that touched this project, whatever
 
 | Column | Meaning |
 |--------|---------|
-| **Type** | The scan type: `Full recon`, `Partial recon`, `GVM`, `GitHub hunt`, `TruffleHog`, `Supply chain`, `Supply chain (repo)` or `AI attack surface`. |
+| **Type** | The scan type: `Full recon`, `Partial recon`, `GVM`, `GitHub hunt`, `Secret Multiscanner`, `Supply chain`, `Supply chain (repo)` or `AI attack surface`. |
 | **Trigger** | `manual` or `scheduled`. |
 | **Mode** | `new`, `overwrite`, or `—` (only full recon versions the graph). |
 | **Status** | The outcome (see below). |

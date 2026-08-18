@@ -468,7 +468,7 @@ Once the scan is complete, you can:
 2. **Switch to Data Table** — view all findings in a searchable, sortable table with Excel export
 3. **Run GVM scan** — complement web-layer findings with network-level vulnerability testing (see [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning))
 4. **Run GitHub Hunt** — search for leaked secrets (see [GitHub Secret Hunting](GitHub-Secret-Hunting))
-5. **Run TruffleHog** — scan repositories with 700+ secret detectors and live API verification (see [TruffleHog Secret Scanning](TruffleHog-Secret-Scanning))
+5. **Run the Secret Multiscanner** - scan repositories, registries, buckets and CI systems with 1060 secret detectors and live API verification (see [Secret Multiscanner](Secret-Multiscanner))
 6. **Use the AI Agent** — ask the agent to analyze findings, identify attack paths, and exploit vulnerabilities (see [AI Agent Guide](AI-Agent-Guide))
 7. **Compare scans over time** — with [Scan Timeline](Scan-Timeline), diff this scan against a previous version (Recon Delta) to see new ports, new CVEs, and resolved findings, or schedule scans to run automatically
 
