@@ -346,7 +346,7 @@ Once you've added the **GitHub** preset and clicked **+ add all** in the Test pa
 Two prerequisites:
 
 1. The GitHub PAT you saved must have read access to the target repo.
-2. Set `AGENT_GUARDRAIL_ENABLED = false` in the project, or whitelist the repo URL in the soft-guardrail config — otherwise scope enforcement may block GitHub API calls (the agent's scope is keyed on `target_domain` / `target_ips` by default, not on repo URLs).
+2. Turn off the **Agent Guardrail** toggle in the project's Agent Behaviour settings (this sets `AGENT_GUARDRAIL_ENABLED = false`). Otherwise the agent may refuse to use the GitHub tools: the scope reminder injected into its prompt tells it to operate only against the project's configured `target_domain` / `target_ips`, and `github.com` is outside that scope. There is no per-repo allowlist to add instead, the scope is keyed on the live target, so the guardrail toggle is the switch to use.
 
 Then drop this prompt into the agent chat — replace `<ORG>/<REPO>` with the source repo and `<TARGET_URL>` with the live-target URL already configured in the project:
 
