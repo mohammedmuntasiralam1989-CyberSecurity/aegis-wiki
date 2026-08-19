@@ -99,7 +99,7 @@ Every finding carries a `validation_status`, and the four values mean genuinely 
 
 ## Step 1: set the keys
 
-The Secret Multiscanner has **its own keys**, grouped under **Global Settings > API Keys > Secret Multiscanner**. They are deliberately separate from the shared **GitHub Access Token**, which belongs to [GitHub Secret Hunting](GitHub-Secret-Hunting) and [Supply Chain Scanning](Supply-Chain-Scanning). Keys are stored **per user**, shared across all of that user's projects, and are never included in a project export.
+The Secret Multiscanner has **its own keys**, grouped under **Global Settings > API Keys > Secret Multiscanner**. They are deliberately separate from the **GitHub Secret Hunt Token** and the **Supply Chain GitHub Token**, which belong to [GitHub Secret Hunting](GitHub-Secret-Hunting) and [Supply Chain Scanning](Supply-Chain-Scanning) and are themselves two different keys. Keys are stored **per user**, shared across all of that user's projects, and are never included in a project export.
 
 There is one key per source, or several where the service allows several auth styles.
 

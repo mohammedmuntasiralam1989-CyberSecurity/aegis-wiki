@@ -51,7 +51,7 @@ The scanner requires a **Personal Access Token (PAT)** for API access. The token
 
 | Field | Description |
 |-------|-------------|
-| **GitHub Access Token** | Paste your `ghp_...` token. All other fields are disabled until this is set |
+| **GitHub Secret Hunt Token** | Paste your `ghp_...` token. All other fields are disabled until this is set. Supply Chain has its own token; setting one does not set the other |
 | **Target Organization** | The GitHub org name or username to scan (e.g., `example-inc` or `johndoe`) |
 | **Target Repositories** | Comma-separated repo names to limit scope (e.g., `webapp, api-server`). Leave empty to scan all |
 | **Scan Member Repositories** | Also scan repos of individual org members (significantly increases scope) |
@@ -95,7 +95,7 @@ The AI agent can access these findings through graph queries and incorporate the
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| GitHub Access Token | — | PAT for GitHub API access (`ghp_...`) |
+| GitHub Secret Hunt Token | — | PAT for GitHub API access (`ghp_...`) |
 | Target Organization | — | GitHub org or username to scan |
 | Target Repositories | (all) | Comma-separated repo names to limit scope |
 | Scan Member Repositories | false | Include individual member repos |

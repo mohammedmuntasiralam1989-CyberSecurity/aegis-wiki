@@ -149,7 +149,7 @@ In the settings section, click **Upload file** and choose a manifest. Accepted t
 In the settings section, enter a repository as `owner/repo` or `https://github.com/owner/repo`, and optionally a branch or tag. The repository is cloned **shallowly** inside the scan sandbox and its lockfiles are audited; the checkout is discarded afterwards.
 
 - **Public** repositories clone anonymously (no token needed).
-- **Private** repositories use the **GitHub Access Token** from **Global Settings > API Keys** (the same token shared with GitHub Secret Hunt; the [Secret Multiscanner](Secret-Multiscanner) has its own separate GitHub token).
+- **Private** repositories use the **Supply Chain GitHub Token** from **Global Settings > API Keys**. It is its own credential: GitHub Secret Hunt and the [Secret Multiscanner](Secret-Multiscanner) each hold a different github.com token, so scoping or revoking one does not touch the others.
 
 An L1 GitHub-repo scan anchors its packages to a `GithubRepository` node; an uploaded SBOM anchors to an `SbomDocument` node. Both anchors hang off the project's `Domain` when one exists, so the scan is part of the graph rather than a detached island.
 
@@ -170,7 +170,7 @@ RedAmon enumerates the account's repositories server-side and queues **one suppl
 - This is a **batch**, not a single scan. The card replaces **Start** with **Queue org batch** while this mode is selected: Start runs the project's one configured input, whereas this queues many scans.
 - The mode is saved with the project, which is how the card knows to offer the batch. Your upload and repository values are kept, so switching back to either finds the previous input intact.
 - Which repositories are included is governed by the project's saved supply-chain org options: **include forks**, **include archived**, **max repos**, and **deep analysis**.
-- **Public** organizations enumerate anonymously. **Private** ones need the **GitHub Access Token** from **Global Settings > API Keys**. A token that exists but lacks access is reported as an error rather than silently falling back to a partial list.
+- **Public** organizations enumerate anonymously. **Private** ones need the **Supply Chain GitHub Token** from **Global Settings > API Keys**. A token that exists but lacks access is reported as an error rather than silently falling back to a partial list.
 - The queued jobs are ordinary queue entries: cancel any of them from **Scan queue** before they start.
 
 ### GitHub Enterprise

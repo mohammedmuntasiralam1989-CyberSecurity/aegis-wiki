@@ -1964,7 +1964,7 @@ Configure GitHub repository scanning for leaked credentials.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| GitHub Access Token | — | Personal Access Token (`ghp_...`) |
+| GitHub Secret Hunt Token | — | Personal Access Token (`ghp_...`) |
 | Target Organization | — | GitHub org or username to scan |
 | Target Repositories | (all) | Comma-separated repo names to limit scope |
 | Scan Member Repositories | false | Include individual member repos |
@@ -2013,7 +2013,7 @@ Configure the sources to scan, then the options shared by all of them.
 | Include detectors | (all) | Comma-separated detector names. Empty means all 1060. A browsable, filterable picker writes the exact names |
 | Exclude detectors | (none) | Takes precedence over include. An excluded detector is never contacted, which makes it the blast-radius control for verification |
 
-> **Note:** the Secret Multiscanner has its **own** per-source keys under **Global Settings > API Keys > Secret Multiscanner**, deliberately separate from the shared GitHub Access Token used by GitHub Secret Hunt and Supply Chain. See [Secret Multiscanner](Secret-Multiscanner) for every source, every field and a step-by-step setup guide.
+> **Note:** the Secret Multiscanner has its **own** per-source keys under **Global Settings > API Keys > Secret Multiscanner**, deliberately separate from the GitHub Secret Hunt and Supply Chain tokens, which are themselves two different keys. See [Secret Multiscanner](Secret-Multiscanner) for every source, every field and a step-by-step setup guide.
 
 ---
 

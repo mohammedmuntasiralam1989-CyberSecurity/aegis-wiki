@@ -37,7 +37,8 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 | **NVD API Key** | Recon Pipeline | NIST NVD API key — increases CVE lookup rate limit from 5 to 120 requests/30s |
 | **Vulners API Key** | Recon Pipeline | Vulners CVE database — alternative to NVD for vulnerability lookups with richer exploit data |
 | **URLScan API Key** | Recon Pipeline | URLScan.io OSINT enrichment — higher rate limits and access to private scans |
-| **GitHub Access Token** | GitHub Secret Hunt, Supply Chain | Personal Access Token (`ghp_...`) for GitHub API access, used by the GitHub Secret Hunt module and by [Supply-Chain Scanning](Supply-Chain-Scanning) when auditing a **private** GitHub repository (public repos clone anonymously). **Not** used by the [Secret Multiscanner](Secret-Multiscanner), which has its own GitHub token in its own key group below. Requires `repo` scope for **private repo** access (public repos work without it) and `read:org` for organization scanning. For maximum security, use a **fine-grained token** scoped to specific repositories. |
+| **GitHub Secret Hunt Token** | GitHub Secret Hunt, Tradecraft Lookup | Personal Access Token (`ghp_...`) for the GitHub Secret Hunt module, which searches public GitHub for secrets mentioning your target, and for Tradecraft Lookup fetching a resource from GitHub. A read-only token is enough. Rendered in the **GitHub & Supply Chain** drawer. |
+| **Supply Chain GitHub Token** | Supply Chain | A SEPARATE `ghp_...` token, used only when [Supply-Chain Scanning](Supply-Chain-Scanning) audits a **private** github.com repository (public repos clone anonymously). Kept apart from the Secret Hunt token so the two can be scoped differently and either can be revoked without stopping the other. Requires `repo` scope, and `read:org` for organization scanning; a **fine-grained token** scoped to the repositories you are allowed to scan is safer. |
 | **Censys API Token** | Recon Pipeline, Uncover | Censys Platform personal access token -- IP host data, open ports, TLS certs, ASN via Platform API v3. Free tier available at search.censys.io |
 | **Censys Organization ID** | Recon Pipeline, Uncover | Paired with Censys API Token. Found on your Censys account page |
 | **FOFA API Key** | Recon Pipeline, Uncover | FOFA internet asset search enrichment -- IP:port pairs, HTTP titles, server headers, geolocation. Supports legacy (`email:key`) and modern (`key`-only) auth formats. Supports key rotation |
@@ -49,7 +50,7 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 
 #### Secret Multiscanner
 
-The [Secret Multiscanner](Secret-Multiscanner) has its **own key group**, one key per source, rendered under the heading **Secret Multiscanner** on this page. They are deliberately separate from the shared **GitHub Access Token** above. A source whose key is mandatory cannot start until it is set, and the scan card names the missing one. Keys are stored per user and are never included in a project export.
+The [Secret Multiscanner](Secret-Multiscanner) has its **own key group**, one key per source, rendered under the heading **Secret Multiscanner** on this page. They are deliberately separate from the github.com tokens above. A source whose key is mandatory cannot start until it is set, and the scan card names the missing one. Keys are stored per user and are never included in a project export.
 
 | Field | Source | Mandatory? |
 |-------|--------|------------|
