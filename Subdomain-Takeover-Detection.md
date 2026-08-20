@@ -422,6 +422,7 @@ See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-r
 
 - [Project Settings Reference -- Subdomain Takeover](Project-Settings-Reference#subdomain-takeover-detection) -- full parameter tables
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow) -- pipeline diagram
+- [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline) -- the takeover AI classifier that separates real unclaimed pages from WAF block pages
 - [Running Reconnaissance](Running-Reconnaissance#group-6-phase-a-nuclei--graphql-security-parallel) -- execution model
 - [GraphQL Security Testing](GraphQL-Security-Testing) -- sibling GROUP 6 Phase A scanner
 - [Rules of Engagement](Rules-of-Engagement) -- host exclusion rules applied before probes fire

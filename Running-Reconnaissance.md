@@ -478,4 +478,5 @@ Once the scan is complete, you can:
 
 - **[GVM Vulnerability Scanning](GVM-Vulnerability-Scanning)** — add network-level vulnerability testing
 - **[AI Agent Guide](AI-Agent-Guide)** — let the AI analyze and act on your findings
+- **[AI in the Recon Pipeline](AI-in-the-Recon-Pipeline)** — let the LLM sharpen individual scan steps (ffuf extensions, nuclei tags, WAF and takeover calls)
 - **[Scan Timeline](Scan-Timeline)** — version your graph, diff scans over time, and schedule recurring scans

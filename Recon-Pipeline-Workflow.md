@@ -363,6 +363,10 @@ The **Run** button is disabled when there are validation errors or when no targe
 
 ## AI in Pipeline
 
+> For a focused deep-dive on each helper, the never-raise / key-boundary / cache
+> contracts, and how this differs from Adversarial AI Recon, see
+> **[AI in the Recon Pipeline](AI-in-the-Recon-Pipeline)**.
+
 Most security tools ship with static lists -- FFuf has its built-in extensions list, Nuclei has its `cve,xss,sqli,...` default tags, security checks have their hard-coded WAF header tokens. These lists were curated at one point in time, but the targets aren't static. CVE-2026 templates land monthly. WAF vendors rebrand their `Server` headers and rotate cookie names. A new tech stack pops up that nobody added rules for. The lists drift, and recon ends up firing thousands of irrelevant probes (every WordPress tag against a Node app, every PHP extension against ASP.NET) while silently missing what it can't recognise (a Cloudflare Workers WAF that strips `cf-ray`).
 
 **AI in Pipeline** is RedAmon's answer to this drift. At specific decision points inside the recon pipeline, the relevant tool's planner pauses, asks the LLM "given the actual response/fingerprint we just observed, what should I run?", and feeds the answer back into the tool's command before execution. The pipeline still runs deterministically end-to-end -- this is **decision augmentation**, not agent autonomy. The LLM doesn't choose targets, doesn't write its own scans, doesn't sequence tools. It only narrows or sharpens decisions that the tool was about to make anyway.
@@ -471,6 +475,7 @@ The classifier runs as an **enrichment pass** between CNAME validation and dedup
 
 ## Next Steps
 
+- [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline) -- how the five LLM helpers sharpen individual scan steps
 - [Running Reconnaissance](Running-Reconnaissance) -- start a scan and monitor progress
 - [Project Settings Reference](Project-Settings-Reference) -- complete reference for all 196+ parameters
 - [Recon Presets](Recon-Presets) -- apply pre-built configurations with one click

@@ -662,6 +662,7 @@ for every parameter.
 
 - [AI Gauntlet](AI-Gauntlet) — the offensive follow-up: attacks the AI endpoints this module discovers, with garak / PyRIT / Giskard / promptfoo.
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow) — where in the pipeline each AI hook fires.
+- [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline) — the other half: the LLM helpers that sharpen the scanners themselves (ffuf extensions, nuclei tags, WAF / takeover / false-positive calls).
 - [Running Reconnaissance](Running-Reconnaissance#group-5c-ai-surface-recon-after-resource-enumeration) — AI Surface Recon as pipeline GROUP 5c.
 - [Attack Surface Graph](Attack-Surface-Graph) — the graph schema the annotations write to.
 - [Project Settings Reference](Project-Settings-Reference#ai-surface-recon) — every project toggle, organised by tab.

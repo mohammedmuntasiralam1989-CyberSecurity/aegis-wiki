@@ -25,6 +25,7 @@
 
 **Scanning & OSINT**
 
+- [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline)
 - [Adversarial AI Recon](Adversarial-AI-Recon)
 - [AI Gauntlet](AI-Gauntlet)
 - [JS Reconnaissance](JS-Reconnaissance)
