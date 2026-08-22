@@ -757,7 +757,7 @@ Full bash shell access with 70+ Kali tools organized by category:
 - **DNS / subdomain takeover:** dig, nslookup, host, dnsrecon (zone transfers, SRV, DNSSEC walk), dnsx (fast bulk DNS), subzy (90+ provider takeover signatures)
 - **Windows / Active Directory:** smbclient, sshpass, enum4linux-ng, netexec/nxc (SMB / WinRM / LDAP / MSSQL / RDP, with `--pass-pol` and `--continue-on-success`), kerbrute (pre-auth user enum + spray), bloodhound-python (AD relationship collection), bhgraph (NetworkX path-finder over BloodHound JSON, no Neo4j; `path-to-da` / `kerberoastable` / `asreproastable` / `unconstrained` / `dcsyncers` / `high-value`), certipy-ad (AD-CS ESC1-ESC15), bloodyAD (live AD abuse aligned to BloodHound edges), gMSADumper (ReadGMSAPassword), gpp-decrypt (SYSVOL GPP cpassword), ldapdomaindump, impacket-* (wmiexec, psexec, smbexec, secretsdump, GetNPUsers, GetUserSPNs, ticketer, getST, addcomputer, rbcd, dacledit, ntlmrelayx)
 - **API / GraphQL:** jwt_tool (JWT all-tests / alg-confusion / kid-injection / jku-spoofing), graphql-cop, graphqlmap
-- **Secrets / SAST:** gitleaks (git repo secret scanning), semgrep (source-aware static analysis: `p/default`, `p/owasp-top-ten`, `p/secrets`, `p/python`, `p/javascript`, `p/typescript`, `p/golang`, `p/java` packs)
+- **Secrets / SAST:** betterleaks (git repo secret scanning, gitleaks successor), semgrep (source-aware static analysis: `p/default`, `p/owasp-top-ten`, `p/secrets`, `p/python`, `p/javascript`, `p/typescript`, `p/golang`, `p/java` packs)
 - **Passive recon:** paramspider, gau, amass
 - **Tunneling:** ngrok, chisel
 - **DoS / stress:** hping3, slowhttptest
