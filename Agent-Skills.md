@@ -45,7 +45,7 @@ The agent supports two types of agent skills:
 
 | Type | Skills | Description |
 |------|--------|-------------|
-| **Built-in** | CVE (MSF), SQL Injection, Cross-Site Scripting, SSRF, RCE, Path Traversal / LFI / RFI, Credential Testing, Social Engineering Simulation, Availability Testing | Ship with RedAmon. The agent has built-in knowledge of these workflows -- no `.md` file is needed. |
+| **Built-in** | CVE (MSF), SQL Injection, Cross-Site Scripting, SSRF, RCE, Path Traversal / LFI / RFI, Broken Access Control, XXE, Cryptographic Attacks, Credential Testing, Social Engineering Simulation, Availability Testing | Ship with RedAmon. The agent has built-in knowledge of these workflows -- no `.md` file is needed. |
 | **User** | Any custom skill you upload | Custom `.md` files that define reconnaissance, exploitation, and post-exploitation steps for any technique (XXE, mass assignment, IDOR, subdomain takeover, etc.). |
 
 | # | Skill | Badge | Classification Key | Type |
@@ -56,11 +56,14 @@ The agent supports two types of agent skills:
 | 4 | **Server-Side Request Forgery** | SSRF (orange) | `ssrf` | Built-in |
 | 5 | **Remote Code Execution** | RCE (rose) | `rce` | Built-in |
 | 6 | **Path Traversal / LFI / RFI** | PATH (teal) | `path_traversal` | Built-in |
-| 7 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
-| 8 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in |
-| 9 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in |
-| 10 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
-| 11 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
+| 7 | **Broken Access Control** | AUTHZ (indigo) | `access_control` | Built-in |
+| 8 | **XML External Entity (XXE)** | XXE (teal) | `xxe` | Built-in |
+| 9 | **Cryptographic Attacks** | CRYPT (violet) | `crypto_attack` | Built-in |
+| 10 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
+| 11 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in |
+| 12 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in |
+| 13 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
+| 14 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
 
 Each skill provides **workflow prompts** that guide the agent step by step. The unclassified fallback is used when no skill matches — the agent uses all available tools generically.
 
@@ -538,6 +541,21 @@ File-disclosure testing covering classic path traversal, Local File Inclusion (L
 7. **Reports**: Endpoint, working payload, exfiltrated source / credentials, severity High
 
 ---
+
+### Cryptographic Attacks
+
+**Classification**: `crypto_attack`
+**Badge**: CRYPT (violet)
+
+End-to-end attacks on cryptographic constructions the target trusts: decrypting or forging an attacker-controllable ciphertext, cookie, token, signature, or MAC by exploiting HOW it is encrypted, signed, hashed, or generated -- rather than guessing a secret or trusting an unverified claim. The agent inventories every value the server decrypts or verifies, fingerprints its construction, and runs the matching break.
+
+**Workflow highlights**:
+
+1. **Inventory + fingerprint** -- decode every cookie / token / signature / ciphertext parameter (base64 / hex), record the raw byte length, and fingerprint the construction: block-cipher block size, ECB block repeats, a JWT's `alg`, a keyed-hash / MAC trailer, an RSA `n/e/c` triple, or a predictable / sequential token.
+2. **Oracle detection (primary lead)** -- probe the decrypt / verify / login endpoint for an ERROR DIFFERENTIAL (a padding / format failure answering differently from a wrong-content / failed-auth response, including timing). A distinguishable padding error is a **CBC padding oracle** that decrypts or forges the token with no key.
+3. **Construction-specific breaks** -- CBC bit-flipping and ECB cut-and-paste / byte-at-a-time; stream-cipher keystream / nonce reuse (two-time pad); JWT `alg:none`, HS/RS algorithm confusion, weak-secret cracking, and `kid` / `jwk` / `jku` injection; hash length extension on `H(secret || message)`; RSA weaknesses (small `e`, shared / close primes, Wiener, Hastad, Bleichenbacher); and predictable-PRNG / token reconstruction (LCG, Mersenne Twister, time-seeded). Classical-cipher and layered-encoding decodes are ruled out first.
+
+**Tooling**: byte-level and number-theory attacks are scripted in `execute_code` (Python: PyCryptodome, `cryptography`, pwntools, PyJWT, `hashlib`); `kali_shell` provides `openssl`, `jwt_tool`, and `hashcat` / `john` for JWT / secret cracking. The workflow is injected verbatim in the exploitation phase and has no per-skill tunables.
 
 ### Hydra Credential Testing
 
