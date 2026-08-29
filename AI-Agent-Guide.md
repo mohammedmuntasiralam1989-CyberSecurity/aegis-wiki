@@ -910,7 +910,7 @@ the ten former `proxy_*` tools: the agent writes Python, and a pre-imported SDK,
 `redamon`, is its only door to the traffic. It requires **[TrafficMind](TrafficMind)**
 enabled and is strictly scoped to the current project and user.
 
-**Purpose:** hunt and exploit over the captured corpus in code — read, search, diff,
+**Purpose:** hunt and exploit over the captured corpus in code: read, search, diff,
 decode, and (in the exploitation phase) replay, fuzz, and race requests. Anything Burp
 Suite does, the agent composes here.
 
@@ -922,12 +922,12 @@ Suite does, the agent composes here.
 - **Decode:** `decode` (base64/url/hex/gzip), `jwt(tok).forge(...)` (alg:none / weak
   secret / claim tampering).
 - **Active** (exploitation phase only): `replay(id, mutate)` (host-pinned resend with
-  fields changed — method/path/query/param/headers/dropHeaders/cookie/body; supports
+  fields changed: method/path/query/param/headers/dropHeaders/cookie/body; supports
   auth-context swaps for IDOR/BOLA), `batch(id, muts, parallel=True)` (concurrent race
   window), `fuzz(id, param, payloads)` (Burp-Intruder).
 - **Result:** `finding(...)`, `print(...)`.
 
-**The manual.** The agent reads its own cookbook from code — `redamon.manual()` for
+**The manual.** The agent reads its own cookbook from code: `redamon.manual()` for
 the core SDK + Burp map, `redamon.manual("jwt")` for a technique section (20 sections:
 recon, intruder, sqli, authz, jwt, race, smuggling, cache, injection, decode,
 sequencer, flows, nosql, graphql, lfi, cmdi, cors, xxe, auth, report).

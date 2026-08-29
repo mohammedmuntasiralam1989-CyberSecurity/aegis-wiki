@@ -1,11 +1,11 @@
-# proxy_brain — the agent's Burp Suite in code
+# proxy_brain: the agent's Burp Suite in code
 
 `proxy_brain` is the AI agent's single, code-native tool for working the captured
 HTTP corpus. Instead of a fixed menu of narrow commands, it gives the agent a
 sandbox: it **writes Python**, and a pre-imported SDK called `redamon` is its only
-door to the traffic. If Burp Suite can do it, the agent can script it here —
+door to the traffic. If Burp Suite can do it, the agent can script it here: 
 Repeater, Intruder, Comparer, Sequencer, Decoder, JWT Editor, Autorize, Turbo
-Intruder — all composed in a few lines of code over the traffic
+Intruder, all composed in a few lines of code over the traffic
 [TrafficMind](TrafficMind) already captured.
 
 It replaces the ten `proxy_*` tools that used to expose the corpus (`proxy_search`,
@@ -30,7 +30,7 @@ step depends on the last. That is what code expresses and a fixed tool cannot. S
 
 The core skill is the **oracle pattern**: send a variant, read one fact out of the
 response (`.status`, `.length`, a regex over `.body`, the response time), and compare
-it to a baseline. That fact confirms the bug — a SQL error, a reflected marker, a
+it to a baseline. That fact confirms the bug: a SQL error, a reflected marker, a
 weaker identity getting the same data, a boolean flip.
 
 ---
@@ -56,13 +56,13 @@ flowchart LR
    Python. `redamon` is pre-imported.
 2. `redamon` runs inside the Kali sandbox but holds **no database credential**. Its
    read calls go to the agent's `/traffic/exec` endpoint; its active calls go to
-   `/traffic/replay`. This mirrors how the graph terminal reaches the graph — the
+   `/traffic/replay`. This mirrors how the graph terminal reaches the graph: the
    least-trusted worker never touches the database directly.
 3. Tenant identity travels as a **signed tag** the agent mints (the worker cannot
    forge it), so a foothold in the sandbox can never read or replay another project's
    traffic. Every read hard-injects your project and user filter.
-4. Active sends (replay / fuzz / batch) are rebuilt **pinned to the origin request's
-   host** — a replay can never be aimed at a new target — pass the same egress guard,
+4. Active sends (replay / fuzz / batch) are rebuilt **pinned to the origin 
+   host** (a replay can never be aimed at a new target), pass the same egress guard,
    and are **re-captured** into TrafficMind with a replay flag, so the agent's own
    attack traffic is searchable and auditable too.
 
@@ -96,12 +96,12 @@ The whole surface the agent programs against:
 | `redamon.decode(v)` | Peels base64 / url / hex / gzip layers to readable text. |
 | `redamon.jwt(tok)` | Parses a JWT (`.header`, `.payload`) and forges variants: `.forge(alg_none=True \| secret=".." \| claims={..})`. |
 
-**Active** (live traffic — exploitation phase only):
+**Active** (live traffic, exploitation phase only):
 
 | Call | What it does |
 |---|---|
 | `redamon.replay(id, mutate)` | Resends a captured request with fields changed (method, path, query, param, headers, dropHeaders, cookie, body). **Host is pinned to the origin.** Returns a `Response` (`.status`, `.headers`, `.body`, `.length`). |
-| `redamon.batch(id, muts, parallel=True)` | Replays once per mutation; `parallel=True` fires them **concurrently** — a real race-condition window (limit overrun, double-spend, coupon reuse). |
+| `redamon.batch(id, muts, parallel=True)` | Replays once per mutation; `parallel=True` fires them **concurrently**, a real race-condition window (limit overrun, double-spend, coupon reuse). |
 | `redamon.fuzz(id, param, payloads)` | Burp-Intruder over one query parameter; one `Response` per payload. |
 
 **Result:** `redamon.finding(kind, txn_id, evidence, severity)` records a finding;
@@ -139,7 +139,7 @@ relevant section right before it writes the code for that technique.
 | Autorize (access control) | replay each request under a second identity, diff vs baseline |
 | Turbo Intruder / race | `redamon.batch(id, [...]*N, parallel=True)` |
 | Param Miner | brute param / header names, diff vs baseline |
-| Grep-Match / Grep-Extract | read `.body` / `.status` / `.length` per response — that is the oracle |
+| Grep-Match / Grep-Extract | read `.body` / `.status` / `.length` per response, that is the oracle |
 
 The boundary is the agent's own code. There is **no OAST / Collaborator** (no
 out-of-band callback server), so bugs that can only be confirmed via an external
@@ -152,7 +152,7 @@ error) is confirmed.
 ## Safety and limits (enforced in code, not prompt wording)
 
 - **Host is pinned.** Replay / batch / fuzz can only hit the origin transaction's
-  host — never a new target.
+  host, never a new target.
 - **Tenant-scoped.** Every read and send is confined to your project and user, from a
   signed tag the sandbox cannot forge.
 - **Exploitation-phase only** for active sends; reads and decode work in any phase.
@@ -182,7 +182,7 @@ multi-step token flows, and race conditions via concurrent batches.
 
 ## Example prompts
 
-You never call `proxy_brain` yourself — you ask the agent in plain language, and it
+You never call `proxy_brain` yourself, you ask the agent in plain language, and it
 reads the manual and writes the code. Effective prompts name the phase, because
 active sends need exploitation:
 
@@ -205,7 +205,7 @@ active sends need exploitation:
 
 The repository ships a deliberately vulnerable practice target,
 `testing/guinea_pigs/proxy_brain_target/` (`pbtarget`), with one endpoint per
-technique — IDOR, SQLi, reflected XSS, a JWT weak-secret flag, a single-use coupon
+technique, IDOR, SQLi, reflected XSS, a JWT weak-secret flag, a single-use coupon
 race, open redirect, CORS, and command injection. Bring it up, point a project at it
 with capture on, and run the prompts above. See its README for the setup (enable
 [TrafficMind](TrafficMind), and relax the egress guard's *block private* toggle so the
@@ -215,7 +215,7 @@ proxy can reach a lab target on a private address).
 
 ## Related pages
 
-- [TrafficMind](TrafficMind) — the capture proxy and store `proxy_brain` reads from.
-- [AI Agent Guide](AI-Agent-Guide) — how the agent selects and runs tools.
-- [Project Settings Reference](Project-Settings-Reference) — the Tool Matrix and phase gating.
-- [Rules of Engagement (RoE)](Rules-of-Engagement) — scope and category controls over active testing.
+- [TrafficMind](TrafficMind): the capture proxy and store `proxy_brain` reads from.
+- [AI Agent Guide](AI-Agent-Guide): how the agent selects and runs tools.
+- [Project Settings Reference](Project-Settings-Reference): the Tool Matrix and phase gating.
+- [Rules of Engagement (RoE)](Rules-of-Engagement): scope and category controls over active testing.

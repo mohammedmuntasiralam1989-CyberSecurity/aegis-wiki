@@ -311,7 +311,7 @@ interception works out of the box.
 
 The AI agent works the captured corpus through a single, code-native tool:
 **[proxy_brain](Proxy-Brain)**. Instead of a fixed menu, the agent writes Python and
-a pre-imported SDK called `redamon` is its only door to the traffic — it reads,
+a pre-imported SDK called `redamon` is its only door to the traffic: it reads,
 searches, diffs, decodes, and (in the exploitation phase) replays, fuzzes, and races
 requests, all composed in code. Think of it as a built-in Burp Suite the agent
 programs: Repeater, Intruder, Comparer, Sequencer, Decoder, JWT Editor and Autorize
@@ -322,13 +322,13 @@ are all a few lines of `redamon.*`.
 > `proxy_query`, `proxy_replay`, `proxy_fuzz`). Everything they did is now one line of
 > `redamon.*`.
 
-You do not call it directly — you ask the agent in plain language and it reads its
+You do not call it directly; you ask the agent in plain language and it reads its
 manual and writes the code. It is on the project **Tool Matrix** like any other tool
 (flagged dangerous, since it can emit live traffic).
 
 - **Read / decode** (`redamon.search / get / sitemap / params / grep / diff /
   to_curl / query / decode / jwt`) work in any phase and are strictly scoped to your
-  project and user — the agent can never read another tenant's traffic.
+  project and user, so the agent can never read another tenant's traffic.
 - **Active sends** (`redamon.replay / batch / fuzz`) are **host-pinned to the origin
   request**, allowed only in the exploitation and post-exploitation phases, restricted
   in stealth mode, and bounded by a per-session send budget. Each send goes back
