@@ -210,6 +210,7 @@ The graph is visualized on the [Red Zone](Red-Zone):
 
 - **2D mode** — force-directed layout with pan, zoom, and node selection
 - **3D mode** — WebGL rendering with rotation for large graphs
+- **Render off** — a persistent per-project switch that stops the graph being fetched or drawn at all, for projects large enough to slow the browser down; the data stays readable in the table views
 - **Color coding** — each node type has a distinct color
 - **Filtering** — use the bottom bar to show/hide specific node types
 - **Node drawer** — click any node to see all properties

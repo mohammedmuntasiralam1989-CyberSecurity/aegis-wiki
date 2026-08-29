@@ -52,7 +52,7 @@ The top navigation bar is present on every page.
 
 ## Graph Toolbar
 
-The toolbar is organized into **two rows** with action groups. The **2D / 3D** and **Labels** toggles are not here: they sit on the right of the [View Tabs](#view-tabs) strip, and only while the Graph Map view is active.
+The toolbar is organized into **two rows** with action groups. The **Render**, **2D / 3D** and **Labels** toggles are not here: they sit on the right of the [View Tabs](#view-tabs) strip, and only while the Graph Map view is active.
 
 <!-- Screenshot: 09-toolbar-recon.png — The Graph toolbar action row: wiki button, version selector, PAUSE ALL, Start Recon Pipeline, GVM Scan, Other Scans, AI Agent -->
 ![Graph Toolbar](images/09-toolbar-recon.png)
@@ -140,6 +140,18 @@ Just below the toolbar, five tabs let you switch views:
 When in **Data Table** mode, a header chevron opens the preset picker. Each preset renders its own header row with per-table search, refresh, and three export buttons — **XLSX**, **JSON**, and **MD** (Markdown). See [Data Export & Import](Data-Export-and-Import) for format details.
 
 > **Scan Timeline tabs.** Next to **Graph Map** you will also find two tabs with a green **NEW** badge, **Recon Delta** and **Scans**, plus a version switcher in the header (`Scan N — <date> UTC`). These belong to the [Scan Timeline](Scan-Timeline) feature: keep each scan as a version, view or activate past versions, diff two scans, schedule future scans, and follow the live [scan queue](Scan-Timeline#scan-queue) and run history of every scan type.
+
+### View toggles (right of the tabs strip)
+
+While the **Graph Map** view is active, three switches sit on the right of the tabs strip:
+
+| Toggle | Description |
+|--------|-------------|
+| **Render** | Turn graph rendering off entirely. While off, the graph is not fetched, queried or drawn, and the canvas shows a short "rendering is off" panel with a button to turn it back on. Use it when a project has grown large enough that laying the graph out makes the tab sluggish — the data is still there, browse it from **Node Inspector** or any other table view. |
+| **2D / 3D** | Layout mode. Auto-forced to 2D above the 3D node threshold, and greyed out while **Render** is off. |
+| **Labels** | Show or hide node labels. Greyed out while **Render** is off. |
+
+All three are saved per user, per project.
 
 ---
 
@@ -631,7 +643,7 @@ This is especially useful for large graphs where you want to focus on specific n
 
 > **Persistence.** Your selection (which chips are hidden) is saved to your user account, scoped per-project. Hide `Vulnerability` here and it stays hidden when you reload the page; switch to a different project and that project has its own independent selection. Newly discovered node types (e.g. `AttackChain` appearing after a scan) are auto-shown the first time. The bar itself auto-hides on table modes other than "All Nodes" — Node Inspector and the Red Zone tables don't need it because they have their own type controls.
 
-> **Other persistent UI state.** The **2D / 3D** toggle and **Labels** toggle in the View Tabs are also persisted per-user per-project. The **Theme** (dark / light) is persisted per-user globally — flipping it on one device follows your account to others.
+> **Other persistent UI state.** The **Render**, **2D / 3D** and **Labels** toggles in the View Tabs are also persisted per-user per-project. The **Theme** (dark / light) is persisted per-user globally — flipping it on one device follows your account to others.
 
 ---
 
