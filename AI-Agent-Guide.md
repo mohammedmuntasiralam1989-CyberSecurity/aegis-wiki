@@ -507,7 +507,7 @@ After a successful exploit, the agent can transition to post-exploitation (if en
 
 The agent has access to 33 built-in tools out of the box, each designed for a specific purpose. Tools are gated by the current operational phase -- configured in the dedicated **Tool Matrix** tab of the project settings (see [Tool Phase Restrictions](Project-Settings-Reference#tool-phase-restrictions)).
 
-> **Adding more tools**: beyond the 33 built-ins documented below, you can plug **any Model-Context-Protocol (MCP) server** into the agent as a tool plugin — Shodan, GitHub, Censys, Hugging Face, Burp Suite, your own internal MCPs, and 35+ pre-vetted presets. They auto-appear in this section's Tool Matrix and in the agent's system prompt within ~1 second of save. See **[MCP Tool Plugins](MCP-Tool-Plugins)** for the full operator manual.
+> **Adding more tools**: beyond the 33 built-ins documented below, you can plug **any Model-Context-Protocol (MCP) server** into the agent as a tool plugin — Shodan, GitHub, Censys, Hugging Face, your own internal MCPs, and 35+ pre-vetted presets. They auto-appear in this section's Tool Matrix and in the agent's system prompt within ~1 second of save. See **[MCP Tool Plugins](MCP-Tool-Plugins)** for the full operator manual.
 
 > **Workspace tools (29 more):** the agent also gets **24 filesystem tools** (`fs_read`, `fs_write`, `fs_edit`, `fs_grep`, `fs_glob`, `fs_diff`, `fs_archive`, …) and **5 background-job tools** (`job_spawn`, `job_status`, `job_wait`, `job_cancel`, `job_list`) for working with the per-project workspace. They're available in all three phases. The drawer side of the same feature — drag-and-drop uploads, file previews, job status badges, log viewing — lives behind the folder icon in the graph toolbar and in the AI Agent drawer header. See **[Agent Workspace](Agent-Workspace)** for the full reference.
 
@@ -905,14 +905,13 @@ Resets module context and clears stale state. Use when the console becomes unres
 ### Traffic tool: proxy_brain
 
 `proxy_brain` is the agent's single code-native tool for the **captured HTTP
-traffic** corpus (the Burp-style history recorded by the capture proxy). It replaces
+traffic** corpus (the HTTP history recorded by the capture proxy). It replaces
 the ten former `proxy_*` tools: the agent writes Python, and a pre-imported SDK,
 `redamon`, is its only door to the traffic. It requires **[TrafficMind](TrafficMind)**
 enabled and is strictly scoped to the current project and user.
 
 **Purpose:** hunt and exploit over the captured corpus in code: read, search, diff,
-decode, and (in the exploitation phase) replay, fuzz, and race requests. Anything Burp
-Suite does, the agent composes here.
+decode, and (in the exploitation phase) replay, fuzz, and race requests. Anything an interactive web proxy does, the agent composes here.
 
 **The SDK, in brief** (`redamon` is pre-imported):
 
@@ -924,11 +923,11 @@ Suite does, the agent composes here.
 - **Active** (exploitation phase only): `replay(id, mutate)` (host-pinned resend with
   fields changed: method/path/query/param/headers/dropHeaders/cookie/body; supports
   auth-context swaps for IDOR/BOLA), `batch(id, muts, parallel=True)` (concurrent race
-  window), `fuzz(id, param, payloads)` (Burp-Intruder).
+  window), `fuzz(id, param, payloads)` (automated payload sweep).
 - **Result:** `finding(...)`, `print(...)`.
 
 **The manual.** The agent reads its own cookbook from code: `redamon.manual()` for
-the core SDK + Burp map, `redamon.manual("jwt")` for a technique section (20 sections:
+the core SDK + capability map, `redamon.manual("jwt")` for a technique section (20 sections:
 recon, intruder, sqli, authz, jwt, race, smuggling, cache, injection, decode,
 sequencer, flows, nosql, graphql, lfi, cmdi, cors, xxe, auth, report).
 
@@ -943,7 +942,7 @@ Exploitation and Post-Exploitation only. **DANGEROUS** (can emit live traffic, r
 confirmation). Stealth mode: RESTRICTED (fuzz/batch/rapid replay held back). Bounded by
 a per-session send budget.
 
-See the **[proxy_brain](Proxy-Brain)** page for the full SDK, the Burp-capability map,
+See the **[proxy_brain](Proxy-Brain)** page for the full SDK, the capability map,
 worked examples, and the practice target.
 
 ---

@@ -1,12 +1,15 @@
-# proxy_brain: the agent's Burp Suite in code
+# proxy_brain: web hacking in code
 
 `proxy_brain` is the AI agent's single, code-native tool for working the captured
 HTTP corpus. Instead of a fixed menu of narrow commands, it gives the agent a
 sandbox: it **writes Python**, and a pre-imported SDK called `redamon` is its only
-door to the traffic. If Burp Suite can do it, the agent can script it here: 
-Repeater, Intruder, Comparer, Sequencer, Decoder, JWT Editor, Autorize, Turbo
-Intruder, all composed in a few lines of code over the traffic
-[TrafficMind](TrafficMind) already captured.
+door to the traffic. Anything an interactive web proxy can do, the agent scripts
+here: resend, fuzz, compare, sequence, decode, forge, access-control diffing and
+concurrent racing, all composed in a few lines of code over the traffic
+[TrafficMind](TrafficMind) already captured. And when a bug only reveals itself
+**after JavaScript runs** — DOM-based XSS, a single-page-app route, a token the page
+mints in the browser — the same SDK can **drive a real Chromium** and read the
+rendered DOM as the oracle, something a raw HTTP replay can never see.
 
 It replaces the ten `proxy_*` tools that used to expose the corpus (`proxy_search`,
 `proxy_get`, `proxy_sitemap`, `proxy_params`, `proxy_grep`, `proxy_diff`,
@@ -45,11 +48,14 @@ flowchart LR
     subgraph agent["agent (trusted)"]
       EXEC["/traffic/exec<br/>read, tenant-scoped"]
       RPLY["/traffic/replay<br/>host-pinned, gated"]
+      BRWS["/traffic/browser<br/>host-pinned, budgeted"]
     end
     PG[("TrafficMind store")]
     PROXY["capture proxy<br/>(egress guard + re-capture)"]
     SDK -- "read" --> EXEC --> PG
     SDK -- "active" --> RPLY --> PROXY --> PG
+    SDK -- "browser" --> BRWS
+    SDK -- "chromium" --> PROXY
 ```
 
 1. The agent decides to work the traffic and calls `proxy_brain` with a block of
@@ -65,10 +71,17 @@ flowchart LR
    host** (a replay can never be aimed at a new target), pass the same egress guard,
    and are **re-captured** into TrafficMind with a replay flag, so the agent's own
    attack traffic is searchable and auditable too.
+5. The **browser** (`redamon.browser`) launches a real Chromium in the sandbox,
+   routed through the same capture proxy, and asks the agent's `/traffic/browser`
+   endpoint to authorize each step. Every navigation is **pinned to the origin
+   transaction's host, port and scheme**; it is **exploitation-phase only** and
+   bounded by a **per-session action budget**; and everything the browser fetches is
+   re-captured as `tool=proxy_brain_browser`, so a browser-driven attack is as
+   searchable and auditable as any replay.
 
-Because the read and active paths are separate, and the active path is
+Because the read and active paths are separate, and the active/browser paths are
 exploitation-phase-only, the agent can *read and analyse* the corpus in any phase but
-can only *send* once you are in exploitation.
+can only *send* (replay, fuzz, or browse) once you are in exploitation.
 
 ---
 
@@ -80,7 +93,7 @@ The whole surface the agent programs against:
 
 | Call | What it returns |
 |---|---|
-| `redamon.search(filters)` | Burp-style history rows (`.id`, `.method`, `.status`, `.url`, `.host`, `.path`). Filters mirror the Traffic view: host, method, status, statusClass, tool, source, session, run, hasAuth, reflected, only5xx, `q`, `bodyq`, limit. |
+| `redamon.search(filters)` | HTTP history rows (`.id`, `.method`, `.status`, `.url`, `.host`, `.path`). Filters mirror the Traffic view: host, method, status, statusClass, tool, source, session, run, hasAuth, reflected, only5xx, `q`, `bodyq`, limit. |
 | `redamon.get(id, part)` | Full headers + body of one transaction (`request` / `response` / `both`). |
 | `redamon.sitemap()` | Distinct endpoints observed, with hit counts and statuses. |
 | `redamon.params()` | Distinct request parameters + an injectability guess (seq-id / uuid / jwt / base64). |
@@ -102,7 +115,20 @@ The whole surface the agent programs against:
 |---|---|
 | `redamon.replay(id, mutate)` | Resends a captured request with fields changed (method, path, query, param, headers, dropHeaders, cookie, body). **Host is pinned to the origin.** Returns a `Response` (`.status`, `.headers`, `.body`, `.length`). |
 | `redamon.batch(id, muts, parallel=True)` | Replays once per mutation; `parallel=True` fires them **concurrently**, a real race-condition window (limit overrun, double-spend, coupon reuse). |
-| `redamon.fuzz(id, param, payloads)` | Burp-Intruder over one query parameter; one `Response` per payload. |
+| `redamon.fuzz(id, param, payloads)` | An automated payload sweep over one query parameter; one `Response` per payload. |
+
+**Browser** (live traffic, exploitation phase only — the rendered-DOM oracle):
+
+`redamon.browser(id)` opens a real Chromium **pinned to the host of captured
+transaction `id`** (find one with `search` first). Drive it, then read the result of
+running JavaScript — the signal a raw replay cannot see.
+
+| Call | What it does |
+|---|---|
+| `redamon.browser(id)` | Open a Chromium pinned to txn `id`'s host/port/scheme. Costs one action. |
+| `.goto(path)` `.click(sel)` `.fill(sel, v)` `.submit(sel)` `.press(sel, key)` `.eval(js)` | **Budgeted** actions. Navigation off the pinned origin is refused; a redirect that crosses off it aborts the run. |
+| `.dom()` `.text(sel)` `.html(sel)` `.console()` `.alerts()` `.url()` | **Free** reads — no budget. `.alerts()` returns any fired `alert/confirm/prompt`: the in-band DOM-XSS oracle. |
+| `.close()` | Tear the browser down. At most 3 open at once; always close when done. |
 
 **Result:** `redamon.finding(kind, txn_id, evidence, severity)` records a finding;
 `print(...)` returns distilled output to the agent.
@@ -115,51 +141,57 @@ The full cookbook lives in a Markdown file the agent reads from its own code, so
 never bloats the prompt:
 
 ```python
-print(redamon.manual())          # core: the SDK + the Burp-capability map + a section index
+print(redamon.manual())          # core: the SDK + the capability map + a section index
 print(redamon.manual("jwt"))     # one deep technique section with copy-paste recipes
 ```
 
-Twenty sections ship today: **recon, intruder, sqli, authz, jwt, race, smuggling,
+Twenty-one sections ship today: **recon, intruder, sqli, authz, jwt, race, smuggling,
 cache, injection, decode, sequencer, flows, report, nosql, graphql, lfi, cmdi, cors,
-xxe, auth**. Each maps a Burp workflow to a `redamon.*` recipe. The agent reads the
-relevant section right before it writes the code for that technique.
+xxe, auth, browser**. Each maps a web-proxy (or browser) workflow to a `redamon.*`
+recipe. The agent reads the relevant section right before it writes the code for that
+technique — for example `redamon.manual("browser")` before it drives Chromium.
 
 ---
 
-## Burp Suite → how the agent builds it
+## Web-proxy workflows → how the agent builds them
 
-| Burp tool | Built with |
+| Workflow | Built with |
 |---|---|
-| HTTP history / Target | `redamon.search`, `redamon.sitemap`, `redamon.query` |
-| Repeater | `redamon.replay(id, {...})` |
-| Intruder (Sniper / Ram / Pitchfork / Cluster) | `redamon.fuzz` or loops over `redamon.replay` |
-| Comparer | `redamon.diff(a, b)` |
-| Sequencer | collect a token N times, compute entropy in Python |
-| Decoder / JWT Editor | `redamon.decode`, `redamon.jwt(tok).forge(...)` |
-| Autorize (access control) | replay each request under a second identity, diff vs baseline |
-| Turbo Intruder / race | `redamon.batch(id, [...]*N, parallel=True)` |
-| Param Miner | brute param / header names, diff vs baseline |
-| Grep-Match / Grep-Extract | read `.body` / `.status` / `.length` per response, that is the oracle |
+| HTTP history / site map | `redamon.search`, `redamon.sitemap`, `redamon.query` |
+| Resend a request with tweaks | `redamon.replay(id, {...})` |
+| Payload fuzzing sweep | `redamon.fuzz` or loops over `redamon.replay` |
+| Compare two responses | `redamon.diff(a, b)` |
+| Token entropy analysis | collect a token N times, compute entropy in Python |
+| Decode / forge tokens | `redamon.decode`, `redamon.jwt(tok).forge(...)` |
+| Access-control diffing | replay each request under a second identity, diff vs baseline |
+| Concurrent race testing | `redamon.batch(id, [...]*N, parallel=True)` |
+| Hidden parameter mining | brute param / header names, diff vs baseline |
+| Grep and extract from responses | read `.body` / `.status` / `.length` per response, that is the oracle |
+| Post-JS / DOM / client-side signal | `redamon.browser(id)` then `.dom()` / `.alerts()` / `.console()` |
 
 The boundary is the agent's own code. There is **no OAST / Collaborator** (no
 out-of-band callback server), so bugs that can only be confirmed via an external
 DNS/HTTP callback (blind SSRF with no echo, blind stored XSS) are reported as a sink
 rather than confirmed; everything with an in-band signal (reflection, diff, timing,
-error) is confirmed.
+error, **or a fired dialog / rendered DOM in the browser**) is confirmed.
 
 ---
 
 ## Safety and limits (enforced in code, not prompt wording)
 
 - **Host is pinned.** Replay / batch / fuzz can only hit the origin transaction's
-  host, never a new target.
+  host, never a new target. The **browser** is pinned harder still — to the origin's
+  host **and port and scheme** — and a redirect that crosses off it aborts the run.
 - **Tenant-scoped.** Every read and send is confined to your project and user, from a
   signed tag the sandbox cannot forge.
-- **Exploitation-phase only** for active sends; reads and decode work in any phase.
+- **Exploitation-phase only** for active sends and the browser; reads and decode work
+  in any phase.
 - **Per-session send budget** (default ~1000 live requests) and a **wall-clock cap**
-  per run, so a runaway loop cannot flood a target.
-- **Stealth-restricted.** In stealth mode, fuzz / batch / rapid replay are held back;
-  read and decode stay free.
+  per run, so a runaway loop cannot flood a target. The **browser** has its own
+  per-session **action budget** (default ~100 goto/click/eval steps — opening a
+  browser costs one too) and caps concurrent Chromium instances at 3.
+- **Stealth-restricted.** In stealth mode, fuzz / batch / rapid replay and browser
+  crawl/fuzz loops are held back; read and decode stay free.
 - **Everything is re-captured** and egress-guarded, so the agent's attack traffic is
   as auditable as any other row in TrafficMind.
 - **One confirmation covers the run.** As a dangerous tool, `proxy_brain` prompts for
@@ -176,7 +208,11 @@ NoSQL operator injection, GraphQL introspection and alias abuse, JWT forging
 (`alg:none`, weak secret, HS/RS confusion, `kid`), reflected XSS / SSTI / open-redirect
 / CRLF confirmation, OS command injection, path traversal / LFI, CORS misconfiguration,
 web cache poisoning and hidden-parameter mining, session-token entropy analysis,
-multi-step token flows, and race conditions via concurrent batches.
+multi-step token flows, and race conditions via concurrent batches. With the
+**browser** it also confirms bugs that only surface after JavaScript runs:
+**DOM-based XSS** (via a fired `alert()`), single-page-app routes and endpoints that
+never appear in the raw HTML, and flows where the page mints a CSRF/nonce in the
+browser before the exploit request.
 
 ---
 
@@ -199,23 +235,30 @@ active sends need exploitation:
 > captured token, brute the weak signing secret, forge a `role=admin` token, replay it
 > against `/api/admin`, and return the flag.
 
+> Switch to exploitation, then use proxy_brain: read the browser section and open a
+> browser on the captured page, put a marker payload in the DOM sink (`/profile#name=`),
+> and if `alert()` fires, confirm it as DOM-based XSS.
+
 ---
 
 ## Trying it against a target
 
 The repository ships a deliberately vulnerable practice target,
 `testing/guinea_pigs/proxy_brain_target/` (`pbtarget`), with one endpoint per
-technique, IDOR, SQLi, reflected XSS, a JWT weak-secret flag, a single-use coupon
-race, open redirect, CORS, and command injection. Bring it up, point a project at it
-with capture on, and run the prompts above. See its README for the setup (enable
-[TrafficMind](TrafficMind), and relax the egress guard's *block private* toggle so the
-proxy can reach a lab target on a private address).
+technique, IDOR, SQLi, reflected XSS, a **DOM-based XSS** (`/dom#name=`, only a real
+browser fires it), a JWT weak-secret flag, a single-use coupon race, open redirect,
+CORS, and command injection. Bring it up, point a project at it with capture on, and
+run the prompts above. See its README for the setup (enable [TrafficMind](TrafficMind),
+and relax the egress guard's *block private* toggle so the proxy can reach a lab
+target on a private address).
 
 ---
 
 ## Related pages
 
 - [TrafficMind](TrafficMind): the capture proxy and store `proxy_brain` reads from.
+- [Playwright Browser Automation](Playwright-Browser-Automation): the standalone
+  browser tool; `redamon.browser` brings the same rendering into the code sandbox.
 - [AI Agent Guide](AI-Agent-Guide): how the agent selects and runs tools.
 - [Project Settings Reference](Project-Settings-Reference): the Tool Matrix and phase gating.
 - [Rules of Engagement (RoE)](Rules-of-Engagement): scope and category controls over active testing.

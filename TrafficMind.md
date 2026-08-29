@@ -7,7 +7,7 @@ searchable history you can browse, export, and hand to the agent. What sets it
 apart from a plain proxy log is the mind: the same captured corpus is wired into
 the AI agent through **proxy_brain**, a single code tool, so it can reason over the traffic,
 search and diff responses, and even replay and fuzz requests. Think of it as a
-built-in Burp Suite HTTP history that turns itself on with a toggle, attributes
+built-in HTTP history that turns itself on with a toggle, attributes
 every request to its source, and is queryable, and actionable, by the agent
 itself.
 
@@ -115,7 +115,7 @@ capture-config writes from non-admins (defense in depth).
 | **Inline body cap (KB)** | 64 | Text bodies at or below this size are stored inline in the database; larger text and all binary go to disk. A DB-vs-disk *routing* threshold, not a size limit — nothing is dropped by it. |
 | **Max store (MB)** | 5 | Hard ceiling: any body larger than this keeps only its size + hash, regardless of family policy. `0` = unlimited. This is the real size cap that keeps multi-MB blobs off disk. |
 | **Retention (days)** | 14 | How long transactions are kept before the maintenance job purges them. Set to `0` (or less) to keep forever. See the retention note below. |
-| **Hosts to ignore for incident matching** | the 5 OAST providers | Captured requests are compared against the offline supply-chain incident catalog. That catalog legitimately lists OAST / interaction-server providers (`oastify.com`, `oast.fun`, `mburpcollab.com`, `canarytokens.com`, `pipedream.net`) as indicators, so without this list your own Burp Collaborator callbacks would be flagged on every engagement. Comma-separated. **Clearing the box restores the shipped list** rather than disabling suppression: to see OAST hits, replace it with a host you never use. Per-user, not per-project. |
+| **Hosts to ignore for incident matching** | the 5 OAST providers | Captured requests are compared against the offline supply-chain incident catalog. That catalog legitimately lists OAST / interaction-server providers (`oastify.com`, `oast.fun`, `mburpcollab.com`, `canarytokens.com`, `pipedream.net`) as indicators, so without this list your own OAST callbacks would be flagged on every engagement. Comma-separated. **Clearing the box restores the shipped list** rather than disabling suppression: to see OAST hits, replace it with a host you never use. Per-user, not per-project. |
 | **Store bodies** | On | Master switch for body content. When off, only sizes and hashes are kept, never the body itself. |
 | **Store request bodies** | On | Keep request bodies (independent of responses). |
 | **Store response bodies** | On | Keep response bodies (independent of requests). |
@@ -232,7 +232,7 @@ Unlike the global settings above, this toggle is **per-project**, not shared.
 
 ## Using the TrafficMind view
 
-Open **TrafficMind** from the top navigation. You get a paginated, Burp-style table of
+Open **TrafficMind** from the top navigation. You get a paginated, proxy-style table of
 every captured transaction for the current project.
 
 ![The TrafficMind table view with filters, source badges, and status colors](images/traffic-table.png)
@@ -313,7 +313,7 @@ The AI agent works the captured corpus through a single, code-native tool:
 **[proxy_brain](Proxy-Brain)**. Instead of a fixed menu, the agent writes Python and
 a pre-imported SDK called `redamon` is its only door to the traffic: it reads,
 searches, diffs, decodes, and (in the exploitation phase) replays, fuzzes, and races
-requests, all composed in code. Think of it as a built-in Burp Suite the agent
+requests, all composed in code. Think of it as a built-in web-hacking toolkit the agent
 programs: Repeater, Intruder, Comparer, Sequencer, Decoder, JWT Editor and Autorize
 are all a few lines of `redamon.*`.
 
@@ -334,9 +334,15 @@ manual and writes the code. It is on the project **Tool Matrix** like any other 
   in stealth mode, and bounded by a per-session send budget. Each send goes back
   through the capture proxy, so it is egress-guarded and re-captured with a replay flag
   just like any other traffic.
+- **Browser** (`redamon.browser(id)`) launches a real Chromium **pinned to the origin
+  transaction's host, port and scheme**, again exploitation-phase only and bounded by a
+  per-session action budget, to confirm bugs that only surface after JavaScript runs
+  (DOM-based XSS, single-page-app routes, JS-minted CSRF). Everything it fetches is
+  re-captured as `tool=proxy_brain_browser`, so browser-driven traffic is as searchable
+  and auditable as any replay.
 
 See the dedicated **[proxy_brain](Proxy-Brain)** page for the full SDK, the
-Burp-capability map, the security model, and worked examples.
+capability map, the security model, and worked examples.
 
 ![The proxy_brain traffic tool in the project Tool Matrix](images/traffic-tool-matrix.png)
 

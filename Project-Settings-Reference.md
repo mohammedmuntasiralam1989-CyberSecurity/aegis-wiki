@@ -771,7 +771,7 @@ All custom files have client-side validation before upload. Files are additive a
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| Uploaded JS Files | [] | JS files for analysis without crawling -- from Burp Suite, mobile APKs, DevTools, or authenticated areas (`.js`, `.mjs`, `.map`, `.json`, max 10 MB each, multiple files supported) |
+| Uploaded JS Files | [] | JS files for analysis without crawling -- from a proxy tool, mobile APKs, DevTools, or authenticated areas (`.js`, `.mjs`, `.map`, `.json`, max 10 MB each, multiple files supported) |
 
 > **Note:** JS Recon is passive -- it downloads JS files already discovered by crawlers and analyzes them locally. Secret validation sends one minimally-scoped API request per secret with per-service rate limiting (1 req/sec). See [JS Reconnaissance](JS-Reconnaissance) for full upload schemas, validation rules, and format examples.
 
@@ -1437,7 +1437,7 @@ CVE enrichment turns a Technology node like `Apache 2.4.49` into a list of CVE n
 
 **NVD backend** (`lookup_cves_nvd`): queries `https://services.nvd.nist.gov/rest/json/cves/2.0` with the normalized product name + version. The response contains the full CVE record with both CVSS v3.1 and v2.0 metrics — the parser prefers v3.1 (newer, richer attack-vector data) and falls back to v2.0 only when v3 isn't available. CVSS score and severity are extracted from `metrics.cvssMetricV31[0].cvssData.baseScore` (v3) or `metrics.cvssMetricV2[0].cvssData.baseScore` (v2). The classified severity (`classify_cvss_score`) is recomputed from the score using the standard NVD bands (Critical >= 9.0, High >= 7.0, Medium >= 4.0, Low >= 0.1, None = 0).
 
-**Vulners backend**: queries `https://vulners.com/api/v3/burp/software/` — Vulners' Burp-API endpoint that takes a product+version pair and returns the matching CVE list, EPSS exploit probability scores, and exploit-DB references. Vulners is generally faster and includes more recent CVEs than NVD's REST API but requires an API key for any meaningful query volume.
+**Vulners backend**: queries `https://vulners.com/api/v3/burp/software/` — a Vulners endpoint that takes a product+version pair and returns the matching CVE list, EPSS exploit probability scores, and exploit-DB references. Vulners is generally faster and includes more recent CVEs than NVD's REST API but requires an API key for any meaningful query volume.
 
 **Min CVSS Score filter**: applied client-side after the API response. Setting this above 0 dramatically cuts noise (CVE records with no CVSS score get dropped, which is most third-party CMS plugin CVEs).
 
