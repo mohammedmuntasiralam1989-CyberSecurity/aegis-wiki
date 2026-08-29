@@ -5,7 +5,7 @@ request and response that your reconnaissance tools and your AI agent send to a
 target, tags each one with the scan run and tool that produced it, and gives you a
 searchable history you can browse, export, and hand to the agent. What sets it
 apart from a plain proxy log is the mind: the same captured corpus is wired into
-the AI agent through ten `proxy_*` tools, so it can reason over the traffic,
+the AI agent through **proxy_brain**, a single code tool, so it can reason over the traffic,
 search and diff responses, and even replay and fuzz requests. Think of it as a
 built-in Burp Suite HTTP history that turns itself on with a toggle, attributes
 every request to its source, and is queryable, and actionable, by the agent
@@ -38,7 +38,7 @@ man-in-the-middle proxy. For every transaction the proxy records:
 
 Everything lands in a **TrafficMind** view you reach from the top navigation, where you
 can filter, inspect, export, and delete. The same corpus is exposed to the AI
-agent through a set of `proxy_*` tools so it can review, hunt, and even replay
+agent through **proxy_brain** so it can review, hunt, and even replay
 requests without leaving the platform.
 
 
@@ -49,7 +49,7 @@ flowchart LR
     TARGET --> PROXY
     PROXY --> STORE[("TrafficMind store")]
     STORE --> UI["TrafficMind view<br/>(you)"]
-    STORE --> AGENT["proxy_* tools<br/>(the agent)"]
+    STORE --> AGENT["proxy_brain<br/>(the agent)"]
 ```
 
 ---
@@ -287,7 +287,7 @@ verified before anything is stored, so a target can never forge or read it.
 `execute_nuclei`, `execute_katana`, `execute_ffuf`, `execute_arjun`,
 `execute_wpscan`. So when the agent crawls, fuzzes, or scans a target, that
 traffic is captured too, and becomes searchable and replayable through the
-`proxy_*` tools. OSINT and passive tools (subfinder, naabu, gau, web search, graph
+`proxy_brain` tool. OSINT and passive tools (subfinder, naabu, gau, web search, graph
 queries) are not routed and produce no traffic records, by design.
 
 **Not captured:** `kali_shell` and `execute_code` run arbitrary commands or code,
@@ -307,44 +307,38 @@ interception works out of the box.
 
 ---
 
-## The agent's traffic tools
+## The agent's traffic tool: proxy_brain
 
-The AI agent works the captured corpus through ten tools. Eight are **read-only**
-analysis tools; two are **active** tools that resend traffic and are treated as
-dangerous. You do not call these directly: you ask the agent in plain language and
-it chooses the tool. All of them are strictly scoped to your project and user, so
-the agent can never read or replay another tenant's traffic.
+The AI agent works the captured corpus through a single, code-native tool:
+**[proxy_brain](Proxy-Brain)**. Instead of a fixed menu, the agent writes Python and
+a pre-imported SDK called `redamon` is its only door to the traffic — it reads,
+searches, diffs, decodes, and (in the exploitation phase) replays, fuzzes, and races
+requests, all composed in code. Think of it as a built-in Burp Suite the agent
+programs: Repeater, Intruder, Comparer, Sequencer, Decoder, JWT Editor and Autorize
+are all a few lines of `redamon.*`.
 
-You can see the whole group, and enable or disable each tool per phase, in the
-**Tool Matrix** of the project settings. The two active tools carry a warning glyph.
+> `proxy_brain` replaces the ten former `proxy_*` tools (`proxy_search`, `proxy_get`,
+> `proxy_sitemap`, `proxy_params`, `proxy_grep`, `proxy_diff`, `proxy_to_curl`,
+> `proxy_query`, `proxy_replay`, `proxy_fuzz`). Everything they did is now one line of
+> `redamon.*`.
 
-![The proxy_* traffic tools in the project Tool Matrix](images/traffic-tool-matrix.png)
+You do not call it directly — you ask the agent in plain language and it reads its
+manual and writes the code. It is on the project **Tool Matrix** like any other tool
+(flagged dangerous, since it can emit live traffic).
 
-### Read-only tools
+- **Read / decode** (`redamon.search / get / sitemap / params / grep / diff /
+  to_curl / query / decode / jwt`) work in any phase and are strictly scoped to your
+  project and user — the agent can never read another tenant's traffic.
+- **Active sends** (`redamon.replay / batch / fuzz`) are **host-pinned to the origin
+  request**, allowed only in the exploitation and post-exploitation phases, restricted
+  in stealth mode, and bounded by a per-session send budget. Each send goes back
+  through the capture proxy, so it is egress-guarded and re-captured with a replay flag
+  just like any other traffic.
 
-| Tool | What it gives the agent |
-|---|---|
-| `proxy_search` | The Burp-style history as summaries (no bodies), with the same filters as the UI. |
-| `proxy_get` | The full request or response of one transaction, on demand. |
-| `proxy_sitemap` | The distinct endpoints observed (host + path + method) with hit counts and statuses. |
-| `proxy_params` | Distinct request parameters with sample values and an injectability guess (sequential id / uuid / jwt / base64). |
-| `proxy_grep` | Substring search across response bodies, with a snippet around each match. |
-| `proxy_diff` | A structural diff of two responses (status, length, headers, body). |
-| `proxy_to_curl` | A captured request rendered as a reproducible curl command. |
-| `proxy_query` | Ad-hoc aggregate questions over the corpus (counts, group-bys) via a safe, allowlisted query builder. |
+See the dedicated **[proxy_brain](Proxy-Brain)** page for the full SDK, the
+Burp-capability map, the security model, and worked examples.
 
-### Active tools (emit live traffic)
-
-| Tool | What it does |
-|---|---|
-| `proxy_replay` | Resends a captured request with fields you change (method, path, query, params, headers, cookie, body). The target host is **locked to the original** and cannot be changed, so a replay can never be aimed at a new host. Supports **auth-context swaps** (drop or change the Cookie / Authorization) for IDOR, BOLA, and privilege-escalation testing. Each replay is recorded as a new transaction with a replay flag. |
-| `proxy_fuzz` | Burp-Intruder style: replays one captured request while iterating a list of payloads over a chosen query parameter (capped at 50), returning a per-payload status and length summary so anomalies stand out. |
-
-Because the active tools send traffic, they are gated: allowed only in the
-exploitation and post-exploitation phases, flagged as dangerous in the Tool Matrix,
-and restricted in stealth mode (`proxy_fuzz` is fully disabled in stealth,
-`proxy_replay` is restricted). Replayed requests go back through the capture proxy,
-so they are scope-checked and recorded just like any other traffic.
+![The proxy_brain traffic tool in the project Tool Matrix](images/traffic-tool-matrix.png)
 
 ### Example chat prompts
 
@@ -429,14 +423,14 @@ the proxy container is running.
 
 Either **Store bodies** is off (only sizes and hashes are kept), or the body was
 larger than the inline cap and offloaded. Offloaded bodies are still available in
-the TrafficMind view detail drawer; the agent's `proxy_get` reports when a body was
+the TrafficMind view detail drawer; the agent's `redamon.get` reports when a body was
 offloaded rather than inlined.
 
 ### The agent will not replay or fuzz
 
 The active tools are phase-gated (exploitation and post-exploitation only) and
 restricted in stealth mode. Confirm the project is in a phase that allows them and
-that stealth mode is not blocking `proxy_fuzz`.
+that stealth mode is not blocking `proxy_brain` active sends (redamon.replay/fuzz/batch).
 
 ---
 
@@ -450,7 +444,8 @@ complete schema, the trust-boundary model, and every code reference), read the
 ## Related pages
 
 - [Global Settings](Global-Settings): other operator-level settings (the TrafficMind master switch, runtime options, and per-project routing matrix live in the **⚙ Settings** dialog on the TrafficMind page)
-- [Project Settings Reference](Project-Settings-Reference): the Tool Matrix (which `proxy_*` tools are routed)
-- [AI Agent Guide](AI-Agent-Guide): how the agent uses tools like the `proxy_*` set
+- [Project Settings Reference](Project-Settings-Reference): the Tool Matrix (where `proxy_brain` is enabled per phase)
+- [AI Agent Guide](AI-Agent-Guide): how the agent uses tools like `proxy_brain`
+- [proxy_brain](Proxy-Brain): the agent's code-native traffic tool in full
 - [Rules of Engagement (RoE)](Rules-of-Engagement): scope enforcement that also governs captured traffic
 - [Running Reconnaissance](Running-Reconnaissance): the recon runs that generate captured traffic

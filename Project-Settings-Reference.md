@@ -2225,18 +2225,9 @@ A matrix controlling which tools the agent can use in each operational phase. Ea
 | execute_hydra | -- | ✓ | ✓ |
 | metasploit_console | -- | ✓ | ✓ |
 | msf_restart | -- | ✓ | ✓ |
-| proxy_search | ✓ | ✓ | ✓ |
-| proxy_get | ✓ | ✓ | ✓ |
-| proxy_sitemap | ✓ | ✓ | ✓ |
-| proxy_params | ✓ | ✓ | ✓ |
-| proxy_grep | ✓ | ✓ | ✓ |
-| proxy_diff | ✓ | ✓ | ✓ |
-| proxy_to_curl | ✓ | ✓ | ✓ |
-| proxy_query | ✓ | ✓ | ✓ |
-| proxy_replay | -- | ✓ | ✓ |
-| proxy_fuzz | -- | ✓ | ✓ |
+| proxy_brain | ✓ | ✓ | ✓ |
 
-> The `proxy_*` tools operate on captured HTTP traffic and require **TrafficMind** to be enabled. The eight read tools are passive; `proxy_replay` and `proxy_fuzz` are dangerous (they resend live traffic) and are restricted or forbidden in stealth mode. See the **[TrafficMind](TrafficMind)** wiki page.
+> `proxy_brain` is the agent's single code-native tool for captured HTTP traffic (it replaces the ten former `proxy_*` tools) and requires **TrafficMind** to be enabled. It is available in all phases for reads/decode, but its **active sends** (`redamon.replay` / `fuzz` / `batch`) are refused outside the exploitation and post-exploitation phases and restricted in stealth mode. It is flagged **dangerous** (can emit live traffic). See the **[proxy_brain](Proxy-Brain)** and **[TrafficMind](TrafficMind)** wiki pages.
 
 > `execute_osv_scanner` is passive and fully offline (a local OSV lookup, zero target traffic), so it is available in every phase. `execute_guarddog` is a **DANGEROUS** tool (it downloads the attacker-authored package tarball into the hardened analyzer container) and is restricted to the informational and exploitation phases. Both need the offline OSV database populated once with `./redamon.sh supply-chain-sync npm`. See **[Supply-Chain Scanning](Supply-Chain-Scanning)**.
 

@@ -208,7 +208,7 @@ The agent gathers intelligence without any offensive actions:
 - Discovers hidden parameters with arjun, fuzzes paths with ffuf
 - Uses 50+ Kali tools via kali_shell (nikto, whatweb, testssl, dnsrecon, enum4linux-ng, netexec, etc.)
 
-**Available tools:** query_graph, web_search, cve_intel, shodan, google_dork, execute_curl, execute_httpx, execute_naabu, execute_nmap, execute_nuclei, execute_wpscan, execute_subfinder, execute_gau, execute_amass, execute_katana, execute_jsluice, execute_arjun, execute_ffuf, execute_playwright, execute_osv_scanner, execute_guarddog, kali_shell, proxy_search, proxy_get, proxy_sitemap, proxy_params, proxy_grep, proxy_diff, proxy_to_curl, proxy_query
+**Available tools:** query_graph, web_search, cve_intel, shodan, google_dork, execute_curl, execute_httpx, execute_naabu, execute_nmap, execute_nuclei, execute_wpscan, execute_subfinder, execute_gau, execute_amass, execute_katana, execute_jsluice, execute_arjun, execute_ffuf, execute_playwright, execute_osv_scanner, execute_guarddog, kali_shell, proxy_brain
 
 ### Phase 2: Exploitation
 
@@ -216,7 +216,7 @@ The agent gathers intelligence without any offensive actions:
 
 When the agent identifies a viable attack path, it moves to a **phase transition** to exploitation. This happens two ways: the agent can request it explicitly, or, when it classifies the objective as a concrete attack skill (RCE, XSS, SQLi, and so on) while still in the informational phase, the transition fires **automatically** (`AUTO_TRANSITION_ON_ATTACK_SKILL`) - deciding "this is an RCE engagement" is itself the decision to exploit. Either way, if approval gates are enabled the transition still requires your approval; with gates off (as on isolated lab targets) it proceeds without a click. Prompt exploitation matters because the systematic tree search (Exploit-Path Search) only runs during exploitation, so a faster, well-grounded transition lets it engage sooner instead of stalling in recon.
 
-**Additional tools unlocked:** execute_code, execute_hydra, metasploit_console, msf_restart, proxy_replay, proxy_fuzz
+**Additional tools unlocked:** execute_code, execute_hydra, metasploit_console, msf_restart (proxy_brain's active sends — redamon.replay/fuzz/batch — also unlock here)
 
 **Three classified attack paths + unclassified fallback:**
 
@@ -902,112 +902,49 @@ Resets module context and clears stale state. Use when the console becomes unres
 
 ---
 
-### Traffic tools (proxy_*)
+### Traffic tool: proxy_brain
 
-The next ten tools let the agent work the **captured HTTP traffic** corpus: the
-Burp-style history recorded by the capture proxy. Eight are read-only analysis
-tools; two (`proxy_replay`, `proxy_fuzz`) are active and dangerous. All of them
-require **[TrafficMind](TrafficMind)** to be enabled and are
-strictly scoped to the current project and user. See the
-[TrafficMind](TrafficMind) wiki page for the full guide.
+`proxy_brain` is the agent's single code-native tool for the **captured HTTP
+traffic** corpus (the Burp-style history recorded by the capture proxy). It replaces
+the ten former `proxy_*` tools: the agent writes Python, and a pre-imported SDK,
+`redamon`, is its only door to the traffic. It requires **[TrafficMind](TrafficMind)**
+enabled and is strictly scoped to the current project and user.
 
-### proxy_search
+**Purpose:** hunt and exploit over the captured corpus in code — read, search, diff,
+decode, and (in the exploitation phase) replay, fuzz, and race requests. Anything Burp
+Suite does, the agent composes here.
 
-**Purpose:** Browse the captured HTTP request history (Burp-style), returning transaction summaries only, never bodies.
+**The SDK, in brief** (`redamon` is pre-imported):
 
-Filters mirror the Traffic view: host, method, status class, tool, source, session, run, hasAuth, reflected, only5xx, URL substring (`q`), and body substring (`bodyq`). The ids it returns feed `proxy_get`, `proxy_diff`, and `proxy_to_curl`.
+- **Read** (any phase, tenant-scoped): `search` (history rows), `get` (one full
+  transaction), `sitemap`, `params`, `grep` (body substring), `diff` (compare two
+  responses), `to_curl` (PoC), `query` (allowlisted analytics).
+- **Decode:** `decode` (base64/url/hex/gzip), `jwt(tok).forge(...)` (alg:none / weak
+  secret / claim tampering).
+- **Active** (exploitation phase only): `replay(id, mutate)` (host-pinned resend with
+  fields changed — method/path/query/param/headers/dropHeaders/cookie/body; supports
+  auth-context swaps for IDOR/BOLA), `batch(id, muts, parallel=True)` (concurrent race
+  window), `fuzz(id, param, payloads)` (Burp-Intruder).
+- **Result:** `finding(...)`, `print(...)`.
 
-**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous** (read-only, sends no traffic).
+**The manual.** The agent reads its own cookbook from code — `redamon.manual()` for
+the core SDK + Burp map, `redamon.manual("jwt")` for a technique section (20 sections:
+recon, intruder, sqli, authz, jwt, race, smuggling, cache, injection, decode,
+sequencer, flows, nosql, graphql, lfi, cmdi, cors, xxe, auth, report).
 
----
+**How it runs.** `proxy_brain` executes in the Kali sandbox but holds **no database
+credential**; `redamon` reaches the corpus through the agent's `/traffic/exec` (read)
+and `/traffic/replay` (active) endpoints, authenticated by a signed tag the sandbox
+cannot forge. Active sends are rebuilt **host-pinned to the origin**, pass the egress
+guard, and are **re-captured** into TrafficMind.
 
-### proxy_get
+**Phases:** all phases for reads/decode; active sends (replay/batch/fuzz) are
+Exploitation and Post-Exploitation only. **DANGEROUS** (can emit live traffic, requires
+confirmation). Stealth mode: RESTRICTED (fuzz/batch/rapid replay held back). Bounded by
+a per-session send budget.
 
-**Purpose:** Fetch the full headers and body of ONE captured transaction by id.
-
-Bodies never appear in summaries, so this is how the agent pulls a specific request or response into context (truncated at 12000 characters). `part` selects request, response, or both.
-
-**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
-
----
-
-### proxy_sitemap
-
-**Purpose:** The distinct endpoints (host + path + method) actually observed in captured traffic, with hit counts and status codes.
-
-Answers "what exists" rather than "every request", giving the agent a quick attack-surface map from real traffic.
-
-**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
-
----
-
-### proxy_params
-
-**Purpose:** Distinct request parameters seen across the corpus, with sample values and an injectability guess (sequential id / uuid / jwt / base64).
-
-The lead generator for IDOR / BOLA and injection hunting.
-
-**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
-
----
-
-### proxy_grep
-
-**Purpose:** Case-insensitive substring search across captured response bodies, with a snippet around each match.
-
-Finds reflected input, leaked secrets or keys, stack traces, and hardcoded endpoints.
-
-**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
-
----
-
-### proxy_diff
-
-**Purpose:** Structural diff of two captured responses (status, length, headers, body).
-
-The detection primitive for boolean-blind SQLi, IDOR, and auth-bypass: compare a baseline response against a variant.
-
-**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
-
----
-
-### proxy_to_curl
-
-**Purpose:** Render a captured request as a reproducible `curl` command.
-
-Read-only (produces text, sends nothing). Useful for a PoC, a report, or handoff to `kali_shell`.
-
-**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
-
----
-
-### proxy_query
-
-**Purpose:** Ad-hoc analytical queries over the traffic table via a constrained, allowlisted query builder (no raw SQL).
-
-The escape hatch for counts and group-bys the shaped tools do not cover. Columns, aggregations, operators, and ordering are picked from an allowlist; the tenant scope is always forced in code.
-
-**Phases:** Informational, Exploitation, Post-Exploitation. **Not dangerous.**
-
----
-
-### proxy_replay
-
-**Purpose:** Resend a captured request with fields changed, through the capture proxy.
-
-`mutate` is optional JSON: `{method, path, query, param, headers, dropHeaders, cookie, body}`. The target host, scheme, and port are **pinned to the original transaction** and cannot be changed, so a replay can never be aimed at a different host. Supports **auth-context swaps** (drop or change Cookie / Authorization) for IDOR, BOLA, and privilege-escalation testing. Each replay is recorded as a new transaction with the replay flag.
-
-**Phases:** Exploitation, Post-Exploitation. **DANGEROUS** (emits live traffic, requires confirmation). Stealth mode: RESTRICTED.
-
----
-
-### proxy_fuzz
-
-**Purpose:** Burp-Intruder style replay: iterate a payload set over one query parameter of a captured request.
-
-Returns a per-payload status and length summary so anomalies stand out. Capped at 50 payloads and sent to the origin host only.
-
-**Phases:** Exploitation, Post-Exploitation. **DANGEROUS** (emits live traffic, noisy). Stealth mode: FORBIDDEN.
+See the **[proxy_brain](Proxy-Brain)** page for the full SDK, the Burp-capability map,
+worked examples, and the practice target.
 
 ---
 

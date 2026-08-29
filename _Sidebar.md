@@ -58,6 +58,7 @@
 
 - [Insights Dashboard](Insights-Dashboard)
 - [TrafficMind](TrafficMind)
+- [proxy_brain — the agent's Burp in code](Proxy-Brain)
 - [Pentest Reports](Pentest-Reports)
 - [Attack Surface Graph](Attack-Surface-Graph)
 - [Surface Shaper](Surface-Shaper)
