@@ -9,7 +9,7 @@ The reconnaissance pipeline is RedAmon's core scanning engine — a fully automa
 Make sure you have:
 
 1. A **user** selected (see [User Management](User-Management))
-2. A **project** created with a target domain **or IP/CIDR targets** configured (see [Creating a Project](Creating-a-Project))
+2. A **project** created with a target domain, **IP/CIDR targets**, or a **Domain batch** hostname list configured (see [Creating a Project](Creating-a-Project) and [Domain batch](#domain-batch-scanning-many-domains-in-one-run) below)
 3. The **Red Zone** open with your project selected (see [Red Zone](Red-Zone))
 
 > **Tip:** Use a [Recon Preset](Recon-Presets) when creating your project to quickly configure the pipeline for your use case (e.g., bug bounty, stealth recon, API security audit).
@@ -437,6 +437,56 @@ Results are merged, deduplicated, and classified:
 - Provides attack pattern classification for every vulnerability found
 
 **Additional MITRE output:** MitreData (CWE) and Capec nodes linked to CVE nodes.
+
+---
+
+## Domain batch: scanning many domains in one run
+
+A project set to **Domain batch** targets a list of hostnames spanning several
+domains instead of a single target. RedAmon groups the list by domain and scans
+the groups one after another.
+
+### How the list is grouped
+
+**The domain is the last two labels of a hostname.** So `suba.sub3.domain3.com`
+belongs to `domain3.com` with the prefix `suba.sub3`.
+
+| You paste | Group | Domain | Hosts |
+| --- | --- | --- | --- |
+| `sub1.domain1.com` | 1 | `domain1.com` | `sub1` |
+| `sub2.domain2.it` | 2 | `domain2.it` | `sub2` |
+| `sub3.domain3.com` | 3 | `domain3.com` | `sub3`, `suba.sub3` |
+| `suba.sub3.domain3.com` | | | |
+
+This is the same thing you would do by hand in a single-domain project: the
+domain goes in Target Domain, everything in front of it goes in Subdomain
+Prefixes. A batch therefore scans exactly as a hand-built project would.
+
+One consequence is worth knowing: `foo.example.co.uk` groups under `co.uk`,
+because the rule counts labels rather than consulting a public-suffix list. The
+project form shows you the computed groups before you save, so you always see
+the grouping before it runs.
+
+### What happens when you run it
+
+- **It is one scan, not many.** The batch takes a single row in the Scan queue,
+  one memory reservation and one container. Stop it and the whole batch stops.
+- **The graph fills in as it goes.** The previous recon data is cleared once, at
+  the start. Each group then finishes its whole pipeline and writes to the graph
+  before the next one begins, so every group accumulates into one graph.
+- **You get one new version** covering all the domains, exactly as a
+  single-domain scan produces one version. Run it again for a second version.
+- **Only your hostnames are scanned.** Subdomain discovery is off for a batch.
+- **A failing domain does not stop the rest.** Failures are listed at the end.
+
+The recon drawer shows `Group 2/3` alongside the usual phase progress, since the
+six phases restart for each group.
+
+### Limits
+
+500 hostnames and 50 domains per project. Remember that a batch holds the
+project's single scan slot until every group is done, so a long list is a long
+scan.
 
 ---
 
