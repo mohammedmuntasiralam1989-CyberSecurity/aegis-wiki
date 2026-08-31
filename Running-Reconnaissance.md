@@ -121,18 +121,19 @@ The pipeline is organized into **execution groups**. Modules within each group r
 
 Each phase builds on the previous group's output. You can control which modules run via the **Scan Modules** setting in your project configuration.
 
-### Domain Mode vs. IP Mode
+### Targeting Modes and the Pipeline
 
-The groups below describe the **domain mode** pipeline (the default). When a project uses **IP/CIDR mode** ("Start from IP" enabled), GROUP 1 is replaced:
+The groups below describe the **Single Domain** pipeline (the default). The other two targeting modes change only where GROUP 1 gets its input:
 
-| | Domain Mode | IP/CIDR Mode |
-|---|---|---|
-| **GROUP 1** | Subdomain discovery (5 tools in parallel) + DNS (20 workers) + WHOIS + URLScan | CIDR expansion → Reverse DNS (PTR) per IP → IP WHOIS |
-| **Graph root** | Real Domain node | Mock Domain node (`ip-targets.{project_id}`) |
-| **GAU** | Available | Skipped (archives index by domain) |
-| **GROUPs 3-6** | Unchanged | Unchanged |
+| | Single Domain | IP / CIDR | Domain batch |
+|---|---|---|---|
+| **GROUP 1** | Subdomain discovery (5 tools in parallel) + DNS (20 workers) + WHOIS + URLScan | CIDR expansion → Reverse DNS (PTR) per IP → IP WHOIS | Filtered DNS + WHOIS on the group's listed hostnames only (no discovery) |
+| **Graph root** | Real Domain node | Mock Domain node (`ip-targets.{project_id}`) | One real Domain node per group |
+| **GROUPs 3-6** | Unchanged | Unchanged | Unchanged, run per group |
 
 In IP mode, each target IP is resolved via PTR to discover its hostname. When no PTR record exists, a mock hostname is generated (e.g., `192-168-1-1`). The remaining groups (port scan through MITRE enrichment) run identically.
+
+**Domain batch** runs this same Single-Domain pipeline once per domain group, one group after another, accumulating every group into a single graph and a single version. Subdomain discovery is off, so only the hostnames you listed are scanned. See [Domain batch](#domain-batch-scanning-many-domains-in-one-run) below for the full walkthrough.
 
 ---
 

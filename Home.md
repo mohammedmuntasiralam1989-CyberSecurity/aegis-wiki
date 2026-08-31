@@ -19,7 +19,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Getting Started](Getting-Started) | Prerequisites, installation, environment setup, first launch |
 | [Deploying to a Server](Deploying-to-a-Server) | Put a full instance on a public Linux server (EC2, DigitalOcean, Hetzner) over HTTPS with one command |
 | [User Management](User-Management) | Creating users, switching between users, deleting users |
-| [Creating a Project](Creating-a-Project) | Setting up a target (domain or IP/CIDR), configuring scan modules, the 16-tab project form |
+| [Creating a Project](Creating-a-Project) | Setting up a target (single domain, IP/CIDR, or a Domain batch of many domains), configuring scan modules, the 16-tab project form |
 | [Recon Presets](Recon-Presets) | 21 built-in presets, user-saved presets, AI-generated presets -- configure 328+ parameters in one click |
 | [Global Settings](Global-Settings) | LLM providers, tool API keys (Tavily, Shodan, SerpAPI), agent skill management |
 
@@ -99,7 +99,7 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 
 **Key capabilities:**
 
-- **Automated Reconnaissance** — parallelized fan-out/fan-in scanning pipeline that maps an entire attack surface from a domain or IP/CIDR targets
+- **Automated Reconnaissance** - parallelized fan-out/fan-in scanning pipeline that maps an entire attack surface from a domain, IP/CIDR targets, or a Domain batch of many domains scanned in turn
 - **AI-Powered Pentesting** — autonomous agent that reasons, selects tools, executes exploits, and runs independent tools in parallel via Wave Runner
 - **Network Vulnerability Scanning** — GVM/OpenVAS integration with 170,000+ NVTs
 - **GitHub Secret Hunting** — discover leaked credentials and API keys

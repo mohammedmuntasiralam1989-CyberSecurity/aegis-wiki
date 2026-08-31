@@ -57,13 +57,19 @@ This is the only tab with **required fields**. Everything else has sensible defa
 
 #### Targeting Mode
 
-At the top of this tab, choose your targeting mode:
+At the top of this tab, choose one of **three** targeting modes. This choice is
+**locked after project creation** - you cannot switch modes on an existing project.
 
-| Field | Default | Description |
-|-------|---------|-------------|
-| **Start from IP** | false | Toggle between **domain mode** (default) and **IP/CIDR mode**. This choice is **locked after project creation** — you cannot switch modes on an existing project |
+| Mode | Target | Use it when |
+|------|--------|-------------|
+| **Single Domain** (default) | one root domain plus optional subdomain prefixes | you are assessing one domain or hostname |
+| **IP / CIDR** | a list of IP addresses or CIDR ranges | you only have addresses, or a private/internal range |
+| **Domain batch** | a list of hostnames spanning several domains | you have many hosts across different domains to scan in one go |
 
-#### Domain Mode (default)
+All three run the **same** pipeline; they differ only in how the target is named.
+Domain batch is covered in its own section [below](#domain-batch-mode).
+
+#### Single Domain Mode (default)
 
 | Field | Description |
 |-------|-------------|
@@ -113,6 +119,58 @@ When **"Start from IP"** is enabled, domain-specific fields are hidden and repla
 > **Note:** CIDR ranges like `/30` produce fewer hosts than you might expect — Python's `ip_network.hosts()` excludes the network address and broadcast address. For example, `192.168.1.0/30` (4 IPs) yields only 2 scannable hosts: `.1` and `.2`.
 
 **Stealth Mode** remains available in IP mode.
+
+#### Domain Batch Mode
+
+When **Domain batch** is selected, the single-target fields are replaced with a
+**Hostnames** list. Paste or upload one hostname per line (comma, semicolon, and
+space separators also work), then RedAmon groups them by domain and shows the
+computed groups in a preview before you save.
+
+| Field | Description |
+|-------|-------------|
+| **Project Name** | A descriptive name for your assessment |
+| **Hostnames** | The list of hostnames to scan, one per line (or comma/space separated). Up to 500 hostnames across 50 domains |
+
+**How the list is grouped - the last two labels are the domain.** So
+`suba.sub3.domain3.com` belongs to `domain3.com` with the prefix `suba.sub3`. This
+is exactly what you would do by hand in Single Domain mode (the domain goes in
+Target Domain, everything in front goes in Subdomain Prefixes), so a batch and a
+hand-built project scan identically. One consequence worth knowing:
+`foo.example.co.uk` groups under `co.uk`, because the rule counts labels rather
+than consulting a public-suffix list. The preview always shows the grouping
+before you save, so it is never a surprise.
+
+| You enter | Group | Domain | Hosts |
+|-----------|-------|--------|-------|
+| `sub1.domain1.com` | 1 | `domain1.com` | `sub1` |
+| `sub2.domain2.it` | 2 | `domain2.it` | `sub2` |
+| `sub3.domain3.com` | 3 | `domain3.com` | `sub3`, `suba.sub3` |
+| `suba.sub3.domain3.com` | | | |
+
+A group that is just a bare root domain (e.g. `example.com` with no prefix) is
+valid and scans only that one host.
+
+**What happens when you run a Domain batch:**
+- It is **one scan**, not many. The batch takes a single row in the scan queue,
+  one memory reservation and one container. Stopping it stops the whole batch.
+- The graph is cleared **once**, before the first group. Each group then completes
+  its whole pipeline and writes its results **before the next group starts**, so
+  every group accumulates into a single graph. The run produces **one** new
+  version covering every domain, exactly as a single-domain scan produces one.
+- **Only the hostnames you list are scanned** - subdomain discovery is off for a
+  batch, including for a bare-root group.
+- A **failing domain does not stop the batch**; the remaining groups still run and
+  the failures are listed at the end. The run only fails outright if every group
+  failed.
+- The recon drawer shows **Group 2/3** alongside the usual phase progress, because
+  the six phases restart for each group.
+
+**Limits:** 500 hostnames and 50 domains per project. A batch holds the project's
+single scan slot until every group is done, so a long list is a long scan - for a
+first end-to-end run, three or four groups is plenty to confirm sequencing.
+
+> **[Running Reconnaissance - Domain batch](Running-Reconnaissance#domain-batch-scanning-many-domains-in-one-run)** covers what to watch while a batch runs.
 
 #### Scan Modules
 
