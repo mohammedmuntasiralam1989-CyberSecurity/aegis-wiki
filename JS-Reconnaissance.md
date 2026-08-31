@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/js-reconnaissance](https://www.redamon.org/docs/js-reconnaissance)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # JS Reconnaissance
 
 <!-- Screenshot: js-recon-settings.png — The JS Recon Scanner section in project settings showing the master toggle, analysis scope, detection module toggles, key validation, custom extension files, and manual JS file upload -->

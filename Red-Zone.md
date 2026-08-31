@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/red-zone](https://www.redamon.org/docs/red-zone)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Red Zone
 
 The **Red Zone** (`/graph`) is the primary interface of RedAmon. This is where you visualize your attack surface, launch scans, interact with the AI agent, and explore findings. This page gives you a complete tour of every element on screen.

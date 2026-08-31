@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/chat-skills](https://www.redamon.org/docs/chat-skills)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Chat Skills
 
 Chat Skills are on-demand reference documents you inject into the AI agent's context during a live pentest session using the `/skill` command or the skill picker button. Unlike [Agent Skills](Agent-Skills) (which drive classification, phase routing, and tool selection end-to-end), Chat Skills are tactical -- tool playbooks, vulnerability theory, framework-specific notes -- that give the agent instant expertise exactly when you need it.

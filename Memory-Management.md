@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/memory-management](https://www.redamon.org/docs/memory-management)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Memory Management
 
 RedAmon runs everything on a single host: the databases (Neo4j and Postgres), the AI agent, the web app, and, on demand, several recon scans. Each scan launches its own set of tool containers (naabu, httpx, katana, nuclei, gau, and so on), so a few parallel scans can add up to a lot of memory very quickly.

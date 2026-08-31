@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/knowledge-base-web-search](https://www.redamon.org/docs/knowledge-base-web-search)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Knowledge Base & Web Search
 
 The Knowledge Base (KB) adds **offline, RAG-enhanced search** to the RedAmon agent. Instead of relying solely on Tavily web search, the agent queries a local vector index (FAISS) and graph database (Neo4j) populated with curated security datasets. When the local KB produces high-confidence results, Tavily is skipped entirely. When confidence is low, KB and Tavily results are merged automatically.

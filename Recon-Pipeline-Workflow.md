@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/recon-pipeline-workflow](https://www.redamon.org/docs/recon-pipeline-workflow)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Recon Pipeline Workflow
 
 The **Workflow View** is an interactive visual representation of the entire reconnaissance pipeline. Instead of navigating through individual settings tabs, you see every module, its data dependencies, and how information flows from target input through discovery, scanning, probing, enumeration, and vulnerability assessment -- all in a single horizontal diagram.

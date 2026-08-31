@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/insights-dashboard](https://www.redamon.org/docs/insights-dashboard)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Insights Dashboard
 
 The **Insights Dashboard** (`/insights`) provides a comprehensive analytics view of your project's security posture. It aggregates data from reconnaissance, vulnerability scanning, AI agent activity, and attack chain execution into interactive charts, KPI cards, and detailed tables — giving you a single-pane-of-glass overview of your entire engagement.

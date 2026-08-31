@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/reverse-shells](https://www.redamon.org/docs/reverse-shells)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Reverse Shells — Live Session Interaction
 
 The **Reverse Shell** tab (formerly "Remote Shells") provides a unified view of every active session established by the AI agent — meterpreter shells, raw reverse/bind shells, background handlers, and netcat listeners. Sessions appear automatically within seconds of being opened, and each one can be interacted with directly from the browser.

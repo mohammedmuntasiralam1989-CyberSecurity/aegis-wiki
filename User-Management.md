@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/user-management](https://www.redamon.org/docs/user-management)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # User Management
 
 RedAmon includes a built-in authentication system with two roles: **Admin** and **Standard**. Users log in with email and password, and the admin controls who can access the platform.

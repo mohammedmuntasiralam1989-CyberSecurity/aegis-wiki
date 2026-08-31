@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/recon-presets](https://www.redamon.org/docs/recon-presets)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Recon & Project Presets
 
 RedAmon has two preset systems that let you skip manual configuration:

@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/supply-chain-scanning](https://www.redamon.org/docs/supply-chain-scanning)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Supply-Chain Scanning
 
 The **Supply-Chain Scanner** detects **known-malicious** (`MAL-`) and **known-vulnerable** (`CVE` / `GHSA`) software packages across a target's dependency surface, verdicted **fully offline** against a local copy of the [OSV](https://osv.dev) database. It ships as **three layers** that share one engine and one graph model, so a repository scan, a live-target harvest, and an on-demand agent lookup all dedup into the same `Package` and `MalPackageFinding` nodes.

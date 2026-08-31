@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/scan-timeline](https://www.redamon.org/docs/scan-timeline)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Scan Timeline
 
 **Scan Timeline** gives every RedAmon project a *history* of its recon scans. Instead of each new scan silently wiping and rebuilding the graph, you can keep each full scan as an immutable **version**: a point-in-time snapshot of the entire attack-surface graph. From there you can view any past version read-only, **activate** any version to make it the live graph the agent works on, **compare** two versions field by field (**Recon Delta**), rename/pin/delete versions (**Version Manager**), and **schedule** future scans to run automatically. The **Scans** tab collects all of that scan lifecycle in one place: what will run, what is running or waiting, and what already ran.

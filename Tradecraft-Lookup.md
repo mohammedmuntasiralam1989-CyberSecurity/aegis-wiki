@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/tradecraft-lookup](https://www.redamon.org/docs/tradecraft-lookup)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Tradecraft Lookup
 
 The **Tradecraft Lookup** tool gives the agent a personal, user-curated catalog of trusted offensive-security knowledge URLs — HackTricks, PayloadsAllTheThings, CVE PoC repos, vendor research blogs — and lets it pull the exact page it needs **mid attack chain**.

@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/agent-skills](https://www.redamon.org/docs/agent-skills)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Agent Skills
 
 RedAmon uses **agent skills** to guide the AI agent through specific exploitation workflows. Each skill defines the tools, workflow steps, and phase-specific behavior the agent follows when executing an attack. Skills are divided into two categories: **built-in skills** (shipped with RedAmon) and **user skills** (custom `.md` files you upload).

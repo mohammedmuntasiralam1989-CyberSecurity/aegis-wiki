@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/attack-surface-graph](https://www.redamon.org/docs/attack-surface-graph)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Attack Surface Graph
 
 RedAmon uses a **Neo4j graph database** as the single source of truth for every finding. The graph stores the complete topology of the target's attack surface as an interconnected knowledge graph, enabling both visual exploration in the webapp and intelligent querying by the AI agent.

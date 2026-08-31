@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/troubleshooting](https://www.redamon.org/docs/troubleshooting)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Troubleshooting
 
 Common issues and their solutions when running RedAmon.

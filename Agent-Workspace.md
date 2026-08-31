@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/agent-workspace](https://www.redamon.org/docs/agent-workspace)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Agent Workspace
 
 > **Watch the demo:** [RedAmon Agent Workspace: AI Runs 4 Parallel Pentests and Writes Its Own Report (YouTube)](https://youtu.be/dkgIk78T7Hw) — one prompt, four concurrent `job_spawn` scans, live FileSystem Drawer activity, auto-generated `notes/REPORT.md`, and a downloadable evidence bundle. Shows every concept on this page in action against a deliberately vulnerable lab target.

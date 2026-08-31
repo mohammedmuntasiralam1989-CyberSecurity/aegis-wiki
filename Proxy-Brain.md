@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/proxy-brain](https://www.redamon.org/docs/proxy-brain)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # proxy_brain: web hacking in code
 
 `proxy_brain` is the AI agent's single, code-native tool for working the captured

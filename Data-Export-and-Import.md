@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/data-export-and-import](https://www.redamon.org/docs/data-export-and-import)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Data Export & Import
 
 RedAmon provides multiple ways to export scan data, back up projects, and import previously exported projects. This page covers all export and import capabilities.

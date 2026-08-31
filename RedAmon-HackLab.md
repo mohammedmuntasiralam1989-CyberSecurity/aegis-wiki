@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/redamon-hacklab](https://www.redamon.org/docs/redamon-hacklab)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # RedAmon HackLab
 
 <p align="center">

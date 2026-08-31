@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/secret-multiscanner](https://www.redamon.org/docs/secret-multiscanner)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Secret Multiscanner
 
 The **Secret Multiscanner** is RedAmon's deep secret-scanning engine. It searches **14 different kinds of target** for exposed credentials using **1060 detectors**, and it can go one step further than any regex scanner: it calls the owning service's API with the credential it found and tells you whether it is *actually live*.

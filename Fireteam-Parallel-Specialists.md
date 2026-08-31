@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/fireteam-parallel-specialists](https://www.redamon.org/docs/fireteam-parallel-specialists)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Fireteam — Parallel Specialist Sub-Agents
 
 The **Fireteam** is RedAmon's mechanism for fanning out the AI Agent into N specialist sub-agents that investigate independent angles of the same target in parallel, then merge their findings back into a single consolidated chat surface. It turns what would normally be a sequential investigation ("first map the auth surface, then the route map, then the security headers") into a concurrent one — three specialists working at the same time on the same target, each with its own focused mission, each pausing for your approval on its own dangerous tools, all visible in one unified card on your screen.

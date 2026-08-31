@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/graphql-security-testing](https://www.redamon.org/docs/graphql-security-testing)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # GraphQL Security Testing
 
 The GraphQL security testing module is a dedicated scanner for GraphQL APIs. It discovers GraphQL endpoints across the attack surface, tests each for exposed introspection, extracts and hashes the schema, flags sensitive fields, and optionally runs the external [graphql-cop](https://github.com/dolevf/graphql-cop) Docker container for 12 additional misconfiguration checks.

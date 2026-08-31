@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/vhost-and-sni-enumeration](https://www.redamon.org/docs/vhost-and-sni-enumeration)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # VHost & SNI Enumeration
 
 The **VHost & SNI** module discovers hidden virtual hosts living on each target IP. Modern infrastructure routinely puts dozens of distinct applications behind a single IP — admin panels, staging environments, internal APIs, k8s ingress backends — and DNS rarely advertises all of them. The module probes every candidate hostname against every target IP at **two layers** (HTTP `Host:` header **and** TLS SNI) and flags responses that diverge from the bare-IP baseline.

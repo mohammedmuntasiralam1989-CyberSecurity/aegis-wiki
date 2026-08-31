@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/deploying-to-a-server](https://www.redamon.org/docs/deploying-to-a-server)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Deploying RedAmon to a Server
 
 RedAmon normally runs on your own machine at `http://localhost:3000`. This guide is for the other case: **putting a full RedAmon instance on a Linux server on the internet** - an AWS EC2 box, a DigitalOcean droplet, a Hetzner server, or bare metal - so you (and your teammates) can reach it from a browser over HTTPS.

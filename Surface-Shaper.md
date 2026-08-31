@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/surface-shaper](https://www.redamon.org/docs/surface-shaper)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Surface Shaper
 
 The **Surface Shaper** lets you define a focused attack surface from the full reconnaissance graph using natural language. Instead of working with every discovered node, you describe the subset you care about and the AI generates a Cypher query that carves out exactly that slice.

@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/cypherfix-automated-remediation](https://www.redamon.org/docs/cypherfix-automated-remediation)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # CypherFix — Automated Vulnerability Remediation
 
 CypherFix is RedAmon's automated remediation pipeline. It takes the vulnerabilities, CVEs, secrets, and attack chain findings stored in your Neo4j graph, triages and prioritizes them using an AI agent, then sends a second AI agent to clone your repository, implement code fixes, and open pull requests — all from within the RedAmon interface.

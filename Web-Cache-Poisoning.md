@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/web-cache-poisoning](https://www.redamon.org/docs/web-cache-poisoning)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Web Cache Poisoning
 
 The Web Cache Poisoning (WCP) module is RedAmon's active scanner for **web cache poisoning** and **web cache deception**. Given the live URLs that earlier recon stages discovered, it finds URLs served through a cache and tests whether an attacker-controlled, *unkeyed* request component (a header, a query parameter, or a path trick) can be smuggled into a **shared cache entry** and then served to every other visitor.

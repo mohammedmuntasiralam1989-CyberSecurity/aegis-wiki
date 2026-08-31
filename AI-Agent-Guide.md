@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/ai-agent-guide](https://www.redamon.org/docs/ai-agent-guide)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # AI Agent Guide
 
 The AI Agent is RedAmon's autonomous pentesting engine — a LangGraph-based system that reasons about your attack surface, selects security tools, executes exploits, and reports findings, all through a real-time chat interface. This guide walks you through every aspect of using the agent.

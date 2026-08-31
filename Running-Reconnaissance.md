@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/running-reconnaissance](https://www.redamon.org/docs/running-reconnaissance)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Running Reconnaissance
 
 The reconnaissance pipeline is RedAmon's core scanning engine — a fully automated, **parallelized** process that maps your target's entire attack surface using a **fan-out / fan-in** architecture. Independent modules run concurrently via `ThreadPoolExecutor`, while data-dependent steps run sequentially. This page explains how to launch a scan, monitor its progress, and understand the results.

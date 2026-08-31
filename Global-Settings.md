@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/global-settings](https://www.redamon.org/docs/global-settings)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Global Settings (User-Scoped)
 
 Global Settings is the personal configuration page for the current user. Settings configured here apply **across all projects**. It is accessible from the **gear icon** in the top navigation bar (far right).

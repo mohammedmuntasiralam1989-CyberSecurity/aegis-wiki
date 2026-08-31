@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/subdomain-takeover-detection](https://www.redamon.org/docs/subdomain-takeover-detection)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Subdomain Takeover Detection
 
 The **Subdomain Takeover** module is a layered scanner that finds dangling DNS records whose third-party target can still be claimed by an attacker (expired Heroku apps, decommissioned S3 buckets, dead GitHub Pages, orphaned NS delegations, etc.). It stacks three independent detection engines, deduplicates their output, scores each finding against a confidence model, and emits `Vulnerability` nodes with `source="takeover_scan"`.

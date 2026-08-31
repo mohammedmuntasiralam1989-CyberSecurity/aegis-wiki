@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs](https://www.redamon.org/docs)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # RedAmon Wiki
 
 > **Legal Disclaimer**: This tool is intended for **authorized security testing**, **educational purposes**, and **research only**. Never use this system to scan, probe, or attack any system you do not own or have explicit written permission to test. Read the [full disclaimer](../DISCLAIMER.md).

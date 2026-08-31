@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/github-secret-hunting](https://www.redamon.org/docs/github-secret-hunting)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # GitHub Secret Hunting
 
 RedAmon includes a **GitHub Secret Hunter** module that searches GitHub repositories for exposed secrets, API keys, and credentials related to your target. It runs as an independent module (separate from the recon pipeline), triggered from the Red Zone toolbar.

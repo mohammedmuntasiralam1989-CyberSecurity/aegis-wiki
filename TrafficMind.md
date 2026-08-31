@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/trafficmind](https://www.redamon.org/docs/trafficmind)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # TrafficMind
 
 **TrafficMind** is RedAmon's AI-aware HTTP capture layer. It records every HTTP

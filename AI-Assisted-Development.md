@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/ai-assisted-development](https://www.redamon.org/docs/ai-assisted-development)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # AI-Assisted Development — Ship Perfect PRs
 
 > **TL;DR**: RedAmon provides two battle-tested prompts that tell an AI coding agent *exactly* how to integrate a new tool — covering every file, every dependency, every layer. Combined with the iterative review workflow below, contributors consistently ship PRs that pass review on the first submission.

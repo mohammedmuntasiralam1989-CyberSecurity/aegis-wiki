@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/playwright-browser-automation](https://www.redamon.org/docs/playwright-browser-automation)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Playwright Browser Automation
 
 The AI agent can use **Playwright** to interact with web applications through a real headless Chromium browser. This is essential for testing modern JavaScript-heavy applications, SPAs, and any page where `curl` only returns empty loader HTML.

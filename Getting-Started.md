@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/getting-started](https://www.redamon.org/docs/getting-started)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Getting Started
 
 For installation instructions, environment setup, build commands, and first launch, see the **[README.md](https://github.com/samugit83/redamon#quick-start)** in the main repository.

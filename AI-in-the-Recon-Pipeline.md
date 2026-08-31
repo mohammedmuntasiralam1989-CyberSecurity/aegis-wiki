@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/ai-in-the-recon-pipeline](https://www.redamon.org/docs/ai-in-the-recon-pipeline)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # AI in the Recon Pipeline
 
 ## On this page

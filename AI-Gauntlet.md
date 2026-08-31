@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/ai-gauntlet](https://www.redamon.org/docs/ai-gauntlet)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # AI Gauntlet
 
 > **An LLM doesn't need a CVE to be exploited, just the right words. AI Gauntlet

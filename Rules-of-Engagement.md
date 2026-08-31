@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/rules-of-engagement](https://www.redamon.org/docs/rules-of-engagement)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Rules of Engagement (RoE)
 
 RedAmon supports **Rules of Engagement** — the formal constraints that govern every penetration testing engagement. Upload a RoE document (PDF, TXT, MD, or DOCX) when creating a project, and an LLM automatically parses it into structured settings that are enforced across the entire platform: the recon pipeline, the AI agent, and all tool executions.

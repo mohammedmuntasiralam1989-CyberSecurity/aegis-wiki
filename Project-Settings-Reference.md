@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/project-settings-reference](https://www.redamon.org/docs/project-settings-reference)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Project Settings Reference
 
 Every project in RedAmon has **245+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.

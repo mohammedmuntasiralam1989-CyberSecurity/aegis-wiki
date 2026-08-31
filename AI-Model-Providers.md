@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/ai-model-providers](https://www.redamon.org/docs/ai-model-providers)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # AI Model Providers
 
 RedAmon supports **twelve AI providers** out of the box, giving you access to **400+ language models** through a single, unified interface. The model selector in project settings dynamically fetches available models from each configured provider — no hardcoded lists, no manual updates.

@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/mcp-tool-plugins](https://www.redamon.org/docs/mcp-tool-plugins)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # MCP Tool Plugins
 
 The **MCP Tool Plugins** section in Global Settings lets you plug any Model-Context-Protocol (MCP) server into RedAmon's agent — Shodan, GitHub, Burp, your own internal tools — without editing code, rebuilding containers, or running database migrations. Each MCP server you add becomes a *tool plugin* that extends the agent's tool arsenal. Add one in two clicks via Quick Add presets or a manual form. The tools the plugin exposes are auto-injected into the agent's system prompt and become available in every project's Tool Matrix.

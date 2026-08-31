@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/adversarial-ai-recon](https://www.redamon.org/docs/adversarial-ai-recon)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Adversarial AI Recon
 
 ## On this page

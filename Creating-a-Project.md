@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/creating-a-project](https://www.redamon.org/docs/creating-a-project)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Creating a Project
 
 Projects are the core organizational unit in RedAmon. Each project represents a single target — either a **domain** or a set of **IP addresses / CIDR ranges** — and contains all the configuration for how to scan, analyze, and test it. This page walks you through creating a project with the 16-tab configuration form.
