@@ -257,6 +257,19 @@ The phishing attack path targets **human factors** rather than software vulnerab
 
 > **Deep dive**: For the full payload matrix, all Metasploit fileformat modules, AV evasion techniques, SMTP configuration, troubleshooting, and example scenarios, see the **[Agent Skills > Social Engineering Simulation](Agent-Skills#phishing--social-engineering)** page.
 
+#### Reverse Shells on the Same LAN (No Tunnel)
+
+When your target is on the same local network as RedAmon (a typical **internal pentest**), you do **not** need a tunnel. The catch is which IP to use as **LHOST**: the agent's tools run inside the `kali-sandbox` container on a private `172.x` Docker network that the target cannot reach, so the address a target must connect back to is your **host machine's LAN IP** (e.g. your Kali VM's `192.168.x.x`). RedAmon forwards port `4444` from the host into the sandbox, so a reverse shell arrives at `host-LAN-IP:4444` and is handed to the listener inside the container.
+
+RedAmon detects your host's LAN IP automatically and offers it for you:
+
+- **In the settings UI** — the LHOST field shows a **"Detected (default route): 192.168.x.x — Use this"** one-click fill (Agent Behaviour tab, and the in-graph Agent settings drawer).
+- **In chat** — when LHOST is unset, the agent proposes the detected IP instead of guessing the unreachable `172.x` address.
+
+If the default-route interface is not the one that reaches the target (for example you reach an internal target over a **VPN**), override detection by setting `HOST_LAN_IP=<ip>` in your `.env` and running `./redamon.sh up`. Detection is never persisted, so it re-detects whenever you change networks.
+
+> **Note:** this covers reverse shells and outbound tooling. Attacks where the target must connect back on *other* ports (NTLM relay / coercion on 445/80/389) are not yet supported on the default bridge network and are tracked separately.
+
 #### Tunnel Providers (Reverse Shells over NAT)
 
 If your attacker machine is behind NAT or in a cloud environment, you can route reverse shell traffic through a **TCP tunnel** instead of manually configuring LHOST/LPORT. RedAmon supports two tunnel providers:
