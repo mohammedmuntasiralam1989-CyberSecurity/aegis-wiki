@@ -33,6 +33,7 @@
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection)
 - [VHost & SNI Enumeration](VHost-and-SNI-Enumeration)
 - [Web Cache Poisoning](Web-Cache-Poisoning)
+- [Origin Discovery](Origin-Discovery)
 - [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning)
 - [GitHub Secret Hunting](GitHub-Secret-Hunting)
 - [Secret Multiscanner](Secret-Multiscanner)
@@ -48,6 +49,7 @@
 - [Tradecraft Lookup](Tradecraft-Lookup)
 - [Playwright Browser Automation](Playwright-Browser-Automation)
 - [CypherFix — Automated Remediation](CypherFix-Automated-Remediation)
+- [Noise Gate](Noise-Gate)
 - [Rules of Engagement (RoE)](Rules-of-Engagement)
 
 **HackLab**

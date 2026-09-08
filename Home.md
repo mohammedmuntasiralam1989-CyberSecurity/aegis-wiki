@@ -53,6 +53,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Subdomain Takeover Detection](Subdomain-Takeover-Detection) | Layered takeover scanner -- Subjack + Nuclei takeover templates + BadDNS (AGPL-3.0 isolated sidecar), dedup across tools, confidence scoring, verdicts |
 | [VHost & SNI Enumeration](VHost-and-SNI-Enumeration) | Hidden virtual host discovery via L7 (HTTP Host header) + L4 (TLS SNI) probes per candidate hostname; reveals reverse-proxy / k8s ingress / Cloudflare routing |
 | [Web Cache Poisoning](Web-Cache-Poisoning) | Active web cache poisoning + deception scanner -- WCVS breadth sweep then a RedAmon-native 5-phase confirmation (cache oracle, isolated cache-buster, framework hypotheses, baseline&rarr;poison&rarr;clean persistence, confidence scoring); reflected + non-reflective detection, benign canaries, every UI parameter explained |
+| [Origin Discovery](Origin-Discovery) | Unmasks the real origin server behind a CDN/WAF -- gathers candidate IPs from non-CDN subdomains, SPF/MX, crt.sh, favicon hash, Shodan/Censys/FOFA/ZoomEye, OTX/VirusTotal, and SecurityTrails/ViewDNS DNS history, then confirms each with a weighted HTML+cert+header similarity probe (fail-closed SSRF gate, per-scan search budget); writes IP + HAS_ORIGIN + a waf_bypass Vulnerability |
 | [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning) | Network-level scanning with OpenVAS, scan profiles, viewing results |
 | [GitHub Secret Hunting](GitHub-Secret-Hunting) | Creating a GitHub token, configuring and running secret scans |
 | [Secret Multiscanner](Secret-Multiscanner) | Deep secret scanning across 14 sources with 1060 detectors and live API verification |
@@ -67,6 +68,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Agent Skills](Agent-Skills) | Built-in skills (CVE, SQLi, XSS, brute force, phishing, DoS), user-defined agent skills, classification badge, skill authoring |
 | [Chat Skills](Chat-Skills) | On-demand reference injection via `/skill` command -- tool playbooks, vulnerability guides, framework notes |
 | [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
+| [Noise Gate](Noise-Gate) | AI real/noise verdicts per finding, and muting noise so it is hidden from the graph, reports and the AI agent |
 | [Rules of Engagement (RoE)](Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
 
 ### Analysis & Reporting
