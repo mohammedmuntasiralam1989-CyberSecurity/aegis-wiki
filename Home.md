@@ -69,6 +69,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [MCP Tool Plugins](MCP-Tool-Plugins) | Plug any Model-Context-Protocol server into the agent as a tool plugin — 39 prefilled presets (Shodan, GitHub, Hugging Face, Censys, mitmproxy, …), Test/Discover button, phase-aware Tool Matrix integration |
 | [Agent Skills](Agent-Skills) | Built-in skills (CVE, SQLi, XSS, brute force, phishing, DoS), user-defined agent skills, classification badge, skill authoring |
 | [Chat Skills](Chat-Skills) | On-demand reference injection via `/skill` command -- tool playbooks, vulnerability guides, framework notes |
+| [CVE Intel](CVE-Intel) | Structured CVE intelligence for the agent — exploitability scoring, KEV status, EPSS, public PoC links, and Nuclei template availability via the `vulnx` CLI (the structured query axis that semantic search can't answer) |
 | [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
 | [Priority Board](Priority-Board) | Deterministic ranking of every finding by exploitability and exposure, and muting so noise is hidden from the graph, reports and the AI agent |
 | [Rules of Engagement (RoE)](Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
@@ -97,6 +98,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | Page | What You'll Learn |
 |------|-------------------|
 | [Project Settings Reference](Project-Settings-Reference) | Complete reference for all 245+ configurable parameters |
+| [XBOW Validation Benchmark](XBOW-Validation-Benchmark) | Evaluation of the RedAmon agent on the 104 XBOW web targets — 101/104 (97.1%) solved fully black-box, every solve backed by an unedited session transcript and a reproducible walkthrough |
 | [Troubleshooting](Troubleshooting) | Common issues, container management, GVM feed sync |
 
 ---

@@ -47,6 +47,7 @@
 - [Agent Skills](Agent-Skills)
 - [Chat Skills](Chat-Skills)
 - [Tradecraft Lookup](Tradecraft-Lookup)
+- [CVE Intel](CVE-Intel)
 - [Playwright Browser Automation](Playwright-Browser-Automation)
 - [CypherFix — Automated Remediation](CypherFix-Automated-Remediation)
 - [Priority Board](Priority-Board)
@@ -77,4 +78,5 @@
 
 - [Project Settings Reference](Project-Settings-Reference)
 - [Memory Management](Memory-Management)
+- [XBOW Validation Benchmark](XBOW-Validation-Benchmark)
 - [Troubleshooting](Troubleshooting)
