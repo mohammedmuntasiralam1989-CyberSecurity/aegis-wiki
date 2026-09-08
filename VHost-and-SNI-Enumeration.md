@@ -548,5 +548,6 @@ The module ships with **282 tests across 11 files** (~4,000 lines, ~282/282 pass
 - [Running Reconnaissance](Running-Reconnaissance#group-6-phase-a-nuclei--graphql-security--subdomain-takeover--vhost--sni-parallel) -- execution model
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection) -- sister GROUP 6 Phase A scanner (kindred concept: both expose hidden infrastructure)
 - [GraphQL Security Testing](GraphQL-Security-Testing) -- another sibling GROUP 6 Phase A scanner
+- [Origin Discovery](Origin-Discovery) -- sibling GROUP 6 Phase A scanner that unmasks the origin IP behind a CDN/WAF (kindred concept: both defeat an edge/routing layer)
 - [Recon Presets](Recon-Presets) -- full preset list with VHost & SNI defaults per preset
 - [Rules of Engagement](Rules-of-Engagement) -- host exclusion rules applied before probes fire
