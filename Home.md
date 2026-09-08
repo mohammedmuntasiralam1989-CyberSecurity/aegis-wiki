@@ -70,7 +70,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Agent Skills](Agent-Skills) | Built-in skills (CVE, SQLi, XSS, brute force, phishing, DoS), user-defined agent skills, classification badge, skill authoring |
 | [Chat Skills](Chat-Skills) | On-demand reference injection via `/skill` command -- tool playbooks, vulnerability guides, framework notes |
 | [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
-| [Noise Gate](Noise-Gate) | AI real/noise verdicts per finding, and muting noise so it is hidden from the graph, reports and the AI agent |
+| [Priority Board](Priority-Board) | Deterministic ranking of every finding by exploitability and exposure, and muting so noise is hidden from the graph, reports and the AI agent |
 | [Rules of Engagement (RoE)](Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
 
 ### Analysis & Reporting

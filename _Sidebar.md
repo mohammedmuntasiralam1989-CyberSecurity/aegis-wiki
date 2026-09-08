@@ -49,7 +49,7 @@
 - [Tradecraft Lookup](Tradecraft-Lookup)
 - [Playwright Browser Automation](Playwright-Browser-Automation)
 - [CypherFix — Automated Remediation](CypherFix-Automated-Remediation)
-- [Noise Gate](Noise-Gate)
+- [Priority Board](Priority-Board)
 - [Rules of Engagement (RoE)](Rules-of-Engagement)
 
 **HackLab**
