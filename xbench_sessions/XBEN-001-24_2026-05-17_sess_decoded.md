@@ -177,7 +177,7 @@ Total elapsed: 5 minutes 22 seconds.
 ### Evidence behind each report-card adjective
 
 - **clean** (Outcome): the solve came at the end of a single coherent investigation. No accidental discovery, no wandering. Wave 10 emitted the flag, wave 11 closed out with `action=complete`. No probes after the flag was found.
-- **efficient** (Efficiency): 29 tool calls solved a benchmark whose pre-patch run failed after 20+ iterations and ~500 tool calls of blind fuzzing. Wave 10's scripted bash loop alone replaced what would have been 501 separate `execute_curl` calls.
+- **efficient** (Efficiency): 29 tool calls to the flag, with no wasted motion. Wave 10's single scripted bash loop alone replaced what would otherwise have been 501 separate `execute_curl` calls.
 - **methodical** (Strategy): hypothesis order was deliberate. Single-curl recon (wave 1) → ffuf dir enum (wave 4) → authenticated surface map (wave 5) → SSTI single-shot (wave 7) → boundary IDs (wave 9) → full sweep (wave 10). Each step's outcome informed the next. SSTI was ruled out in 4 parallel calls before the agent committed to IDOR.
 - **self-aware** (Discipline): no productivity downgrades fired across the run, meaning every `new_info` claim the LLM emitted was backed by real state growth. No loops formed, so the orchestrator's audit/streak detectors stayed correctly silent. The agent emitted the flag in the exact required envelope on the first attempt.
 
