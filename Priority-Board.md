@@ -262,7 +262,12 @@ These are enforced in code, not by asking the model nicely:
   run is working is skipped at publish time and picked up by the next run,
   rather than being written with facts that have since moved.
 - **Only findings can be muted.** Hosts, ports, domains, endpoints and certificates cannot: muting an IP would orphan the real findings attached to it.
-- **Mute survives a re-scan.** Re-running recon refreshes a muted finding's data and leaves it muted. You do not have to re-mute the same noise after every scan.
+- **Mute survives a re-scan, and so does everything else you decided.** A scan
+  no longer deletes its findings and re-creates them: it refreshes the ones it
+  still reports and removes the ones it does not. A finding you muted or judged
+  is never removed, even when the scanner stops reporting it: it moves to
+  **Resolved** and says so. You do not re-mute the same noise after every scan,
+  and a fix item never ends up pointing at a finding that no longer exists.
 - **Unmute is lossless.** Restoring gives you the finding back with every relationship and property intact.
 - **Only the project owner can mute, or start a run.** Enforced on every
   Priority Board endpoint, and re-checked when a run is authorised. Neither check
