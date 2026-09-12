@@ -4,7 +4,9 @@
 
 # CypherFix — Automated Vulnerability Remediation
 
-CypherFix is RedAmon's automated remediation pipeline. It takes the vulnerabilities, CVEs, secrets, and attack chain findings stored in your Neo4j graph, triages and prioritizes them using an AI agent, then sends a second AI agent to clone your repository, implement code fixes, and open pull requests — all from within the RedAmon interface.
+CypherFix is RedAmon's automated remediation pipeline. One triage run scores every vulnerability, CVE, secret and attack-chain finding in your Neo4j graph, groups the ones that share a fix, and writes one fix item per group. A second AI agent then clones your repository, implements the fix, and opens a pull request, all from within the RedAmon interface.
+
+The same run produces the [Priority Board](Priority-Board)'s order, so the board and the fix list always agree. The scoring and the grouping are done in code and need no AI key at all.
 
 ---
 
@@ -79,16 +81,22 @@ Navigate to **Project Settings** and open the **CypherFix Settings** tab (Tab 12
 1. Open the **Red Zone** for your project
 2. Click the **CypherFix** tab in the view tabs at the top
 
-<!-- Screenshot: cypherfix-empty-state.png — The CypherFix tab showing the empty state with Shield icon, "No Remediations Yet" message, and Start Vulnerability Triage button -->
+<!-- Screenshot: cypherfix-empty-state.png - the CypherFix tab's empty state, with the Start Triage button -->
 ![CypherFix Empty State](images/cypherfix-empty-state.png)
 
-3. If no remediations exist yet, you'll see the **Empty State** screen with:
-   - A Shield icon
-   - "No Remediations Yet" message
-   - A three-step visual explaining how the pipeline works: collect findings → AI triage → actionable remediations
-4. Click **"Start Vulnerability Triage"** to begin
+3. If no fix items exist yet, you'll see the **Empty State** screen with a
+   three-step visual: score every finding, group by fix, one fix item per group
+4. Click **Start Triage**
 
-> You can also re-run triage later from the dashboard header using the **Re-triage** button.
+A dialog appears first, with this project's own numbers in it: how many findings
+are in scope and how many are new since the last run, when the last run was and
+with which model, roughly how many AI calls this one will cost, and how many fix
+items are pending or already being worked on. If something is blocking a run
+(a version activation, or another run already going) it says so and the button
+is disabled.
+
+> The same button, with the same dialog, is on the [Priority Board](Priority-Board).
+> It is one job: whichever page you start it from, both update.
 
 ---
 
@@ -101,30 +109,27 @@ A modal overlay appears showing real-time triage progress:
 
 ### Triage Phases
 
-The triage agent works in two stages:
+One run, five steps. Only the last one writes anything.
 
-**Stage 1 — Static Collection** (9 Cypher queries against the Neo4j graph):
+| Phase | What happens | AI? |
+|---|---|---|
+| **Authorizing** | Checks the project is yours, that no version activation is in progress, and that no other run is already going. Nothing is read until this passes | no |
+| **Scoring** | Reads the project's facts once (which hosts are live, which ports an active scan found, which packages are actually served, what the agent proved), then one row per finding, and scores each out of 100 | no |
+| **Grouping** | Findings that share a fix become one group: one CVE on three hosts, or every advisory on one package | no |
+| **Reviewing (n/N)** | The model reads the evidence behind each finding it can judge and corrects the four factors. Every quote it gives is checked | yes |
+| **Writing fix items (n/N)** | One item per group, in the same order as the board. The fields are computed; only the wording comes from the model | yes |
+| **Publishing** | The ranking is written to the graph and the fix list is upserted, both at once | no |
 
-| # | Phase | What It Collects |
-|---|-------|------------------|
-| 1 | Collecting Vulnerabilities | DAST findings, endpoints, parameters, GVM results |
-| 2 | Collecting CVE Chains | Technology → CVE → CWE → CAPEC relationships |
-| 3 | Collecting Secrets | GitHub secrets and sensitive files |
-| 4 | Collecting Exploits | CVEs with confirmed exploit code |
-| 5 | Collecting Assets | Subdomains, IPs, ports, services, base URLs |
-| 6 | Collecting Chain Findings | Attack chain results (exploit successes, credentials found) |
-| 7 | Collecting Attack Chains | Attack chain session summaries and outcomes |
-| 8 | Collecting Certificates | TLS certificate findings (expired, weak, self-signed) |
-| 9 | Collecting Security Checks | Missing headers, misconfigurations, exposed services |
+**Nothing is written until Publishing.** Stop a run before then and your previous
+ranking and fix list are exactly as they were.
 
-**Stage 2 — AI Analysis** (LLM-powered ReAct reasoning):
+Findings the model cannot usefully judge never reach it: a missing security
+header is a fact, and a dependency advisory's evidence is the advisory text
+rather than anything about your target. On a real project that is most of the
+graph, which is where the cost would otherwise go.
 
-| Phase | Description |
-|-------|-------------|
-| Correlating | Cross-references findings across all data sources, deduplicates related issues |
-| Prioritizing | Applies a weighted scoring algorithm (exploit evidence, CISA KEV, CVSS, severity) |
-| Generating Remediations | Creates structured remediation entries with title, description, evidence, and solution |
-| Saving | Persists remediations to the database |
+Findings whose evidence has not changed since the last review are reused and
+cost nothing.
 
 ### What You See During Triage
 
@@ -436,8 +441,9 @@ For remediation types that require manual intervention, the detail view displays
 
 You can re-run triage at any time to pick up new findings:
 
-- From the **dashboard header** — click the **Re-triage** button
-- From the **empty state** — click **Start Vulnerability Triage**
+- From the **dashboard header**, the **Re-triage** button
+- From the **empty state**, the **Start Triage** button
+- From the **Priority Board** toolbar, the same button again
 
 **When to re-run triage:**
 
