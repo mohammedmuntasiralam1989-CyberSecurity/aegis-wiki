@@ -81,6 +81,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Insights Dashboard](Insights-Dashboard) | Analytics overview — KPI cards, attack chain charts, vulnerability intelligence, graph overview |
 | [TrafficMind](TrafficMind) | AI-aware HTTP capture proxy that records every request/response your recon tools and agent send, attributes each to its source, and exposes the captured traffic to the operator and the [AI agent](AI-Agent-Guide) |
 | [proxy_brain](Proxy-Brain) | The agent's code-native web-hacking tool over the TrafficMind corpus: it writes Python against the `redamon` SDK to search, replay, fuzz, decode, forge and race the traffic — and drive a real browser for DOM-based bugs |
+| [Authenticated Session Recording](Authenticated-Session-Recording) | Give recon and the agent one logged-in identity per project, recorded by driving your own browser through the capture proxy or entered by hand, so the post-login surface is crawled and tested |
 | [Pentest Reports](Pentest-Reports) | Report generation, templates, export formats |
 | [Attack Surface Graph](Attack-Surface-Graph) | Neo4j graph schema -- 22 node types, 20+ relationships |
 | [Surface Shaper](Surface-Shaper) | Define focused attack surfaces from the full graph using natural language and AI-generated Cypher queries |

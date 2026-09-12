@@ -61,6 +61,7 @@
 
 - [Insights Dashboard](Insights-Dashboard)
 - [TrafficMind](TrafficMind)
+- [Authenticated Session Recording](Authenticated-Session-Recording)
 - [proxy_brain — web hacking in code](Proxy-Brain)
 - [Pentest Reports](Pentest-Reports)
 - [Attack Surface Graph](Attack-Surface-Graph)

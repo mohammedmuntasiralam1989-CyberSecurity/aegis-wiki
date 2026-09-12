@@ -453,6 +453,7 @@ complete schema, the trust-boundary model, and every code reference), read the
 
 ## Related pages
 
+- [Authenticated Session Recording](Authenticated-Session-Recording): record a login through this proxy so recon and the agent scan as an authenticated user
 - [Global Settings](Global-Settings): other operator-level settings (the TrafficMind master switch, runtime options, and per-project routing matrix live in the **⚙ Settings** dialog on the TrafficMind page)
 - [Project Settings Reference](Project-Settings-Reference): the Tool Matrix (where `proxy_brain` is enabled per phase)
 - [AI Agent Guide](AI-Agent-Guide): how the agent uses tools like `proxy_brain`
