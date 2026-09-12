@@ -327,9 +327,7 @@ browse), and that you logged in at a host covered by the project's targets.
 ## The durability caveat
 
 A statically recorded cookie or JWT is short-lived; SPA/token sessions rotate in
-minutes. Automatic re-authentication (detect logged-out, replay the login) is a
-planned follow-on. Until then, re-record when a scan starts seeing logged-out
-responses.
+minutes. Re-record when a scan starts seeing logged-out responses.
 
 ## Related pages
 

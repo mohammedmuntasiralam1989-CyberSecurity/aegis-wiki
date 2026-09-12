@@ -8,6 +8,25 @@ CypherFix is RedAmon's automated remediation pipeline. One triage run scores eve
 
 The same run produces the [Priority Board](Priority-Board)'s order, so the board and the fix list always agree. The scoring and the grouping are done in code and need no AI key at all.
 
+### CypherFix and the Priority Board are two views of one run
+
+They are not two features that happen to agree. One button, on either page, runs
+one job, and each page shows a different half of its result.
+
+| | [Priority Board](Priority-Board) | CypherFix |
+| --- | --- | --- |
+| Answers | *What should I deal with first?* | *What do I actually change?* |
+| A row is | one finding | one **group** of findings that share a fix |
+| Shows | score, tier, the four factors, the AI's verdict and quote | the fix, its diff, and the pull request |
+| You act by | Real / False positive / Mute | Start CodeFix, approve a diff, dismiss |
+
+Because a fix item is a **group**, one CypherFix row can clear many board rows at
+once: one dependency upgrade closing sixty-eight advisories is normal. Each fix
+item carries the group's priority score, so the fix list is in the board's order.
+
+For what every board column and value means, see
+[Reading the board](Priority-Board#reading-the-board).
+
 ---
 
 ## Table of Contents
