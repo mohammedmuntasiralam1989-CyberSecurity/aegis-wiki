@@ -48,12 +48,14 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 | Page | What You'll Learn |
 |------|-------------------|
+| [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline) | How RedAmon threads AI through the recon pipeline in small, auditable doses instead of one autonomous black box — where each LLM hook sits and what it decides |
 | [Adversarial AI Recon](Adversarial-AI-Recon) | AI-surface signal extraction inside the standard recon pipeline -- DNS provider hints, AI port catalog, runtime-version regex, HTTP header/title/favicon signatures, endpoint AI classifier (`ai_interface_type`, `is_ai_rag_ingest`, prompt-injectable params), and JS Recon AI SDK detection (vendor SDK imports, hard-coded provider keys, dangerouslyAllowBrowser opt-in, AI-frontend product markers in JS bundles) across LLM runtimes, vector DBs, frontends, proxies, and SDK clients |
 | [AI Gauntlet](AI-Gauntlet) | Offensive AI testing -- runs the discovered LLM endpoints through garak, PyRIT, Giskard, and promptfoo; every probe family explained, every UI parameter, graph in / findings out, the Red Zone AI Gauntlet Vulnerabilities table, and the report section; deterministic and zero-egress (local Ollama judge) |
 | [JS Reconnaissance](JS-Reconnaissance) | Deep JavaScript analysis -- secrets, endpoints, dependency confusion, source maps, DOM sinks, framework detection, AI SDK detection (Phase 6 of the Adversarial AI rollout) |
 | [GraphQL Security Testing](GraphQL-Security-Testing) | Dedicated GraphQL scanner -- endpoint discovery, introspection leaks, schema extraction, sensitive-field detection, 12 graphql-cop misconfig checks |
 | [Subdomain Takeover Detection](Subdomain-Takeover-Detection) | Layered takeover scanner -- Subjack + Nuclei takeover templates + BadDNS (AGPL-3.0 isolated sidecar), dedup across tools, confidence scoring, verdicts |
 | [VHost & SNI Enumeration](VHost-and-SNI-Enumeration) | Hidden virtual host discovery via L7 (HTTP Host header) + L4 (TLS SNI) probes per candidate hostname; reveals reverse-proxy / k8s ingress / Cloudflare routing |
+| [TLS Certificate Grab](TLS-Certificate-Grab) | Grabs the certificate off every open non-HTTP TLS port (SMTPS, IMAPS, LDAPS, FTPS, odd ports) with a single `tlsx` handshake; hostnames found inside a cert become probe targets in the same scan |
 | [Web Cache Poisoning](Web-Cache-Poisoning) | Active web cache poisoning + deception scanner -- WCVS breadth sweep then a RedAmon-native 5-phase confirmation (cache oracle, isolated cache-buster, framework hypotheses, baseline&rarr;poison&rarr;clean persistence, confidence scoring); reflected + non-reflective detection, benign canaries, every UI parameter explained |
 | [Origin Discovery](Origin-Discovery) | Unmasks the real origin server behind a CDN/WAF -- gathers candidate IPs from non-CDN subdomains, SPF/MX, crt.sh, favicon hash, Shodan/Censys/FOFA/ZoomEye, OTX/VirusTotal, and SecurityTrails/ViewDNS DNS history, then confirms each with a weighted HTML+cert+header similarity probe (fail-closed SSRF gate, per-scan search budget); writes IP + HAS_ORIGIN + a waf_bypass Vulnerability |
 | [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning) | Network-level scanning with OpenVAS, scan profiles, viewing results |
@@ -67,12 +69,21 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 |------|-------------------|
 | [AI Model Providers](AI-Model-Providers) | Setting up OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, AWS Bedrock, OpenAI-Compatible (Ollama, vLLM, …) |
 | [MCP Tool Plugins](MCP-Tool-Plugins) | Plug any Model-Context-Protocol server into the agent as a tool plugin — 39 prefilled presets (Shodan, GitHub, Hugging Face, Censys, mitmproxy, …), Test/Discover button, phase-aware Tool Matrix integration |
+| [Knowledge Base & Web Search](Knowledge-Base-Web-Search) | Offline, RAG-enhanced search for the agent — a local FAISS + Neo4j index of curated security data that `web_search()` queries first, skipping or merging with Tavily by confidence |
 | [Agent Skills](Agent-Skills) | Built-in skills (CVE, SQLi, XSS, brute force, phishing, DoS), user-defined agent skills, classification badge, skill authoring |
 | [Chat Skills](Chat-Skills) | On-demand reference injection via `/skill` command -- tool playbooks, vulnerability guides, framework notes |
+| [Tradecraft Lookup](Tradecraft-Lookup) | A user-curated catalog of trusted offensive-security URLs (HackTricks, PayloadsAllTheThings, PoC repos) the agent pulls the exact page from mid attack chain, in the exploitation and post-exploitation phases |
 | [CVE Intel](CVE-Intel) | Structured CVE intelligence for the agent — exploitability scoring, KEV status, EPSS, public PoC links, and Nuclei template availability via the `vulnx` CLI (the structured query axis that semantic search can't answer) |
+| [Playwright Browser Automation](Playwright-Browser-Automation) | The agent drives a real headless Chromium (the `execute_playwright` MCP tool) to test SPAs and JS-heavy pages where `curl` only returns empty loader HTML |
 | [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
 | [Priority Board](Priority-Board) | Deterministic ranking of every finding by exploitability and exposure, and muting so noise is hidden from the graph, reports and the AI agent |
 | [Rules of Engagement (RoE)](Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
+
+### HackLab
+
+| Page | What You'll Learn |
+|------|-------------------|
+| [RedAmon HackLab](RedAmon-HackLab) | A self-contained vulnerable target environment for evaluating the agent — two scenarios (guided and open-ended), the target service map, and the prerequisites to run each |
 
 ### Analysis & Reporting
 
@@ -99,6 +110,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | Page | What You'll Learn |
 |------|-------------------|
 | [Project Settings Reference](Project-Settings-Reference) | Complete reference for all 245+ configurable parameters |
+| [Memory Management](Memory-Management) | The memory governor that watches free RAM and keeps parallel scans from exhausting the single host — what you see in the UI, how many scans you can run, and the knobs to tune it |
 | [XBOW Validation Benchmark](XBOW-Validation-Benchmark) | Evaluation of the RedAmon agent on the 104 XBOW web targets — 101/104 (97.1%) solved fully black-box, every solve backed by an unedited session transcript and a reproducible walkthrough |
 | [Troubleshooting](Troubleshooting) | Common issues, container management, GVM feed sync |
 

@@ -32,6 +32,7 @@
 - [GraphQL Security Testing](GraphQL-Security-Testing)
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection)
 - [VHost & SNI Enumeration](VHost-and-SNI-Enumeration)
+- [TLS Certificate Grab](TLS-Certificate-Grab)
 - [Web Cache Poisoning](Web-Cache-Poisoning)
 - [Origin Discovery](Origin-Discovery)
 - [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning)
