@@ -42,7 +42,7 @@ flowchart LR
 
 ---
 
-## The thirteen tools
+## The twenty-one tools
 
 | Tool | What the agent gets | Needs |
 |---|---|---|
@@ -59,10 +59,20 @@ flowchart LR
 | `kali_exec` | Run one allowlisted, scope-checked command in the Kali sandbox. Not a shell. | `kali:exec` |
 | `kali_output` | Read a running command's output, paged from a byte cursor. | `kali:exec` |
 | `kali_cancel` | Stop a command it started. | `kali:exec` |
+| `list_findings` | What the scans found, in one ordered list across all eight finding types. Says when nothing is ranked yet. | `recon:read` |
+| `list_muted_findings` | The findings someone suppressed as noise. Hidden from every other tool, which is why this exists. | `triage:read` |
+| `list_remediations` | What to fix: priority, CVSS, CVE/CWE/CAPEC, exploit availability, CISA KEV, fix complexity. | `triage:read` |
+| `get_project_activity` | Everything running on the project right now, and whether a scan start would be refused. | `recon:read` |
+| `list_scan_versions` | The saved graph versions, and which of them will survive retention. | `recon:read` |
+| `compare_scan_versions` | What changed between two versions of the attack surface. | `recon:read` |
+| `describe_recon_settings` | Every settable field, what it means and its real bounds. Reads no data. | `recon:read` |
+| `list_recon_presets` | The 26 engagement presets, and how much of each can be applied from here. | `recon:read` |
 
 > **Full API reference:** every argument, type, constraint, example call and JSON Schema is on the **[MCP API Reference](MCP-API-Reference)** page. It is generated from the server itself, so if it ever disagrees with the table above, the reference is right. See [Regenerating the API reference](#regenerating-the-api-reference).
 
-**Not exposed, deliberately:** the agent chat, partial recon, creating or deleting projects, your API keys, the target and scope fields, Rules of Engagement, guardrails, the other scanners (GVM, TruffleHog, supply chain, AI attack surface), and any *write* to the graph.
+**Not exposed, deliberately:** the agent chat, partial recon, creating or deleting projects, your API keys, the target and scope fields, Rules of Engagement, guardrails, **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, and any *write* to the graph.
+
+Their **findings** are readable — a finding is a finding whichever scanner wrote it — but starting those scans is not. Muting and unmuting are both withheld: muting is the one action that hides a finding from every other tool here, and unmuting reverses a decision a person made, which is precisely the power RedAmon's own AI triage is not allowed to have either.
 
 **There is no shell on this surface.** `kali_exec` runs one program with arguments from a fixed allowlist, aimed only at the scope you configured. `kali_toolbox` lists the sandbox's full toolset, and most of it is not reachable through `kali_exec` at all. Pipelines, redirection, command substitution, chained commands, and every tool whose flags can load or run code are refused. It is off by default at four independent levels.
 
@@ -184,7 +194,7 @@ When the switch is off, the endpoint answers `404` and does no database work at 
 
 **Global Settings → MCP Server → New token.**
 
-![New access token form with its five permissions](images/mcp-server-new-token.png)
+![New access token form with its seven permissions](images/mcp-server-new-token.png)
 
 1. **Name it** for the agent that will hold it (`CI nightly rescan`, `triage assistant`). Up to 64 characters.
 2. **Pick an expiry.** 30, 60 or 90 days, 1 year, or no expiry. Default 90 days.
@@ -204,6 +214,7 @@ Tokens look like `rdmn_mcp_` followed by 48 hex characters. RedAmon stores only 
 | `recon:scan` | Start and stop scans | Start a scan (saving the current graph as a version first), and stop the running scan | off |
 | `recon:overwrite` | Discard the current graph on start | Start a scan that **discards** the current graph instead of saving it | off |
 | `recon:settings` | Change recon tuning settings | Change allowlisted recon tuning | off |
+| `triage:read` | Read suppressed findings and remediations | Read the findings a person muted (with who and why) and the remediation write-ups | off |
 | `graph:cypher` | Run raw Cypher | Send raw read-only Cypher instead of a question | off |
 | `kali:exec` | Run sandbox commands at the target | Run one allowlisted, scope-checked command in the Kali sandbox, and read or stop it | off |
 
@@ -296,10 +307,11 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 
 | Limit | Default | Applies to | `.env` knob |
 |---|---|---|---|
-| Reads | 120 / minute | `list_projects`, status, settings, summary, schema, raw Cypher | `MCP_RATE_READ_PER_MIN` |
+| Reads | 120 / minute | Everything not named below: `list_projects`, status, settings, summary, schema, raw Cypher, the findings, remediation, activity, version and reference tools | `MCP_RATE_READ_PER_MIN` |
 | Questions | 20 / minute | `query_graph` with `question` | `MCP_RATE_QUERY_PER_MIN` |
 | Writes | 10 / minute | `stop_recon`, `update_recon_settings` | `MCP_RATE_WRITE_PER_MIN` |
 | Scan starts | 1 per 5 minutes, **per project** | `start_recon` | `MCP_RATE_START_PER_WINDOW`, `MCP_RATE_START_WINDOW_MS` |
+| Graph comparisons | 2 per 5 minutes, **per project** | `compare_scan_versions` | `MCP_RATE_COMPARE_PER_WINDOW`, `MCP_RATE_COMPARE_WINDOW_MS` |
 | Daily question budget | 200 / day | `query_graph` with `question` | `MCP_LLM_DAILY_BUDGET` |
 | Sandbox commands | 20 / minute | `kali_exec` | `MCP_RATE_EXEC_PER_MIN` |
 
@@ -307,7 +319,9 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 
 A single question can cost up to 9 calls to your AI provider, because query generation is retried when it fails. The daily budget is per token, so one runaway agent cannot use up your whole account. The account-wide LLM cap still applies on top of it.
 
-Graph queries from MCP also run at most **2 at a time** across all tokens (`GRAPH_EXEC_MCP_CONCURRENCY`), so a looping agent cannot slow down the graph page or running scans.
+Graph queries from MCP also run at most **2 at a time** across all tokens (`GRAPH_EXEC_MCP_CONCURRENCY`), so a looping agent cannot slow down the graph page or running scans. That ceiling covers the findings tools as well as the query ones — they read through the same service your own Priority Board reads, so without it a looping agent would contend directly with your triage screen.
+
+`compare_scan_versions` is bounded differently, because it is bounded by something else: capturing the live graph takes one of only two snapshot slots shared with version activation, and it **refuses** rather than queueing when none is free. Comparing two saved versions does not need a slot at all.
 
 ---
 

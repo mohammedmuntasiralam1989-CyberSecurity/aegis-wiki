@@ -374,4 +374,4 @@ The opposite direction from MCP Tool Plugins, with RedAmon as the MCP server: he
 
 ![MCP Server tab in Global Settings](images/mcp-server-tab.png)
 
-> **Full guide**: the tools, the five permissions, rate limits, client setup, deploy gates and the security model are on the **[MCP Server wiki page](MCP-Server)**.
+> **Full guide**: the tools, the seven permissions, rate limits, client setup, deploy gates and the security model are on the **[MCP Server wiki page](MCP-Server)**.
