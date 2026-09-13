@@ -42,7 +42,7 @@ flowchart LR
 
 ---
 
-## The twenty-one tools
+## The twenty-eight tools
 
 | Tool | What the agent gets | Needs |
 |---|---|---|
@@ -67,6 +67,13 @@ flowchart LR
 | `compare_scan_versions` | What changed between two versions of the attack surface. | `recon:read` |
 | `describe_recon_settings` | Every settable field, what it means and its real bounds. Reads no data. | `recon:read` |
 | `list_recon_presets` | The 26 engagement presets, and how much of each can be applied from here. | `recon:read` |
+| `get_attack_surface_overview` | One picture of what the project exposes, from hosts to findings by severity. | `recon:read` |
+| `list_exploit_paths` | Vulnerable technology paired with CVE, ranked by observed exploit then CVSS. | `recon:read` |
+| `get_blast_radius` | Which single technology touches the most of the surface. The highest-leverage fix. | `recon:read` |
+| `list_graph_views` | The graph queries a person already saved, by name. | `recon:read` |
+| `run_graph_view` | Run one of them. No AI call, no budget spent, same answer every time. | `recon:read` + `graph:cypher` |
+| `queue_recon` | Queue a full recon for when the host is free, instead of being refused. | `recon:queue` |
+| `cancel_queued_scan` | Cancel a job it queued, before it starts. | `recon:queue` |
 
 > **Full API reference:** every argument, type, constraint, example call and JSON Schema is on the **[MCP API Reference](MCP-API-Reference)** page. It is generated from the server itself, so if it ever disagrees with the table above, the reference is right. See [Regenerating the API reference](#regenerating-the-api-reference).
 
@@ -194,7 +201,7 @@ When the switch is off, the endpoint answers `404` and does no database work at 
 
 **Global Settings → MCP Server → New token.**
 
-![New access token form with its seven permissions](images/mcp-server-new-token.png)
+![New access token form with its eight permissions](images/mcp-server-new-token.png)
 
 1. **Name it** for the agent that will hold it (`CI nightly rescan`, `triage assistant`). Up to 64 characters.
 2. **Pick an expiry.** 30, 60 or 90 days, 1 year, or no expiry. Default 90 days.
@@ -215,6 +222,7 @@ Tokens look like `rdmn_mcp_` followed by 48 hex characters. RedAmon stores only 
 | `recon:overwrite` | Discard the current graph on start | Start a scan that **discards** the current graph instead of saving it | off |
 | `recon:settings` | Change recon tuning settings | Change allowlisted recon tuning | off |
 | `triage:read` | Read suppressed findings and remediations | Read the findings a person muted (with who and why) and the remediation write-ups | off |
+| `recon:queue` | Queue scans to run later | Queue a full recon for when the host is free, and cancel one it queued. A queued job outlives the token | off |
 | `graph:cypher` | Run raw Cypher | Send raw read-only Cypher instead of a question | off |
 | `kali:exec` | Run sandbox commands at the target | Run one allowlisted, scope-checked command in the Kali sandbox, and read or stop it | off |
 
@@ -308,9 +316,9 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 | Limit | Default | Applies to | `.env` knob |
 |---|---|---|---|
 | Reads | 120 / minute | Everything not named below: `list_projects`, status, settings, summary, schema, raw Cypher, the findings, remediation, activity, version and reference tools | `MCP_RATE_READ_PER_MIN` |
-| Questions | 20 / minute | `query_graph` with `question` | `MCP_RATE_QUERY_PER_MIN` |
-| Writes | 10 / minute | `stop_recon`, `update_recon_settings` | `MCP_RATE_WRITE_PER_MIN` |
-| Scan starts | 1 per 5 minutes, **per project** | `start_recon` | `MCP_RATE_START_PER_WINDOW`, `MCP_RATE_START_WINDOW_MS` |
+| Questions | 20 / minute | `query_graph` with `question`, `run_graph_view`, and the three analytics views | `MCP_RATE_QUERY_PER_MIN` |
+| Writes | 10 / minute | `stop_recon`, `update_recon_settings`, `cancel_queued_scan` | `MCP_RATE_WRITE_PER_MIN` |
+| Scan starts | 1 per 5 minutes, **per project** | `start_recon`, `queue_recon` | `MCP_RATE_START_PER_WINDOW`, `MCP_RATE_START_WINDOW_MS` |
 | Graph comparisons | 2 per 5 minutes, **per project** | `compare_scan_versions` | `MCP_RATE_COMPARE_PER_WINDOW`, `MCP_RATE_COMPARE_WINDOW_MS` |
 | Daily question budget | 200 / day | `query_graph` with `question` | `MCP_LLM_DAILY_BUDGET` |
 | Sandbox commands | 20 / minute | `kali_exec` | `MCP_RATE_EXEC_PER_MIN` |
