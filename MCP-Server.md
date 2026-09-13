@@ -42,7 +42,7 @@ flowchart LR
 
 ---
 
-## The twenty-eight tools
+## The thirty tools
 
 | Tool | What the agent gets | Needs |
 |---|---|---|
@@ -74,12 +74,14 @@ flowchart LR
 | `run_graph_view` | Run one of them. No AI call, no budget spent, same answer every time. | `recon:read` + `graph:cypher` |
 | `queue_recon` | Queue a full recon for when the host is free, instead of being refused. | `recon:queue` |
 | `cancel_queued_scan` | Cancel a job it queued, before it starts. | `recon:queue` |
+| `get_scan_status` | Whether one of the other six scanners is running: GVM, GitHub hunt, supply chain, TruffleHog, AI attack surface, partial recon. | `recon:read` |
+| `set_finding_verdict` | Mark a finding confirmed, likely noise, or unreviewed. Durable; survives re-scans. | `triage:write` |
 
 > **Full API reference:** every argument, type, constraint, example call and JSON Schema is on the **[MCP API Reference](MCP-API-Reference)** page. It is generated from the server itself, so if it ever disagrees with the table above, the reference is right. See [Regenerating the API reference](#regenerating-the-api-reference).
 
 **Not exposed, deliberately:** the agent chat, partial recon, creating or deleting projects, your API keys, the target and scope fields, Rules of Engagement, guardrails, **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, and any *write* to the graph.
 
-Their **findings** are readable — a finding is a finding whichever scanner wrote it — but starting those scans is not. Muting and unmuting are both withheld: muting is the one action that hides a finding from every other tool here, and unmuting reverses a decision a person made, which is precisely the power RedAmon's own AI triage is not allowed to have either.
+Their **findings** are readable — a finding is a finding whichever scanner wrote it — and their **status** is readable, but starting those scans is not. An agent can also record a *verdict* on a finding, which ranks it; it can never **mute** or **unmute** one, which hides or reveals it. Muting is the single action that makes a finding invisible to every other tool here, and unmuting reverses a decision a person made — precisely the power RedAmon's own AI triage is not allowed to have either.
 
 **There is no shell on this surface.** `kali_exec` runs one program with arguments from a fixed allowlist, aimed only at the scope you configured. `kali_toolbox` lists the sandbox's full toolset, and most of it is not reachable through `kali_exec` at all. Pipelines, redirection, command substitution, chained commands, and every tool whose flags can load or run code are refused. It is off by default at four independent levels.
 
@@ -201,7 +203,7 @@ When the switch is off, the endpoint answers `404` and does no database work at 
 
 **Global Settings → MCP Server → New token.**
 
-![New access token form with its eight permissions](images/mcp-server-new-token.png)
+![New access token form with its nine permissions](images/mcp-server-new-token.png)
 
 1. **Name it** for the agent that will hold it (`CI nightly rescan`, `triage assistant`). Up to 64 characters.
 2. **Pick an expiry.** 30, 60 or 90 days, 1 year, or no expiry. Default 90 days.
@@ -223,6 +225,7 @@ Tokens look like `rdmn_mcp_` followed by 48 hex characters. RedAmon stores only 
 | `recon:settings` | Change recon tuning settings | Change allowlisted recon tuning | off |
 | `triage:read` | Read suppressed findings and remediations | Read the findings a person muted (with who and why) and the remediation write-ups | off |
 | `recon:queue` | Queue scans to run later | Queue a full recon for when the host is free, and cancel one it queued. A queued job outlives the token | off |
+| `triage:write` | Record a verdict on a finding | Mark a finding confirmed, likely noise or unreviewed, as if you had clicked it. It cannot mute or unmute anything | off |
 | `graph:cypher` | Run raw Cypher | Send raw read-only Cypher instead of a question | off |
 | `kali:exec` | Run sandbox commands at the target | Run one allowlisted, scope-checked command in the Kali sandbox, and read or stop it | off |
 
@@ -317,7 +320,7 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 |---|---|---|---|
 | Reads | 120 / minute | Everything not named below: `list_projects`, status, settings, summary, schema, raw Cypher, the findings, remediation, activity, version and reference tools | `MCP_RATE_READ_PER_MIN` |
 | Questions | 20 / minute | `query_graph` with `question`, `run_graph_view`, and the three analytics views | `MCP_RATE_QUERY_PER_MIN` |
-| Writes | 10 / minute | `stop_recon`, `update_recon_settings`, `cancel_queued_scan` | `MCP_RATE_WRITE_PER_MIN` |
+| Writes | 10 / minute | `stop_recon`, `update_recon_settings`, `cancel_queued_scan`, `set_finding_verdict` | `MCP_RATE_WRITE_PER_MIN` |
 | Scan starts | 1 per 5 minutes, **per project** | `start_recon`, `queue_recon` | `MCP_RATE_START_PER_WINDOW`, `MCP_RATE_START_WINDOW_MS` |
 | Graph comparisons | 2 per 5 minutes, **per project** | `compare_scan_versions` | `MCP_RATE_COMPARE_PER_WINDOW`, `MCP_RATE_COMPARE_WINDOW_MS` |
 | Daily question budget | 200 / day | `query_graph` with `question` | `MCP_LLM_DAILY_BUDGET` |
