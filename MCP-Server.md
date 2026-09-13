@@ -77,10 +77,14 @@ If an agent asks "list malicious dependencies" and gets nothing back, two very d
 | State | Meaning |
 |---|---|
 | `stable` | Nothing is rewriting the graph. The counts are trustworthy. |
-| `scan_running` | A scan is writing the graph. Counts can be mid-rebuild. |
+| `scan_running` | A scan is writing the graph. Counts can be mid-rebuild. This covers **all seven** scan kinds: full and partial recon, GVM, GitHub Secret Hunt, TruffleHog, supply chain and AI attack surface. |
+| `agent_writing` | A triage run or an in-app agent session is writing the graph. |
 | `activating` | A saved version is being swapped in. Counts can be near zero for a moment. |
+| `unknown` | RedAmon could not determine whether anything is writing. The counts **cannot** be trusted, and this is never reported as `stable`. |
 
 When the state is not `stable`, the answer carries a warning telling the agent to check again later. Counts are **counts only**, never sample values, and they skip findings you have muted and findings a later scan no longer reports.
+
+The answer also carries `hiddenFromCounts.stale`: how many findings were left out because a later scan stopped reporting them. That number is what reconciles a `graph_summary` count with a `query_graph` count, which includes stale findings by default. If the figure cannot be read the **key is absent**, never `0` — a fabricated zero would be the same false negative one field down. Muted findings have no equivalent count here; `list_muted_findings` is where that number lives.
 
 ### `query_graph`: a question or raw Cypher
 
