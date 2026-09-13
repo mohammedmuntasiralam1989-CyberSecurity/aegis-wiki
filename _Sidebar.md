@@ -44,7 +44,8 @@
 
 - [AI Model Providers](AI-Model-Providers)
 - [MCP Tool Plugins](MCP-Tool-Plugins)
-- [MCP Access Tokens](MCP-Access-Tokens)
+- [MCP Server](MCP-Server)
+  - [MCP API Reference](MCP-API-Reference)
 - [Knowledge Base & Web Search](Knowledge-Base-Web-Search)
 - [Agent Skills](Agent-Skills)
 - [Chat Skills](Chat-Skills)

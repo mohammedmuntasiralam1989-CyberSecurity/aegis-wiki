@@ -69,7 +69,8 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 |------|-------------------|
 | [AI Model Providers](AI-Model-Providers) | Setting up OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, AWS Bedrock, OpenAI-Compatible (Ollama, vLLM, …) |
 | [MCP Tool Plugins](MCP-Tool-Plugins) | Plug any Model-Context-Protocol server into the agent as a tool plugin — 39 prefilled presets (Shodan, GitHub, Hugging Face, Censys, mitmproxy, …), Test/Discover button, phase-aware Tool Matrix integration |
-| [MCP Access Tokens](MCP-Access-Tokens) | The opposite direction: let YOUR AI agent connect into RedAmon and drive recon as you — start scans, query the attack-surface graph in natural language, tune recon. Read-only by default, scoped to your own projects, revocable |
+| [MCP Server](MCP-Server) | RedAmon as an MCP server: let YOUR AI agent connect in and drive recon as you (the opposite direction from Tool Plugins). Start and stop scans, query the attack-surface graph in natural language or raw Cypher, tune recon. Read-only by default, scoped to your own projects, editable and revocable at any time |
+| [MCP API Reference](MCP-API-Reference) | Every tool the MCP server exposes, generated from the server itself: arguments, types and limits, the permission each one needs, whether it is read-only or destructive, an example call and the JSON Schema |
 | [Knowledge Base & Web Search](Knowledge-Base-Web-Search) | Offline, RAG-enhanced search for the agent — a local FAISS + Neo4j index of curated security data that `web_search()` queries first, skipping or merging with Tavily by confidence |
 | [Agent Skills](Agent-Skills) | Built-in skills (CVE, SQLi, XSS, brute force, phishing, DoS), user-defined agent skills, classification badge, skill authoring |
 | [Chat Skills](Chat-Skills) | On-demand reference injection via `/skill` command -- tool playbooks, vulnerability guides, framework notes |

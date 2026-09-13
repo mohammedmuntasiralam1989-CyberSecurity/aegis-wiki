@@ -9,7 +9,7 @@ Global Settings is the personal configuration page for the current user. Setting
 <!-- Screenshot: global-settings-topbar.png — The top navigation bar with the gear icon highlighted on the far right -->
 ![Top bar — Global Settings icon](images/global-settings-topbar.png)
 
-The page is divided into seven sections: **LLM Providers**, **Agent Skills**, **Chat Skills**, **Tradecraft**, **API Keys & Tunneling**, **MCP Tool Plugins**, and **System**.
+The page is divided into eight sections: **LLM Providers**, **Agent Skills**, **Chat Skills**, **Tradecraft**, **API Keys & Tunneling**, **MCP Tool Plugins**, **MCP Server**, and **System**.
 
 <!-- Screenshot: global-settings-overview.png — The full Global Settings page showing all sections -->
 ![Global Settings page overview](images/global-settings-overview.png)
@@ -367,3 +367,11 @@ Two paths to add a plugin:
 Each saved plugin's tools are auto-injected into the agent's system prompt within ~1 second of Save. The orange **Discover and add new tools** button on the form runs a live MCP `list_tools()` against your draft and auto-imports the discovered tool list into your form — names, descriptions, and JSON-schema-derived `args_format` all populated automatically.
 
 > **Full operator manual** — every form field, every preset, the auth flow, the discovery workflow, the validation rules, troubleshooting, and the storage / security model: see the **[MCP Tool Plugins wiki page](MCP-Tool-Plugins)**.
+
+## MCP Server
+
+The opposite direction from MCP Tool Plugins, with RedAmon as the MCP server: here you mint **access tokens** that let an external AI agent (Claude Code, a CI job, your own agent) connect *into* RedAmon over MCP and act as you, inside your own projects. It can list projects, start and stop full recon scans, query the attack-surface graph in plain English or raw Cypher, and change recon tuning, each only if you ticked that permission. Tokens are read-only by default and shown once. Each row has **Edit** (name, permissions, expiry) and **Revoke** buttons, so you can narrow, extend, end or kill a token at any time.
+
+![MCP Server tab in Global Settings](images/mcp-server-tab.png)
+
+> **Full guide**: the tools, the five permissions, rate limits, client setup, deploy gates and the security model are on the **[MCP Server wiki page](MCP-Server)**.
