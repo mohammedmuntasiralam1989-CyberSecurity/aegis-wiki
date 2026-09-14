@@ -8,7 +8,9 @@
 
 Every tool the RedAmon [MCP Server](MCP-Server) advertises: what it does, the arguments it takes, the permission its token needs and how it behaves. This page covers the tools only. Turning the server on, minting a token, connecting a client and the security model are in [MCP Server](MCP-Server).
 
-> **Generated, not written.** This page is produced from the tool list the server itself returns, so it always matches what a connected agent sees. Do not edit it by hand: the next run overwrites it, and a unit test fails while it is out of date. See [Regenerating the API reference](MCP-Server#regenerating-the-api-reference).
+> **Generated, not written.** This page is produced from the tool list the server itself returns, so it cannot describe a tool differently from how the server serves it. Do not edit it by hand: the next run overwrites it, and a unit test fails while it is out of date. See [Regenerating the API reference](MCP-Server#regenerating-the-api-reference).
+
+> **It describes a build, not a deployment.** It is rendered with no tool withdrawn, so a deployment using `MCP_DISABLED_TOOLS` serves FEWER tools than are listed here. Ask the server itself with `tools/list` for the authoritative set on one host.
 
 ---
 
@@ -84,7 +86,7 @@ Being authenticated is not the same as being allowed. A valid token that lacks a
 
 The server speaks JSON-RPC 2.0 over Streamable HTTP in stateless mode, at `POST /api/mcp-server`. Besides the `Authorization` header, every request needs `Content-Type: application/json` and `Accept: application/json, text/event-stream`. An MCP client handles all of this for you; the example calls below show the raw `tools/call` body for anyone calling it by hand, and each one is exercised against the server by the test that guards this page.
 
-Every tool below is listed by `tools/list` whatever permissions the token holds. A call without the needed permission fails with `This token is missing the required scope: <permission>`. Each tool also advertises its permissions in `tools/list` under `_meta["org.redamon/scopes"]`, and its behaviour in the standard MCP `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), which clients use to decide when to ask you before running it.
+Every tool below is listed by `tools/list` whatever permissions the token holds, unless the deployment has withdrawn it with `MCP_DISABLED_TOOLS` - a withdrawn tool is absent from the list rather than present and refusing. A call without the needed permission fails with `This token is missing the required scope: <permission>`. Each tool also advertises its permissions in `tools/list` under `_meta["org.redamon/scopes"]`, and its behaviour in the standard MCP `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), which clients use to decide when to ask you before running it.
 
 ## Tools at a glance
 
@@ -875,8 +877,8 @@ Everything this returns is derived from scanner output about a live third-party 
 | Name | Type | Required | Description |
 |---|---|---|---|
 | `projectId` | `string` | yes | 1 to 64 characters. Must match `^[A-Za-z0-9_-]+$`. |
-| `from` | any | no | Version id, or "current". Default: the newest saved version. |
-| `to` | any | no | Version id, or "current". Default "current". |
+| `from` | `string` or `"current"` | no | Version id, or "current". Default: the newest saved version. |
+| `to` | `string` or `"current"` | no | Version id, or "current". Default "current". |
 
 #### Example call
 
