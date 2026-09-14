@@ -84,7 +84,7 @@ sequenceDiagram
     A->>Cache: GET /page  with  X-Forwarded-Host: evil.com
     Note over Cache: header is UNKEYED, key = GET + host + /page
     Cache->>O: MISS, forward request (header passes through)
-    O-->>Cache: 200 page with &lt;script src="//evil.com/x.js"&gt;
+    O-->>Cache: 200 page with #lt;script src="//evil.com/x.js"#gt;
     Note over Cache: stores poisoned body under the normal key
     V->>Cache: GET /page  (a totally normal request)
     Cache-->>V: HIT, poisoned page with the attacker's script
