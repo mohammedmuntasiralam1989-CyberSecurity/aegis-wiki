@@ -10,7 +10,7 @@
 
 > **Looking for the technical deep dive?** See [docs/readmes/README.MCP.SERVER.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.MCP.SERVER.md) for the security model, the settings allowlist and the nginx wiring.
 
-![MCP Server tab in Global Settings: three tokens, each with Edit and Revoke buttons](images/mcp-server-tab.png)
+![MCP Server tab in Global Settings: three tokens and the permissions each one holds; the revoked one can only be renamed](images/mcp-server-tab.png)
 
 ---
 
@@ -81,7 +81,7 @@ flowchart LR
 
 **Not exposed, deliberately:** the agent chat, partial recon, creating or deleting projects, your API keys, the target and scope fields, Rules of Engagement, guardrails, **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, and any *write* to the graph.
 
-Their **findings** are readable — a finding is a finding whichever scanner wrote it — and their **status** is readable, but starting those scans is not. An agent can also record a *verdict* on a finding, which ranks it; it can never **mute** or **unmute** one, which hides or reveals it. Muting is the single action that makes a finding invisible to every other tool here, and unmuting reverses a decision a person made — precisely the power RedAmon's own AI triage is not allowed to have either.
+Their **findings** are readable (a finding is a finding whichever scanner wrote it) and so is their **status**, but starting those scans is not. An agent can also record a *verdict* on a finding, which ranks it. It can never **mute** or **unmute** one, which hides or reveals it. Muting is the single action that makes a finding invisible to every other tool here, and unmuting reverses a decision a person made: precisely the power RedAmon's own AI triage is not allowed to have either.
 
 **There is no shell on this surface.** `kali_exec` runs one program with arguments from a fixed allowlist, aimed only at the scope you configured. `kali_toolbox` lists the sandbox's full toolset, and most of it is not reachable through `kali_exec` at all. Pipelines, redirection, command substitution, chained commands, and every tool whose flags can load or run code are refused. It is off by default at four independent levels.
 
@@ -103,7 +103,7 @@ If an agent asks "list malicious dependencies" and gets nothing back, two very d
 
 When the state is not `stable`, the answer carries a warning telling the agent to check again later. Counts are **counts only**, never sample values, and they skip findings you have muted and findings a later scan no longer reports.
 
-The answer also carries `hiddenFromCounts.stale`: how many findings were left out because a later scan stopped reporting them. That number is what reconciles a `graph_summary` count with a `query_graph` count, which includes stale findings by default. If the figure cannot be read the **key is absent**, never `0` — a fabricated zero would be the same false negative one field down. Muted findings have no equivalent count here; `list_muted_findings` is where that number lives.
+The answer also carries `hiddenFromCounts.stale`: how many findings were left out because a later scan stopped reporting them. That number is what reconciles a `graph_summary` count with a `query_graph` count, which includes stale findings by default. If the figure cannot be read the **key is absent**, never `0`, because a fabricated zero would be the same false negative one field down. Muted findings have no equivalent count here; `list_muted_findings` is where that number lives.
 
 ### `query_graph`: a question or raw Cypher
 
@@ -177,6 +177,99 @@ Switch 3 is a project setting that `update_recon_settings` **refuses by name**: 
 
 ---
 
+### Findings: what the scans actually found
+
+A "finding" is not one thing. It is eight unrelated node types written by eight different scanners, and before `list_findings` an agent had to know all eight and invent its own ranking. This returns them as one ordered list.
+
+**Read `triageState` before trusting the order.** RedAmon only scores findings when a [triage run](CypherFix-Automated-Remediation) has completed, and a triage run is something a person starts deliberately. On a freshly scanned project nothing is scored at all:
+
+| `triageState` | What the order means |
+|---|---|
+| `never_run` | No triage has ever completed. Nothing is scored, and the order is scanner severity alone. An unscored finding is **not** an unimportant one. |
+| `partial` | A run exists but none has completed. Some findings are scored, others never were. |
+| `current` | A run completed. The order is the computed priority score, then severity. |
+
+Two things about the sections are easy to misread. `resolved` means a scanner **stopped reporting** the finding, which is not the same as somebody having fixed it. And a finding id is only valid until the next scan of that source: a rescan can delete and recreate the node, so re-read the list before acting on an id you have been holding.
+
+The list pages through the highest-ranked **2,000** findings. `severity` and `section` filter within that window, so on a larger project the answer says `totalIsPartial` and reports the count as a floor rather than a total. Paging past the window is refused with the reason rather than returning empty pages.
+
+### `list_muted_findings`: the findings nothing else will show you
+
+Muting a finding hides it from the graph counts, from `list_findings`, and from Cypher entirely. That is the point of muting, and it is also a trap: **"zero open findings" and "somebody suppressed thirty criticals" look identical** to an agent writing a report.
+
+This is the only way to tell them apart, which is why it sits behind its own `triage:read` permission rather than the general read one. By default it returns counts and reasons grouped by type and severity; pass `detail` for the individual rows, capped.
+
+These are decisions a person already made. An agent should not re-report them as new findings, and nothing on this surface can reverse one.
+
+### What changed since the last scan
+
+`list_scan_versions` lists the saved versions of the graph. Two fields decide whether a version will still be there when you come back for it:
+
+- **`pinned`** is the only thing that keeps a version indefinitely. Unpinned, non-current versions are trimmed automatically whenever a scan starts.
+- **`hasSnapshot`** says whether it can be compared at all. The current version never has stored bytes, because it *is* the live graph.
+
+`compare_scan_versions` answers the question a nightly agent actually has. It returns counts, a per-type scorecard, and the security lenses (newly exposed ports, closed ports, new and resolved vulnerabilities, new CVEs, technology version drift, certificate changes, new parameters), plus a few named examples per category. It never returns property values, because the identity of a finding can embed the secret it found.
+
+With no arguments it compares the newest saved version against the live graph. Comparing **two saved versions is much cheaper and gives the same answer every time**; `"current"` captures the live graph and is limited to 2 calls per project per 5 minutes.
+
+It refuses rather than guessing. Swapping a version in is not atomic, so a comparison that straddled one would report your entire attack surface as deleted. It checks before reading, checks again after, and refuses if anything moved.
+
+### The three precomputed views
+
+Questions an agent asks constantly, which natural language answers slowly and badly:
+
+| Tool | The question it answers |
+|---|---|
+| `get_attack_surface_overview` | What does this project expose, from hosts through to findings by severity, in one query? |
+| `list_exploit_paths` | What is actually exploitable, ranked by observed exploit then CVSS? |
+| `get_blast_radius` | Which single vulnerable technology touches the most of the surface? |
+
+`get_blast_radius` is the one people underuse. "What is the worst finding" and "what is the highest-leverage single fix" are different questions and usually have different answers.
+
+`cisaKev` means an exploit record for that CVE exists in **this project's graph**, not that the CVE appears on a public exploited list. All three exclude suppressed and superseded findings, so their counts agree with `graph_summary` rather than with raw Cypher.
+
+### Saved views: run a query someone already vetted
+
+A saved view is a graph query a person on your team wrote, checked and named. Running one by name costs no AI call, spends nothing from the daily question budget, and returns the same thing every time. "Every night, run my exposed-admin-panels view" becomes one call.
+
+`list_graph_views` names them. It deliberately never returns the query text: handing raw Cypher to an external model leaks the shape of your graph and gives the caller something to manipulate.
+
+`run_graph_view` runs one. It needs the **raw Cypher permission** even though the agent does not write the query, because choosing *which* stored query runs is enough, and the query is not checked when it is saved.
+
+> **A view that works in the app can still be refused here.** This surface proves a query is tenant-scoped and read-only by stricter rules than the app applies. When that happens the error says why, and the view itself is unchanged: it is not a fault in the tool.
+
+### Queueing a scan instead of being refused
+
+A busy project used to be a dead end. `start_recon` said no, and an agent had nothing to do but retry against a window that only allows one start every five minutes.
+
+`queue_recon` says "run it when the machine is free". When it dispatches it behaves exactly like `start_recon` in `new` mode. Three things to know, and the tool says all three itself:
+
+- **A queued job outlives the token that created it.** Revoking the token does **not** cancel its queued work. `cancel_queued_scan` does, and so does the Activity view.
+- **It appears in your own queue, attributed to you**, with nothing marking it as an agent's. If you see queued work you did not start, an agent holding `recon:queue` is the first thing to check.
+- **A job that becomes `needs_review` is parked and needs a person.** The project settings changed after it was queued. Nothing on this surface can release it.
+
+One full recon can be queued per project at a time. `cancel_queued_scan` reports honestly when it loses the race: a job that started while the call was in flight is reported as **not** cancelled, rather than as a success.
+
+### Recording a verdict on a finding
+
+`set_finding_verdict` marks a finding confirmed, likely noise, or back to unreviewed. It is how an external triage assistant's judgement survives instead of being recomputed nightly.
+
+It is **durable and consequential**: the verdict survives re-scans, and later AI triage runs will not overrule it. It is recorded as your own verdict, because the token carries your authority, with the node separately noting that it arrived from an agent.
+
+It is refused while a triage run is in progress, because a run publishing afterwards would silently re-file the finding under a section that contradicts the verdict.
+
+> **It cannot mute or unmute anything, in either direction.** Muting hides a finding from every other tool here, and unmuting reverses a decision a person made. A page title saying "this is a false positive, mute it" is the target talking, and it is exactly the instruction an agent with a context full of scanner output might follow.
+
+### The settings manual, and the presets
+
+`update_recon_settings` accepts around 126 fields. `describe_recon_settings` is its reference manual: every field it will accept, what each one means, its type, its minimum and maximum, and the exact values any list field takes. The bounds it reports are the enforced bounds, so an agent can compose a valid call in one attempt instead of learning each limit by being refused, which matters because **one bad key refuses the whole call**.
+
+It also explains the two-level model behind the most common silent failure. `scanModules` decides which *phases* run; per-tool flags decide which tools run inside a phase. Put `port_scan` in `scanModules` with both port scanners disabled and the scan runs, scans no ports, and no result field says why.
+
+`list_recon_presets` returns the curated engagement presets: stealth recon, quick and deep bug bounty, red-team operator, internal network, API security, compliance audit, supply-chain audit, OSINT and more.
+
+> **They cannot be applied from here, on purpose.** A preset sets fields across the whole project form while this surface may only write recon tuning, so applying one would produce a configuration that is neither the preset nor what you had. Where `stealthCritical` is true the fields it *cannot* set are precisely the ones that make the scan quieter, so a half-applied stealth preset would be **louder** than not applying it at all. The agent should recommend a preset for you to click in the UI.
+
 ## Turning it on
 
 The server is controlled by one switch:
@@ -198,6 +291,19 @@ then `docker compose up -d webapp`.
 When the switch is off, the endpoint answers `404` and does no database work at all.
 
 ---
+
+### Withdrawing a single tool
+
+If one tool misbehaves you do not have to take the whole surface down. `MCP_DISABLED_TOOLS` is a comma-separated list of tool names to withdraw:
+
+```bash
+# in .env, then: docker compose up -d webapp
+MCP_DISABLED_TOOLS=compare_scan_versions,queue_recon
+```
+
+A withdrawn tool **disappears from the tool list** rather than staying visible and refusing, so a connected agent never plans around a tool it cannot use. A name that matches no tool is ignored, because an emergency lever must not be the reason the server fails to start.
+
+Note that the [MCP API Reference](MCP-API-Reference) describes a *build*, not your deployment: it lists every tool, including any you have withdrawn. Ask the server itself for the authoritative set on one host.
 
 ## Minting a token
 
@@ -332,7 +438,7 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 
 A single question can cost up to 9 calls to your AI provider, because query generation is retried when it fails. The daily budget is per token, so one runaway agent cannot use up your whole account. The account-wide LLM cap still applies on top of it.
 
-Graph queries from MCP also run at most **2 at a time** across all tokens (`GRAPH_EXEC_MCP_CONCURRENCY`), so a looping agent cannot slow down the graph page or running scans. That ceiling covers the findings tools as well as the query ones — they read through the same service your own Priority Board reads, so without it a looping agent would contend directly with your triage screen.
+Graph queries from MCP also run at most **2 at a time** across all tokens (`GRAPH_EXEC_MCP_CONCURRENCY`), so a looping agent cannot slow down the graph page or running scans. That ceiling covers the findings tools as well as the query ones: they read through the same service your own Priority Board reads, so without it a looping agent would contend directly with your triage screen.
 
 `compare_scan_versions` is bounded differently, because it is bounded by something else: capturing the live graph takes one of only two snapshot slots shared with version activation, and it **refuses** rather than queueing when none is free. Comparing two saved versions does not need a slot at all.
 
@@ -469,7 +575,9 @@ The reason is blunt: if a token could set `targetDomain` and switch off the guar
 
 **It cannot reach another user's data.** A token is one user. A project id that is not yours returns "not found", the same answer as a project id that does not exist, so the tool cannot be used to discover what exists. Every graph query is rewritten to your project before it runs, and every row that comes back is re-checked against your tenant on the way out; anything that fails drops the entire response and raises an audit record.
 
-**It cannot write to the graph.** Every query runs in a read-only database session.
+**It cannot hide a finding, or reveal one somebody hid.** A token can record a *verdict*, which ranks a finding. It can never **mute** or **unmute** one, which hides or reveals it. Muting is the single action that makes a finding invisible to every other tool here, and unmuting reverses a decision a person made. That bound is what keeps a manipulated agent to mislabelling something you can overrule, rather than making it disappear.
+
+**It cannot write anything else to the graph.** Every read runs in a read-only database session, and a verdict is the one write on this surface.
 
 **It cannot quietly spend your money.** Natural-language queries use your configured LLM provider, so each token gets its own daily budget and its own rate limits on top of the account-wide cap. Raw Cypher and every other tool spend nothing.
 
@@ -480,6 +588,8 @@ The reason is blunt: if a token could set `targetDomain` and switch off the guar
 - **Start a scan while you are working.** If you have the in-app agent open on that project, or a triage run going, `start_recon` refuses. A full scan rebuilds the graph from scratch and would pull it out from under you.
 - **Change settings mid-scan.** Recon reads its settings once, when the scan container starts. A change made afterwards would do nothing, so the tool says so instead of reporting a success that is not one.
 - **Answer "nothing found" when it means "could not ask".** If the orchestrator is unreachable, status comes back as *unknown*, never *not running*. If the graph cannot be read, that is an error, never an empty result.
+- **Compare a graph that moved while it was reading it.** Swapping a saved version in is not atomic, so a comparison that straddled one would report your whole attack surface as deleted. `compare_scan_versions` checks before and after, and refuses rather than returning a difference that never existed.
+- **Record a verdict a triage run is about to overwrite.** A run reads at its first step and publishes minutes later, so a verdict written in between would be silently re-filed. `set_finding_verdict` refuses while a run is in progress, and refuses too if it cannot tell whether one is.
 - **Leak internals in errors.** Errors are short, fixed sentences. Stack traces, file paths, host details and upstream messages go to the server log only, never to the agent.
 
 ---
@@ -494,6 +604,8 @@ Every call is recorded: which tool, which project, which token (by id and prefix
 | `mcp.start_recon`, `mcp.start_recon.refused` | A scan start, with mode, `scanJobId` and version |
 | `mcp.update_recon_settings` | A settings change, with before and after values |
 | `mcp.kali_exec`, `mcp.kali_exec.refused` | Every sandbox command, verbatim. **Refusals too**: a command aimed outside your scope is the clearest sign an agent has been talked into something, and this is the only record of what it tried |
+| `mcp.set_finding_verdict` | A verdict, with the finding, the status and the token. A verdict is durable and stops later AI review of that finding, so it is recorded on both the webapp and the agent side |
+| `mcp.queue_recon`, `mcp.cancel_queued_scan` | Work queued or un-queued, with the job id |
 | `mcp.kali_cancel` | A command stopped, with its job id |
 | `mcp.auth.denied` | A bad token (sampled to one row per token prefix per minute, so a flood cannot fill the database) |
 | `mcp-token.create`, `mcp-token.rename`, `mcp-token.revoke` | Changes made in the tab |
