@@ -309,13 +309,14 @@ Note that the [MCP API Reference](MCP-API-Reference) describes a *build*, not yo
 
 **Global Settings → MCP Server → New token.**
 
-![New access token form with its nine permissions](images/mcp-server-new-token.png)
+![New access token form: an Agent Profile picker above the permissions, which are grouped into read, scan, write and run-commands](images/mcp-server-new-token.png)
 
 1. **Name it** for the agent that will hold it (`CI nightly rescan`, `triage assistant`). Up to 64 characters.
-2. **Pick an expiry.** 30, 60 or 90 days, 1 year, or no expiry. Default 90 days.
-3. **Tick permissions.** Only *Read recon + graph* is on by default. Each write permission says what it allows. You can change both the permissions and the expiry later with **Edit**.
-4. **Confirm your password.** Too many wrong attempts lock the form for a while, the same way the login page does.
-5. **Copy the token.** It is shown **once**, next to a ready-to-paste client config. Afterwards you only ever see its first 8 characters.
+2. **Pick an [Agent Profile](#agent-onboarding)** - the job this agent is for. Choosing one ticks the permissions that job needs, so you are picking a purpose rather than assembling a permission set. *Custom* leaves it to you.
+3. **Adjust the permissions** if you want to. The profile is a starting point, not a lock: tick or untick anything. Two are never ticked for you, whatever the profile - see below.
+4. **Pick an expiry.** 30, 60 or 90 days, 1 year, or no expiry. Default 90 days.
+5. **Confirm your password.** Too many wrong attempts lock the form for a while, the same way the login page does.
+6. **Copy the token.** It is shown **once**, next to a ready-to-paste client config and an **Export onboarding** button. Afterwards you only ever see its first 8 characters.
 
 ![The token is shown once, with the MCP client config beside it](images/mcp-server-token-reveal.png)
 
@@ -323,23 +324,146 @@ Tokens look like `rdmn_mcp_` followed by 48 hex characters. RedAmon stores only 
 
 ### The permissions
 
+The form groups them the way you should think about them, and this table follows the same order.
+
+**Read and query.** Nothing here changes any state.
+
 | Permission | UI label | Lets the agent | Default |
 |---|---|---|---|
 | `recon:read` | Read recon + graph | List projects, read status and settings, query the graph in natural language | **on** |
-| `recon:scan` | Start and stop scans | Start a scan (saving the current graph as a version first), and stop the running scan | off |
-| `recon:overwrite` | Discard the current graph on start | Start a scan that **discards** the current graph instead of saving it | off |
-| `recon:settings` | Change recon tuning settings | Change allowlisted recon tuning | off |
 | `triage:read` | Read suppressed findings and remediations | Read the findings a person muted (with who and why) and the remediation write-ups | off |
-| `recon:queue` | Queue scans to run later | Queue a full recon for when the host is free, and cancel one it queued. A queued job outlives the token | off |
-| `triage:write` | Record a verdict on a finding | Mark a finding confirmed, likely noise or unreviewed, as if you had clicked it. It cannot mute or unmute anything | off |
 | `graph:cypher` | Run raw Cypher | Send raw read-only Cypher instead of a question | off |
+
+**Run scans.** Start work that writes the attack-surface graph.
+
+| Permission | UI label | Lets the agent | Default |
+|---|---|---|---|
+| `recon:scan` | Start and stop scans | Start a scan (saving the current graph as a version first), and stop the running scan | off |
+| `recon:queue` | Queue scans to run later | Queue a full recon for when the host is free, and cancel one it queued. A queued job outlives the token | off |
+| `recon:overwrite` | Discard the current graph on start | Start a scan that **discards** the current graph instead of saving it | off |
+
+**Change settings and findings.** Writes that are not scans.
+
+| Permission | UI label | Lets the agent | Default |
+|---|---|---|---|
+| `recon:settings` | Change recon tuning settings | Change allowlisted recon tuning | off |
+| `triage:write` | Record a verdict on a finding | Mark a finding confirmed, likely noise or unreviewed, as if you had clicked it. It cannot mute or unmute anything | off |
+
+**Run commands at the target.** Set apart in the form, because it is the only permission that reaches a live target outside a scan and the only one that needs three more switches nobody in that form controls.
+
+| Permission | UI label | Lets the agent | Default |
+|---|---|---|---|
 | `kali:exec` | Run sandbox commands at the target | Run one allowlisted, scope-checked command in the Kali sandbox, and read or stop it | off |
+
+**The defaults now come from the profile you picked**, except for two. `kali:exec` and `recon:overwrite` are **never ticked by a profile**, not even by the profiles that recommend them: they appear as "recommended, tick it yourself" with the box clear. Command execution at a live target and irreversible graph destruction must be deliberate choices, not side effects of choosing from a dropdown.
 
 Write permissions do not include reading. A token with only `recon:scan` can start a scan but cannot call `list_projects` to find the project id, so in practice every token also needs `recon:read`.
 
 **`kali:exec` also needs a deployment switch.** Ticking it is not enough on its own: `MCP_KALI_EXEC_ENABLED=true` must be set on the server as well, and it is off by default even when the MCP server is on. Enabling one must never quietly enable the other, because this is the only permission that reaches a live target outside a scan. Inside the product the equivalent action is gated by a person clicking a confirmation; a token has no person, which is what the allowlist and the scope check stand in for.
 
 **`recon:overwrite` is split from `recon:scan` on purpose.** Discarding the current graph is the only thing on this surface you cannot undo. The graph is full of text scraped from live targets, and an agent reading that text can be talked into acting on it. Making destruction a separate, off-by-default permission means the containment is a code check, not a line in a prompt.
+
+---
+
+## Agent Onboarding
+
+Connecting an agent tells it *that* the tools exist. It does not tell it what RedAmon is, what its recon pipeline produces, or which of thirty tools to reach for first. **Agent Onboarding writes those instructions for you**, tailored to the job you picked and to exactly what the token can do.
+
+> **Agent Skills teach RedAmon's agent. Agent Onboarding teaches yours.**
+> RedAmon's built-in [Agent Skills](Agent-Skills), Chat Skills and Community Agent Skills all point inward: they make *RedAmon's* agent better. This one points outward.
+
+Reach it from **Global Settings → MCP Server**: the **Agent Onboarding** button in the tab header, the **Onboard** button on any token row, or the reveal panel right after you mint a token.
+
+![The New token form with the Agent Profile dropdown, and the permissions re-ticked to that profile](images/mcp-server-profile-picker.png)
+
+### The Agent Profile
+
+A token is minted *for a job*. The profile names that job, and it does two things: it ticks the permissions that job needs, and it decides which half of RedAmon the generated instructions concentrate on.
+
+| Profile | What the agent is for | Permissions it ticks |
+|---|---|---|
+| **Bug bounty** | Breadth, dedup, exploitability ranking, program-submittable reports | `recon:read`, `recon:scan`, `triage:read`, `graph:cypher` |
+| **Penetration testing** | Rules-of-engagement bounded, evidence-backed, client-safe | `recon:read`, `recon:scan`, `triage:read`, `graph:cypher` |
+| **Continuous attack surface monitoring** | Nightly rescan, diff, alert on what is new | `recon:read`, `recon:scan`, `triage:read`, `recon:queue` |
+| **Vulnerability management** | Turn remediations into tickets someone can work | `recon:read`, `triage:read` |
+| **Triage assistance** | Dedupe, prioritize, write verdicts back | `recon:read`, `triage:read`, `triage:write` |
+| **Asset inventory / CMDB** | What do we actually expose | `recon:read`, `graph:cypher` |
+| **Compliance and audit evidence** | Scan history, versions, proof of coverage | `recon:read`, `triage:read` |
+| **DevSecOps CI gating** | Fail a build when a new critical appears | `recon:read`, `triage:read`, `recon:queue` |
+| **Reporting and dashboards** | Exec summaries fed from the graph | `recon:read`, `triage:read`, `graph:cypher` |
+| **M&A and third-party risk** | Map an unfamiliar estate and judge its posture | `recon:read`, `recon:scan`, `triage:read`, `graph:cypher` |
+| **Threat intel correlation** | Pivot CVE to CWE to CAPEC | `recon:read`, `triage:read`, `graph:cypher` |
+| **SOC enrichment** | Is this alerting host part of our known surface | `recon:read`, `graph:cypher` |
+| **Research and training** | Safe targets, reproducible graphs, throwaway projects | `recon:read`, `recon:scan`, `recon:settings`, `triage:read`, `graph:cypher` |
+| **Custom** | A job none of the others describes | `recon:read` |
+
+Seven of the thirteen grant no write of any kind. A profile that does not need to start a scan does not get `recon:scan`, and `triage:write` and `recon:settings` each go to exactly one profile. The two unattended profiles (*Continuous attack surface monitoring* and *DevSecOps CI gating*) get `recon:queue`, because a job with nobody watching that can only start immediately simply fails whenever the project is busy.
+
+### The two permissions a profile will never pick for you
+
+**`kali:exec` and `recon:overwrite` are always left unticked**, whatever profile you choose. *Penetration testing* and *Bug bounty* recommend the first, and *Research and training* recommends both, but all three render them as "recommended, tick it yourself" with the box clear and the danger callout showing.
+
+Running commands against a live target, and irreversibly destroying a graph, should never arrive as a side effect of choosing an item from a dropdown. That is how over-privileged tokens get minted.
+
+### A profile is not a permission
+
+The profile is a **label plus a starting point**. Only the ticked permissions are ever enforced: nothing in RedAmon's token resolution, permission checks or rate limiting reads the profile at all. A token's power is exactly its permission list, whatever its profile says.
+
+This matters in the direction people get wrong: switching a token to a narrower-looking profile **does not lock it down**. If you want it to do less, untick permissions.
+
+### Profile and permissions may disagree
+
+Hand-edit freely. When your permissions no longer match the profile's recommendation, the form says so quietly and leaves both alone: a *Penetration testing* token with `kali:exec` removed is still a pentest token, and the editorial intent is still worth keeping.
+
+The generated pack always describes **only the tools the token can actually call**, so divergence can never produce instructions that promise something the agent will be refused.
+
+### What is in the pack
+
+![The Agent Onboarding modal: profile, permissions, server URL and a preview of the generated SKILL.md](images/mcp-server-onboarding-export.png)
+
+Every export, whatever the profile, opens with the same full explanation and only then narrows:
+
+1. **The operating model.** RedAmon has already done the reconnaissance; the agent's job is to mine the graph, and to validate against the live target only where a human authorized it. Stated first, because the most common wrong turn is an agent hunting for an "attack" tool that deliberately does not exist.
+2. **What RedAmon is**, and what the recon pipeline produces.
+3. **The graph's shape** - the node taxonomy, the eight finding labels, the CVE-to-CWE-to-CAPEC pivot, and the two states (`Muted`, `stale_since`) that change what a finding means.
+4. **What the MCP surface can do**, by capability area.
+5. **Your profile's way of working** - the posture, the tool sequence for the routine task, what this job leans on and why, what to ignore, how to report, and the traps specific to that job.
+6. **What this token can and cannot do**, tool by tool, with the permission each missing one needs.
+7. **The ground rules** - the untrusted-data rule, the bar for calling something "clean", and the reporting contract.
+
+The tool facts are read from the server's own tool list at export time, so a pack cannot describe a tool differently from how the server serves it, and a tool withdrawn with `MCP_DISABLED_TOOLS` is absent from the pack automatically.
+
+### Two deliveries, one source
+
+| | Who gets it | When |
+|---|---|---|
+| **The pack** (`SKILL.md` plus reference files) | Claude Code, Claude Desktop, and anything else that loads a skill file | You download it and install it |
+| **Inline onboarding** | **Every** client, including Cursor, Windsurf, Cline, Goose, Gemini CLI, Codex CLI and anything built on an agent SDK | Automatically, at connect |
+
+Most MCP clients never read a skill file. They get a shorter version of the same guidance the moment they connect, so nothing is missing for them and the download is a document for you to paste or adapt. If you use one of those clients, the export has not failed.
+
+### Where to put it
+
+For Claude Code and Claude Desktop, the pack goes in its own skill directory:
+
+```text
+~/.claude/skills/redamon-<profile>/
+  SKILL.md
+  references/
+    lifecycle-and-scans.md
+    findings-and-fixes.md
+    graph-queries.md
+    settings.md
+    kali-exec.md        (only when the token has kali:exec)
+```
+
+The directory is named after the profile, so two profiles can live side by side in one agent's skill directory.
+
+**This is a second install.** The MCP server config from [Connecting your client](#connecting-your-client) lets your agent *connect*; the pack teaches it what to *do*. They are separate steps.
+
+### Re-export after changes
+
+A downloaded pack is a snapshot, and it stamps the RedAmon version, the profile and the exact permissions it was built for in its header. Export again after you edit the token, change its profile, or upgrade RedAmon. The tab offers to do it for you right after an edit that changes what the token can do.
 
 ---
 
@@ -446,6 +570,8 @@ Graph queries from MCP also run at most **2 at a time** across all tokens (`GRAP
 
 ## Connecting your client
 
+**Connecting is two installs, not one.** This section is the first: the server config that lets your agent reach RedAmon. The second is the [Agent Onboarding](#agent-onboarding) pack, which teaches it what to do once connected. Claude Code and Claude Desktop load that pack from a skill directory; Cursor, Windsurf, Cline, Goose, Gemini CLI, Codex CLI and anything built on an agent SDK do not read a skill file at all, and get a short version of the same guidance automatically the moment they connect.
+
 Paste the snippet the mint dialog gives you:
 
 ```json
@@ -548,13 +674,18 @@ Every row has an **Edit** and a **Revoke** button (revoked tokens only have **Ed
 
 ![Edit token panel: a picked expiry date and an added permission, which asks for the password](images/mcp-server-edit-token.png)
 
+![Changing the profile on an existing token asks before it resets the permissions, and tags the ones that differ](images/mcp-server-profile-change.png)
+
 - **Revoke** kills a token immediately and for good: the agent's next call fails, not its next reconnect.
-- **Edit** changes the name, the permissions and the expiry. Changes apply to the agent's very next call.
+- **Edit** changes the name, the [Agent Profile](#agent-onboarding), the permissions and the expiry. Changes apply to the agent's very next call.
   - **Expiry** can be kept, ended right now (**Expire now**), set to 30, 60 or 90 days or 1 year *from today*, set to a date you pick (the token works until the end of that day, UTC), or removed.
   - **Expire now vs Revoke:** both stop the agent at once, but an expired token can be extended again later; a revoked one cannot.
   - **Taking power away needs no password:** removing a permission, an earlier expiry, *Expire now*, a new name.
   - **Giving power needs your password again**, exactly like creating a token: adding a permission, a later expiry, removing the expiry, or bringing an expired token back. A stolen browser session therefore cannot upgrade an existing token any more than it can create a new one. Wrong passwords count toward the same lockout as token creation.
-  - **A revoked token can only be renamed.** To restore access, create a new token.
+  - **Changing the profile grants nothing, so it never asks for your password.** It re-suggests that profile's permissions, and if you accept them, *those* are judged on their own merits: one that adds a permission asks for the password like any other widening, one that only removes permissions does not.
+  - **Hand-editing the permissions away from the profile is fine.** The form points it out and changes nothing on its own. The profile is a label and a starting point, never a permission.
+  - **A revoked token can only be renamed** or have its profile changed. To restore access, create a new token.
+  - **After an edit that changes what the token can do**, the tab offers to re-export its onboarding pack, because the one you already gave that agent now describes a token that no longer exists.
   - **Edit never changes the token itself.** The agent keeps using the same `rdmn_mcp_...` value. If you think the token has leaked, don't just remove permissions: revoke it and create a new one.
 - **Expired and revoked tokens stay listed**, flagged. "Why did my agent stop working" is the common question, and hiding the answer makes it harder. They are deleted 90 days after they expired or were revoked (`MCP_TOKEN_RETENTION_DAYS`).
 - **Changing your password revokes every token**, including when an administrator resets it for you. A reset that left live credentials behind would not really lock the account.
@@ -681,3 +812,4 @@ The copy on [redamon.org/docs](https://www.redamon.org/docs) is refreshed from t
 - [Attack Surface Graph](Attack-Surface-Graph): what the graph tools query
 - [Scan Timeline](Scan-Timeline): versions, and what `new` vs `overwrite` means
 - [Global Settings](Global-Settings): where the MCP Server tab lives
+- [Agent Skills](Agent-Skills): the *inbound* direction. Agent Skills teach RedAmon's agent; [Agent Onboarding](#agent-onboarding) teaches yours
