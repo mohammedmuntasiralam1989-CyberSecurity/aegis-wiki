@@ -119,7 +119,7 @@ Every tool below is listed by `tools/list` whatever permissions the token holds,
 | [`start_recon`](#start_recon) | Start a full recon scan | `recon:scan`, plus `recon:overwrite` when `mode` is "overwrite" | changes state, may overwrite or discard existing state, reaches third-party targets |
 | [`stop_recon`](#stop_recon) | Stop a running recon scan | `recon:scan` | changes state, may overwrite or discard existing state, idempotent |
 | [`update_recon_settings`](#update_recon_settings) | Change recon tuning settings | `recon:settings` | changes state, may overwrite or discard existing state, idempotent |
-| [`kali_exec`](#kali_exec) | Run one sandbox command at the target | `kali:exec` | changes state, may overwrite or discard existing state, reaches third-party targets |
+| [`kali_exec`](#kali_exec) | Run a shell command in the Kali sandbox | `kali:exec` | changes state, may overwrite or discard existing state, reaches third-party targets |
 | [`kali_output`](#kali_output) | Read a running command's output | `kali:exec` | read-only |
 | [`kali_cancel`](#kali_cancel) | Stop a running command | `kali:exec` | changes state, may overwrite or discard existing state, idempotent |
 
@@ -135,7 +135,7 @@ Every tool below is listed by `tools/list` whatever permissions the token holds,
 | `recon:queue` | Queue scans to run later | Queue a full recon to start when the machine has room, instead of being refused while the project is busy, and cancel a job it queued. A queued job DISPATCHES LATER and is not cancelled when you revoke this token - use the Activity view or the agent's own cancel to stop it. It also appears in your queue attributed to you, with nothing marking it as an agent's. | `queue_recon`, `cancel_queued_scan` |
 | `triage:write` | Record a verdict on a finding | Let an agent mark a finding confirmed, likely noise, or back to unreviewed, as if you had clicked it yourself. The verdict is DURABLE: it survives re-scans and stops later AI triage runs from overruling it, and the node records that it arrived over MCP. It cannot mute or unmute anything, and nothing on this surface can undo a verdict except another verdict. | `set_finding_verdict` |
 | `graph:cypher` | Run raw Cypher | Send read-only Cypher directly instead of a natural-language question. Still tenant-scoped and still read-only. | `query_graph` when the `cypher` argument is used, `run_graph_view` |
-| `kali:exec` | Run sandbox commands at the target | Run single commands from a fixed allowlist of read-only tools (curl, dig, nikto, testssl and similar) in the Kali sandbox. Every command is checked against the project's own scope and its excluded-hosts list before it runs, and it is not a shell: pipelines, redirection and any tool that can load or run code are refused. This is the only permission that reaches a live target outside a scan. | `kali_exec`, `kali_output`, `kali_cancel` |
+| `kali:exec` | Shell access to the Kali sandbox | Give the agent a SHELL in the Kali sandbox: `bash -c` with the full toolset, pipelines and redirection, no allowlist and no per-command target check. This is the most powerful permission on this surface and the only one that reaches a live target outside a scan. | `kali_exec`, `kali_output`, `kali_cancel` |
 
 ## Tools
 
@@ -1662,13 +1662,11 @@ It CANNOT mute or unmute anything. Suppressing a finding, and un-suppressing one
 **Permission:** `recon:read`  
 **Behaviour:** read-only
 
-CALL THIS FIRST, before any kali_exec. It answers two different questions in two labelled sections.
+CALL THIS FIRST, before any kali_exec. It is the inventory of what the Kali sandbox carries, by category: exploitation, password cracking, web and infrastructure scanning, DNS, Windows/AD, API and GraphQL, secrets, tunnelling, the wordlist paths with their sizes, and the pre-staged post-exploitation toolkits.
 
-"RUNNABLE VIA kali_exec" is the one you act on: every program kali_exec will admit and the exact options each one accepts, generated from the admission rules themselves. Build your command from this and it will be accepted; anything outside it is refused by name, so guessing costs you a turn per wrong guess.
+ALL OF IT IS RUNNABLE through kali_exec, which is a real shell. Build commands straight from this list. It is the same catalogue RedAmon's own in-app agent is given, so it describes the actual image rather than what a stock Kali install usually has - niche tools are frequently absent, and checking here first is cheaper than a failed command.
 
-"ALSO INSTALLED, NOT RUNNABLE HERE" is the rest of the Kali image - exploitation, password cracking, Windows/AD, tunnelling, the wordlist paths, the post-exploitation toolkits. RedAmon's own in-app agent can use those; you cannot. That section tells you what the platform is capable of, so you can tell "RedAmon cannot do this" apart from "this surface will not let me do it". Do not build commands from it.
-
-This tool itself READS A LIST and runs nothing. Takes no arguments and reads no project data, so it answers even when the sandbox is down and when a scan is mid-flight. Neither section reflects your Rules of Engagement or your project scope: kali_exec checks those separately, per command.
+This tool itself READS A LIST and runs nothing. Takes no arguments and reads no project data, so it answers even when the sandbox is down and when a scan is mid-flight. It reflects the installed image, NOT your Rules of Engagement or your project scope - neither of which kali_exec checks either. Staying in scope is your responsibility.
 
 #### Arguments
 
@@ -1901,20 +1899,18 @@ Read get_recon_settings first to see the current values and what is settable. Pa
 
 ### `kali_exec`
 
-**Run one sandbox command at the target**
+**Run a shell command in the Kali sandbox**
 
 **Permission:** `kali:exec`  
 **Behaviour:** changes state, may overwrite or discard existing state, reaches third-party targets
 
-Run a SINGLE command in RedAmon's Kali sandbox, against this project's own target.
+Run a shell command in RedAmon's Kali sandbox. This is `bash -c` with the sandbox's full toolset - the SAME access RedAmon's own in-app agent has.
 
-This is NOT a shell. One program with arguments, from a fixed allowlist of read-only tools: curl, dig, host, nslookup, dnsrecon, whatweb, nikto, testssl, searchsploit. (kali_toolbox lists the whole sandbox toolset; most of it is NOT available here.) Pipelines, redirection, command substitution, chained commands, and any tool whose flags can load or run code are refused.
+Pipelines, redirection, command substitution, chained commands and shell syntax all work: `subfinder -d target -silent | httpx -silent -sc | tee /tmp/live.txt` is one call. Every program in kali_toolbox is available. Call kali_toolbox first to see what is installed rather than guessing.
 
-EVERY OPTION IS ALLOWLISTED PER TOOL. Write a flag's value as a separate argument or with "=" (-o /tmp/f, --output=/tmp/f), never attached to a short option (-o/tmp/f). Output paths must be absolute, under /tmp/ or this project's workspace. curl -L is refused: read the Location header and request the next URL explicitly.
+YOU ARE RESPONSIBLE FOR STAYING IN SCOPE. Nothing here checks the command against the project's target, its Rules of Engagement, or its excluded hosts - that enforcement does not exist on this path. Read the project's target with get_recon_settings and aim only at what it names. Scanning or attacking a host you are not authorised for is illegal in most jurisdictions, and this tool will not stop you doing it.
 
-EVERY host the command names must be inside this project's configured scope and off its Rules of Engagement excluded list. A command aimed anywhere else is refused before anything runs: this tool cannot be pointed at a target the project is not for. Network tools must name their target as an argument. Files must be absolute paths under /tmp/ or /workspace/.
-
-Refusals say exactly what was wrong, so read the message and fix the command rather than retrying variations - repeated blind retries are indistinguishable from probing.
+Files persist in /tmp between calls, so you can stage multi-step work through them. One command is capped at 300 seconds by the sandbox: split long scans (fewer nuclei -tags, a smaller nmap port range, testssl --fast) rather than having them killed mid-run.
 
 It waits briefly and returns the output if the command finished. If it is still running you get a jobId: poll kali_output with it, and kali_cancel stops it.
 
