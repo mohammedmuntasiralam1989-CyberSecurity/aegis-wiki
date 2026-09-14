@@ -318,8 +318,8 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 
 | Limit | Default | Applies to | `.env` knob |
 |---|---|---|---|
-| Reads | 120 / minute | Everything not named below: `list_projects`, status, settings, summary, schema, raw Cypher, the findings, remediation, activity, version and reference tools | `MCP_RATE_READ_PER_MIN` |
-| Questions | 20 / minute | `query_graph` with `question`, `run_graph_view`, and the three analytics views | `MCP_RATE_QUERY_PER_MIN` |
+| Reads | 120 / minute | Everything not named below: `list_projects`, status, settings, summary, schema, raw Cypher, the findings, remediation, version and reference tools | `MCP_RATE_READ_PER_MIN` |
+| Questions | 20 / minute | `query_graph` with `question`, `run_graph_view`, the three analytics views, and `get_project_activity` | `MCP_RATE_QUERY_PER_MIN` |
 | Writes | 10 / minute | `stop_recon`, `update_recon_settings`, `cancel_queued_scan`, `set_finding_verdict` | `MCP_RATE_WRITE_PER_MIN` |
 | Scan starts | 1 per 5 minutes, **per project** | `start_recon`, `queue_recon` | `MCP_RATE_START_PER_WINDOW`, `MCP_RATE_START_WINDOW_MS` |
 | Graph comparisons | 2 per 5 minutes, **per project** | `compare_scan_versions` | `MCP_RATE_COMPARE_PER_WINDOW`, `MCP_RATE_COMPARE_WINDOW_MS` |
@@ -327,6 +327,8 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 | Sandbox commands | 20 / minute | `kali_exec` | `MCP_RATE_EXEC_PER_MIN` |
 
 `kali_output` uses the cheap **read** limit, not the exec one, so watching a slow command costs nothing like starting another. `kali_cancel` uses the write limit.
+
+`get_project_activity` sits in the question bucket despite reading nothing billable: answering it costs up to eight requests to the scan orchestrator, which every project on the host shares. Ask it before acting, rather than polling it.
 
 A single question can cost up to 9 calls to your AI provider, because query generation is retried when it fails. The daily budget is per token, so one runaway agent cannot use up your whole account. The account-wide LLM cap still applies on top of it.
 
