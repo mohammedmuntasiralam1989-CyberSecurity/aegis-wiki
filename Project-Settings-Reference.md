@@ -4,14 +4,16 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **245+ configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **714 configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+
+> **This page is the narrative tour.** For the exhaustive table — every parameter, its enforced bound, its default and whether an external agent may write it — see **[Project Settings Registry](Project-Settings-Registry)**, which is generated from `recon_settings/registry.yaml` and cannot go stale. The count above is checked against that registry by a test.
 
 <!-- Screenshot: 04-project-form-tabs.png — The 16 tabs of the project settings form -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
 > **Defaults:** Sensible defaults are loaded automatically from the server when creating a new project. You only need to fill in the required fields (project name and target domain — or target IPs in IP mode) and adjust what you want.
 
-> **Recon Presets:** Instead of configuring the 215+ parameters below individually, you can apply a **Recon Preset** that sets all recon parameters at once. See [Recon Presets](Recon-Presets) for the full list of 21 built-in presets and how to create your own.
+> **Recon Presets:** Instead of configuring the parameters below individually, you can apply a **Recon Preset** that sets all recon parameters at once. See [Recon Presets](Recon-Presets) for the full list of 21 built-in presets and how to create your own.
 
 ---
 
