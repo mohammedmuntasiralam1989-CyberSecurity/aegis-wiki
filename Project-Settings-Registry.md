@@ -161,16 +161,16 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `aiSurfaceReconEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `aiSurfaceReconJuliusProbePackEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `aiSurfaceReconLatencyBaselineEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `aiSurfaceReconMaxWorkers` | 1–500 threads | `5` | settable | How many AI attack-surface recon operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `aiSurfaceReconMaxWorkers` | 1–500 threads | `5` | settable | How many AI attack-surface recon operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `2`. |
 | `aiSurfaceReconMcpHandshakeEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `aiSurfaceReconMcpListToolsEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `aiSurfaceReconMcpListToolsEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `aiSurfaceReconMcpYaraEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `aiSurfaceReconModelListEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `aiSurfaceReconOpenapiDiscoveryEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `aiSurfaceReconProbePackVersion` | `free_text` | `latest` | settable | Pinned probe-pack identifier recorded on every annotation (default "latest"). |
 | `aiSurfaceReconTimeout` | 1–86400 seconds | `10` | settable | How long AI attack-surface recon may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `aiSurfaceReconUserAgent` | `free_text` | `RedAmon-AISurfaceRecon/1.0` | settable | User-Agent sent on every probe. |
-| `aiSurfaceReconVectorDbReadEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `aiSurfaceReconVectorDbReadEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 
 ### AlienVault OTX
 
@@ -179,7 +179,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `otxEnabled` | true / false | `true` | settable | Whether otx runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `otxWorkers` | 1–20 threads | `5` | settable | How many otx operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `otxWorkers` | 1–20 threads | `5` | settable | How many otx operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
 ### Amass
 
@@ -187,12 +187,12 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `amassActive` | true / false | `false` | settable | Amass active probing mode |
-| `amassBrute` | true / false | `false` | settable | Amass DNS brute-force |
+| `amassActive` | true / false | `false` | settable | Amass active probing mode In stealth mode this is forced to `false`. |
+| `amassBrute` | true / false | `false` | settable | Amass DNS brute-force In stealth mode this is forced to `false`. |
 | `amassBruteWordlists` | `json_object` | `["default"]` | settable | Wordlists amass brute-forces with. Only the shipped list names are accepted. |
 | `amassDockerImage` | `docker_image` | `caffix/amass:latest` | settable | The container image spawned for amass. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `amassEnabled` | true / false | `false` | settable | Whether amass runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `amassMaxResults` | 1–50000 count | `50000` | settable | Maximum subdomains taken from an amass run. |
+| `amassMaxResults` | 1–50000 count | `50000` | settable | Maximum subdomains taken from an amass run. In stealth mode this is lowered to at most 100; a quieter value is kept. |
 | `amassTimeout` | 1–120 minutes | `10` | settable | How long amass may run, in MINUTES rather than seconds. The name reads like every other timeout in the model and the unit does not match it. |
 
 ### Arjun
@@ -207,7 +207,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `arjunEnabled` | true / false | `true` | settable | Whether arjun runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `arjunMaxEndpoints` | 1–50000 count | `50000` | settable | The most results arjun accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. |
 | `arjunMethods` | `free_text` | `["GET","POST"]` | settable | HTTP methods: ["GET", "POST", "PUT", "DELETE", "PATCH"] |
-| `arjunPassive` | true / false | `false` | settable | Passive mode (no requests) |
+| `arjunPassive` | true / false | `false` | settable | Passive mode (no requests) In stealth mode this is forced to `true`. |
 | `arjunRateLimit` | 0–100000 rps | `0` | settable | Requests per second arjun sends while probing for parameters. ZERO MEANS UNLIMITED, so 0 is the most aggressive value available and not the safest. Under an engagement ceiling a 0 here is rewritten to the ceiling at scan start. **0 means UNLIMITED here, so it is the fastest value and not the safest.** Capped to the engagement rate ceiling at scan start. |
 | `arjunScanTimeout` | 60–86400 seconds | `600` | settable | How long arjun may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `arjunStable` | true / false | `false` | settable | Stability mode (slower but more reliable) |
@@ -221,7 +221,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `baddnsDockerImage` | `docker_image` | `redamon-baddns:latest` | settable | The container image spawned for baddns. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
-| `baddnsEnabled` | true / false | `false` | settable | Whether baddns runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `baddnsEnabled` | true / false | `false` | settable | Whether baddns runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `baddnsModules` | `free_text` | `["cname","ns","mx","txt","spf"]` | settable | Subset of BadDNS modules to run. Valid: cname, ns, mx, txt, spf, dmarc, wildcard, nsec, references, zonetransfer. (MTA-STS exists in baddns 2.1.0 but is not CLI-addressable due to an upstream validator regex bug -- omit.) Default: ["cname","ns","mx","txt","spf"] |
 | `baddnsNameservers` | `free_text` | (empty) | settable | Optional custom DNS resolvers (e.g. ["1.1.1.1","8.8.8.8"]). Empty = system resolvers. |
 | `baddnsRunTimeout` | 1–86400 seconds | `1800` | settable | How long baddns may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
@@ -232,7 +232,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `bannerGrabEnabled` | true / false | `true` | settable | Whether Banner grab runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `bannerGrabEnabled` | true / false | `true` | settable | Whether Banner grab runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `bannerGrabMaxLength` | 100–5000 bytes | `1000` | settable | Truncate banners longer than this (chars) |
 | `bannerGrabThreads` | 1–500 threads | `20` | settable | How many Banner grab operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `bannerGrabTimeout` | 1–86400 seconds | `5` | settable | How long Banner grab may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
@@ -252,7 +252,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `censysEnabled` | true / false | `false` | settable | Whether censys runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `censysWorkers` | 1–20 threads | `5` | settable | How many censys operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `censysWorkers` | 1–20 threads | `5` | settable | How many censys operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
 ### CriminalIP
 
@@ -261,7 +261,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `criminalIpEnabled` | true / false | `false` | settable | Whether CriminalIP runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `criminalIpWorkers` | 1–20 threads | `5` | settable | How many CriminalIP operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `criminalIpWorkers` | 1–20 threads | `5` | settable | How many CriminalIP operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
 ### crt.sh
 
@@ -270,7 +270,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `crtshEnabled` | true / false | `true` | settable | Whether crtsh runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `crtshMaxResults` | 1–50000 count | `5000` | settable | Maximum certificate-transparency records read from crt.sh in one pass. |
+| `crtshMaxResults` | 1–50000 count | `5000` | settable | Maximum certificate-transparency records read from crt.sh in one pass. In stealth mode this is lowered to at most 100; a quieter value is kept. |
 
 ### CVE lookup
 
@@ -315,8 +315,8 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `dnsEnabled` | true / false | `true` | settable | Whether dns runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `dnsMaxRetries` | 1–10 count | `3` | settable | How many times dns retries a failed request before giving up on it. |
-| `dnsMaxWorkers` | 1–200 threads | `80` | settable | How many dns operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
-| `dnsRecordParallelism` | true / false | `true` | settable | How many dns operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `dnsMaxWorkers` | 1–200 threads | `80` | settable | How many dns operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `5`. |
+| `dnsRecordParallelism` | true / false | `true` | settable | How many dns operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `false`. |
 
 ### Domain recon AI hints
 
@@ -345,7 +345,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `ffufAiExtensions` | true / false | `false` | settable | When true, FFuf file extensions are picked per-target by AI from response headers (requires aiInPipeline=true). The static ffufExtensions list is ignored. |
 | `ffufAutoCalibrate` | true / false | `true` | settable | Learns what a 'not found' response looks like on this target before filtering, which removes most soft-404 noise. |
 | `ffufCustomHeaders` | `http_header` | (empty) | settable | One header per line. Sent with every request |
-| `ffufEnabled` | true / false | `false` | settable | Whether ffuf runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `ffufEnabled` | true / false | `false` | settable | Whether ffuf runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `ffufExtensions` | `free_text` | (empty) | settable | File extensions to fuzz, e.g. [".php", ".asp"] |
 | `ffufFilterCodes` | `status_codes` | (empty) | settable | HTTP status codes to filter out |
 | `ffufFilterSize` | `free_text` | (empty) | settable | Filter responses by size |
@@ -384,7 +384,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `fofaEnabled` | true / false | `false` | settable | Whether fofa runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `fofaMaxResults` | 1–10000 count | `1000` | settable | The most results fofa accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. An empty value is replaced by the default rather than honoured. |
-| `fofaWorkers` | 1–20 threads | `5` | settable | How many fofa operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `fofaWorkers` | 1–20 threads | `5` | settable | How many fofa operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
 ### gau
 
@@ -395,11 +395,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `gauBlacklistExtensions` | `free_text` | (empty) | settable | File extensions to skip, e.g. [".jpg", ".css"] |
 | `gauDetectMethods` | true / false | `true` | settable | Detect allowed HTTP methods |
 | `gauDockerImage` | `docker_image` | `sxcurity/gau:latest` | settable | The container image spawned for gau. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
-| `gauEnabled` | true / false | `false` | settable | Whether gau runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `gauEnabled` | true / false | `false` | settable | Whether gau runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `true`. |
 | `gauFilterDeadEndpoints` | true / false | `true` | settable | Drops archived URLs that no longer respond, so the result reflects the live surface. |
 | `gauMaxUrls` | 1–10000000 count | `50000` | settable | The most results gau accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. |
-| `gauMethodDetectRateLimit` | 1–100000 rps | `50` | settable | Requests per second the gau method-detection pass sends to the target. Active traffic despite gau's passive reputation, so the engagement ceiling caps it. Capped to the engagement rate ceiling at scan start. |
-| `gauMethodDetectThreads` | 1–500 threads | `25` | settable | How many gau operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `gauMethodDetectRateLimit` | 1–100000 rps | `50` | settable | Requests per second the gau method-detection pass sends to the target. Active traffic despite gau's passive reputation, so the engagement ceiling caps it. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
+| `gauMethodDetectThreads` | 1–500 threads | `25` | settable | How many gau operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `gauMethodDetectTimeout` | 1–86400 seconds | `5` | settable | How long gau may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `gauProviders` | `free_text` | `["wayback","commoncrawl","otx","urlscan"]` | settable | Sources: "wayback", "commoncrawl", "otx", "urlscan" |
 | `gauThreads` | 1–20 threads | `5` | settable | How many gau operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
@@ -407,11 +407,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `gauVerbose` | true / false | `false` | settable | Emits per-URL progress, which is useful while debugging and noisy otherwise. |
 | `gauVerifyAcceptStatus` | `status_codes` | `[200,201,301,302,307,308,401,403]` | settable | Status codes that indicate a live URL. Include 401/403 for auth-protected endpoints |
 | `gauVerifyDockerImage` | `docker_image` | `projectdiscovery/httpx:latest` | settable | The container image spawned for gau. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
-| `gauVerifyRateLimit` | 1–100000 rps | `100` | settable | Requests per second the gau verification pass sends. gau itself only reads public archives, but verification dials the target, so this is active traffic and the engagement ceiling caps it. Capped to the engagement rate ceiling at scan start. |
-| `gauVerifyThreads` | 1–100 threads | `50` | settable | How many gau operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `gauVerifyRateLimit` | 1–100000 rps | `100` | settable | Requests per second the gau verification pass sends. gau itself only reads public archives, but verification dials the target, so this is active traffic and the engagement ceiling caps it. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
+| `gauVerifyThreads` | 1–100 threads | `50` | settable | How many gau operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `gauVerifyTimeout` | 1–86400 seconds | `5` | settable | How long gau may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `gauVerifyUrls` | true / false | `true` | settable | Verify discovered URLs are alive |
-| `gauWorkers` | 1–20 threads | `10` | settable | How many gau operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `gauWorkers` | 1–20 threads | `10` | settable | How many gau operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `gauYearRange` | `free_text` | (empty) | settable | Filter Wayback Machine by year (e.g., 2020, 2024) |
 
 ### GitHub secret hunt
@@ -438,10 +438,10 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `graphqlCopDockerImage` | `docker_image` | `dolevf/graphql-cop:1.14` | settable | The container image spawned for GraphQL Cop. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `graphqlCopEnabled` | true / false | `false` | settable | Whether GraphQL Cop runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `graphqlCopForceScan` | true / false | `false` | settable | -f flag: scan even if endpoint doesn't look GraphQL-like |
-| `graphqlCopTestAliasOverloading` | true / false | `true` | settable | HIGH DoS, 101-alias rate-limit bypass (default true, disabled in stealth) |
-| `graphqlCopTestBatchQuery` | true / false | `true` | settable | HIGH DoS, array-based batch queries (default true, disabled in stealth) |
-| `graphqlCopTestCircularIntrospection` | true / false | `true` | settable | HIGH DoS, deep nested introspection (default true, disabled in stealth) |
-| `graphqlCopTestDirectiveOverloading` | true / false | `true` | settable | HIGH DoS (default true, disabled in stealth) |
+| `graphqlCopTestAliasOverloading` | true / false | `true` | settable | HIGH DoS, 101-alias rate-limit bypass (default true, disabled in stealth) In stealth mode this is forced to `false`. |
+| `graphqlCopTestBatchQuery` | true / false | `true` | settable | HIGH DoS, array-based batch queries (default true, disabled in stealth) In stealth mode this is forced to `false`. |
+| `graphqlCopTestCircularIntrospection` | true / false | `true` | settable | HIGH DoS, deep nested introspection (default true, disabled in stealth) In stealth mode this is forced to `false`. |
+| `graphqlCopTestDirectiveOverloading` | true / false | `true` | settable | HIGH DoS (default true, disabled in stealth) In stealth mode this is forced to `false`. |
 | `graphqlCopTestFieldSuggestions` | true / false | `true` | settable | LOW info-leak check (default true) |
 | `graphqlCopTestGetMethod` | true / false | `true` | settable | MEDIUM CSRF, GET-method queries allowed (default true) |
 | `graphqlCopTestGetMutation` | true / false | `true` | settable | MEDIUM CSRF, GET-based mutations (default true) |
@@ -461,15 +461,15 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `graphqlAuthHeader` | `free_text` | (empty) | settable | Header name when graphqlAuthType = "custom" |
 | `graphqlAuthType` | `free_text` | (empty) | settable | "", "bearer", "basic", "cookie", "custom" |
 | `graphqlAuthValue` | `free_text` | (empty) | settable | Auth credential (token / user:pass / cookie string) Withheld from every read on the MCP surface. |
-| `graphqlConcurrency` | 1–20 threads | `5` | settable | How many graphql operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `graphqlConcurrency` | 1–20 threads | `5` | settable | How many graphql operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `graphqlDepthLimit` | 1–50 depth | `10` | settable | Max introspection query nesting depth (default 10) |
 | `graphqlEndpoints` | `free_text` | (empty) | settable | Comma-separated custom GraphQL endpoints (empty = auto-discover) |
-| `graphqlIntrospectionTest` | true / false | `true` | settable | Probe __schema to detect exposed introspection (default true) |
-| `graphqlRateLimit` | 0–100 rps | `10` | settable | Requests per second graphql sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. |
+| `graphqlIntrospectionTest` | true / false | `true` | settable | Probe __schema to detect exposed introspection (default true) In stealth mode this is forced to `true`. |
+| `graphqlRateLimit` | 0–100 rps | `10` | settable | Requests per second graphql sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
 | `graphqlRetryBackoff` | 0–60 ratio | `2` | settable | Exponential backoff base seconds between retries (default 2.0) |
 | `graphqlRetryCount` | 0–10 count | `3` | settable | How many times graphql retries a failed request before giving up on it. |
-| `graphqlSecurityEnabled` | true / false | `false` | settable | Whether graphql runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `graphqlTimeout` | 1–600 seconds | `30` | settable | How long graphql may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `graphqlSecurityEnabled` | true / false | `false` | settable | Whether graphql runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `true`. |
+| `graphqlTimeout` | 1–600 seconds | `30` | settable | How long graphql may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. In stealth mode this is forced to `60`. |
 | `graphqlVerifySsl` | true / false | `true` | settable | Reject invalid / self-signed TLS certs (default true) |
 
 ### GVM vulnerability scan
@@ -492,7 +492,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `hackerTargetEnabled` | true / false | `true` | settable | Whether hackertarget runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `hackerTargetMaxResults` | 1–50000 count | `5000` | settable | Maximum subdomains taken from the HackerTarget API in one pass. |
+| `hackerTargetMaxResults` | 1–50000 count | `5000` | settable | Maximum subdomains taken from the HackerTarget API in one pass. In stealth mode this is lowered to at most 100; a quieter value is kept. |
 
 ### hakrawler
 
@@ -503,7 +503,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `hakrawlerCustomHeaders` | `http_header` | (empty) | settable | One header per line (e.g., Cookie: value). Sent with every request |
 | `hakrawlerDepth` | 1–10 depth | `2` | settable | How many links deep to follow |
 | `hakrawlerDockerImage` | `docker_image` | `jauderho/hakrawler:latest` | settable | The container image spawned for hakrawler. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
-| `hakrawlerEnabled` | true / false | `true` | settable | Whether hakrawler runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `hakrawlerEnabled` | true / false | `true` | settable | Whether hakrawler runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `hakrawlerIncludeSubs` | true / false | `true` | settable | Follows links onto subdomains of the target rather than staying on one host. |
 | `hakrawlerInsecure` | true / false | `true` | settable | Skip TLS verification |
 | `hakrawlerMaxUrls` | 1–10000000 count | `50000` | settable | The most results hakrawler accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. |
@@ -543,10 +543,10 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `httpxProbeCname` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
 | `httpxProbeContentLength` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
 | `httpxProbeContentType` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
-| `httpxProbeFavicon` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
+| `httpxProbeFavicon` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. In stealth mode this is forced to `false`. |
 | `httpxProbeHash` | `free_text` | `sha256` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
 | `httpxProbeIp` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
-| `httpxProbeJarm` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
+| `httpxProbeJarm` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. In stealth mode this is forced to `false`. |
 | `httpxProbeLineCount` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
 | `httpxProbeResponseTime` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
 | `httpxProbeServer` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
@@ -556,9 +556,9 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `httpxProbeTlsGrab` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
 | `httpxProbeTlsInfo` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
 | `httpxProbeWordCount` | true / false | `true` | settable | Whether httpx records this attribute while probing. Each probe adds work per host, and several add requests beyond the first, so the set of probes decides both how much the scan learns and how loud it is. |
-| `httpxRateLimit` | 1–100000 rps | `50` | settable | Requests per second httpx sends while probing. Capped by the engagement ceiling at scan start. Capped to the engagement rate ceiling at scan start. |
+| `httpxRateLimit` | 1–100000 rps | `50` | settable | Requests per second httpx sends while probing. Capped by the engagement ceiling at scan start. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
 | `httpxRetries` | 0–10 count | `2` | settable | How many times httpx retries a failed request before giving up on it. |
-| `httpxThreads` | 1–200 threads | `50` | settable | How many httpx operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `httpxThreads` | 1–200 threads | `50` | settable | How many httpx operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `httpxTimeout` | 1–86400 seconds | `10` | settable | How long httpx may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 
 ### Hydra
@@ -599,9 +599,9 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `jsReconExtractEndpoints` | true / false | `true` | settable | Extracts API endpoints referenced in JavaScript, which is the main reason to read it at all. |
 | `jsReconFrameworkDetect` | true / false | `true` | settable | Identifies the framework a bundle was built with, which decides which later checks apply. |
 | `jsReconIncludeArchivedJs` | true / false | `true` | settable | Includes JavaScript recovered from web archives, which can reveal endpoints the live site no longer exposes. |
-| `jsReconIncludeChunks` | true / false | `true` | settable | Includes lazily-loaded chunks, which multiplies the file count on a modern bundler's output. |
-| `jsReconIncludeFrameworkJs` | true / false | `true` | settable | Includes framework bundles, which are large, mostly third-party, and occasionally where a key is embedded. |
-| `jsReconMaxFiles` | 10–10000 count | `10000` | settable | The most results JS recon accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. |
+| `jsReconIncludeChunks` | true / false | `true` | settable | Includes lazily-loaded chunks, which multiplies the file count on a modern bundler's output. In stealth mode this is forced to `false`. |
+| `jsReconIncludeFrameworkJs` | true / false | `true` | settable | Includes framework bundles, which are large, mostly third-party, and occasionally where a key is embedded. In stealth mode this is forced to `false`. |
+| `jsReconMaxFiles` | 10–10000 count | `10000` | settable | The most results JS recon accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. In stealth mode this is forced to `50`. |
 | `jsReconMinConfidence` | `free_text` | `low` | settable | "low", "medium", "high" |
 | `jsReconRegexPatterns` | true / false | `true` | settable | Additional regular expressions applied to retrieved JavaScript, on top of the shipped set. |
 | `jsReconSourceMaps` | true / false | `true` | settable | Retrieves source maps when they are published, which recovers the original source rather than the bundle. |
@@ -610,7 +610,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `jsReconTimeout` | 60–86400 seconds | `900` | settable | How long JS recon may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `jsReconUploadedFiles` | `free_text` | (empty) | closed | JavaScript files uploaded for analysis rather than fetched from the target. Written only by the upload endpoint, which also places each file on disk. |
 | `jsReconValidateEndpoints` | true / false | `false` | settable | Probe extracted endpoints and drop confirmed-dead ones before graph ingestion (default off) |
-| `jsReconValidateKeys` | true / false | `true` | settable | Validate discovered API keys |
+| `jsReconValidateKeys` | true / false | `true` | settable | Validate discovered API keys In stealth mode this is forced to `false`. |
 | `jsReconValidationTimeout` | 1–30 seconds | `5` | settable | How long JS recon may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 
 ### jsluice
@@ -624,8 +624,8 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `jsluiceExcludePatterns` | `free_text` | (empty) | settable | Deny-list patterns. Extensions like ".js" match the path suffix only; everything else is a substring match against the URL path and query. An empty value is replaced by the default rather than honoured. |
 | `jsluiceExtractSecrets` | true / false | `true` | settable | Whether jsluice reports secret-shaped strings it finds in JavaScript. A feature toggle, not a credential: it decides what the tool looks for, and any secret found belongs to the target. |
 | `jsluiceExtractUrls` | true / false | `true` | settable | Extracts URLs jsluice finds in JavaScript. |
-| `jsluiceMaxFiles` | 1–10000 count | `10000` | settable | The most results jsluice accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. |
-| `jsluiceParallelism` | 1–10 threads | `5` | settable | How many jsluice operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `jsluiceMaxFiles` | 1–10000 count | `10000` | settable | The most results jsluice accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. In stealth mode this is forced to `20`. |
+| `jsluiceParallelism` | 1–10 threads | `5` | settable | How many jsluice operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `jsluiceTimeout` | 30–86400 seconds | `300` | settable | How long jsluice may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `jsluiceVerifyAcceptStatus` | `status_codes` | `[200,201,301,302,307,308,401,403]` | settable | HTTP status codes treated as "live" by the verifier An empty value is replaced by the default rather than honoured. |
 | `jsluiceVerifyDockerImage` | `docker_image` | `projectdiscovery/httpx:latest` | settable | The container image spawned for jsluice. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
@@ -640,17 +640,17 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `katanaConcurrency` | 1–50 threads | `15` | settable | How many katana operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `katanaConcurrency` | 1–50 threads | `15` | settable | How many katana operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `katanaCustomHeaders` | `http_header` | (empty) | settable | Custom HTTP headers for crawler |
-| `katanaDepth` | 1–10 depth | `2` | settable | How many links deep the crawl goes from each seed URL. |
+| `katanaDepth` | 1–10 depth | `2` | settable | How many links deep the crawl goes from each seed URL. In stealth mode this is forced to `1`. |
 | `katanaDockerImage` | `docker_image` | `projectdiscovery/katana:latest` | settable | The container image spawned for katana. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `katanaEnabled` | true / false | `true` | settable | Whether katana runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `katanaExcludePatterns` | `free_text` | (empty) | settable | Regex patterns to exclude from crawling |
-| `katanaJsCrawl` | true / false | `true` | settable | Renders JavaScript with a headless browser, which finds routes a static crawl cannot and costs far more per page. |
-| `katanaMaxUrls` | 1–10000000 count | `300000` | settable | The crawl stops after this many URLs, which is what bounds a crawl on a large site. |
-| `katanaParallelism` | 1–50 threads | `8` | settable | How many katana operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `katanaJsCrawl` | true / false | `true` | settable | Renders JavaScript with a headless browser, which finds routes a static crawl cannot and costs far more per page. In stealth mode this is forced to `false`. |
+| `katanaMaxUrls` | 1–10000000 count | `300000` | settable | The crawl stops after this many URLs, which is what bounds a crawl on a large site. In stealth mode this is forced to `50`. |
+| `katanaParallelism` | 1–50 threads | `8` | settable | How many katana operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `katanaParamsOnly` | true / false | `false` | settable | Only extract parameterized URLs |
-| `katanaRateLimit` | 1–100000 rps | `50` | settable | Requests per second katana sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. |
+| `katanaRateLimit` | 1–100000 rps | `50` | settable | Requests per second katana sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
 | `katanaScope` | `free_text` | `dn` | settable | Scope filter: "dn" (domain), "rdn" (root domain), etc. |
 | `katanaTimeout` | 60–86400 seconds | `3600` | settable | How long katana may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 
@@ -663,7 +663,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `kiterunnerBruteforceMethods` | `free_text` | `["POST","PUT","DELETE","PATCH"]` | settable | ["GET", "POST", "PUT", "DELETE", "PATCH"] |
 | `kiterunnerConnections` | 1–500 threads | `100` | settable | How many kiterunner operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `kiterunnerDetectMethods` | true / false | `true` | settable | Establishes which HTTP methods each discovered route accepts, at the cost of extra requests per route. |
-| `kiterunnerEnabled` | true / false | `false` | settable | Whether kiterunner runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `kiterunnerEnabled` | true / false | `false` | settable | Whether kiterunner runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `kiterunnerHeaders` | `http_header` | (empty) | settable | Add auth tokens for authenticated API scanning |
 | `kiterunnerIgnoreStatus` | `free_text` | (empty) | settable | Blacklist: filter out noise from common errors |
 | `kiterunnerMatchStatus` | `free_text` | `[200,201,204,301,302,401,403,405]` | settable | Whitelist: only show endpoints with these status codes (includes auth-protected) |
@@ -686,7 +686,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `knockpyReconEnabled` | true / false | `true` | settable | Whether knockpy runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `knockpyReconMaxResults` | 1–50000 count | `5000` | settable | Maximum subdomains taken from a knockpy run. |
+| `knockpyReconMaxResults` | 1–50000 count | `5000` | settable | Maximum subdomains taken from a knockpy run. In stealth mode this is lowered to at most 100; a quieter value is kept. |
 
 ### masscan
 
@@ -697,7 +697,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `masscanAiPortCatalogEnabled` | true / false | `true` | settable | Whether masscan runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `masscanBanners` | true / false | `false` | settable | Whether masscan grabs a service banner as well as recording the open port, which turns a SYN scan into a connecting one. |
 | `masscanCustomPorts` | `free_text` | (empty) | settable | Overrides Top Ports if set. Use ranges: 8080-8090 |
-| `masscanEnabled` | true / false | `true` | settable | Whether masscan runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `masscanEnabled` | true / false | `true` | settable | Whether masscan runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `masscanExcludeTargets` | `free_text` | (empty) | settable | Comma-separated targets to exclude |
 | `masscanRate` | 1–100000 rps | `1000` | settable | Packets per second masscan sends. Masscan is the fastest port scanner here and the one most likely to be noticed; the engagement ceiling caps it at scan start. Capped to the engagement rate ceiling at scan start. |
 | `masscanRetries` | 0–10 count | `1` | settable | How many times masscan retries a failed request before giving up on it. |
@@ -729,12 +729,12 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `naabuDockerImage` | `docker_image` | `projectdiscovery/naabu:latest` | settable | The container image spawned for naabu. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `naabuEnabled` | true / false | `true` | settable | Whether naabu runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `naabuExcludeCdn` | true / false | `false` | settable | Skips hosts that resolve to a CDN, where a port result describes the CDN rather than the target. |
-| `naabuPassiveMode` | true / false | `false` | settable | Use Shodan InternetDB instead of active scan |
-| `naabuRateLimit` | 1–100000 rps | `1000` | settable | Packets per second naabu sends, across all hosts combined. The engagement ceiling caps it at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. |
+| `naabuPassiveMode` | true / false | `false` | settable | Use Shodan InternetDB instead of active scan In stealth mode this is forced to `true`. |
+| `naabuRateLimit` | 1–100000 rps | `1000` | settable | Packets per second naabu sends, across all hosts combined. The engagement ceiling caps it at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `10`. |
 | `naabuRetries` | 0–10 count | `1` | settable | How many times naabu retries a failed request before giving up on it. |
-| `naabuScanType` | `free_text` | `s` | settable | "s" (SYN) or "c" (connect) |
-| `naabuSkipHostDiscovery` | true / false | `true` | settable | Skips the ping sweep and scans every listed host directly, which is slower but finds hosts that do not answer ICMP. |
-| `naabuThreads` | 1–100 threads | `25` | settable | How many naabu operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `naabuScanType` | `free_text` | `s` | settable | "s" (SYN) or "c" (connect) In stealth mode this is forced to `"c"`. |
+| `naabuSkipHostDiscovery` | true / false | `true` | settable | Skips the ping sweep and scans every listed host directly, which is slower but finds hosts that do not answer ICMP. In stealth mode this is forced to `true`. |
+| `naabuThreads` | 1–100 threads | `25` | settable | How many naabu operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `naabuTimeout` | 1000–3600000 milliseconds | `10000` | settable | How long naabu waits for a port to answer, in MILLISECONDS. At the default of 10000 a full sweep of an unresponsive host is slow; below about 1000 a distant host starts reading as closed. |
 | `naabuTopPorts` | `free_text` | `1000` | settable | Top N ports, e.g. "1000" |
 | `naabuVerifyPorts` | true / false | `true` | settable | Re-probes each discovered port before reporting it, which removes the false positives a fast SYN scan produces. |
@@ -746,7 +746,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `netlasEnabled` | true / false | `false` | settable | Whether netlas runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `netlasWorkers` | 1–20 threads | `5` | settable | How many netlas operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `netlasWorkers` | 1–20 threads | `5` | settable | How many netlas operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
 ### Nmap
 
@@ -757,10 +757,10 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `nmapAiVersionRegexEnabled` | true / false | `true` | settable | Whether nmap runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `nmapEnabled` | true / false | `true` | settable | Whether nmap runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `nmapHostTimeout` | 30–86400 seconds | `300` | settable | How long nmap may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
-| `nmapParallelism` | 1–10 threads | `5` | settable | How many nmap operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
-| `nmapScriptScan` | true / false | `true` | settable | Run NSE vuln scripts |
+| `nmapParallelism` | 1–10 threads | `5` | settable | How many nmap operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
+| `nmapScriptScan` | true / false | `true` | settable | Run NSE vuln scripts In stealth mode this is forced to `false`. |
 | `nmapTimeout` | 60–86400 seconds | `600` | settable | How long nmap may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
-| `nmapTimingTemplate` | `free_text` | `T3` | settable | Nmap's timing template, T0 to T5. Higher is faster and noisier; the stealth pass forces T2. Not a wordlist despite once being classified with them. |
+| `nmapTimingTemplate` | `free_text` | `T3` | settable | Nmap's timing template, T0 to T5. Higher is faster and noisier; the stealth pass forces T2. Not a wordlist despite once being classified with them. In stealth mode this is forced to `"T2"`. |
 | `nmapVersionDetection` | true / false | `true` | settable | Detect service versions |
 
 ### Nuclei
@@ -772,20 +772,20 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `nucleiAiResponseFilter` | true / false | `false` | settable | Use AI to classify Nuclei response bodies as WAF/rate-limit block pages when the static keyword list misses (requires aiInPipeline=true). Augments is_false_positive(); kicks in only on suspicious status codes (403/406/418/429/503) so cost stays bounded. Default false. |
 | `nucleiAiTags` | true / false | `false` | settable | Use AI to prune the Nuclei tag list based on detected tech stack (requires aiInPipeline=true). Replaces the static nucleiTags list with a tech-aware subset chosen by the LLM at scan time. Default false. |
 | `nucleiAutoUpdateTemplates` | true / false | `true` | settable | Whether nuclei refreshes its template set before scanning. It fetches from the public template repository, so it is an egress decision as well as a freshness one. |
-| `nucleiBulkSize` | 1–500 threads | `25` | settable | Number of hosts to process in parallel |
-| `nucleiConcurrency` | 1–500 threads | `25` | settable | How many nuclei operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `nucleiBulkSize` | 1–500 threads | `25` | settable | Number of hosts to process in parallel In stealth mode this is forced to `5`. |
+| `nucleiConcurrency` | 1–500 threads | `25` | settable | How many nuclei operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `2`. |
 | `nucleiCustomTemplates` | `project_file` | (empty) | settable | Custom template paths |
-| `nucleiDastMode` | true / false | `false` | settable | Dynamic testing mode |
+| `nucleiDastMode` | true / false | `false` | settable | Dynamic testing mode In stealth mode this is forced to `false`. |
 | `nucleiDockerImage` | `docker_image` | `projectdiscovery/nuclei:latest` | settable | The container image spawned for nuclei. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `nucleiEnabled` | true / false | `true` | settable | Whether nuclei runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `nucleiExcludeTags` | `free_text` | `["dos","fuzz"]` | settable | Template tags to exclude, e.g. ["dos", "fuzz"] |
 | `nucleiExcludeTemplates` | `free_text` | (empty) | settable | Template paths to exclude |
 | `nucleiFollowRedirects` | true / false | `true` | settable | Follows a redirect while running a template rather than matching on the redirect itself. A template that expects its payload to land on the final page needs this; one matching a redirect header does not. |
-| `nucleiHeadless` | true / false | `false` | settable | Browser-based testing |
-| `nucleiInteractsh` | true / false | `true` | settable | Out-of-band interaction detection |
+| `nucleiHeadless` | true / false | `false` | settable | Browser-based testing In stealth mode this is forced to `false`. |
+| `nucleiInteractsh` | true / false | `true` | settable | Out-of-band interaction detection In stealth mode this is forced to `false`. |
 | `nucleiMaxRedirects` | 0–50 count | `10` | settable | Maximum redirect chain to follow |
 | `nucleiNewTemplatesOnly` | true / false | `false` | settable | Restricts the run to templates added since the last template update, for a fast re-check. |
-| `nucleiRateLimit` | 1–100000 rps | `100` | settable | Requests per second nuclei sends, across all templates and all targets combined rather than per template. Capped by the engagement ceiling at scan start. Capped to the engagement rate ceiling at scan start. |
+| `nucleiRateLimit` | 1–100000 rps | `100` | settable | Requests per second nuclei sends, across all templates and all targets combined rather than per template. Capped by the engagement ceiling at scan start. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `5`. |
 | `nucleiRetries` | 0–10 count | `1` | settable | How many times nuclei retries a failed request before giving up on it. |
 | `nucleiScanAllIps` | true / false | `false` | settable | Scans every IP a host resolves to rather than the first, which matters behind round-robin DNS. |
 | `nucleiSelectedCustomTemplates` | `project_file_name` | (empty) | settable | Which of this project's uploaded custom templates to run. Each entry is a path a scan container opens, so it is validated against the project's own upload directory. |
@@ -793,7 +793,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `nucleiSystemResolvers` | true / false | `true` | settable | Uses the container's own DNS resolvers rather than nuclei's defaults. |
 | `nucleiTags` | `free_text` | `["cve","xss","sqli","rce","lfi","ssrf","xxe","ssti"]` | settable | Template tags to include |
 | `nucleiTakeoverRunTimeout` | 1–86400 seconds | `1800` | settable | How long nuclei may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
-| `nucleiTakeoversEnabled` | true / false | `true` | settable | Whether nuclei runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `nucleiTakeoversEnabled` | true / false | `true` | settable | Whether nuclei runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `nucleiTemplates` | `free_text` | (empty) | settable | Specific template paths to include |
 | `nucleiTimeout` | 1–86400 seconds | `10` | settable | How long nuclei may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 
@@ -808,10 +808,10 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `originDiscoveryMaxCandidates` | 1–200 count | `25` | settable | The most results Origin discovery accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. |
 | `originDiscoveryMaxSearchCalls` | 0–500 count | `50` | settable | Per-scan budget of keyed scanner-search calls |
 | `originDiscoveryPassiveDns` | true / false | `true` | settable | SecurityTrails + ViewDNS DNS history |
-| `originDiscoveryScanners` | true / false | `true` | settable | Favicon/cert pivots via Shodan/Censys/FOFA/ZoomEye/OTX/VirusTotal (each uses its own key) |
+| `originDiscoveryScanners` | true / false | `true` | settable | Favicon/cert pivots via Shodan/Censys/FOFA/ZoomEye/OTX/VirusTotal (each uses its own key) In stealth mode this is forced to `false`. |
 | `originDiscoveryThreshold` | 0–100 percent | `60` | settable | Weighted-similarity confidence (0-100) needed to confirm an origin |
 | `originDiscoveryTimeout` | 1–60 seconds | `10` | settable | How long Origin discovery may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
-| `originDiscoveryWorkers` | 1–30 threads | `10` | settable | How many Origin discovery operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `originDiscoveryWorkers` | 1–30 threads | `10` | settable | How many Origin discovery operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
 ### OSINT enrichment
 
@@ -827,10 +827,10 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `paramspiderEnabled` | true / false | `false` | settable | Whether paramspider runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `paramspiderEnabled` | true / false | `false` | settable | Whether paramspider runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `true`. |
 | `paramspiderPlaceholder` | `free_text` | `FUZZ` | settable | Replacement value for parameter values (e.g., FUZZ for fuzzing tools) |
 | `paramspiderTimeout` | 10–86400 seconds | `120` | settable | How long paramspider may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
-| `paramspiderWorkers` | 1–10 threads | `8` | settable | How many paramspider operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `paramspiderWorkers` | 1–10 threads | `8` | settable | How many paramspider operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
 ### Path traversal
 
@@ -862,7 +862,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `scanModules` | `domain_discovery`, `port_scan`, `http_probe`, `resource_enum`, `vuln_scan`, `js_recon` | `["domain_discovery","port_scan","http_probe","resource_enum","vuln_scan"]` | settable | Pipeline phases to run. Values: "domain_discovery", "port_scan", "http_probe", "resource_enum", "vuln_scan", "js_recon" |
 | `stealthMode` | true / false | `false` | settable | Reduce scan aggressiveness and network noise |
 | `updateGraphDb` | true / false | `true` | settable | Store results in the graph database |
-| `useBruteforceForSubdomains` | true / false | `false` | settable | Enable DNS brute-force for subdomain discovery |
+| `useBruteforceForSubdomains` | true / false | `false` | settable | Enable DNS brute-force for subdomain discovery In stealth mode this is forced to `false`. |
 
 ### Pipeline AI master switch
 
@@ -908,7 +908,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `purednsDockerImage` | `docker_image` | `frost19k/puredns:latest` | settable | The container image spawned for puredns. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
-| `purednsEnabled` | true / false | `true` | settable | Whether puredns runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `purednsEnabled` | true / false | `true` | settable | Whether puredns runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `purednsRateLimit` | 0–100000 rps | `0` | settable | DNS queries per second puredns sends to its resolvers. ZERO MEANS UNLIMITED, so 0 is the most aggressive value available and not the safest. Under an engagement ceiling a 0 here is rewritten to the ceiling at scan start. **0 means UNLIMITED here, so it is the fastest value and not the safest.** Capped to the engagement rate ceiling at scan start. |
 | `purednsSkipValidation` | true / false | `false` | settable | Skips the wildcard-validation pass, which is much faster and lets wildcard DNS flood the results. |
 | `purednsThreads` | 0–1000 threads | `0` | settable | How many puredns operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
@@ -989,19 +989,19 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `securityCheckAdminPortExposed` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
+| `securityCheckAdminPortExposed` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
 | `securityCheckBasicAuthNoTls` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckCacheControlMissing` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckCspUnsafeInline` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
-| `securityCheckDatabaseExposed` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
-| `securityCheckDirectIpHttp` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
-| `securityCheckDirectIpHttps` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
+| `securityCheckDatabaseExposed` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
+| `securityCheckDirectIpHttp` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
+| `securityCheckDirectIpHttps` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
 | `securityCheckDmarcMissing` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckDnssecMissing` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckEnabled` | true / false | `true` | settable | Whether Security checks runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `securityCheckInsecureFormAction` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckIpApiExposed` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
-| `securityCheckKubernetesApiExposed` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
+| `securityCheckKubernetesApiExposed` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
 | `securityCheckLoginNoHttps` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckMaxWorkers` | 1–50 threads | `10` | settable | How many security checks run concurrently. |
 | `securityCheckMissingCoep` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
@@ -1009,11 +1009,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `securityCheckMissingCorp` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckMissingPermissionsPolicy` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckMissingReferrerPolicy` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
-| `securityCheckNoRateLimiting` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
-| `securityCheckRedisNoAuth` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
+| `securityCheckNoRateLimiting` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
+| `securityCheckRedisNoAuth` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
 | `securityCheckSessionNoHttponly` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckSessionNoSecure` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
-| `securityCheckSmtpOpenRelay` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
+| `securityCheckSmtpOpenRelay` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
 | `securityCheckSpfMissing` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckTimeout` | 1–86400 seconds | `10` | settable | How long Security checks may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `securityCheckTlsExpired` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
@@ -1024,8 +1024,8 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `securityCheckTlsWeakCipher` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckTlsWeakVersion` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckTlsWildcardOverbroad` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
-| `securityCheckWafBypass` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
-| `securityCheckZoneTransfer` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
+| `securityCheckWafBypass` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
+| `securityCheckZoneTransfer` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
 
 ### Server-side request forgery
 
@@ -1056,7 +1056,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `shodanHostLookup` | true / false | `true` | settable | Looks each discovered IP up in Shodan, which costs one API credit per host. |
 | `shodanPassiveCves` | true / false | `true` | settable | Passive CVE lookup via Shodan |
 | `shodanReverseDns` | true / false | `true` | settable | Asks Shodan for the names an IP is known by, which often reveals hosts DNS enumeration missed. |
-| `shodanWorkers` | 1–20 threads | `5` | settable | How many shodan operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `shodanWorkers` | 1–20 threads | `5` | settable | How many shodan operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
 ### SQL injection
 
@@ -1087,7 +1087,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `takeoverCertValidationEnabled` | true / false | `true` | settable | Whether takeover runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `takeoverConfidenceThreshold` | 0–100 percent | `60` | settable | 0..100. Findings >= threshold+10 are confirmed, >= threshold are likely, otherwise manual_review |
 | `takeoverManualReviewAutoPublish` | true / false | `false` | settable | Publish manual_review findings into the main Vulnerability stream (default false) |
-| `takeoverRateLimit` | 1–500 rps | `50` | settable | Requests per second takeover sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. |
+| `takeoverRateLimit` | 1–500 rps | `50` | settable | Requests per second takeover sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `10`. |
 | `takeoverSeverity` | `info`, `low`, `medium`, `high`, `critical`, `unknown` | `["critical","high","medium"]` | settable | Severity filter for Nuclei takeover templates (e.g. ["critical","high","medium"]) |
 
 ### subfinder
@@ -1098,7 +1098,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `subfinderDockerImage` | `docker_image` | `projectdiscovery/subfinder:latest` | settable | The container image spawned for subfinder. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `subfinderEnabled` | true / false | `true` | settable | Whether subfinder runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `subfinderMaxResults` | 1–50000 count | `5000` | settable | Maximum subdomains taken from a subfinder run. |
+| `subfinderMaxResults` | 1–50000 count | `5000` | settable | Maximum subdomains taken from a subfinder run. In stealth mode this is lowered to at most 100; a quieter value is kept. |
 
 ### subjack
 
@@ -1106,14 +1106,14 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `subjackAll` | true / false | `false` | settable | Test every URL, not just identified CNAMEs - slower (default false) |
+| `subjackAll` | true / false | `false` | settable | Test every URL, not just identified CNAMEs - slower (default false) In stealth mode this is forced to `false`. |
 | `subjackCheckAr` | true / false | `false` | settable | Detect stale A records pointing to dead cloud IPs (manual review) |
-| `subjackCheckMail` | true / false | `false` | settable | Check SPF include + MX takeovers |
-| `subjackCheckNs` | true / false | `false` | settable | Detect NS takeovers (expired nameservers / dangling cloud DNS delegations) |
+| `subjackCheckMail` | true / false | `false` | settable | Check SPF include + MX takeovers In stealth mode this is forced to `true`. |
+| `subjackCheckNs` | true / false | `false` | settable | Detect NS takeovers (expired nameservers / dangling cloud DNS delegations) In stealth mode this is forced to `true`. |
 | `subjackEnabled` | true / false | `true` | settable | Whether subjack runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `subjackRunTimeout` | 1–86400 seconds | `900` | settable | How long subjack may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `subjackSsl` | true / false | `true` | settable | Force HTTPS probing for higher accuracy (default true) |
-| `subjackThreads` | 1–100 threads | `10` | settable | How many subjack operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `subjackThreads` | 1–100 threads | `10` | settable | How many subjack operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `3`. |
 | `subjackTimeout` | 1–86400 seconds | `30` | settable | How long subjack may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 
 ### Supply chain recon
@@ -1173,8 +1173,8 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `tlsxCipherConcurrency` | 1–500 threads | `10` | settable | How many tlsx operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
-| `tlsxCipherEnum` | true / false | `false` | settable | Enumerate weak supported ciphers (extra connections per target). Default false. |
-| `tlsxConcurrency` | 1–300 threads | `50` | settable | How many tlsx operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `tlsxCipherEnum` | true / false | `false` | settable | Enumerate weak supported ciphers (extra connections per target). Default false. In stealth mode this is forced to `false`. |
+| `tlsxConcurrency` | 1–300 threads | `50` | settable | How many tlsx operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `5`. |
 | `tlsxDelay` | `free_text` | (empty) | settable | Optional -delay between connections (e.g. "200ms"); stealth only. Default "". |
 | `tlsxDockerImage` | `docker_image` | `projectdiscovery/tlsx:latest` | settable | The container image spawned for tlsx. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `tlsxEnabled` | true / false | `true` | settable | Whether tlsx runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
@@ -1183,13 +1183,13 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `tlsxMaxHostnamesPerIp` | 0–10000000 count | `1` | settable | When one IP serves several known hostnames, how many to scan (each may present a different cert). Default 1. |
 | `tlsxMaxInjectedHostnames` | 0–10000 count | `200` | settable | Cap on in-scope certificate SAN hostnames merged back into dns.subdomains as scan targets. Default 200. |
 | `tlsxMaxTargets` | 1–100000 count | `2000` | settable | Hard cap on ip:port pairs tlsx scans. Default 2000. |
-| `tlsxProbeJarm` | true / false | `false` | settable | Compute JARM + JA3 fingerprints (~10 extra handshakes per target, loud). Default false. |
+| `tlsxProbeJarm` | true / false | `false` | settable | Compute JARM + JA3 fingerprints (~10 extra handshakes per target, loud). Default false. In stealth mode this is forced to `false`. |
 | `tlsxRetries` | 0–10000000 count | `1` | settable | How many times tlsx retries a failed request before giving up on it. |
 | `tlsxRevPtrSni` | true / false | `false` | settable | Reverse-PTR to derive an SNI for bare IPs (extra DNS lookups). Default false. |
 | `tlsxRunTimeout` | 1–86400 seconds | `900` | settable | How long tlsx may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `tlsxScanMode` | `free_text` | `auto` | settable | TLS stack: ctls\|ztls\|openssl\|auto. Default auto. |
 | `tlsxTimeout` | 1–60 seconds | `5` | settable | How long tlsx may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
-| `tlsxVersionEnum` | true / false | `false` | settable | Enumerate every supported TLS version (extra connections per target). Default false. |
+| `tlsxVersionEnum` | true / false | `false` | settable | Enumerate every supported TLS version (extra connections per target). Default false. In stealth mode this is forced to `false`. |
 
 ### TruffleHog
 
@@ -1231,7 +1231,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `urlscanEnabled` | true / false | `true` | settable | Whether urlscan runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `urlscanMaxResults` | 1–50000 count | `50000` | settable | The most results urlscan accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. |
+| `urlscanMaxResults` | 1–50000 count | `50000` | settable | The most results urlscan accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. In stealth mode this is lowered to at most 100; a quieter value is kept. |
 
 ### Vhost / SNI enumeration
 
@@ -1242,7 +1242,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `vhostSniBaselineSizeTolerance` | 0–10000 bytes | `50` | settable | Body size deltas within this many bytes are not flagged (suppresses Set-Cookie / timestamp jitter). Default 50. |
 | `vhostSniConcurrency` | 1–100 threads | `20` | settable | How many Vhost / SNI enumeration operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `vhostSniCustomWordlist` | `project_file` | (empty) | settable | Optional newline-separated custom prefixes/hostnames (per-project file/text). Bare prefixes expand as {prefix}.{target_apex}; full hostnames are used as-is. Default "". |
-| `vhostSniEnabled` | true / false | `false` | settable | Whether Vhost / SNI enumeration runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `vhostSniEnabled` | true / false | `false` | settable | Whether Vhost / SNI enumeration runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `vhostSniInjectDiscovered` | true / false | `true` | settable | When a hidden vhost is confirmed, create a BaseURL node so a follow-up partial recon (Katana, Nuclei) can scan it. Default true. |
 | `vhostSniMaxCandidatesPerIp` | 10–50000 count | `2000` | settable | Hard cap on candidates per IP to bound run time. Default 2000. |
 | `vhostSniTestL4` | true / false | `true` | settable | Run the TLS SNI trick via curl --resolve (catches modern reverse proxies, k8s ingress, Cloudflare). Default true. |
@@ -1258,7 +1258,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `virusTotalEnabled` | true / false | `false` | settable | Whether virustotal runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `virusTotalWorkers` | 1–10 threads | `3` | settable | How many virustotal operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `virusTotalWorkers` | 1–10 threads | `3` | settable | How many virustotal operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
 ### WAF detection
 
@@ -1287,7 +1287,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `webCachePoisonAllowCpdos` | true / false | `false` | settable | Cache-poisoned DoS tests (oversized/meta-char). Only honored in research profile. Default false. |
+| `webCachePoisonAllowCpdos` | true / false | `false` | settable | Cache-poisoned DoS tests (oversized/meta-char). Only honored in research profile. Default false. In stealth mode this is forced to `false`. |
 | `webCachePoisonAllowDeception` | true / false | `true` | settable | Web cache deception (path-confusion .css tricks). Default true. |
 | `webCachePoisonAllowFrameworkPacks` | true / false | `true` | settable | Fire Next.js/Nuxt/Remix-specific vectors only when the tech fingerprint matches. Default true. |
 | `webCachePoisonBehavioralDelay` | 1–10 seconds | `1.1` | settable | Seconds to wait between the two frozen-Date probes. Larger = more reliable on slow origins, but adds latency per silent URL. Default 1.1. |
@@ -1299,7 +1299,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `webCachePoisonCrossVantage` | true / false | `false` | settable | Re-confirm from a second network vantage (requires extra egress infra). Default false. |
 | `webCachePoisonDifferential` | true / false | `true` | settable | Non-reflective detection. Beyond looking for a benign canary echoed back, also flag a poison that changes the response *behaviour* (a persisted status code / Location redirect / body) with no echoed marker, guarded against false positives by requiring the affected response dimension to be stable across two clean baselines. Catches CPDoS-style status flips, scheme/redirect poisoning, and cache-key confusion. Adds one extra baseline request per vector. Default true. |
 | `webCachePoisonDockerImage` | `docker_image` | `redamon-wcvs:latest` | settable | The container image spawned for Web cache poisoning. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
-| `webCachePoisonEnabled` | true / false | `false` | settable | Whether Web cache poisoning runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `webCachePoisonEnabled` | true / false | `false` | settable | Whether Web cache poisoning runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `webCachePoisonMaxRpsPerHost` | 0–1000 rps | `0` | settable | Requests per second the web-cache-poisoning scan sends to any ONE host. ZERO MEANS UNLIMITED, so 0 is the most aggressive value available and not the safest. Under an engagement ceiling a 0 here is rewritten to the ceiling at scan start. **0 means UNLIMITED here, so it is the fastest value and not the safest.** Capped to the engagement rate ceiling at scan start. |
 | `webCachePoisonMinConfidence` | 0–1 ratio | `0.8` | settable | Only findings scoring at or above this (0-1) become Vulnerability nodes. 0.8 keeps Confirmed + Strong. Default 0.8. |
 | `webCachePoisonScanProfile` | `free_text` | `safe-confirm` | settable | "safe-confirm" (production, benign canaries, always isolated), "extended" (owned test targets), or "research" (lab only, enables CPDoS if allowed). Default "safe-confirm". |
@@ -1327,7 +1327,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `zapAjaxSpiderClickElemsOnce` | true / false | `true` | settable | Click each element only once |
 | `zapAjaxSpiderCustomHeaders` | `http_header` | (empty) | settable | Header/cookie lines for authenticated crawling |
 | `zapAjaxSpiderDockerImage` | `docker_image` | `ghcr.io/zaproxy/zaproxy:stable` | settable | The container image spawned for zap. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
-| `zapAjaxSpiderEnabled` | true / false | `false` | settable | Whether zap runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `zapAjaxSpiderEnabled` | true / false | `false` | settable | Whether zap runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `zapAjaxSpiderEventWait` | 0–3600000 milliseconds | `1000` | settable | How long the Ajax Spider waits after firing a DOM event, in MILLISECONDS. Too low and a single-page app has not rendered its new state before the crawler reads it. |
 | `zapAjaxSpiderExcludePatterns` | `free_text` | (empty) | settable | Regex patterns to exclude from Ajax crawling |
 | `zapAjaxSpiderLogoutAvoidance` | true / false | `true` | settable | Avoid actions likely to log out |
@@ -1350,4 +1350,4 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `zoomEyeEnabled` | true / false | `false` | settable | Whether ZoomEye runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `zoomEyeMaxResults` | 1–10000 count | `1000` | settable | The most results ZoomEye accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. |
-| `zoomEyeWorkers` | 1–20 threads | `5` | settable | How many ZoomEye operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+| `zoomEyeWorkers` | 1–20 threads | `5` | settable | How many ZoomEye operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
