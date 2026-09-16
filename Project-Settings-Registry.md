@@ -1253,7 +1253,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 ### VirusTotal
 
-*standalone · sends no traffic*
+*phase `domain_discovery` · passive traffic*
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
