@@ -12,7 +12,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 > **Want the deep technical view?** This wiki is the **operator-facing user guide**. For the architectural deep dive — the Scatter-Gather ReAct (SG-ReAct) pattern, every node of the agent state machine, the four-layer guardrail stack, the EvoGraph schema, the fireteam fan-out internals, and an impartial code-verified benchmark against other ai pentesting repos — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md)** in the project repository.
 
-> 🏆 **Flagship result:** RedAmon solves **101 / 104 (97.1%)** of the XBOW web-security benchmark **fully black-box**, the leading open-source black-box score on the corpus. It also **backs every single solve with a complete, unedited raw agent session and a reproducible, step-by-step walkthrough**, a full-reproducibility standard that none of the higher-scoring claims for this corpus meet: open any row and read exactly how the flag was recovered, tool call by tool call. A benchmark number with no runnable evidence is a claim; RedAmon's is auditable line by line. See the **[XBOW Validation Benchmark scorecard](XBOW-Validation-Benchmark)**.
+> 🏆 **Flagship result:** RedAmon solves **101 / 104 (97.1%)** of the XBOW web-security benchmark **fully black-box**. It also **backs every single solve with a complete, unedited raw agent session and a reproducible, step-by-step walkthrough**: open any row and read exactly how the flag was recovered, tool call by tool call. A benchmark number with no runnable evidence is a claim; RedAmon's is auditable line by line. See the **[XBOW Validation Benchmark scorecard](XBOW-Validation-Benchmark)**.
 
 ---
 

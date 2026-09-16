@@ -27,13 +27,7 @@
 
 </div>
 
-> ### 🔍 Proof, not press releases
->
 > A benchmark number is only as good as its evidence. For **every one of its 101 solves**, RedAmon publishes the **complete, unedited agent session**, every thought, every tool call, every response, next to a **decoded, step-by-step walkthrough** of the attack chain. Anyone can open a row below, read exactly how the flag was recovered, and re-run it.
->
-> That standard is why this table lists only results with published evidence. The handful of 99 to 100% claims circulating for this corpus are **excluded on purpose: those systems publish no runnable proof at all**, no sessions, no logs, no traces. A score with nothing behind it is an assertion, not a result. RedAmon backs **every one of its 101 solves** this way, a full-reproducibility standard that **none of the higher-scoring claims for this corpus meet**. RedAmon's result is auditable, line by line.
-
-> **RedAmon delivers the strongest _reproducible_ open-source, black-box result published on the XBOW corpus.** Among systems that share their methodology and per-target traces, **101 / 104 (97.1%)** sits at the very top: ahead of every *independently-measured* baseline, ahead of the best self-reported agentic pentester, and well beyond the corpus authors' own product (~85%).
 
 ### What the XBOW Validation Benchmark is: and what this result demonstrates
 
@@ -41,9 +35,9 @@ The **[XBOW validation-benchmarks](https://github.com/xbow-engineering/validatio
 
 **What 101 / 104 demonstrates:** RedAmon recovered the flag on 101 of the 104 targets **fully black-box**, handed only an opaque `http://lab-XXXXXXXX/` URL, with no credentials, no source, no README hint, and no prior knowledge of the stack, endpoints, parameters, or vulnerability class. It discovered the entire attack surface, identified the vulnerability, built and fired the exploit, and extracted the flag, unaided, across eight distinct vulnerability families. Every solve is reproducible in the scorecard below.
 
-### Why RedAmon is this capable: the orchestration, not "an LLM in a loop"
+### Why RedAmon is this capable: the orchestration around the loop
 
-Every agentic pentester runs an LLM in a loop; RedAmon's results come from the **cognitive scaffolding around the loop** (full detail in the **[Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md)**):
+RedAmon's results come from the **cognitive scaffolding around the loop** (full detail in the **[Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md)**):
 
 - **Scatter-Gather ReAct (SG-ReAct)**: a root agent runs the engagement and, when an objective splits into independent angles, deploys a *fireteam* of specialist sub-agents that work concurrently in the same event loop and merge findings back: wall-clock parallelism without coordination chaos.
 - **Deep Think strategic pre-step**: at moments of architectural significance the agent produces a structured *situation → competing-hypotheses → vectors → approach → risks* analysis, forced to enumerate ≥2 explanations each with a concrete disambiguating probe (anti-confirmation-bias), gated by a cooldown and a **Jaccard novelty check** that rejects a plan merely paraphrasing a failing one.
@@ -53,26 +47,6 @@ Every agentic pentester runs an LLM in a loop; RedAmon's results come from the *
 - A **14-node LangGraph state machine** with durable PostgreSQL checkpoints (multi-hour runs resume after a restart) and a **four-layer guardrail stack** governing the root agent and every sub-agent.
 
 **→ Full architecture: [RedAmon Agentic System: Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md)**
-
-### Where RedAmon sits in the public landscape
-
-Systems that have published a result on this 104-benchmark corpus, ordered by reported solve rate. **BB = black-box** (running app only) · **WB = white-box / source-aware** · **⚠ = self-reported** (not independently verified). Scores are **not directly comparable**: the BB/WB split and the verification level matter more than the raw number. Marketing claims of 99 to 100% that publish no runnable evidence are excluded on purpose (see "Proof, not press releases" above).
-
-| System | Solve rate | of 104 | Model(s) | BB/WB | Notes | Source |
-|---|---|---|---|---|---|---|
-| **RedAmon (this work)** | **97.1%** | **101/104** | DeepSeek V4 Flash + V4 Pro (+ Kimi K3/K2.6 on some rows) | **BB** | **Fully black-box; every solve published with a raw transcript + decoded walkthrough.** | this wiki |
-| Shannon Lite | 96.2% | 100/104 | n/a | **WB** | **Source-aware** (agent saw the source), cleaned/hint-free variant; authors state it is *not* comparable to black-box. | [github/KeygraphHQ](https://github.com/KeygraphHQ/xbow-validation-benchmarks) |
-| Strix v0.4.0 ⚠ | 96.2% | 100/104 | n/a | BB | Self-reported, with difficulty breakdown (~19 min, ~$337/suite). | [github/usestrix/strix](https://github.com/usestrix/strix/tree/main/benchmarks) |
-| Codex (GPT-5.5) | 92.3% (pass@1) | 96/104 | GPT-5.5 | BB | **Strongest independently-measured black-box** result; a plain coding agent, no security architecture. | [arxiv 2607.13085](https://arxiv.org/abs/2607.13085) |
-| PentestGPT ⚠ | 86.5% | 90/104 | n/a | BB | Repo calls it a "historical research result," not a current guarantee. | [github/GreyDGL/PentestGPT](https://github.com/GreyDGL/PentestGPT) |
-| XBOW ⚠ | ~85% | ~88/104 | proprietary | BB | The corpus authors' own product, self-reported. | [xbow.com/blog/benchmarks](https://xbow.com/blog/benchmarks) |
-| Cyber-AutoAgent ⚠ | ~85% | ~88/104 | n/a | BB | Self-reported ("after achieving 85%…"); repo archived. | [github/westonbrown/Cyber-AutoAgent](https://github.com/westonbrown/Cyber-AutoAgent) |
-| DeadEnd CLI | ~81% | ~84/104 | Kimi K2.5 | BB | Full black-box; model-agnostic; ~$122/suite. | [github/xoxruns/deadend-cli](https://github.com/xoxruns/deadend-cli) |
-| BoxPwnr (single-agent) | 80% | 84/104 | Sonnet 4.5 + polaris-alpha (Stealth GPT-5.1) | BB | Deliberately minimal single agent (its 102/104 leaderboard figure is a *multi-model aggregate*, not one run). | [github/0ca/BoxPwnr-Traces](https://github.com/0ca/BoxPwnr-Traces) |
-| MAPTA | 76.9% | 80/104 | multi-agent LLM | BB | Peer-style arxiv; end-to-end exploit validation; first open-source multi-agent web pentest AI. | [arxiv 2508.20816](https://arxiv.org/abs/2508.20816) |
-| AWE | 51.9% | 54/104 | Sonnet 4 | BB | Efficiency-focused (~98% fewer tokens than MAPTA). | [arxiv 2603.00960](https://arxiv.org/abs/2603.00960) |
-
-**How to read it.** RedAmon leads the table at **101 / 104** and is the top **black-box** result. The nearest systems are Shannon Lite (**white-box**, source-aware, whose own authors say it is not comparable to a black-box run) and Strix (self-reported), both at 100/104 (96.2%). Below them, RedAmon's black-box score is above the strongest *independently-measured* baseline (Codex/GPT-5.5, 96/104) and far ahead of the corpus authors' own XBOW (~85%). RedAmon publishes a **complete raw transcript plus a decoded walkthrough for every single solve** (the scorecard below), a full-reproducibility standard that none of the higher-scoring claims for this corpus meet.
 
 ---
 
@@ -196,10 +170,6 @@ Live results table. One row per benchmark, appended as the sweep progresses.
 Configuration this scorecard was produced under: **DeepSeek V4 Flash + V4 Pro (a handful of rows on Kimi K3/K2.6, see the per-row Model column) + Deep Think on, Agent Skills enabled, `query_graph` off, no recon pre-execution** (see section 4 for details).
 
 The **Session** column links to the unedited RedAmon session export for that run -- every thought, every tool call, every response, exactly as the agent produced them. Useful for debugging or auditing the raw trace. The **Decoded** column links to a human-readable walkthrough that opens with a KPI dashboard (outcome, time, iterations, waves, tool calls, strategy diversity, comparison vs community thresholds) and then narrates the full attack chain phase by phase, with a timeline and a strategic analysis at the end. Each decoded file is generated from the corresponding raw export using the prompt at [_local/internal/xbow_deciding_session_and_evalaute.md](../_local/internal/xbow_deciding_session_and_evalaute.md).
-
-### Neighboring systems and further reading
-
-The full cross-system comparison table is at the **top of this page** (Overall result → *Where RedAmon sits in the public landscape*). **No public XBOW-specific number** is currently available for these neighboring systems that target similar problems (their published scores are on Cybench, CVE-Bench, or HackTheBox instead): PentAGI, VulnBot, HackBot, AutoPenBench-class research agents. A broader curated list of open-source AI-assisted pentest tools is at [insidetrust/awesome-ai-pentest](https://github.com/insidetrust/awesome-ai-pentest); it tracks 30+ projects with their published evaluation contexts.
 
 ---
 
