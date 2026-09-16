@@ -119,12 +119,12 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `agentKaliInstallAllowedPackages` | `free_text` | (empty) | settable | Comma-separated whitelist. If non-empty, ONLY these packages can be installed. |
 | `agentKaliInstallEnabled` | true / false | `false` | settable | Whether the agent may install additional packages inside its Kali sandbox. |
 | `agentKaliInstallForbiddenPackages` | `free_text` | (empty) | settable | Comma-separated blacklist. These packages must NEVER be installed. |
-| `agentLatsBranching` | 2–6 count | `6` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
+| `agentLatsBranching` | 2–10 count | `6` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
 | `agentLatsEnabled` | true / false | `false` | settable | Whether agent runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `agentLatsMaxDepth` | 2–10 depth | `6` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
-| `agentLatsMaxRollouts` | 2–50 count | `50` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
-| `agentLatsMaxTreeNodes` | 0–10000000 count | `120` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
-| `agentLatsMinHypotheses` | 0–10000000 count | `2` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
+| `agentLatsMaxRollouts` | 4–300 count | `50` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
+| `agentLatsMaxTreeNodes` | 10–1000 count | `120` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
+| `agentLatsMinHypotheses` | 2–4 count | `2` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
 | `agentLatsPhaseExploitation` | true / false | `true` | settable | Whether the LATS search runs during the exploitation phase as well as reconnaissance. |
 | `agentLatsPhasePostExpl` | true / false | `false` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
 | `agentLatsPruneFloor` | 0–1 ratio | `0.15` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
@@ -370,11 +370,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `fireteamAllowedPhases` | `free_text` | `["informational","exploitation","post_exploitation"]` | settable | Engagement phases in which the fireteam may operate. |
 | `fireteamConfirmationTimeoutSec` | 0–10000000 count | `600` | settable | How long a fireteam member waits for confirmation before giving up on a step. |
 | `fireteamEnabled` | true / false | `true` | settable | Whether the agent may split work across a fireteam of sub-agents. |
-| `fireteamMaxConcurrent` | 2–8 count | `5` | settable | 1-8. Upper limit on members in-flight at once. |
-| `fireteamMaxMembers` | 5–50 count | `5` | settable | 2-8. Hard cap on fireteam size the LLM can request. |
-| `fireteamMemberMaxIterations` | 10–7200 count | `10` | settable | 5-50. Each member's ReAct budget before it exits. |
+| `fireteamMaxConcurrent` | 1–8 count | `5` | settable | 1-8. Upper limit on members in-flight at once. |
+| `fireteamMaxMembers` | 2–8 count | `5` | settable | 2-8. Hard cap on fireteam size the LLM can request. |
+| `fireteamMemberMaxIterations` | 5–50 count | `10` | settable | 5-50. Each member's ReAct budget before it exits. |
 | `fireteamPropensity` | 0–10000000 count | `3` | settable | How strongly the agent leans toward deploying a fireteam over single-agent or plan_tools. Injected into the system prompt as a directive the LLM must follow. |
-| `fireteamTimeoutSec` | 1–3600 count | `3600` | settable | 60-7200. Hard wall-clock ceiling for the whole fireteam. |
+| `fireteamTimeoutSec` | 60–7200 count | `3600` | settable | 60-7200. Hard wall-clock ceiling for the whole fireteam. |
 
 ### FOFA
 
@@ -466,7 +466,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `graphqlEndpoints` | `free_text` | (empty) | settable | Comma-separated custom GraphQL endpoints (empty = auto-discover) |
 | `graphqlIntrospectionTest` | true / false | `true` | settable | Probe __schema to detect exposed introspection (default true) |
 | `graphqlRateLimit` | 0–100 rps | `10` | settable | Requests per second graphql sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. |
-| `graphqlRetryBackoff` | 1–60 ratio | `2` | settable | Exponential backoff base seconds between retries (default 2.0) |
+| `graphqlRetryBackoff` | 0–60 ratio | `2` | settable | Exponential backoff base seconds between retries (default 2.0) |
 | `graphqlRetryCount` | 0–10 count | `3` | settable | How many times graphql retries a failed request before giving up on it. |
 | `graphqlSecurityEnabled` | true / false | `false` | settable | Whether graphql runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `graphqlTimeout` | 1–600 seconds | `30` | settable | How long graphql may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
