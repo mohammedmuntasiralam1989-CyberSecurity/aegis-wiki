@@ -16,7 +16,7 @@ A Rules of Engagement document is two unrelated things wearing one name, and Red
 Upload a document (PDF, TXT, MD, or DOCX) when creating a project and an LLM turns what it SAYS into CONFIGURATION across both halves — and across the whole pipeline, not just a rate limit or two.
 
 <!-- Screenshot: roe-settings-tab.png — The RoE tab in the project settings form showing document upload and parsed fields -->
-![RoE Settings Tab](images/roe-settings-tab.png)
+![The Engagement Record tab: document upload, the engagement kind, the identity header and the client record](images/roe-settings-tab.png)
 
 ---
 
@@ -77,14 +77,30 @@ The one limit that **refuses** a scan rather than slowing it: outside the window
 
 Six columns the agent checks in code before a tool executes, not merely describes to the model. They live in **Agent Behaviour**, beside the rest of the agent's configuration, because a field belongs next to the thing that enforces it.
 
+![Engagement limits in the Agent Behaviour tab: forbidden tools as a closed list of the agent's real tool names, and the five technique categories](images/engagement-limits-agent-behaviour.png)
+
 | Parameter | Default | Description |
 |---|---|---|
-| `roeForbiddenTools` | [] | Tool names the agent may not run, whatever their own enable flag says |
-| `roeForbiddenCategories` | [] | Technique classes: `brute_force`, `dos`, `social_engineering`, `physical` |
+| `roeForbiddenTools` | [] | Tool names the agent may not run, whatever their own enable flag says. A **closed list of the agent's 28 real tool names**, ticked rather than typed |
+| `roeForbiddenCategories` | [] | Technique classes: `brute_force`, `dos`, `social_engineering`, `physical`, `exploitation` |
 | `roeAllowDos` | false | Off refuses the DoS path and withholds the DoS skill from the agent's options |
 | `roeAllowAccountLockout` | false | Off keeps credential attacks to one attempt per account |
 | `roeAllowSocialEngineering` | false | Off withholds the social-engineering skills |
 | `roeMaxSeverityPhase` | post_exploitation | How far a chain may be taken: `informational`, `exploitation`, `post_exploitation` |
+
+> **Both lists are closed vocabularies, and that is a safety property rather than tidiness.** The gate matches these strings EXACTLY: a forbidden tool is compared against the name the agent dispatches, a forbidden category against the four keys the tool map expands. A value that is merely close is not partially enforced, it is not enforced at all - and it still renders as a rule in the form and still reaches the agent's prompt as advice, so the engagement looks constrained while the tool runs.
+>
+> This was live. A real project held `execute_sqlmap` as a forbidden tool, which is not a tool, next to categories reading "Denial of Service", "Brute Forcing" and "Password Spraying", none of which the gate knows. Somebody had forbidden denial-of-service and the agent was never blocked from anything. The tools field was a comma-separated text box whose own placeholder suggested `execute_sqlmap`.
+>
+> Both are now ticked from the registry's own list, the API refuses anything outside it, and the RoE parse prompt is generated from the same list so a document saying "do not use Hydra" produces `execute_hydra` rather than `hydra`. What each category token covers:
+>
+> | Token | Covers |
+> |---|---|
+> | `brute_force` | any credential guessing: brute forcing, password spraying, credential stuffing |
+> | `dos` | availability: denial of service, resource exhaustion, volumetric or high-volume testing |
+> | `social_engineering` | anything aimed at a person: phishing, vishing, smishing, pretexting |
+> | `physical` | premises, hardware, tailgating |
+> | `exploitation` | taking a confirmed finding further than proving it |
 
 ### When limits are active
 
@@ -127,9 +143,13 @@ In the **Engagement Record** tab of the project creation form, upload a `.pdf`, 
 3. You see a **diff**: what each setting is now, what the document would make it, and which section it lands in. Values the validators refused are shown rather than dropped — silently discarding one is how somebody believes a document applied when part of it did not.
 4. Nothing changes until you apply the diff, and nothing is saved until you save the project.
 
+**A parse that proposes too much is refused outright.** A Rules of Engagement document constrains an engagement; it does not reconfigure a pipeline. Across sixty real disclosure policies every legitimate proposal was between 2 and 28 settings — and then one came back with 631 of the 658 fields the prompt names, almost all of them zeroes and falses, every value individually legal so nothing rejected any of it. Per-field validation cannot see that, because the failure is the SHAPE of the answer rather than anything in it. Over 60 proposed changes the upload returns **HTTP 422**, names the count, and writes nothing. It is a failed parse rather than a demanding policy, and it is intermittent: over five runs it struck four different documents, sometimes as an oversized proposal and sometimes as output so large the JSON was truncated.
+
 ### What a document can and cannot do
 
-**It can configure the whole pipeline.** "No directory brute forcing" turns ffuf off. "3 requests per second" sets the ceiling. "Weekdays only, 09:00 to 17:00 Europe/Rome" configures the window. A document that constrains a tool reaches that tool's own settings, not just a rate limit.
+**It can configure the whole pipeline.** "No directory brute forcing" turns ffuf off. "3 requests per second" sets the ceiling. "Weekdays only, 09:00 to 17:00 Europe/Rome" configures the window. "Set a custom header on all testing traffic" fills `engagementIdentityHeader`. A document that constrains a tool reaches that tool's own settings, not just a rate limit.
+
+> Identification headers are worth calling out because of how common they are. Measured over sixty live bug-bounty and disclosure policies, **28 require a custom header on every request — more than state a rate limit at all.** It is usually the single most concrete instruction such a document contains.
 
 **It can never re-point the platform.** `targetDomain`, `targetIps`, `domainBatchHosts` and `subdomainList` are refused, and they are refused by classification rather than by name, so a new targeting column is refused the day it is added. A "scope document" a target hands you configures this project; it does not decide what the project points at.
 
@@ -180,6 +200,33 @@ The graph dashboard has an **Engagement** tab that shows the whole picture read-
 A **Limits** badge appears in the graph toolbar whenever the engagement's limits are live, and a **Download** button retrieves the original uploaded document.
 
 A project with no limits and no record shows an empty state that says the thing worth saying: it has **no request-rate ceiling**, so every tool runs at whatever rate its own setting says.
+
+---
+
+### Authorization history
+
+The engagement panel lists **what authorized this engagement, and when**.
+
+The list is **append-only**. A later record does not replace an earlier one; it
+says the engagement continued under a new authority from that moment, so the list
+is the history and the newest entry is the authority a run today is covered by.
+Nothing in the UI or on the MCP surface can edit or delete one — a record that
+can be rewritten is not evidence.
+
+Only the **SHA-256 digest** of the scope document is stored, never the document
+itself, along with its kind, where it came from, when it was issued and which MCP
+token wrote it. That last one matters after the fact: a revoked credential is
+still attributable.
+
+The panel distinguishes four states, and the difference between two of them is
+the point: **a failed fetch is not the same as "no record"**. An internal
+engagement legitimately has none. A third-party engagement with none **cannot
+start**, and the panel says so rather than leaving a blank.
+
+When a project is deleted, its authorization records are copied to a retention
+table first. The relation is `Restrict` rather than `Cascade` precisely so that
+deleting a project cannot destroy the record of what permitted it — the thing an
+incident review needs most.
 
 ---
 

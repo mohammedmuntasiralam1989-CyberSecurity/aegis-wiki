@@ -104,6 +104,47 @@ The agent's own limits — forbidden tools, forbidden categories, the DoS / lock
 > **Editable at any time, in either direction, and reachable over the API** like any other setting. What keeps them honest is enforcement at scan start, not a write-time direction rule. See [Rules of Engagement](Rules-of-Engagement).
 
 
+## The "Advanced" block
+
+Seventeen module sections end in a collapsible **Advanced** block:
+
+> *Settings this tool accepts that have no dedicated control. Bounds, options and descriptions come from the settings registry, so they are the same ones the API enforces.*
+
+![The Advanced block, generated from the settings registry](images/advanced-registry-block.png)
+
+It exists because the form and the API were not equal. Sixty-five columns were
+writable over the API and had an input **nowhere** in this form — a gap in the
+direction nobody complains about, since the missing half is the one a person
+would have noticed. Rather than hand-write sixty-five more inputs and copy every
+bound, unit and enum a second time, the inputs are **derived from the registry**:
+the same file the API validates against.
+
+Two consequences worth knowing:
+
+- A field with a closed value list renders as a **dropdown**, not a text box. That
+  is what closed the container-image hole: `attacker/evil:latest` used to be
+  accepted and then silently replaced at scan start, so a caller believed a
+  setting had applied when it had not.
+- Anything you see here is settable over the API and over MCP under the same
+  name, with the same bounds. Every one of them is listed with its meaning,
+  default and accepted values in [Project Settings Registry](Project-Settings-Registry).
+
+Bespoke controls still win wherever they exist. **Advanced** is the long tail, not
+a replacement for the sections that explain what a setting is for.
+
+| Section | Fields in Advanced |
+|---|---|
+| Supply Chain Scan | 8 |
+| TLS Certificate Grab | 7 |
+| Subdomain Takeover | 6 |
+| Subdomain Discovery, Web Cache Poisoning | 5 each |
+| Agent Behaviour | 4 |
+| JSluice | 3 |
+| GAU, HTTPX, JS Recon, Katana, Nuclei | 2 each |
+| Hakrawler, Naabu, OSINT Enrichment, Scan Modules, ZAP Ajax Spider | 1 each |
+
+---
+
 ## Scan Module Toggles
 
 Modules can be individually enabled/disabled with automatic dependency resolution — disabling a parent module automatically disables all children:
@@ -2088,6 +2129,19 @@ Configure the AI agent orchestrator for autonomous pentesting.
 | Informational Phase System Prompt | — | Custom instructions for the informational phase |
 | Exploitation Phase System Prompt | — | Custom instructions for the exploitation phase |
 | Post-Exploitation Phase System Prompt | — | Custom instructions for the post-exploitation phase |
+
+**Engagement Limits (agent-enforced):**
+
+Refused before a tool runs, in `execute_plan_node.py`, rather than merely described to the model. The engagement's other limits — the request-rate ceiling, the never-touch hosts and the scanning window — are in **Target & Modules**. See [Rules of Engagement](Rules-of-Engagement).
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Forbidden tools | [] | `roeForbiddenTools`. Tools the agent may not run, whatever their own enable flag says. **Ticked from a closed list of the agent's 28 real tool names**, not typed: the gate is an exact string match, so `hydra` never matches `execute_hydra` and a near-miss is recorded as a rule and enforces nothing |
+| Forbidden categories | [] | `roeForbiddenCategories`. `brute_force`, `dos`, `social_engineering`, `physical`, `exploitation`. Each token expands to the tools that perform it. Closed for the same reason: a free-text category such as "Denial of Service" reaches the agent's prompt as advice and never reaches the gate |
+| Allow availability testing (DoS) | false | `roeAllowDos`. Off refuses the DoS path before it runs and withholds the DoS skill from the agent's options |
+| Allow account lockout | false | `roeAllowAccountLockout`. Off keeps credential attacks to one attempt per account and forbids `execute_hydra` outright |
+| Allow social engineering | false | `roeAllowSocialEngineering`. Off withholds the social-engineering skills |
+| Max allowed phase | post_exploitation | `roeMaxSeverityPhase`. How far an attack chain may be taken: `informational`, `exploitation`, `post_exploitation`. A step whose phase exceeds it is refused at dispatch |
 
 **Payload Direction:**
 

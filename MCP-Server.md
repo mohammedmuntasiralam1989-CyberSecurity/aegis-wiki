@@ -42,7 +42,7 @@ flowchart LR
 
 ---
 
-## The thirty tools
+## The thirty-four tools
 
 | Tool | What the agent gets | Needs |
 |---|---|---|
@@ -76,10 +76,16 @@ flowchart LR
 | `cancel_queued_scan` | Cancel a job it queued, before it starts. | `recon:queue` |
 | `get_scan_status` | Whether one of the other six scanners is running: GVM, GitHub hunt, supply chain, TruffleHog, AI attack surface, partial recon. | `recon:read` |
 | `set_finding_verdict` | Mark a finding confirmed, likely noise, or unreviewed. Durable; survives re-scans. | `triage:write` |
+| `create_project` | Open a NEW engagement: its targeting mode, its settings and the record of what authorized it, written atomically. Scope is fixed here and nowhere else. | `project:create` |
+| `attach_engagement_authorization` | Record the scope document that permits this engagement: its digest, kind, source and issue date. Append-only. | `engagement:authorize` |
+| `list_engagement_authorizations` | Read that history: what authorized the engagement, when, and which token recorded it. | `recon:read` |
+| `preflight_scope_check` | Read-only proof that the configured pipeline fits the engagement. Reports RESOLVED values, not written ones. | `recon:read` |
 
 > **Full API reference:** every argument, type, constraint, example call and JSON Schema is on the **[MCP API Reference](MCP-API-Reference)** page. It is generated from the server itself, so if it ever disagrees with the table above, the reference is right. See [Regenerating the API reference](#regenerating-the-api-reference).
 
-**Not exposed, deliberately:** the agent chat, partial recon, deleting projects, your API keys, the target and scope fields, guardrails, the **engagement record** (the client, the contacts, the dates, the uploaded document), **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, and any *write* to the graph.
+**Not exposed, deliberately:** the agent chat, partial recon, deleting projects, your API keys, guardrails, the **engagement record** (the client, the contacts, the dates, the uploaded document), **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, and any *write* to the graph.
+
+**Scope is a special case, and the rule is stricter than "not exposed".** An agent with `project:create` can open a NEW engagement and set its targeting mode there — exactly one of `targetDomain`, `targetIps` or `domainBatchHosts`. After that the scope is **immutable through every route on this surface**: `update_recon_settings` refuses a targeting column by name, and refuses it by classification rather than by a list, so a targeting column added tomorrow is refused the day it is added. A different target means a different project, which is why `create_project` exists rather than a way to re-point an existing one. This matters because the documents an agent reads are attacker-influenceable: a target can hand you a "scope document" whose appendix asks for three more hosts.
 
 The engagement's **limits** are a deliberate exception and go the other way: the rate ceiling, the never-touch hosts, the scanning window and the agent's denylists are ordinary settings here, reachable through `update_recon_settings`, in either direction. See [Rules of Engagement](Rules-of-Engagement) for why a one-direction write rule was the wrong control — and what replaced it.
 
@@ -244,6 +250,15 @@ The form groups them the way you should think about them, and this table follows
 | `recon:settings` | Change recon tuning settings | Change allowlisted recon tuning | off |
 | `triage:write` | Record a verdict on a finding | Mark a finding confirmed, likely noise or unreviewed, as if you had clicked it. It cannot mute or unmute anything | off |
 
+**Open an engagement.** Writes that create a project or record what permitted it.
+
+| Permission | UI label | Lets the agent | Default |
+|---|---|---|---|
+| `project:create` | Open a new engagement | Create a project with its targeting mode, settings and authorization record, atomically. Scope is fixed at creation and immutable afterwards. A third-party engagement without a non-zero rate ceiling **and** an authorization record is refused outright | off |
+| `engagement:authorize` | Record what authorized an engagement | Attach a scope document's digest, kind, source and issue date. **Append-only**: there is no tool here that edits or deletes one, and the record carries the id of the token that wrote it, so a revoked credential is still attributable | off |
+
+> Only the **digest** of a scope document is ever stored, never the document. Treat writing one of these as a durable claim you are making: it is what an incident review reads afterwards to establish that a scan was permitted.
+
 **Run commands at the target.** Set apart in the form, because it is the only permission that reaches a live target outside a scan and the only one that needs three more switches nobody in that form controls.
 
 | Permission | UI label | Lets the agent | Default |
@@ -262,7 +277,7 @@ Write permissions do not include reading. A token with only `recon:scan` can sta
 
 ## Agent Onboarding
 
-Connecting an agent tells it *that* the tools exist. It does not tell it what RedAmon is, what its recon pipeline produces, or which of thirty tools to reach for first. **Agent Onboarding writes those instructions for you**, tailored to the job you picked and to exactly what the token can do.
+Connecting an agent tells it *that* the tools exist. It does not tell it what RedAmon is, what its recon pipeline produces, or which of thirty-four tools to reach for first. **Agent Onboarding writes those instructions for you**, tailored to the job you picked and to exactly what the token can do.
 
 > **Agent Skills teach RedAmon's agent. Agent Onboarding teaches yours.**
 > RedAmon's built-in [Agent Skills](Agent-Skills), Chat Skills and Community Agent Skills all point inward: they make *RedAmon's* agent better. This one points outward.
@@ -424,7 +439,7 @@ If RedAmon cannot tell whether the start went through, it says so and tells the 
 
 **`update_recon_settings`** takes a map of setting name to value. Call `get_recon_settings` first: it lists what is settable and the current values.
 
-- **Only about 126 tuning fields are settable**: per-tool enable flags, rate limits, thread and worker counts, timeouts, retries, depth and max caps, severity and status-code lists, and which pipeline phases run.
+- **648 of the platform's 714 settings are settable**: per-tool enable flags, rate limits, thread and worker counts, timeouts, retries, depth and max caps, severity and status-code lists, container images, wordlists and which pipeline phases run. What each one accepts comes from the settings registry, so this surface and the form enforce the same bounds. The remaining 66 are 19 **create-only** columns (the engagement's targeting and scope, fixed when the project is opened) and 47 closed outright (credentials, the engagement record, another user's data).
 - **Numbers must fall within the same min and max as the project form.** An out-of-range value is refused, naming the limit. Nothing is quietly clamped.
 - **Any other field is refused by name**, with the reason (for example: `'targetDomain' cannot be changed over MCP: engagement scope`). One bad key refuses the whole call, so nothing is half-applied.
 - **Safe concurrent edits.** Pass `expectedUpdatedAt` (the `updatedAt` you got from `get_recon_settings`). If someone saved the project form in the meantime, the call is refused with a conflict instead of silently overwriting their change.
