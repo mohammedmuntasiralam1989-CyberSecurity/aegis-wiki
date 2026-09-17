@@ -503,7 +503,7 @@ A working token returns the list of tools. Both `Accept` values are required; le
 
 | Code | Meaning | Fix |
 |---|---|---|
-| `401` | Token missing, wrong, revoked or expired. The reason is never told to the caller. | Check the token list in the tab: revoked and expired tokens are flagged there. An expired token can be extended with **Edit**; a revoked one needs a new token. |
+| `401` | Token missing, wrong, deleted, revoked or expired. The reason is never told to the caller. | Check the token list in the tab: revoked and expired tokens are flagged there, and a deleted one is simply absent. An expired token can be extended with **Edit**; a revoked or deleted one needs a new token. |
 | `404` | The server is switched off. | Set `MCP_SERVER_ENABLED=true` in `.env`, then `docker compose up -d webapp`. A plain `docker compose restart` keeps the old value. |
 | `403` | A browser `Origin` that is not your RedAmon host, or the deploy's edge gate. | Call from a non-browser client; on a deploy see the gates below. |
 | `405` | A `GET` or `DELETE`. The server only takes `POST`. | Use `POST`. |
@@ -563,27 +563,32 @@ did not reach the webapp, `403` means the edge gate is eating the token.
 
 The list shows every token with its name, first 8 characters, permissions, creation date, expiry and last use. "Last used" is updated at most once a minute per token.
 
-Every row has an **Edit** and a **Revoke** button (revoked tokens only have **Edit**).
+Each row's actions are behind the **⋮** menu at its right: **Onboard**, **Edit**
+and **Delete**. They live in a menu rather than as three spelled-out buttons
+because the buttons were the widest thing in the row and pushed the permission
+tags, which are what you actually read the table for, into wrapping.
 
 ![Edit token panel: a picked expiry date and an added permission, which asks for the password](images/mcp-server-edit-token.png)
 
 ![Changing the profile on an existing token asks before it resets the permissions, and tags the ones that differ](images/mcp-server-profile-change.png)
 
-- **Revoke** kills a token immediately and for good: the agent's next call fails, not its next reconnect.
+- **Delete** removes the token from the database. The agent's next call fails, not its next reconnect, and the row disappears rather than staying flagged. It asks first, and it cannot be undone.
+  - **What survives is the audit record.** The audit log keeps that the token existed, its first 8 characters, its permissions and who removed it when, so an incident review can still match it against the MCP call log. Deleting the row does not erase its history.
+  - **Available on every row**, including expired and revoked ones: a row nobody needs any more is exactly the one worth clearing out.
 - **Edit** changes the name, the [Agent Profile](#agent-onboarding), the permissions and the expiry. Changes apply to the agent's very next call.
   - **Expiry** can be kept, ended right now (**Expire now**), set to 30, 60 or 90 days or 1 year *from today*, set to a date you pick (the token works until the end of that day, UTC), or removed.
-  - **Expire now vs Revoke:** both stop the agent at once, but an expired token can be extended again later; a revoked one cannot.
+  - **Expire now vs Delete:** both stop the agent at once, but an expired token stays listed and can be extended again later; a deleted one is gone.
   - **Taking power away needs no password:** removing a permission, an earlier expiry, *Expire now*, a new name.
   - **Giving power needs your password again**, exactly like creating a token: adding a permission, a later expiry, removing the expiry, or bringing an expired token back. A stolen browser session therefore cannot upgrade an existing token any more than it can create a new one. Wrong passwords count toward the same lockout as token creation.
   - **Changing the profile grants nothing, so it never asks for your password.** It re-suggests that profile's permissions, and if you accept them, *those* are judged on their own merits: one that adds a permission asks for the password like any other widening, one that only removes permissions does not.
   - **Hand-editing the permissions away from the profile is fine.** The form points it out and changes nothing on its own. The profile is a label and a starting point, never a permission.
   - **A revoked token can only be renamed** or have its profile changed. To restore access, create a new token.
   - **After an edit that changes what the token can do**, the tab offers to re-export its onboarding pack, because the one you already gave that agent now describes a token that no longer exists.
-  - **Edit never changes the token itself.** The agent keeps using the same `rdmn_mcp_...` value. If you think the token has leaked, don't just remove permissions: revoke it and create a new one.
-- **Expired and revoked tokens stay listed**, flagged. "Why did my agent stop working" is the common question, and hiding the answer makes it harder. They are deleted 90 days after they expired or were revoked (`MCP_TOKEN_RETENTION_DAYS`).
+  - **Edit never changes the token itself.** The agent keeps using the same `rdmn_mcp_...` value. If you think the token has leaked, don't just remove permissions: delete it and create a new one.
+- **Expired and revoked tokens stay listed**, flagged, until you delete them. "Why did my agent stop working" is the common question, and hiding the answer makes it harder. Left alone, they are removed automatically 90 days after they expired or were revoked (`MCP_TOKEN_RETENTION_DAYS`).
 - **Changing your password revokes every token**, including when an administrator resets it for you. A reset that left live credentials behind would not really lock the account.
 
-An administrator can list your tokens and take power away from them during an incident: rename, remove permissions, shorten or end the expiry, and revoke. They **cannot mint a token on your account or give an existing one more power**, not even while viewing your settings; the tab shows a notice and disables those actions. A credential created or upgraded that way would outlive their session, need no further authentication, and be indistinguishable from your own calls.
+An administrator can list your tokens and take power away from them during an incident: rename, remove permissions, shorten or end the expiry, and delete. They **cannot mint a token on your account or give an existing one more power**, not even while viewing your settings; the tab shows a notice and disables those actions. A credential created or upgraded that way would outlive their session, need no further authentication, and be indistinguishable from your own calls.
 
 ---
 

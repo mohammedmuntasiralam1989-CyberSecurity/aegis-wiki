@@ -370,7 +370,7 @@ Each saved plugin's tools are auto-injected into the agent's system prompt withi
 
 ## MCP Server
 
-The opposite direction from MCP Tool Plugins, with RedAmon as the MCP server: here you mint **access tokens** that let an external AI agent (Claude Code, a CI job, your own agent) connect *into* RedAmon over MCP and act as you, inside your own projects. It can list projects, start and stop full recon scans, query the attack-surface graph in plain English or raw Cypher, and change recon tuning, each only if you ticked that permission. Tokens are read-only by default and shown once. Each row has **Edit** (name, permissions, expiry) and **Revoke** buttons, so you can narrow, extend, end or kill a token at any time.
+The opposite direction from MCP Tool Plugins, with RedAmon as the MCP server: here you mint **access tokens** that let an external AI agent (Claude Code, a CI job, your own agent) connect *into* RedAmon over MCP and act as you, inside your own projects. It can list projects, start and stop full recon scans, query the attack-surface graph in plain English or raw Cypher, and change recon tuning, each only if you ticked that permission. Tokens are read-only by default and shown once. Each row has a **⋮** menu with **Onboard**, **Edit** (name, permissions, expiry) and **Delete**, so you can narrow, extend, end or remove a token at any time.
 
 ![MCP Server tab in Global Settings](images/mcp-server-tab.png)
 
