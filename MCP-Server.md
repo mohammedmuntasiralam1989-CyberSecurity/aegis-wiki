@@ -55,7 +55,7 @@ flowchart LR
 | `kali_toolbox` | What the Kali sandbox carries, by category. A list, not a licence: nothing here runs it. | `recon:read` |
 | `start_recon` | Start the full recon pipeline. | `recon:scan` (+ `recon:overwrite` for overwrite mode) |
 | `stop_recon` | Stop the full recon scan running on the project. | `recon:scan` |
-| `update_recon_settings` | Change recon tuning (rate limits, threads, timeouts, which phases run). | `recon:settings` |
+| `update_recon_settings` | Change recon tuning (rate limits, threads, timeouts, which phases run) AND the engagement's own limits. | `recon:settings` |
 | `kali_exec` | A shell in the Kali sandbox: `bash -c`, full toolset, **no target check**. | `kali:exec` |
 | `kali_output` | Read a running command's output, paged from a byte cursor. | `kali:exec` |
 | `kali_cancel` | Stop a command it started. | `kali:exec` |
@@ -79,7 +79,9 @@ flowchart LR
 
 > **Full API reference:** every argument, type, constraint, example call and JSON Schema is on the **[MCP API Reference](MCP-API-Reference)** page. It is generated from the server itself, so if it ever disagrees with the table above, the reference is right. See [Regenerating the API reference](#regenerating-the-api-reference).
 
-**Not exposed, deliberately:** the agent chat, partial recon, creating or deleting projects, your API keys, the target and scope fields, Rules of Engagement, guardrails, **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, and any *write* to the graph.
+**Not exposed, deliberately:** the agent chat, partial recon, deleting projects, your API keys, the target and scope fields, guardrails, the **engagement record** (the client, the contacts, the dates, the uploaded document), **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, and any *write* to the graph.
+
+The engagement's **limits** are a deliberate exception and go the other way: the rate ceiling, the never-touch hosts, the scanning window and the agent's denylists are ordinary settings here, reachable through `update_recon_settings`, in either direction. See [Rules of Engagement](Rules-of-Engagement) for why a one-direction write rule was the wrong control — and what replaced it.
 
 Their **findings** are readable (a finding is a finding whichever scanner wrote it) and so is their **status**, but starting those scans is not. An agent can also record a *verdict* on a finding, which ranks it. It can never **mute** or **unmute** one, which hides or reveals it. Muting is the single action that makes a finding invisible to every other tool here, and unmuting reverses a decision a person made: precisely the power RedAmon's own AI triage is not allowed to have either.
 
@@ -140,9 +142,9 @@ It waits briefly and returns the output if the command finished. If it is still 
 
 > ### Nothing checks what you aim at
 >
-> There is **no target check on this path**. Not the project's scope, not its Rules of Engagement, not its excluded-host list. If a command names a host, that host is contacted. This is the one place in RedAmon where the scope boundary is not enforced in software.
+> There is **no target check on this path**. Not the project's scope, not its engagement limits, not its excluded-host list. If a command names a host, that host is contacted. This is the one place in RedAmon where the scope boundary is not enforced in software.
 >
-> That is the same position the in-app agent is in — its Rules of Engagement gate matches tool *names* and never reads a command string — with one difference that matters: **there is no human clicking a confirmation.** In the app, a person approves each dangerous tool before it runs. A token has nobody.
+> That is the same position the in-app agent is in — its engagement gate matches tool *names* and never reads a command string — with one difference that matters: **there is no human clicking a confirmation.** In the app, a person approves each dangerous tool before it runs. A token has nobody.
 >
 > Grant `kali:exec` only to an agent you would trust with a terminal on that box.
 
@@ -596,9 +598,19 @@ An administrator can list your tokens and take power away from them during an in
 
 This is the part worth reading twice.
 
-**It cannot change what RedAmon is pointed at.** Not the target domain, not the IP list, not the subdomain seed list, not the domain batch, not the scope guardrail. Not the Rules of Engagement: the time windows, excluded hosts, forbidden tools. Not which container images get spawned. Not the other scanners' targets. Not the wordlists, templates, custom headers or out-of-band callbacks. Not `stealthMode` or any other intrusiveness toggle. Not the AI model. Not one credential.
+**It cannot change what RedAmon is pointed at.** Not the target domain, not the IP list, not the subdomain seed list, not the domain batch, not the scope guardrail.
 
-The reason is blunt: if a token could set `targetDomain` and switch off the guardrail, then "let my agent rescan my own projects" would quietly become "let my agent scan anyone, with the safety off". That is the boundary the whole product's legal posture rests on, so it is enforced by a positive allowlist of about 126 tuning fields rather than by a list of things we remembered to exclude. Anything not on that list is refused **by name**, never silently dropped, so your agent always knows a setting did not apply. A test asserts every one of the 700-plus project columns is explicitly classified, so a field added next month is unreachable until someone deliberately classifies it.
+The reason is blunt: if a token could set `targetDomain` and switch off the guardrail, then "let my agent rescan my own projects" would quietly become "let my agent scan anyone, with the safety off". That is the boundary the whole product's legal posture rests on. Every targeting column is fixed at creation and refused **by name** afterwards, never silently dropped, so your agent always knows a setting did not apply. A test asserts every one of the 700-plus project columns is explicitly classified, so a field added next month has a stated disposition rather than an accidental one.
+
+**It cannot touch the engagement RECORD.** Not the client name, the contacts, the emergency number, the dates, the compliance frameworks or the uploaded document. Those are the contract: a person writes them, a model reads them, and nothing in the pipeline enforces them, so they carry a third party's personal data and no benefit from being machine-writable.
+
+**It CAN change the engagement's limits, and that is deliberate.** The rate ceiling, the never-touch hosts, the scanning window, the forbidden tools and categories, the severity cap: ordinary settings, writable in either direction. What keeps them honest is not a write-time direction rule — one of those shipped here and five of the fields it covered accepted a widening while reporting a tightening — but that every limit is **enforced at scan start whatever the setting says**. A ceiling of 3 rewrites all 17 rate fields; an excluded host is dropped in three places in the pipeline. Call `preflight_scope_check` and report the RESOLVED values: that is the check that actually holds.
+
+**It cannot switch the limits off while leaving them configured.** There is no master flag to write. The limits apply when there IS a limit to apply — a non-zero ceiling, a non-empty exclusion list, or a window — and that is derived rather than stored, so removing a limit means removing it, visibly, rather than flipping one boolean and leaving every field displaying its old value.
+
+**It cannot spawn an arbitrary container.** Every `*DockerImage` field is a closed list of the shipped images, and a value outside it is refused at the write rather than accepted and silently replaced at scan start.
+
+It also cannot reach the other scanners' targets, the wordlists, templates, custom headers or out-of-band callbacks beyond their validators, or one stored credential.
 
 **`kali_exec` is the exception, and you should read it as one.** Everything above describes what a token cannot do *by enforcement*. `kali_exec` is not enforced: it is a shell, it has no target check, and an agent holding `kali:exec` can reach any host the sandbox can - including one this project is not for.
 

@@ -84,7 +84,14 @@ Presets are stored per-user in the database and available across all your projec
 
 **What gets saved:** All project settings -- recon pipeline configuration, agent behavior, tool matrix, agent skills, CypherFix settings, GVM scan config, integration settings, and everything else in the form.
 
-**What is excluded:** Target-specific fields are stripped automatically -- target domain, subdomain list, IP mode, target IPs, project name, description, RoE document, and uploaded JS files. This ensures presets are portable across different targets.
+**What is excluded:** two classes of column, and neither can ride along in either direction -- a preset never CAPTURES them and never APPLIES them, so a preset saved before this rule shipped cannot carry them either.
+
+| Class | Why |
+|---|---|
+| **Target identity and uploaded files** -- target domain, subdomain list, IP mode, target IPs, the domain batch, project name and description, every uploaded wordlist, template and document | A preset that carried them would point a second project at the first one's scope, or at a file only the first one uploaded |
+| **The whole engagement** -- its LIMITS (the rate ceiling, the never-touch hosts, the scanning window, the agent's denylists) and its RECORD (the client name, the contacts, the dates, the document text) | A limit belongs to ONE engagement, not to a reusable configuration. Loading a preset from project A into project B used to overwrite B's rate ceiling and exclusion list with A's, and copy A's client contact details across |
+
+The engagement half is a **registry query**, not a list of column names. That distinction is load-bearing: these columns are still called `roe*` and will stay called that, but they no longer mean "the RoE block" -- fifteen of them became ordinary settings and the rest became the contract. A guard written as a name-prefix match would survive that reclassification by accident, so reclassifying a field or renaming a column moves this boundary with it automatically.
 
 ### Loading a Preset
 
@@ -158,10 +165,11 @@ All AI-generated presets are validated through a strict pipeline:
 ## How Presets Work
 
 - **Built-in recon presets** store a partial configuration covering only recon pipeline parameters. Any parameter not in the preset keeps its server default. They are read-only and ship with the application
-- **User project presets** store all project settings (recon + agent + skills + CypherFix + everything else), minus target-specific fields. They are stored per-user in PostgreSQL and can be created, loaded, and deleted at any time
+- **User project presets** store all project settings (recon + agent + skills + CypherFix + everything else), minus target identity, uploaded files and the entire engagement. They are stored per-user in PostgreSQL and can be created, loaded, and deleted at any time
 - **AI-generated presets** produce recon-only parameters (validated against a 328-parameter Zod schema), then get saved into the user preset collection like any manually saved preset
-- **Loading merges** preset values over server defaults, then applies to the form. Target fields (domain, subdomains, IPs) are never overwritten
-- The `extractPresetSettings()` utility strips target-specific fields (domain, subdomain list, IP mode, target IPs, project name, description, RoE document, uploaded JS files) before saving
+- **Loading merges** preset values over server defaults, then applies to the form. Target fields and the engagement are never overwritten, at capture OR at apply
+- `extractPresetSettings()` strips the excluded columns before saving; `stripExcludedOnApply()` strips them again when a preset is loaded. Both, not either: the first stops new presets carrying them, the second neutralises every preset saved before the rule existed
+- **The engagement's own defaults never reach the form either.** `/api/projects/defaults` deliberately emits no engagement limit, because a limit is a property of one engagement rather than of the installation. Applying a preset resets every field that appears in that payload, so a default there would zero a configured rate ceiling and empty an exclusion list on every preset apply
 
 ---
 

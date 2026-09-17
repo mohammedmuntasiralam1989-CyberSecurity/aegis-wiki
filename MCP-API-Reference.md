@@ -123,7 +123,6 @@ Every tool below is listed by `tools/list` whatever permissions the token holds,
 | [`kali_output`](#kali_output) | Read a running command's output | `kali:exec` | read-only |
 | [`kali_cancel`](#kali_cancel) | Stop a running command | `kali:exec` | changes state, may overwrite or discard existing state, idempotent |
 | [`create_project`](#create_project) | Create a project and fix its scope | `project:create` | changes state, additive only |
-| [`tighten_engagement_roe`](#tighten_engagement_roe) | Tighten an engagement | `project:create` | changes state, additive only, idempotent |
 | [`attach_engagement_authorization`](#attach_engagement_authorization) | Record what authorized an engagement | `engagement:authorize` | changes state, additive only |
 | [`list_engagement_authorizations`](#list_engagement_authorizations) | List what authorized an engagement | `recon:read` | read-only |
 | [`preflight_scope_check`](#preflight_scope_check) | Check the configuration against the scope | `recon:read` | read-only |
@@ -135,12 +134,12 @@ Every tool below is listed by `tools/list` whatever permissions the token holds,
 | `recon:read` | Read recon + graph | List projects, read scan status and settings, and query the attack-surface graph in natural language. | `list_projects`, `get_recon_status`, `get_recon_settings`, `graph_summary`, `graph_schema`, `query_graph`, `list_findings`, `get_project_activity`, `list_scan_versions`, `compare_scan_versions`, `describe_recon_settings`, `list_recon_presets`, `get_attack_surface_overview`, `list_exploit_paths`, `get_blast_radius`, `list_graph_views`, `run_graph_view`, `get_scan_status`, `kali_toolbox`, `list_engagement_authorizations`, `preflight_scope_check` |
 | `recon:scan` | Start and stop scans | Start a full recon pipeline (keeping the current graph as a saved version) and stop the scan running on a project. | `start_recon`, `stop_recon` |
 | `recon:overwrite` | Discard the current graph on start | Permits starting a scan in overwrite mode, which DISCARDS the current graph instead of saving it as a version. This is the only irreversible action on this surface. | `start_recon` when `mode` is "overwrite" |
-| `recon:settings` | Change recon tuning settings | Change any recon tuning value: per-tool enable flags, rate limits, threads, timeouts, depths, wordlists, templates, severity lists and which phases run. Values are validated and capped at scan start rather than blocked, so an engagement rate ceiling still wins over anything written here. It cannot point the project at a different target, loosen the Rules of Engagement, or read a stored credential. | `update_recon_settings` |
+| `recon:settings` | Change recon tuning settings | Change any recon tuning value: per-tool enable flags, rate limits, threads, timeouts, depths, wordlists, templates, severity lists and which phases run, AND the engagement's own limits - its rate ceiling, its excluded hosts, its scanning window and the agent's denylists. Values are validated and capped at scan start rather than blocked, so the ceiling still wins over anything written here. It cannot point the project at a different target, touch the engagement record, or read a stored credential. | `update_recon_settings` |
 | `triage:read` | Read suppressed findings and remediations | Read the findings a person muted as noise, including who muted them and why, and the remediation write-ups (their solutions, evidence summaries and PR status). Muted findings are hidden from every other permission on this surface, so this is the only way an agent can tell "nothing was found" apart from "someone suppressed it". Separate from Read recon + graph on purpose: these are not reachable any other way. | `list_muted_findings`, `list_remediations` |
 | `recon:queue` | Queue scans to run later | Queue a full recon to start when the machine has room, instead of being refused while the project is busy, and cancel a job it queued. A queued job DISPATCHES LATER and is not cancelled when you revoke this token - use the Activity view or the agent's own cancel to stop it. It also appears in your queue attributed to you, with nothing marking it as an agent's. | `queue_recon`, `cancel_queued_scan` |
 | `triage:write` | Record a verdict on a finding | Let an agent mark a finding confirmed, likely noise, or back to unreviewed, as if you had clicked it yourself. The verdict is DURABLE: it survives re-scans and stops later AI triage runs from overruling it, and the node records that it arrived over MCP. It cannot mute or unmute anything, and nothing on this surface can undo a verdict except another verdict. | `set_finding_verdict` |
 | `graph:cypher` | Run raw Cypher | Send read-only Cypher directly instead of a natural-language question. Still tenant-scoped and still read-only. | `query_graph` when the `cypher` argument is used, `run_graph_view` |
-| `project:create` | Create projects and set their engagement scope | Create a new project and fix what it points at: its target list, its excluded hosts, its Rules of Engagement and its request-rate ceiling. Scope is written ONCE at creation and is immutable afterwards through every route on this surface, so this opens new engagements rather than re-pointing existing ones. It also permits TIGHTENING an engagement later, never loosening it. | `create_project`, `tighten_engagement_roe` |
+| `project:create` | Create projects and set their engagement scope | Create a new project and fix what it points at: its target list and its engagement kind, with its settings and limits applied at creation so the first scan runs configured. Scope is written ONCE at creation and is immutable afterwards through every route on this surface, so this opens new engagements rather than re-pointing existing ones. It governs create_project alone. | `create_project` |
 | `engagement:authorize` | Record what authorized an engagement | Attach the scope document that permits an engagement: its digest, its source and the program it came from. The record is APPEND-ONLY and outlives the token that wrote it, so anyone holding this can make a durable claim, in an audit, that a given document authorized a given scan. Separate from creating projects on purpose: writing the audit trail is a different act from configuring the work. | `attach_engagement_authorization` |
 | `kali:exec` | Shell access to the Kali sandbox | Give the agent a SHELL in the Kali sandbox: `bash -c` with the full toolset, pipelines and redirection, no allowlist and no per-command target check. This is the most powerful permission on this surface and the only one that reaches a live target outside a scan. | `kali_exec`, `kali_output`, `kali_cancel` |
 
@@ -2132,11 +2131,11 @@ An agent that can start a command must be able to stop one, rather than leaving 
 **Permission:** `project:create`  
 **Behaviour:** changes state, additive only
 
-Open a NEW engagement: a project with its targeting mode, its Rules of Engagement and the record of what authorized it, written atomically.
+Open a NEW engagement: a project with its targeting mode, its settings and the record of what authorized it, written atomically.
 
 Scope is fixed HERE and nowhere else. Exactly one targeting mode - targetDomain, targetIps, or domainBatchHosts - and it is immutable afterwards through every route on this surface. A different target means a different project, which is why this tool exists rather than a way to re-point an existing one.
 
-engagementKind is the decision that matters. "internal" is your own estate. "third_party" is somebody else's, and then a non-zero roeGlobalMaxRps and an `authorization` record are both REQUIRED - start_recon refuses the project otherwise. Note that roeGlobalMaxRps 0 means NO ceiling rather than a slow one, and that roeEnabled must be true or the ceiling is never applied.
+engagementKind is the decision that matters. "internal" is your own estate. "third_party" is somebody else's, and then a non-zero settings.roeGlobalMaxRps and an `authorization` record are both REQUIRED - start_recon refuses the project otherwise. Note that roeGlobalMaxRps 0 means NO ceiling rather than a slow one.
 
 Only a DIGEST of the scope document is stored, never the document. Pass documentSha256, or pass documentText and it is digested here.
 
@@ -2156,8 +2155,7 @@ Call preflight_scope_check before start_recon, and report what it says.
 | `domainBatchHosts` | `array` | no | Domain-batch mode: the raw host list. The server derives the grouping. |
 | `subdomainList` | `array` | no | Hosts seeded in addition to whatever discovery finds. |
 | `engagementIdentityHeader` | `string` | no | "Name: value", sent with every request so the target can attribute it to you. At most 400 characters. |
-| `roe` | `object` | no | The Rules of Engagement block. Fully writable here, tighten-only afterwards. |
-| `settings` | `object` | no | Ordinary recon tuning, so the first scan runs configured. See describe_recon_settings. |
+| `settings` | `object` | no | Recon tuning AND the engagement limits (roeGlobalMaxRps, roeExcludedHosts, the time window, the agent denylists), so the first scan runs configured. The limits stay writable afterwards through update_recon_settings. See describe_recon_settings. |
 | `authorization` | `object` | no |   |
 | `idempotencyKey` | `string` | no | A retry with the same key returns the first project rather than creating a second. 8 to 200 characters. |
 
@@ -2174,8 +2172,7 @@ Call preflight_scope_check before start_recon, and report what it says.
       "name": "YOUR_NAME",
       "engagementKind": "third_party",
       "targetDomain": "YOUR_TARGET_DOMAIN",
-      "roe": {
-        "roeEnabled": true,
+      "settings": {
         "roeGlobalMaxRps": 3
       },
       "authorization": {
@@ -2253,16 +2250,8 @@ Call preflight_scope_check before start_recon, and report what it says.
       "type": "string",
       "maxLength": 400
     },
-    "roe": {
-      "description": "The Rules of Engagement block. Fully writable here, tighten-only afterwards.",
-      "type": "object",
-      "propertyNames": {
-        "type": "string"
-      },
-      "additionalProperties": {}
-    },
     "settings": {
-      "description": "Ordinary recon tuning, so the first scan runs configured. See describe_recon_settings.",
+      "description": "Recon tuning AND the engagement limits (roeGlobalMaxRps, roeExcludedHosts, the time window, the agent denylists), so the first scan runs configured. The limits stay writable afterwards through update_recon_settings. See describe_recon_settings.",
       "type": "object",
       "propertyNames": {
         "type": "string"
@@ -2327,84 +2316,6 @@ Call preflight_scope_check before start_recon, and report what it says.
   "required": [
     "name",
     "engagementKind"
-  ],
-  "$schema": "http://json-schema.org/draft-07/schema#"
-}
-```
-
-</details>
-
-### `tighten_engagement_roe`
-
-**Tighten an engagement**
-
-**Permission:** `project:create`  
-**Behaviour:** changes state, additive only, idempotent
-
-Narrow the Rules of Engagement on an existing project. ONE DIRECTION ONLY: a rate ceiling may fall and never rise, an exclusion list may grow and never shrink, a permitted technique may be withdrawn and never granted, and the ceiling may never go back to 0 once set because 0 means no ceiling at all.
-
-That asymmetry is the point. An agent that discovers a stricter rule mid-engagement applies it immediately; one that wants more room asks a person.
-
-Refused while a scan is writing the graph: the running scan read its Rules of Engagement when it started and will not see the change, so accepting it would report success for a tightening that does not apply.
-
-Pass expectedUpdatedAt from get_recon_settings to refuse writing over a change you have not seen.
-
-#### Arguments
-
-| Name | Type | Required | Description |
-|---|---|---|---|
-| `projectId` | `string` | yes | 1 to 64 characters. Must match `^[A-Za-z0-9_-]+$`. |
-| `roe` | `object` | yes | The RoE fields to tighten. Anything else is refused by name. |
-| `expectedUpdatedAt` | `string` | no | Optimistic concurrency: from get_recon_settings. |
-
-#### Example call
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 1,
-  "method": "tools/call",
-  "params": {
-    "name": "tighten_engagement_roe",
-    "arguments": {
-      "projectId": "YOUR_PROJECT_ID",
-      "roe": {
-        "roeGlobalMaxRps": 1
-      }
-    }
-  }
-}
-```
-
-<details>
-<summary>Input JSON Schema</summary>
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 64,
-      "pattern": "^[A-Za-z0-9_-]+$"
-    },
-    "roe": {
-      "type": "object",
-      "propertyNames": {
-        "type": "string"
-      },
-      "additionalProperties": {},
-      "description": "The RoE fields to tighten. Anything else is refused by name."
-    },
-    "expectedUpdatedAt": {
-      "description": "Optimistic concurrency: from get_recon_settings.",
-      "type": "string"
-    }
-  },
-  "required": [
-    "projectId",
-    "roe"
   ],
   "$schema": "http://json-schema.org/draft-07/schema#"
 }

@@ -4,7 +4,9 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **714 configurable parameters** that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **714** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **648** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+
+The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
 > **This page is the narrative tour.** For the exhaustive table — every parameter, its enforced bound, its default and whether an external agent may write it — see **[Project Settings Registry](Project-Settings-Registry)**, which is generated from `recon_settings/registry.yaml` and cannot go stale. The count above is checked against that registry by a test.
 
@@ -20,6 +22,7 @@ Every project in RedAmon has **714 configurable parameters** that control the be
 ## Table of Contents
 
 - [Target Configuration](#target-configuration)
+- [Engagement Limits](#engagement-limits)
 - [Scan Module Toggles](#scan-module-toggles)
 - [Port Scanner (Masscan)](#port-scanner-masscan)
 - [Port Scanner (Naabu)](#port-scanner-naabu)
@@ -79,6 +82,27 @@ Every project in RedAmon has **714 configurable parameters** that control the be
 | Use Bruteforce | true | Enable Knockpy active subdomain bruteforcing. Domain mode only |
 
 ---
+
+## Engagement Limits
+
+In the **Target & Modules** tab, below the targeting fields. These are the constraints that apply to the whole engagement rather than to one tool, and every one of them is enforced at scan start whatever a tool's own setting says.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Global Max Requests/sec | 0 | `roeGlobalMaxRps`. Caps every tool's rate at scan start, including the ones whose own value means "unlimited". **0 means NO ceiling**, not a slow one |
+| Never-touch Hosts | [] | `roeExcludedHosts`. Dropped from expanded IPs, from discovered subdomains, and from the target domain itself |
+| Exclusion Reasons | [] | `roeExcludedHostReasons`. Why each one is excluded, parallel to the list above. Read by the report; it excludes nothing itself |
+| Restrict to a Time Window | false | `roeTimeWindowEnabled`. Outside the window the orchestrator REFUSES a scan start (HTTP 403) rather than slowing it |
+| Timezone | UTC | `roeTimeWindowTimezone`. The IANA timezone the times are read in |
+| Allowed Days | Mon-Fri | `roeTimeWindowDays` |
+| Start / End Time | 09:00 / 18:00 | `roeTimeWindowStartTime`, `roeTimeWindowEndTime`. An end before the start reads as a window crossing midnight |
+
+The agent's own limits — forbidden tools, forbidden categories, the DoS / lockout / social-engineering switches and the severity cap — are in **Agent Behaviour**, beside the rest of the agent's configuration, because a field belongs next to the thing that enforces it.
+
+> **There is no master switch.** The limits apply when there IS a limit to apply: a non-zero ceiling, **or** a non-empty exclusion list, **or** a time window. The form shows which of the three is making them live. A single flag that could disable all three while leaving every field displaying its configured value is a bypass, not a setting, so it is derived rather than stored.
+
+> **Editable at any time, in either direction, and reachable over the API** like any other setting. What keeps them honest is enforcement at scan start, not a write-time direction rule. See [Rules of Engagement](Rules-of-Engagement).
+
 
 ## Scan Module Toggles
 
@@ -836,7 +860,7 @@ Upload your own `.txt` wordlists per-project via the FFuf settings UI. Uploaded 
 
 > **Stealth mode:** FFuf is automatically **disabled** in stealth mode (it is an active brute-force tool).
 >
-> **RoE:** When Rules of Engagement are active and `FFUF_RATE` is 0 (unlimited), it is automatically capped to the RoE max requests per second.
+> **Engagement ceiling:** when a rate ceiling is set and `FFUF_RATE` is 0 (unlimited), it is capped to the ceiling at scan start. 0 is the FASTEST value here, not the safest.
 
 ---
 
@@ -884,7 +908,7 @@ Arjun discovers hidden HTTP query and body parameters on discovered endpoints by
 
 > **Stealth mode:** Arjun is automatically switched to **passive mode** in stealth mode (queries archives only, sends no requests to the target).
 >
-> **RoE:** When Rules of Engagement are active and `ARJUN_RATE_LIMIT` is 0 (unlimited), it is automatically capped to the RoE max requests per second.
+> **Engagement ceiling:** when a rate ceiling is set and `ARJUN_RATE_LIMIT` is 0 (unlimited), it is capped to the ceiling at scan start. 0 is the FASTEST value here, not the safest.
 
 ---
 
@@ -1039,7 +1063,7 @@ Per tested endpoint, results are stored under `combined_result.graphql_scan.endp
 
 Scan-wide summary at `combined_result.graphql_scan.summary`: `endpoints_discovered`, `endpoints_tested`, `endpoints_skipped` (RoE excluded), `introspection_enabled`, `vulnerabilities_found`, `by_severity.{critical,high,medium,low,info}`.
 
-> **Rules of Engagement:** Discovered endpoints are filtered by `ROE_EXCLUDED_HOSTS` (supports `*.example.com` wildcards) before testing. Out-of-scope endpoints are skipped and counted in `endpoints_skipped`.
+> **Engagement exclusions:** discovered endpoints are filtered by `roeExcludedHosts` (supports `*.example.com` wildcards) before testing. Out-of-scope endpoints are skipped and counted in `endpoints_skipped`.
 
 > **Stealth mode overrides:** `GRAPHQL_RATE_LIMIT=2`, `GRAPHQL_CONCURRENCY=1` (sequential only), `GRAPHQL_TIMEOUT=60`, and the four DoS-class graphql-cop tests (alias/batch/directive/circular) forced to `false`. The native introspection test still runs because it is passive.
 

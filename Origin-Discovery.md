@@ -129,7 +129,7 @@ Every candidate IP comes from **untrusted** third-party data (SPF ranges, Shodan
 1. **Non-routable / internal / metadata (the SSRF gate).** `is_non_routable_ip` rejects RFC-1918 private, loopback, link-local, CGNAT (`100.64.0.0/10`), IETF-reserved, multicast and unspecified addresses (including `169.254.169.254` and IPv4-mapped IPv6 forms), and **fails closed** on anything it cannot parse. Without this, the weighted validator (which blindly connects to `https://<ip>`) would be an SSRF pivot into the internal network or cloud metadata.
 2. **A CDN/WAF edge IP.** Checked against a ported list of Cloudflare / Akamai / Fastly / CloudFront / Imperva / Sucuri ranges *and* against the CDN flags already in the recon result: the edge is not the origin.
 3. **The host's current DNS resolution.** The address the name resolves to today is the edge, not a find.
-4. **On the Rules-of-Engagement excluded-hosts list.** Honoured via the shared RoE filter.
+4. **On the engagement's excluded-hosts list.** Honoured via the shared exclusion filter.
 
 Whatever survives is capped at `ORIGIN_DISCOVERY_MAX_CANDIDATES` (default 25) per fronted host.
 
@@ -194,7 +194,7 @@ Set these in **Discovery & OSINT → Origin Discovery**. The name triad is Prism
 | `originDiscoveryWorkers` | `10` | Parallel source + validation workers. |
 | `originDiscoveryTimeout` | `10` | Per-probe HTTP timeout (seconds). |
 
-An internal `ORIGIN_DISCOVERY_RATE` (rps ceiling, `0` = unlimited) is not surfaced in the form; it exists so the RoE governor can cap the module's active traffic.
+An internal `ORIGIN_DISCOVERY_RATE` (rps ceiling, `0` = unlimited) is not surfaced in the form; it exists so the engagement rate ceiling can cap the module's active traffic. Note that `0` here means UNLIMITED, which is why the ceiling rewrites it downward rather than leaving it alone.
 
 ### Keys (Global Settings)
 
@@ -288,9 +288,13 @@ A project wipe (`clear_project_data`) removes the origin nodes and the `HAS_ORIG
 
 ---
 
-## Rules of Engagement
+## Engagement limits
 
-RoE is enforced in code, not just prose. The excluded-hosts list drops any candidate IP or subdomain that matches it, and the global RPS cap governs the module's active probes alongside every other active tool. See [Rules of Engagement](Rules-of-Engagement).
+The limits are enforced in code, not just prose. The excluded-hosts list drops any candidate IP or subdomain that matches it, and the global RPS cap governs the module's active probes alongside every other active tool.
+
+The MECHANISM is unchanged; what changed is where the fields live and who may write them. `roeGlobalMaxRps` and `roeExcludedHosts` are ordinary project settings now, in **Target & Modules**, editable at any time and writable over the API like any other field. They are not a separate block with its own rules. What makes that safe is the same thing that always made the cap real: it is applied at scan start to every rate field, including `ORIGIN_DISCOVERY_RATE`, whatever the per-tool value says.
+
+See [Rules of Engagement](Rules-of-Engagement).
 
 ---
 

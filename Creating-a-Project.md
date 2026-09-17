@@ -37,11 +37,15 @@ Toggle between them using the icons at the left edge of the Recon Pipeline group
 
 ---
 
-### Tab 1: Rules of Engagement (Scope)
+### Tab 1: Engagement Record (Scope)
 
-Upload and manage the Rules of Engagement document that governs the assessment. The LLM parses the document to auto-populate target, agent, and RoE settings.
+The engagement's **contract**: who the client is, who to call, the dates, the data-handling and communication terms, the compliance frameworks, and the uploaded document itself. Written when the project is created and read-only afterwards, because it records what was agreed rather than how the scan runs.
 
-> See [Rules of Engagement](Rules-of-Engagement) for the full guide.
+Upload a Rules of Engagement document here (`.pdf`, `.txt`, `.md`, `.docx`) and the LLM turns what it says into a **proposed** set of changes across the whole form: this record, the engagement's limits in Target & Modules, the agent's denylists in Agent Behaviour, and any tool the document constrains. You see a diff of what it would change before anything is applied.
+
+> **The limits are NOT here, and they are not fixed at creation.** A rate ceiling, a never-touch host list and a scanning window are ordinary settings in **Target & Modules**, and the agent's forbidden tools and categories are in **Agent Behaviour**. Both stay editable for the life of the project and are reachable over the API in exactly the same way. Only the record is creation-time.
+
+> See [Rules of Engagement](Rules-of-Engagement) for the full guide and the reasoning behind the split.
 
 ---
 

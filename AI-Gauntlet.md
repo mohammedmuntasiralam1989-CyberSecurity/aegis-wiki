@@ -101,7 +101,8 @@ authorized to test the target.
    attack prompts). The four tools turn on with it.
 3. **Nothing external to configure.** A local model grades the answers
    automatically - you do not need any API key or cloud account.
-4. **Confirm authorization.** Each launch needs the Rules-of-Engagement checkbox.
+4. **Confirm authorization.** Each launch needs the authorization checkbox. It is a
+   per-launch confirmation, separate from the project's engagement limits.
    See [Rules of Engagement](Rules-of-Engagement).
 
 ---
