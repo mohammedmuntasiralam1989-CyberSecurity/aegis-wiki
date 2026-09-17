@@ -10,7 +10,7 @@
 
 > **Looking for the technical deep dive?** See [docs/readmes/README.MCP.SERVER.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.MCP.SERVER.md) for the security model, the settings allowlist and the nginx wiring.
 
-![MCP Server tab in Global Settings: three tokens and the permissions each one holds; the revoked one can only be renamed](images/mcp-server-tab.png)
+![MCP Server tab in Global Settings: three tokens and the permissions each one holds, with one row's actions menu open on Onboard, Edit and Delete](images/mcp-server-tab.png)
 
 ---
 
