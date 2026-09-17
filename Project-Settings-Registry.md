@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **714** parameters. 635 are settable over the MCP surface at any time, 20 are fixed when a project is created, 40 (the Rules of Engagement) may only be tightened afterwards, and 19 are not pipeline parameters at all.
+There are **714** parameters. 635 are settable over the MCP surface at any time, 20 are fixed when a project is created, 39 (the Rules of Engagement) may only be tightened afterwards, and 20 are not pipeline parameters at all.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -955,7 +955,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `roeComplianceFrameworks` | `free_text` | (empty) | tighten-only | Compliance frameworks the engagement is conducted under, recorded for the report. May only move in the safe direction after creation. |
 | `roeCriticalFindingNotify` | true / false | `true` | tighten-only | Whether a critical finding triggers an immediate notification rather than waiting for the report. May only move in the safe direction after creation. |
 | `roeDataRetentionDays` | 0–10000000 count | `90` | tighten-only | How many days findings and captured data may be kept after the engagement ends. May only move in the safe direction after creation. |
-| `roeDocumentData` | `free_text` | — | tighten-only | The uploaded Rules of Engagement document itself, stored so the engagement carries its own authority. May only move in the safe direction after creation. Withheld from every read on the MCP surface. |
+| `roeDocumentData` | `free_text` | — | closed | The uploaded Rules of Engagement document itself, stored so the engagement carries its own authority. A Bytes column written only by the project create and import endpoints, which receive the file. The MCP surface records the document's SHA-256 through attach_engagement_authorization instead; it never carries the bytes. Withheld from every read on the MCP surface. |
 | `roeDocumentMimeType` | `free_text` | (empty) | tighten-only | The media type of the uploaded Rules of Engagement document. May only move in the safe direction after creation. |
 | `roeDocumentName` | `free_text` | (empty) | tighten-only | The filename of the uploaded Rules of Engagement document. May only move in the safe direction after creation. Withheld from every read on the MCP surface. |
 | `roeEmergencyContact` | `free_text` | (empty) | tighten-only | Who to reach out of hours if a scan causes an incident. May only move in the safe direction after creation. Withheld from every read on the MCP surface. |
