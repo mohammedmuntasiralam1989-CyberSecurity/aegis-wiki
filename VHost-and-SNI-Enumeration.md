@@ -359,13 +359,18 @@ Nodes that are **not** read: `Service`, `Endpoint`, `Technology`, `Parameter`, `
 |------------|:---:|-------|
 | `Vulnerability` | `MERGE` by deterministic `id` | One node per anomaly. `source="vhost_sni_enum"`, `type="hidden_vhost"` / `"hidden_sni_route"` / `"host_header_bypass"`. `first_seen` set on create, `last_seen` on every run, so reruns update in place |
 | `BaseURL` | `MERGE` by `url` | Created for every confirmed hidden vhost (`discovery_source="vhost_sni_enum"`) so Katana / Nuclei follow-up partial recon can scan the new surface |
-| `Subdomain` (defensive) | `MERGE` by `name` | Created on demand when a finding's hostname has no existing `Subdomain` node |
-| `HAS_VULNERABILITY` relationship | `MERGE` | From the discovered `Subdomain` to the `Vulnerability`. For `host_header_bypass` findings the `IP` also gets the same edge |
-| `HAS_BASEURL` relationship | `MERGE` | From the discovered `Subdomain` to the new `BaseURL` |
+| `Subdomain` (in scope only) | `MERGE` by `name` | Created on demand when a finding's hostname is a child of the engagement's domain and no `Subdomain` exists yet, flagged `source="vhost_sni_enum"` and `has_dns_records=false`. A hostname outside that domain is never added to the inventory |
+| `HAS_VULNERABILITY` relationship | `MERGE` | From the in-scope `Subdomain` to the `Vulnerability`, or from the `IP` that served it when the hostname is out of scope. For `host_header_bypass` findings the `IP` gets the edge as well |
+| `HAS_BASEURL` relationship | `MERGE` | From the `Subdomain` to the new `BaseURL`, falling back to `Service -[:SERVES_URL]->` for an out-of-scope host |
+
+> **No `RESOLVES_TO`.** A server answering for a Host header proves routing, not
+> DNS, and behind a shared frontend the two routinely disagree. Earlier releases
+> wrote that edge anyway; re-probing a pair now removes the leftover, unless a
+> DNS writer corroborated it (the edge carries `record_type`).
 
 ### Properties enriched on existing nodes
 
-**Subdomain** (every Subdomain that became an anomaly):
+**Subdomain** (the in-scope Subdomain that became an anomaly):
 
 | Property | Value |
 |----------|-------|
@@ -397,7 +402,8 @@ For every finding, the mixin tries three anchor strategies in order:
 
 1. **Match existing `Subdomain`** with `{name: hostname, user_id, project_id}` and `MERGE` the `HAS_VULNERABILITY` edge to it.
 2. **For `host_header_bypass` findings, also attach to the `IP`** — the IP is the vulnerable surface (the routing inconsistency is server-side), so the finding shows up in IP-level dashboards too.
-3. **Create a defensive `Subdomain`** with `source="vhost_sni_enum"` and attach the `Vulnerability` to it. This guarantees every finding is reachable from the graph page.
+3. **Create the `Subdomain` when the hostname is in scope**, flagged `has_dns_records=false`, and attach the `Vulnerability` to it. A hidden panel is usually in no zone file at all, so without this the finding it exists to produce would be unreachable from the graph page.
+4. **Otherwise attach to the `IP`** that served it. A co-hosted third-party name is not ours to add to the inventory, but its finding still has to hang off something.
 
 ---
 
