@@ -88,9 +88,18 @@ it **may** populate a cold volume on the scan path, and its ceiling is 120s. It
 also has a **retry floor**, so a feed that is down or serving a bad payload is
 retried once an hour rather than on every scan.
 
+If the feed is down when the catalog is still empty (a fresh install during an
+outage), RedAmon installs a **bundled offline copy** that ships with the repo:
+the malicious domains, IPs, packages and typosquat pairs, without the upstream
+descriptions. Findings from it show a feed revision ending in `-bundled`. It is
+replaced automatically by the first successful sync, and a catalog you already
+synced is never overwritten by it. Air-gapped installs
+(`SCA_INTEL_AUTO_REFRESH=false`) get the same copy, installed without any
+network access.
+
 | Knob | Default | Meaning |
 |---|---|---|
-| `SCA_INTEL_AUTO_REFRESH` | `true` | `false` for a strictly air-gapped deploy |
+| `SCA_INTEL_AUTO_REFRESH` | `true` | `false` for a strictly air-gapped deploy: the feed is never contacted, but an empty catalog still gets the bundled offline copy at install/update (`sca-intel-sync --seed-only`, run with no network) |
 | `SCA_INTEL_TTL_SECONDS` | `86400` | Freshness window (24h) |
 | `SCA_INTEL_RETRY_SECONDS` | `3600` | Retry floor after a failed or rejected fetch |
 | `SCA_INTEL_REFRESH_TIMEOUT` | `120` | Ceiling on the sync sidecar |
