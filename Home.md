@@ -14,6 +14,8 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 > 🏆 **Flagship result:** RedAmon solves **101 / 104 (97.1%)** of the XBOW web-security benchmark **fully black-box**. It also **backs every single solve with a complete, unedited raw agent session and a reproducible, step-by-step walkthrough**: open any row and read exactly how the flag was recovered, tool call by tool call. A benchmark number with no runnable evidence is a claim; RedAmon's is auditable line by line. See the **[XBOW Validation Benchmark scorecard](XBOW-Validation-Benchmark)**.
 
+> 📊 **Where RedAmon stands against the full bug-bounty taxonomy:** the **[Bug Bounty Coverage — The Full Taxonomy Audit (PDF, 124 pages)](https://raw.githubusercontent.com/wiki/samugit83/redamon/docs/RedAmon_Bug_Bounty_Coverage.pdf)** audits all **397** classes of web bug-bounty finding, one line at a time, against what the codebase actually does — naming the exact module, skill or scanner behind every verdict, and measuring the recon pipeline and the agentic system separately. It is deliberately a *self-critical* document: it records what is missing as plainly as what is covered, and it scores each half against its own **remit** (the classes that half should own: 162 for recon, 264 for the agent) rather than against the whole taxonomy, because a class one half was never meant to cover is not a gap in it. Four parts: the measured position, the taxonomy in full, the class-by-class gap with its owning component, and one explicit build decision for every class — **134** already complete, **210** forming the backlog, **44** deliberately not built.
+
 ---
 
 ## Quick Navigation
