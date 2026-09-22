@@ -1075,7 +1075,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `subdomainDiscoveryEnabled` | true / false | `true` | settable | Whether Subdomain discovery runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `subdomainDiscoveryEnabled` | true / false | `true` | settable | Whether Subdomain discovery runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In a Domain batch it is narrower still: it governs only the groups whose hostname carried a "*" marker, because every other group scans the exact hostnames it was given whatever this flag says. |
 
 ### Subdomain takeover
 
@@ -1155,8 +1155,8 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `domainBatchGroups` | `json_object` | — | closed | Groups derived from the list at save time: [{ rootDomain, prefixes[], hosts[] }]. Persisted rather than re-derived so the grouping rule has exactly ONE implementation, and so what the operator approved in the preview is literally what the pipeline runs. Always recomputed server-side; never trusted from a body. |
-| `domainBatchHosts` | `free_text` | (empty) | create-only | Raw hostname list as entered or uploaded. What the operator edits. Fixed at project creation; refused on an existing project. |
+| `domainBatchGroups` | `json_object` | — | closed | Groups derived from the list at save time: [{ rootDomain, prefixes[], hosts[] }]. Persisted rather than re-derived so the grouping rule has exactly ONE implementation, and so what the operator approved in the preview is literally what the pipeline runs. Always recomputed server-side; never trusted from a body. A prefix is a subdomain label, or one of two sentinels: "." meaning the root domain itself, and "*" meaning enumerate this domain (full subdomain discovery, as a single-domain project runs it). Wildcard-ness is read from the prefixes; there is no separate flag. |
+| `domainBatchHosts` | `free_text` | (empty) | create-only | Raw hostname list as entered or uploaded. What the operator edits. An entry may carry a wildcard marker - "*.example.com" or "*example.com" - which makes that one domain be fully enumerated instead of scanned as listed; every other entry stays literal. Editable after creation from the project form only: it stays create_only over MCP, so a parsed Rules of Engagement document can never re-point the platform's targets. Fixed at project creation; refused on an existing project. |
 | `domainBatchMode` | true / false | `false` | create-only | Domain batch: the third targeting mode. Mutually exclusive with ipMode. One full recon walks the derived groups in order, appending to one graph. Fixed at project creation; refused on an existing project. |
 | `ipMode` | true / false | `false` | create-only | Switches targeting from a domain to the explicit IP list. Mutually exclusive with domainBatchMode, and part of the scope, so it is write-once. Fixed at project creation; refused on an existing project. |
 | `ownershipToken` | `free_text` | `your-secret-token-here` | create-only | The secret published in the ownership TXT record. Compared against what DNS returns, so it proves the scope rather than configuring a tool. Fixed at project creation; refused on an existing project. Withheld from every read on the MCP surface. |

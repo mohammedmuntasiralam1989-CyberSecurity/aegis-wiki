@@ -2152,7 +2152,7 @@ Call preflight_scope_check before start_recon, and report what it says.
 | `engagementKind` | `"internal"` or `"third_party"` | yes | Whose estate the target is. third_party requires a ceiling and an authorization. |
 | `targetDomain` | `string` | no | Single-domain mode. Mutually exclusive with the other two. At most 253 characters. |
 | `targetIps` | `array` | no | IP / CIDR mode. Mutually exclusive with the other two. |
-| `domainBatchHosts` | `array` | no | Domain-batch mode: the raw host list. The server derives the grouping. |
+| `domainBatchHosts` | `array` | no | Domain-batch mode: the raw host list. The server derives the grouping. An entry may be a wildcard - "*.example.com" or "*example.com" - which makes that one domain be fully enumerated (subdomain discovery, as single-domain mode runs it) instead of scanned as listed; every other entry stays literal. A wildcard must name a registrable domain, not a deeper name and not a public suffix. Listing the BARE domain alongside a wildcard ("example.com" next to "*.example.com") also puts the apex itself in scope; a wildcard on its own scans only what enumeration discovers beneath it. That is the same control the project form calls "Root" - there is no separate flag, the list is the whole interface. Scope is fixed at creation on this surface: the project form can edit the list later, update_project cannot. |
 | `subdomainList` | `array` | no | Hosts seeded in addition to whatever discovery finds. |
 | `engagementIdentityHeader` | `string` | no | "Name: value", sent with every request so the target can attribute it to you. At most 400 characters. |
 | `settings` | `object` | no | Recon tuning AND the engagement limits (roeGlobalMaxRps, roeExcludedHosts, the time window, the agent denylists), so the first scan runs configured. The limits stay writable afterwards through update_recon_settings. See describe_recon_settings. |
@@ -2228,7 +2228,7 @@ Call preflight_scope_check before start_recon, and report what it says.
       }
     },
     "domainBatchHosts": {
-      "description": "Domain-batch mode: the raw host list. The server derives the grouping.",
+      "description": "Domain-batch mode: the raw host list. The server derives the grouping. An entry may be a wildcard - \"*.example.com\" or \"*example.com\" - which makes that one domain be fully enumerated (subdomain discovery, as single-domain mode runs it) instead of scanned as listed; every other entry stays literal. A wildcard must name a registrable domain, not a deeper name and not a public suffix. Listing the BARE domain alongside a wildcard (\"example.com\" next to \"*.example.com\") also puts the apex itself in scope; a wildcard on its own scans only what enumeration discovers beneath it. That is the same control the project form calls \"Root\" - there is no separate flag, the list is the whole interface. Scope is fixed at creation on this surface: the project form can edit the list later, update_project cannot.",
       "maxItems": 500,
       "type": "array",
       "items": {

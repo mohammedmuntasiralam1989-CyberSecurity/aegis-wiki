@@ -137,7 +137,7 @@ The groups below describe the **Single Domain** pipeline (the default). The othe
 
 In IP mode, each target IP is resolved via PTR to discover its hostname. When no PTR record exists, a mock hostname is generated (e.g., `192-168-1-1`). The remaining groups (port scan through MITRE enrichment) run identically.
 
-**Domain batch** runs this same Single-Domain pipeline once per domain group, one group after another, accumulating every group into a single graph and a single version. Subdomain discovery is off, so only the hostnames you listed are scanned. See [Domain batch](#domain-batch-scanning-many-domains-in-one-run) below for the full walkthrough.
+**Domain batch** runs this same Single-Domain pipeline once per domain group, one group after another, accumulating every group into a single graph and a single version. Subdomain discovery is off for the hostnames you listed, so those are scanned exactly as given. An entry written as a wildcard (`*.example.com` or `*example.com`) is the exception: that one domain gets the full subdomain enumeration a Single Domain project runs, and the rest of the list stays literal. See [Domain batch](#domain-batch-scanning-many-domains-in-one-run) below for the full walkthrough.
 
 ---
 

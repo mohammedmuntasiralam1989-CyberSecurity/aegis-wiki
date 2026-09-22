@@ -138,7 +138,13 @@ computed groups in a preview before you save.
 | Field | Description |
 |-------|-------------|
 | **Project Name** | A descriptive name for your assessment |
-| **Hostnames** | The list of hostnames to scan, one per line (or comma/space separated). Up to 500 hostnames across 50 domains |
+| **Hostnames** | The list of hostnames to scan, one per line (or comma/space separated). Up to 500 hostnames across 50 domains. An entry may be a wildcard - see below |
+
+![Domain batch: the hostname list and its group preview](images/target-domain-batch-wildcard.png)
+
+The preview above is the approval surface: it shows the groups the rule produced,
+badges the ones that will be **fully enumerated**, and offers a **Root** checkbox
+on those rows. What you read there is what the pipeline runs.
 
 **How the list is grouped - the last two labels are the domain.** So
 `suba.sub3.domain3.com` belongs to `domain3.com` with the prefix `suba.sub3`. This
@@ -167,7 +173,26 @@ valid and scans only that one host.
   every group accumulates into a single graph. The run produces **one** new
   version covering every domain, exactly as a single-domain scan produces one.
 - **Only the hostnames you list are scanned** - subdomain discovery is off for a
-  batch, including for a bare-root group.
+  batch, including for a bare-root group. The one exception is a **wildcard**.
+- **Wildcards.** Write `*.example.com` (or `*example.com`) to enumerate that
+  domain: it runs the same subdomain discovery a Single Domain project runs
+  (crt.sh, Subfinder, Amass, Knockpy, puredns), and everything found is scanned.
+  Every other line in the same list stays literal. A wildcard must name a
+  registrable domain - not `*.sub.example.com`, and not a public suffix like
+  `*.co.uk`.
+  - Tick **Root** on that row in the preview to scan the domain itself as well
+    as its subdomains. Listing the bare domain by hand does the same thing.
+  - A wildcard discovers hosts the list never names, so the hostname and domain
+    limits stop bounding the run. Expect **hours**, and a much larger graph.
+  - Turning **Subdomain Discovery** off leaves a wildcard group with nothing to
+    enumerate, so the scan refuses to run it rather than reporting an empty
+    group as a success.
+- **Editing the list after creation.** The hostname list stays editable from the
+  project form, and the next scan rebuilds the graph against it. Adding a domain
+  re-runs both guardrails, and the edit is refused while a scan is running. On
+  the MCP surface scope is still fixed at creation, so an automated agent - or a
+  parsed Rules of Engagement document - can never re-point an existing
+  engagement.
 - A **failing domain does not stop the batch**; the remaining groups still run and
   the failures are listed at the end. The run only fails outright if every group
   failed.
