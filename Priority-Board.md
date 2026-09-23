@@ -41,7 +41,7 @@ ranking.
   - [The Verdict column, in detail](#the-verdict-column-in-detail)
   - [The Signals column, in detail](#the-signals-column-in-detail)
   - [The row actions](#the-row-actions)
-  - [The Muted table](#the-muted-table)
+  - [Where muted findings went](#where-muted-findings-went)
 - [Running the Priority Board](#running-the-priority-board)
   - [Which model runs it](#which-model-runs-it)
   - [Your override wins](#your-override-wins)
@@ -251,9 +251,16 @@ When you mute a finding, RedAmon adds a marker to that node in the graph. From t
 | Insights & analytics | Gone, including the node counts |
 | Reports | Gone |
 | Recon Delta | Not reported as "resolved" (see below) |
-| **The Priority Board's Muted table** | **Visible: the only place it still is** |
+| **[Muted Nodes](Muted-Nodes)** (All Nodes menu) | **Visible: the only place it still is** |
 
 The agent side is enforced at the single point every graph query the AI writes must pass through, the same place that stops one project reading another project's data. Every query the model emits gets the exclusion added automatically, whatever shape it is written in: labelled, unlabelled, or a bare "give me everything". The agent also has no vocabulary for mute at all: a query that even names the marker is refused outright rather than answered. So there is no phrasing, and no prompt, that gets a muted finding back out.
+
+A finding is muted in one of two ways, and the difference matters:
+
+- **By a person**, with the **Mute** button on this board. That is a judgement of that one finding.
+- **By a project filter rule**, from [Node Filters](Node-Filters), for example "every informational nuclei template". That is a policy over a whole class of findings, not a judgement of any one of them. Such a mute is marked with the rule that applied it, and disabling the rule and applying again brings those findings back.
+
+Both hide the finding in exactly the same places. [Muted Nodes](Muted-Nodes) lists both and says which is which, and the client report counts them on separate rows.
 
 > **Why a mute is not reported as "fixed".** Recon Delta compares two scans and lists what disappeared. A finding you muted disappeared without being fixed, so it is excluded from both sides of the comparison rather than being counted as resolved. Muting never makes your remediation numbers look better than they are.
 
@@ -462,21 +469,15 @@ Both verdict buttons also teach the board: each click is counted against the
 **detector** that produced the finding, and shifts the **real** factor for that
 detector on your future runs.
 
-### The Muted table
+### Where muted findings went
 
-Collapsed by default, behind **Show muted (n)**. It is the only place in the
-product where a muted finding is visible at all.
+The board no longer lists muted findings. They live in [Muted Nodes](Muted-Nodes),
+in the **All Nodes** menu, which pages them, filters them by kind, by who muted
+them and by rule, and unmutes them one at a time or in bulk. After you mute a
+finding here, the confirmation offers **View muted** to jump straight there.
 
-| Column | What it holds |
-| --- | --- |
-| **Finding** | Its name |
-| **Type** | Its node label |
-| **Severity** | The severity the scanner reported |
-| **Muted** | When it was muted |
-| **By** | Who muted it |
-| **Reason** | The reason they typed |
-
-Each row has **Restore**, which brings it straight back into the ranking.
+The move is deliberate: a [Node Filters](Node-Filters) rule can mute thousands of
+findings at once, and the board used to load every muted row on each visit.
 
 ---
 
@@ -559,7 +560,8 @@ These are enforced in code, not by asking the model nicely:
   no longer deletes its findings and re-creates them: it refreshes the ones it
   still reports and removes the ones it does not. A finding you muted or judged
   is never removed, even when the scanner stops reporting it: it moves to
-  **Resolved** and says so. You do not re-mute the same noise after every scan,
+  **Resolved** and says so. A finding a filter rule muted is not your decision
+  about it, so it is removed like any other finding its scanner stopped reporting. You do not re-mute the same noise after every scan,
   and a fix item never ends up pointing at a finding that no longer exists.
 - **Unmute is lossless.** Restoring gives you the finding back with every relationship and property intact.
 - **Only the project owner can mute, or start a run.** Enforced on every
@@ -632,7 +634,7 @@ intend to work from the fix list.
 No. The finding, its relationships and its history stay in the graph exactly as they were. Mute only changes who can see it.
 
 **Will the agent tell me a finding is muted?**
-No. It cannot see muted findings and cannot query for them, so from the agent's point of view they do not exist. Look on the Priority Board tab instead.
+No. It cannot see muted findings and cannot query for them, so from the agent's point of view they do not exist. Look in [Muted Nodes](Muted-Nodes) instead.
 
 **Why is a header-hygiene finding at the very bottom?**
 Because a missing header is a real fact with almost no impact and almost no way
@@ -643,9 +645,9 @@ is exactly right: worth knowing, not worth today.
 Reports are generated on demand, so a report you produce *after* muting will exclude it. Already-exported files are unchanged.
 
 **Can I mute a whole class of noise at once?**
-Not yet: mute is per finding today. Findings that share a fix are grouped, and
-the board shows a group as one row, which is the groundwork for muting a group in
-one action.
+Yes, with [Node Filters](Node-Filters): write a rule such as "nuclei findings with
+severity info" and apply it to the current graph, to every new scan, or both. A
+rule never mutes a finding you judged, confirmed or unmuted yourself.
 
 **Do I need an AI key to use it?**
 No. The ranking, the grouping and the fix items are all produced in code. A key
@@ -655,6 +657,9 @@ wording on the fix items.
 ---
 
 ## See also
+
+- [Node Filters](Node-Filters): mute whole classes of findings by rule
+- [Muted Nodes](Muted-Nodes): every muted finding, and where you unmute one
 
 - [CypherFix: Automated Remediation](CypherFix-Automated-Remediation): the run happens inside
 - [Red Zone](Red-Zone): where the Priority Board tab lives

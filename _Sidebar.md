@@ -54,6 +54,8 @@
 - [Playwright Browser Automation](Playwright-Browser-Automation)
 - [CypherFix — Automated Remediation](CypherFix-Automated-Remediation)
 - [Priority Board](Priority-Board)
+  - [Node Filters](Node-Filters)
+  - [Muted Nodes](Muted-Nodes)
 - [Rules of Engagement (RoE)](Rules-of-Engagement)
 
 **HackLab**
