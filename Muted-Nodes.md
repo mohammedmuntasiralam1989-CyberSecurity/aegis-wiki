@@ -39,6 +39,8 @@ The table shows 50 rows per page.
 
 An unmute always sticks: it records an **exemption**, so no filter rule mutes that finding again, even if it was a rule that muted it. The exemptions are counted on each kind in [Node Filters](Node-Filters), where they can be cleared.
 
+While node filters are being applied to the current graph, unmuting is refused until the apply ends: the running apply read the exemptions when it started, and would mute the finding again.
+
 To undo a whole rule rather than a few of its findings, disable the rule in Node Filters and apply to the current graph.
 
 ---

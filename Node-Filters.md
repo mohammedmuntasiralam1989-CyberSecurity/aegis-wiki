@@ -86,7 +86,7 @@ On a very large graph the preview stops after 20 seconds and shows its counts as
 
 ## Save and Apply
 
-**Save** stores the mode and the rules. If someone else saved in between, you are asked whether to overwrite their version or reload it.
+**Save** stores the mode and the rules. If someone else saved in between, you are asked whether to overwrite their version or keep editing. Keeping editing (or closing the question) never loses your changes; **Discard** replaces them with the version they saved.
 
 **Apply…** saves any unsaved changes and then offers three choices:
 
