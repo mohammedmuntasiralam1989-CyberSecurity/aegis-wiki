@@ -396,8 +396,8 @@ Configure CypherFix automated vulnerability remediation:
 
 At the top of the project form, two preset buttons are available alongside the standard actions:
 
-- **Load Preset** -- opens a side drawer showing your previously saved user presets. Click one to apply all its settings to the current form
-- **Save as Preset** -- saves the current form configuration as a reusable preset (everything except target domain, subdomains, and IP list)
+- **Load Preset** -- opens a side drawer showing your previously saved user presets. Click one and confirm to replace the project's settings with the preset's; on an existing project they are saved straight away
+- **Save as Preset** -- saves every project setting as a reusable preset (everything except the name, the target and scope, the RoE, uploaded files and credentials)
 
 > See [Recon Presets](Recon-Presets) for the full guide on built-in presets, user presets, and AI-generated presets.
 

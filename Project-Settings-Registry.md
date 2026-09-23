@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **714** parameters. 648 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 47 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **715** parameters. 648 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -69,7 +69,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Pipeline](#pipeline) (4)
 - [Pipeline AI master switch](#pipeline-ai-master-switch) (2)
 - [Port scan AI catalog](#port-scan-ai-catalog) (1)
-- [Project identity](#project-identity) (13)
+- [Project identity](#project-identity) (14)
 - [puredns](#puredns) (6)
 - [Remote code execution](#remote-code-execution) (3)
 - [Resource enum AI hints](#resource-enum-ai-hints) (5)
@@ -895,6 +895,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `createdById` | `free_text` | — | closed | The user who created the project. Populated going forward only; may be null on older rows. |
 | `description` | `free_text` | — | settable | Free-text notes about the engagement, shown beside the project name. |
 | `id` | `free_text` | `null` | closed | The project's primary key. Row identity, not configuration. |
+| `loadedPreset` | — | — | closed | The name of the preset last loaded into this project and a fingerprint of the settings it produced. The UI shows the preset as applied only while the saved settings still match the fingerprint. Written by the load path, not configured directly. |
 | `mcpKaliExecEnabled` | true / false | `false` | closed | Whether MCP tokens on this project may run shell commands in the Kali sandbox. It decides what a credential can do rather than how the pipeline scans, so it is closed on the MCP surface: a token that could set it would be granting itself shell access. |
 | `name` | `free_text` | — | settable | The project's display name. Ordinary metadata, shown in every list and header. |
 | `reconPresetId` | `free_text` | — | closed | The preset last applied to this project, recorded so the UI can show which one it came from. Written by the apply path, not configured directly. |

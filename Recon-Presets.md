@@ -15,7 +15,7 @@ RedAmon has two preset systems that let you skip manual configuration:
 
 1. Open a project form (new or existing) and click the **Recon Preset** tab (lightning bolt icon) in the Recon Pipeline tab group
 2. Browse the **Built-in Recon Presets** grid and click a preset card
-3. Click **Select** -- all recon tabs update instantly. Target fields (domain, IPs, subdomains) are preserved
+3. Click **Select** and confirm -- all recon tabs update instantly, and on an existing project the change is saved straight away. Target fields (domain, IPs, subdomains) are preserved
 
 <!-- Screenshot: recon-preset-tab.png -- Project form tab bar showing the "Recon Preset" tab with lightning bolt icon, plus "Load Preset" and "Save as Preset" buttons -->
 ![Recon Preset Tab](images/recon-preset-tab.png)
@@ -33,7 +33,9 @@ The built-in library contains **21 presets** organized as a card grid. Each card
 
 - **Click a card** to view its full description in the detail panel
 - **Click "Select"** to apply the preset to the current project form
-- The preset overwrites all recon tool settings (modules, thresholds, toggles) but **never touches** target-specific fields (domain, subdomains, IP list)
+- A confirmation dialog appears first: the project's current settings are **discarded** and replaced with the preset's
+- The preset overwrites all recon tool settings (modules, thresholds, toggles); every setting it does not define goes back to its default. It **never touches** target-specific fields (domain, subdomains, IP list)
+- On an existing project the new settings are **saved immediately** -- there is no need to click Update Settings. On a new project they are saved when you create it
 - An **"Applied"** badge appears on the project form showing which preset is active
 - You can still override any individual setting after applying a preset
 
@@ -82,16 +84,18 @@ Presets are stored per-user in the database and available across all your projec
 <!-- Screenshot: recon-preset-save.png -- The "Save as Preset" modal with name and description fields -->
 ![Save as Preset](images/recon-preset-save.png)
 
-**What gets saved:** All project settings -- recon pipeline configuration, agent behavior, tool matrix, agent skills, CypherFix settings, GVM scan config, integration settings, and everything else in the form.
+**What gets saved:** every project setting in the settings registry (about 630 of them) -- recon pipeline configuration, agent behavior, tool matrix, agent skills, CypherFix settings, GVM scan config, integration settings, and everything else in the form -- minus the excluded classes below. A setting the form has not loaded yet is saved at its default, so a preset saved while creating a project is as complete as one saved from an existing project.
 
-**What is excluded:** two classes of column, and neither can ride along in either direction -- a preset never CAPTURES them and never APPLIES them, so a preset saved before this rule shipped cannot carry them either.
+**What is excluded:** these classes of column never ride along in either direction -- a preset never CAPTURES them and never APPLIES them, so a preset saved before this rule shipped cannot carry them either.
 
 | Class | Why |
 |---|---|
-| **Target identity and uploaded files** -- target domain, subdomain list, IP mode, target IPs, the domain batch, project name and description, every uploaded wordlist, template and document | A preset that carried them would point a second project at the first one's scope, or at a file only the first one uploaded |
-| **The whole engagement** -- its LIMITS (the rate ceiling, the never-touch hosts, the scanning window, the agent's denylists) and its RECORD (the client name, the contacts, the dates, the document text) | A limit belongs to ONE engagement, not to a reusable configuration. Loading a preset from project A into project B used to overwrite B's rate ceiling and exclusion list with A's, and copy A's client contact details across |
+| **The scope and uploaded files** -- target domain, subdomain list, IP mode, target IPs, the domain batch, domain-ownership verification, the target guardrail, the other scans' targets (GitHub org, GVM targets, supply-chain repository / org and input mode), project name and description, every uploaded wordlist, template and document | A preset that carried them would point a second project at the first one's scope, or at a file only the first one uploaded |
+| **The whole engagement** -- its LIMITS (the rate ceiling, the never-touch hosts, the scanning window, the agent's denylists), its RECORD (the client name, the contacts, the dates, the document text), its kind and its identity header | A limit belongs to ONE engagement, not to a reusable configuration. Loading a preset from project A into project B used to overwrite B's rate ceiling and exclusion list with A's, and copy A's client contact details across |
+| **Credentials** -- the CypherFix GitHub token, the GraphQL auth value, the phishing SMTP config, the ownership token | A per-target credential applied to another project would be sent to a target it was never issued for |
+| **The project row itself** -- id, owner, timestamps, activation state | Not settings. A preset carrying the project id made the receiving project's next save try to rewrite its key |
 
-The engagement half is a **registry query**, not a list of column names. That distinction is load-bearing: these columns are still called `roe*` and will stay called that, but they no longer mean "the RoE block" -- fifteen of them became ordinary settings and the rest became the contract. A guard written as a name-prefix match would survive that reclassification by accident, so reclassifying a field or renaming a column moves this boundary with it automatically.
+The excluded set is built from **registry queries**, not a list of column names. That distinction is load-bearing: these columns are still called `roe*` and will stay called that, but they no longer mean "the RoE block" -- fifteen of them became ordinary settings and the rest became the contract. A guard written as a name-prefix match would survive that reclassification by accident, so reclassifying a field or renaming a column moves this boundary with it automatically.
 
 ### Loading a Preset
 
@@ -100,7 +104,11 @@ There are two ways to load a saved preset:
 - **"Load Preset" button** in the form header bar -- opens a side drawer listing your saved presets
 - **"My Recon Presets" tab** in the Recon Preset modal -- shows your presets alongside the built-in library
 
-Click a preset to load it. The system merges the preset settings with server defaults (for any parameters not stored in the preset), then applies all settings to the form -- both recon and non-recon tabs are updated.
+Click a preset to load it. A confirmation dialog warns that the project's current settings will be discarded and replaced. On confirm, every setting takes the preset's value, and any setting the preset does not store (one added after it was saved, or one an AI-generated preset left out) goes back to its default, so the result never depends on what was configured before. Both recon and non-recon tabs are updated; the excluded classes above are left exactly as they were.
+
+On an existing project the loaded settings are **saved immediately**. Only the preset's settings are written: an unsaved edit to the target or the RoE stays unsaved. On a new project they are saved when you create it.
+
+While the project's saved settings still match the loaded preset, a **Preset applied** badge with a check mark and the preset's name shows at the right end of the tab bar. Change any preset setting and save (Update Settings, a workflow toggle, or an MCP write) and the badge disappears; the target, the RoE and the project name do not count, because they are not part of a preset.
 
 <!-- Screenshot: recon-preset-my-presets.png -- The "My Recon Presets" tab showing saved presets with name, description, date, and the "Generate with AI" button -->
 ![My Recon Presets](images/recon-preset-my-presets.png)
