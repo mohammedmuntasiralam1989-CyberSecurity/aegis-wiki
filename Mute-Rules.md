@@ -20,6 +20,7 @@ A rule mute is the same as pressing **Mute** by hand: the finding disappears fro
 - [Writing a rule](#writing-a-rule)
 - [The live preview](#the-live-preview)
 - [Save and Apply](#save-and-apply)
+- [Presets](#presets)
 - [What a rule never mutes](#what-a-rule-never-mutes)
 - [Kinds you can filter](#kinds-you-can-filter)
 - [Operators](#operators)
@@ -45,7 +46,7 @@ Only the project owner, or an admin acting as them, can see or change the rules.
 
 | Area | What it holds |
 | --- | --- |
-| **Header** | The **Mode** toggle; **Unsaved changes** and **Discard** while you have edits; **Save**; **Apply…** |
+| **Header** | The **Mode** toggle and **Presets ▾**; the preset badge while the rules match a loaded preset; **Unsaved changes** and **Discard** while you have edits; **Save**; **Apply…** |
 | **Status** | **Active on new scans · N rules in K kinds · denylist** with a **Turn off** button, or **Not applied to new scans**. Below it, **Last applied to the current graph: date · muted N · unmuted N**, followed by *the graph or the rules changed since then* once those counts are out of date. |
 | **Kinds (left)** | The kinds, grouped under **Vulnerability** and **Other findings**. A filled blue dot marks an active kind (switched on, with at least one valid enabled rule), and the number is how many rules it has enabled. On a narrow screen the list becomes a drop-down. |
 | **Kind panel (right)** | The kind's switch, its live preview, its rule cards, **+ Rule**, **Suggested**, the scan settings that do the same job, and notes on that kind's quirks. |
@@ -134,6 +135,26 @@ The dialog also warns when a kind would lose more than half its findings, and co
 **While an apply runs**, the page shows *Applying… N nodes checked* (the number moves about every 30 seconds) and locks the mode, the switches, **+ Rule**, **Suggested**, **Save** and **Apply…**. Until it ends, these are refused with a message saying why: version activation, Recon Delta against the live graph, starting a scan or a partial recon, Save Version, a triage run, unmuting in Muted Nodes, and editing the project's hostname list.
 
 **When it ends**, the Graph Map refreshes and the status line records the result. If the Mute Rules tab is open you also get *Rules applied: muted N, unmuted N.*, or the reason it failed.
+
+---
+
+## Presets
+
+A preset is a saved copy of the mode and every rule, switched on or off, under a name. Presets belong to you, not to a project: save one on one project and load it on any other you own.
+
+The **Presets ▾** menu next to the mode toggle holds three actions:
+
+| Action | What it does |
+| --- | --- |
+| **Save as preset…** | Saves the rules on screen, unsaved edits included, under a name (up to 100 characters) and an optional description. Unavailable while a rule is marked in red. |
+| **Load preset…** | Lists your presets with their mode and number of active rules. **Load** replaces the mode and the rules with the preset's and saves them, after asking. |
+| **Manage presets…** | Rename a preset or change its description (pencil), or delete it (bin). Deleting a preset leaves the projects that loaded it as they are. |
+
+**What a preset does not hold:** whether the rules are active on new scans, and the findings an operator exempted. Both stay with the project.
+
+**Loading saves; it does not apply.** The confirmation says so: the current graph changes only when you **Apply**. It also warns when loading throws away unsaved changes, and when the rules are active on new scans, because the next scan then uses the preset, spelling it out for an allowlist preset. If someone saved the rules in between, you choose to **Overwrite** their version or keep the preset on screen unsaved. A preset whose rules name a field that Mute Rules no longer has is loaded but not saved, with the rules at fault marked in red.
+
+**The preset badge.** After a load, **PRESET ✓ name** appears on the right of the header. It stays while the mode and the rules are exactly what the preset loaded, and goes away the moment either changes: an edited condition, a rule or kind switched, a flipped mode. **Discard**, or undoing the change by hand, brings it back. The badge survives a reload, and the save that loaded the preset names it in the audit log.
 
 ---
 
@@ -231,6 +252,9 @@ The rule that muted those findings has since been deleted. Apply to the current 
 
 **A scan found new noise and it is visible until the scan ends.**
 Rules active on new scans run once, when the scan finishes. Findings are visible while the scan is still running.
+
+**I renamed a preset, but the badge still shows the old name.**
+The badge records the name the preset had when you loaded it. Load the preset again to show the new one.
 
 **Can the AI agent change the rules?**
 No. The agent cannot see muted findings or the rules, and nothing on the MCP surface can write them.
