@@ -255,6 +255,21 @@ Results are **merged** back into the existing graph using Neo4j `MERGE` operatio
 5. Clicking **Run** sends the request to the orchestrator, which spawns a lightweight recon container running only that tool
 6. The container loads project settings from the webapp API, merges your custom inputs with graph data, runs the tool, and writes results back to Neo4j
 
+### Domain-Batch Projects (Several Roots)
+
+A project in **Domain batch** mode has several root domains. Partial recon covers **every root** in one run:
+
+- **The modal lists the roots it will scan.** Past three roots, the list collapses to a count.
+- **Graph counts cover every current root.** A Domain node left over from a root you removed from the batch is listed as *not in this project any more* and is not scanned; the next full recon removes it. A root with no recon data yet is marked *no recon data yet*.
+- **Custom inputs may name any root.** A subdomain or URL under any of the project's roots is accepted, and each host is attached to its own root in the graph.
+- **Each group keeps its scope.** A **wildcard** group (`*`) is scanned in full. A **literal** group is scanned exactly as uploaded: only its listed hostnames, and its apex only if you listed `.`.
+- **Subdomain Discovery enumerates wildcard roots only.** The modal shows a checklist of the roots allowed to enumerate. A literal group is skipped, because it is scanned exactly as uploaded.
+- **URLScan, Uncover, Shodan, OSINT Enrichment and Subdomain Discovery run once per root**, one root after another. If one root fails or is rate-limited, the others still run, and a rate-limited root is retried once.
+
+The orchestrator derives the roots from the saved project, never from the request, and the container checks each root again before scanning. A root is **refused** if the Rules of Engagement exclude it or, when ownership verification is on, if its ownership is not verified. The run's log ends with a report: the roots scanned, then every other root with its reason (`refused-roe`, `refused-ownership`, `no_results`, `rate_limited`, `failed`, or not scanned). The run is marked as failed only when **no** root ran.
+
+Deleting a project also stops its running partial recons.
+
 ### The Partial Recon Modal
 
 Every tool's modal shares the same layout but exposes **different input sections** depending on what the tool consumes.
@@ -278,7 +293,7 @@ Different tools expose different input fields. Each field accepts one value per 
 
 | Input Type | Available For | Validation Rules |
 |-----------|---------------|-----------------|
-| **Custom Subdomains** | Naabu, Httpx, GAU, ParamSpider, Security Checks | Must be a valid hostname and a subdomain of the project domain |
+| **Custom Subdomains** | Naabu, Httpx, GAU, ParamSpider, Security Checks | Must be a valid hostname under one of the project's root domains |
 | **Custom IPs** | Naabu, Masscan, Nmap, Httpx, Shodan, OSINT Enrichment, Security Checks | IPv4, IPv6, or CIDR notation. CIDR restricted to /24-/32 (v4) or /120-/128 (v6) |
 | **Custom Ports** | Nmap, Httpx | Integer 1-65535 |
 | **Custom URLs** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks, GraphQL Scan, Web Cache Poisoning | Must use http/https and the hostname must be in the project scope |

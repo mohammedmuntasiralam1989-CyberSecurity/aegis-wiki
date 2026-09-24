@@ -198,6 +198,12 @@ valid and scans only that one host.
   failed.
 - The recon drawer shows **Group 2/3** alongside the usual phase progress, because
   the six phases restart for each group.
+- A host that one group's scan finds under **another** domain of the batch (a
+  certificate name, a reverse-DNS record, an archived URL) is added to that
+  domain in the graph, not recorded as an external domain.
+- **Partial recon covers every domain of the batch** in one run, with each group
+  keeping its own scope (literal or wildcard). See
+  [Partial Recon - Domain-batch projects](Recon-Pipeline-Workflow#domain-batch-projects-several-roots).
 
 **Limits:** 500 hostnames and 50 domains per project. A batch holds the project's
 single scan slot until every group is done, so a long list is a long scan - for a
