@@ -258,7 +258,7 @@ The agent side is enforced at the single point every graph query the AI writes m
 A finding is muted in one of two ways, and the difference matters:
 
 - **By a person**, with the **Mute** button on this board. That is a judgement of that one finding.
-- **By a project filter rule**, from [Node Filters](Node-Filters), for example "every informational nuclei template". That is a policy over a whole class of findings, not a judgement of any one of them. Such a mute is marked with the rule that applied it, and disabling the rule and applying again brings those findings back.
+- **By a mute rule**, from [Mute Rules](Mute-Rules), for example "every informational nuclei template". That is a policy over a whole class of findings, not a judgement of any one of them. Such a mute is marked with the rule that applied it, and disabling the rule and applying again brings those findings back.
 
 Both hide the finding in exactly the same places. [Muted Nodes](Muted-Nodes) lists both and says which is which, and the client report counts them on separate rows.
 
@@ -476,7 +476,7 @@ in the **All Nodes** menu, which pages them, filters them by kind, by who muted
 them and by rule, and unmutes them one at a time or in bulk. After you mute a
 finding here, the confirmation offers **View muted** to jump straight there.
 
-The move is deliberate: a [Node Filters](Node-Filters) rule can mute thousands of
+The move is deliberate: a [mute rule](Mute-Rules) can mute thousands of
 findings at once, and the board used to load every muted row on each visit.
 
 ---
@@ -560,7 +560,7 @@ These are enforced in code, not by asking the model nicely:
   no longer deletes its findings and re-creates them: it refreshes the ones it
   still reports and removes the ones it does not. A finding you muted or judged
   is never removed, even when the scanner stops reporting it: it moves to
-  **Resolved** and says so. A finding a filter rule muted is not your decision
+  **Resolved** and says so. A finding a mute rule muted is not your decision
   about it, so it is removed like any other finding its scanner stopped reporting. You do not re-mute the same noise after every scan,
   and a fix item never ends up pointing at a finding that no longer exists.
 - **Unmute is lossless.** Restoring gives you the finding back with every relationship and property intact.
@@ -645,7 +645,7 @@ is exactly right: worth knowing, not worth today.
 Reports are generated on demand, so a report you produce *after* muting will exclude it. Already-exported files are unchanged.
 
 **Can I mute a whole class of noise at once?**
-Yes, with [Node Filters](Node-Filters): write a rule such as "nuclei findings with
+Yes, with [Mute Rules](Mute-Rules): write a rule such as "nuclei findings with
 severity info" and apply it to the current graph, to every new scan, or both. A
 rule never mutes a finding you judged, confirmed or unmuted yourself.
 
@@ -658,7 +658,7 @@ wording on the fix items.
 
 ## See also
 
-- [Node Filters](Node-Filters): mute whole classes of findings by rule
+- [Mute Rules](Mute-Rules): mute whole classes of findings by rule
 - [Muted Nodes](Muted-Nodes): every muted finding, and where you unmute one
 
 - [CypherFix: Automated Remediation](CypherFix-Automated-Remediation): the run happens inside
