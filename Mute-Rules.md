@@ -167,7 +167,7 @@ A rule never mutes a finding that:
 - **was confirmed**, by a triage run's proof or by the agent in an attack chain;
 - **an operator unmuted** in [Muted Nodes](Muted-Nodes). That unmute is recorded as an **exemption**, so no rule mutes the finding again.
 
-If a finding becomes one of these while a rule has it muted (you record a verdict on it, for example), the next apply or scan unmutes it.
+If a finding becomes one of these while a rule has it muted (you record a verdict on it, for example), the next apply or scan unmutes it. A verdict sent by an MCP access token is refused on a muted finding instead, so an agent cannot unmute anything this way.
 
 Exemptions are counted per graph label, not per kind. Every Vulnerability kind therefore shows the same number, and **Clear N exemptions** on any of them clears the exemptions of every Vulnerability finding, GVM ones included. It asks first (**Clear exemptions?**); the rules can then mute those findings again at the next apply or scan.
 

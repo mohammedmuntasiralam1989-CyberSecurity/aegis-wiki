@@ -896,7 +896,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `description` | `free_text` | — | settable | Free-text notes about the engagement, shown beside the project name. |
 | `id` | `free_text` | `null` | closed | The project's primary key. Row identity, not configuration. |
 | `loadedPreset` | — | — | closed | The name of the preset last loaded into this project and a fingerprint of the settings it produced. The UI shows the preset as applied only while the saved settings still match the fingerprint. Written by the load path, not configured directly. |
-| `mcpKaliExecEnabled` | true / false | `false` | closed | Whether MCP tokens on this project may run shell commands in the Kali sandbox. It decides what a credential can do rather than how the pipeline scans, so it is closed on the MCP surface: a token that could set it would be granting itself shell access. |
+| `mcpKaliExecEnabled` | true / false | `true` | closed | Whether MCP tokens on this project may run shell commands in the Kali sandbox. It decides what a credential can do rather than how the pipeline scans, so it is closed on the MCP surface: a token that could set it would be granting itself shell access. |
 | `name` | `free_text` | — | settable | The project's display name. Ordinary metadata, shown in every list and header. |
 | `reconPresetId` | `free_text` | — | closed | The preset last applied to this project, recorded so the UI can show which one it came from. Written by the apply path, not configured directly. |
 | `updatedAt` | `free_text` | — | closed | When the project row last changed. Written by the database on every update. |
