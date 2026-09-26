@@ -49,7 +49,7 @@ The agent supports two types of agent skills:
 
 | Type | Skills | Description |
 |------|--------|-------------|
-| **Built-in** | CVE (MSF), SQL Injection, Cross-Site Scripting, SSRF, RCE, Path Traversal / LFI / RFI, Broken Access Control, XXE, Cryptographic Attacks, Credential Testing, Social Engineering Simulation, Availability Testing | Ship with RedAmon. The agent has built-in knowledge of these workflows -- no `.md` file is needed. |
+| **Built-in** | CVE (MSF), SQL Injection, Cross-Site Scripting, SSRF, RCE, Path Traversal / LFI / RFI, Broken Access Control, HTTP Request Smuggling / Desync, XXE, Cryptographic Attacks, Credential Testing, Social Engineering Simulation, Availability Testing | Ship with RedAmon. The agent has built-in knowledge of these workflows -- no `.md` file is needed. |
 | **User** | Any custom skill you upload | Custom `.md` files that define reconnaissance, exploitation, and post-exploitation steps for any technique (XXE, mass assignment, IDOR, subdomain takeover, etc.). |
 
 | # | Skill | Badge | Classification Key | Type |
@@ -61,13 +61,14 @@ The agent supports two types of agent skills:
 | 5 | **Remote Code Execution** | RCE (rose) | `rce` | Built-in |
 | 6 | **Path Traversal / LFI / RFI** | PATH (teal) | `path_traversal` | Built-in |
 | 7 | **Broken Access Control** | AUTHZ (indigo) | `access_control` | Built-in |
-| 8 | **XML External Entity (XXE)** | XXE (teal) | `xxe` | Built-in |
-| 9 | **Cryptographic Attacks** | CRYPT (violet) | `crypto_attack` | Built-in |
-| 10 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
-| 11 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in |
-| 12 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in |
-| 13 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
-| 14 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
+| 8 | **HTTP Request Smuggling / Desync** | DESYNC (lime) | `http_request_smuggling` | Built-in (default OFF) |
+| 9 | **XML External Entity (XXE)** | XXE (teal) | `xxe` | Built-in |
+| 10 | **Cryptographic Attacks** | CRYPT (violet) | `crypto_attack` | Built-in |
+| 11 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
+| 12 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in |
+| 13 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in |
+| 14 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
+| 15 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
 
 Each skill provides **workflow prompts** that guide the agent step by step. The unclassified fallback is used when no skill matches — the agent uses all available tools generically.
 
@@ -545,6 +546,24 @@ File-disclosure testing covering classic path traversal, Local File Inclusion (L
 7. **Reports**: Endpoint, working payload, exfiltrated source / credentials, severity High
 
 ---
+
+### HTTP Request Smuggling / Desync
+
+**Classification**: `http_request_smuggling`
+**Badge**: DESYNC (lime)
+**Default**: OFF (fail-closed -- see the note below)
+
+Desynchronizes a FRONT tier (reverse proxy / load balancer / CDN / cache) from the BACK-END app so a smuggled request prefix is prepended to the NEXT request on a connection. That lets the agent reach endpoints the front tier blocks, poison another user's request, or bypass access controls enforced only at the edge. The flaw lives in a CHAIN of HTTP processors disagreeing on where one request ends -- not in a single app parameter (SQLi/XSS) or a URL fetcher (SSRF).
+
+**Workflow highlights**:
+
+1. **Confirm a front/back-end chain** -- only pursue smuggling on a proven multi-tier path (`Via`, `X-Cache`, `CF-Ray`, differing `Server` / `X-*` headers, or a front tier that answers some paths itself). A single server with nothing in front is NOT smuggling.
+2. **Detect the desync (discrepancy-first)** -- with byte-exact raw sockets over one keep-alive connection, probe CL.TE, TE.CL and TE.TE (obfuscated `Transfer-Encoding`): a body framed one way for the front tier and another for the back-end. Timing is a SCREENING signal only -- a clean timing probe does NOT mean safe, because mitigations mask the classic signal while the parser discrepancy remains.
+3. **Rule out pipelining, then weaponize** -- a "desync" proved only on a reused connection is HTTP pipelining, not a desync; confirm the effect on a SEPARATE fresh connection. Then smuggle toward the objective, varying the smuggled request's `Host` / authority to reach internal-only backends the front tier normally rewrites, and read the smuggled response.
+
+**Tooling**: raw-socket probes are scripted in `execute_code` (Python `socket` / `http.client`, unique `filename=` per run) or `kali_shell`; `execute_curl` / `execute_httpx` cannot be used because they normalize the framing and destroy the ambiguity. The workflow is injected verbatim in the exploitation phase and has no per-skill tunables.
+
+> **Why default OFF (fail-closed).** `execute_code` / `kali_shell` run raw sockets in the sandbox and bypass `check_egress`, the capture proxy, AND the non-disableable in-scope tool guardrail (which is enforced only against declared in-scope domains, never the host a raw socket dials), and agent findings are not yet persisted to the graph. Enable this skill per project in the **Agent Skills** tab once the engagement's egress / RoE decision is settled.
 
 ### Cryptographic Attacks
 
