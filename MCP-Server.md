@@ -162,7 +162,7 @@ It waits briefly and returns the output if the command finished. If it is still 
 | 2 | *Shell access to the Kali sandbox* | you, password-confirmed | the token's permissions |
 | 3 | *Allow MCP Sandbox Commands* | a human, per engagement | the project form |
 
-**All three are on by default**, so the sandbox works as soon as the MCP server is enabled: the variable defaults to `true`, the permission is ticked on every new token whatever its profile, and new projects start with the toggle on. Any one of them turned off stops every command. The one you decide per token is switch 2: **untick *Shell access to the Kali sandbox*** for any agent that should not have a shell.
+**All three are on by default**, so the sandbox works as soon as the MCP server is enabled: the variable defaults to `true`, the permission is ticked on every new token whatever its profile, and new projects start with the toggle on. Any one of them turned off stops every command. Switch 1 off also withdraws `kali_toolbox`, `kali_exec`, `kali_output` and `kali_cancel` from `tools/list` entirely, the same way `MCP_DISABLED_TOOLS` withdraws a tool, so an agent never plans around a shell it cannot use. The one you decide per token is switch 2: **untick *Shell access to the Kali sandbox*** for any agent that should not have a shell.
 
 Switch 3 cannot be set over MCP. It is denied to `update_recon_settings` by name, so a token can never grant itself the ability to run commands.
 
@@ -191,7 +191,7 @@ then `docker compose up -d webapp`.
 - On a server deploy it defaults to **off** and is refused over plain HTTP (see [below](#if-you-are-running-on-a-deployed-server)).
 - RedAmon refuses to enable it if `INTERNAL_API_KEY` is missing or still `changeme`. In that state the agent's own authentication is disabled, so the isolation this feature depends on would not actually be running. `./redamon.sh install` generates the secrets.
 
-When the switch is off, the endpoint answers `404` and does no database work at all.
+When the switch is off, the endpoint answers `404` and does no database work at all. The error message says the server is disabled on this deployment and names `MCP_SERVER_ENABLED`, so it cannot be mistaken for a wrong URL. It is the same whatever token is sent, so it reveals nothing about whether a token is valid.
 
 ---
 
@@ -523,7 +523,7 @@ A working token returns the list of tools. Both `Accept` values are required; le
 | Code | Meaning | Fix |
 |---|---|---|
 | `401` | Token missing, wrong, deleted, revoked or expired. The reason is never told to the caller. | Check the token list in the tab: revoked and expired tokens are flagged there, and a deleted one is simply absent. An expired token can be extended with **Edit**; a revoked or deleted one needs a new token. |
-| `404` | The server is switched off. | Set `MCP_SERVER_ENABLED=true` in `.env`, then `docker compose up -d webapp`. A plain `docker compose restart` keeps the old value. |
+| `404` | The server is switched off. The error message says so and names `MCP_SERVER_ENABLED`. | Set `MCP_SERVER_ENABLED=true` in `.env`, then `docker compose up -d webapp`. A plain `docker compose restart` keeps the old value. |
 | `403` | A browser `Origin` that is not your RedAmon host, or the deploy's edge gate. | Call from a non-browser client; on a deploy see the gates below. |
 | `405` | A `GET` or `DELETE`. The server only takes `POST`. | Use `POST`. |
 | `406` | The `Accept` header does not include both `application/json` and `text/event-stream`. | Send both. |
