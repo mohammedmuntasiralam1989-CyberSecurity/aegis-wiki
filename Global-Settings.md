@@ -106,6 +106,43 @@ Once configured, a badge below the field shows the total key count and rotation 
 
 > **Tip:** Key rotation is especially useful for NVD (rate-limited to 5 requests/30s without a key), Shodan (paid plans have per-key quotas), the 7 OSINT threat intelligence tools (Censys, FOFA, OTX, Netlas, VirusTotal, ZoomEye, CriminalIP), and the Uncover-specific engines (Quake, Hunter, PublicWWW, HunterHow, Onyphe, Driftnet). With multiple keys, you can multiply your effective rate limit and avoid scan interruptions from per-key quotas.
 
+### API usage report
+
+**Check API usage** (in the API Keys header, and on the LLM Providers tab) checks every saved credential in one click: the API keys, every rotation key on its own, the GitHub tokens, the Secret Multiscanner credentials and your LLM providers. Empty fields are skipped. For each key the report says what the provider told us: plan, used, limit, remaining and the next reset.
+
+It calls **only account and usage endpoints** and never runs a search. The keys never reach your browser: the webapp makes the calls and returns numbers, plan names and the last 4 characters of each key.
+
+The report groups the keys into:
+
+| Section | Meaning |
+|---|---|
+| **Errors** | The check failed: key rejected, quota used up, rate limited, provider down, or an answer the parser did not recognise. Each row says what to do next. |
+| **Usage reported** | The provider reported its numbers. A bar per quota, marked **Low** under 10% left and **Exhausted** at zero. |
+| **Valid, no usage API** | The key works, but the provider exposes no quota to a normal key. |
+| **Not checked** | No call was made, and the row says why: checking would spend credits, the key needs a paid plan to check, a companion value is missing, or there is no account API. |
+
+**Saved report.** The report is saved (one per user). **Last report · <date>** reopens it at any time. A new check replaces it after you confirm; the previous report cannot be recovered. A check runs at most once a minute. If your keys change after a report, it says so.
+
+**Running scans.** If a scan or the agent is running on one of your projects, the check asks first: its calls can push the scan's Shodan, Censys, FOFA, Netlas or OTX requests into rate limits, and a rate-limited scan skips results.
+
+**Admins.** An admin can read or run a user's check only while acting as that user. The report then says who ran it.
+
+| Service | What the report shows |
+|---|---|
+| GitHub (all four tokens), Tavily, Shodan, SerpAPI, WPScan, urlscan.io, Censys, FOFA, VirusTotal, PublicWWW, Netlas, ZoomEye, 360 Quake, Onyphe, Driftnet, SecurityTrails, ViewDNS, Postman | Usage: plan, quotas and resets |
+| Qianxin Hunter | Usage, from an undocumented endpoint (marked experimental). It often blocks servers outside mainland China |
+| OpenRouter, DeepSeek, Kimi, Deepinfra (OpenAI-compatible preset) | Balance or key spending limit |
+| ProjectDiscovery (PDCP), NVD, Vulners, AlienVault OTX, Criminal IP (it exposes no remaining credits), OpenAI, Anthropic, Gemini, Mistral, GLM, Qwen, xAI, Groq, Together AI, Fireworks AI, AWS Bedrock, GitLab.com, Hugging Face, AWS keys, GCP service account, CircleCI, Travis CI | Valid or not (plus the plan or identity where the provider gives it) |
+| hunter.how, Google Custom Search | Not checked: every check would spend a query |
+| Docker Hub | Not checked: verifying a token needs the account username |
+| Jenkins, Elasticsearch, generic Git | Not checked: the host is chosen per scan |
+| ngrok, chisel | Not checked: no account API |
+| OpenAI-compatible providers on a custom base URL (Ollama, vLLM, LM Studio, ...) | Not checked: the report only calls the public preset hosts. Use the provider's **Test** button |
+
+**Small disclosed costs.** A few checks use something, and the report says so on the row: NVD uses 1 of the 50 requests a key gets per rolling 30 s; ProjectDiscovery uses 1 request of its per-minute vulnx window; Postman counts 1 call toward the month's Postman API calls. For SecurityTrails, ViewDNS, Onyphe, OTX, Vulners and Qianxin Hunter the provider does not document the cost of its account endpoint (Netlas and ZoomEye do not either, but their counters were checked not to move).
+
+**Air-gapped hosts.** Set `API_USAGE_CHECK_ENABLED=false` in `.env` and restart the webapp to switch the check off (the webapp then makes no provider call). The last saved report stays readable.
+
 ---
 
 ## Agent Skills
