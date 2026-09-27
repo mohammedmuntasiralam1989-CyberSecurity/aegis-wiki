@@ -131,7 +131,7 @@ sequenceDiagram
 5. The cache stores that private page under the attacker-known URL.
 6. The attacker requests the exact same URL **with no cookie at all** and is handed the victim's private data straight from cache.
 
-**Poisoning vs deception in one line:** poisoning *pushes* attacker content **out** to all victims; deception *pulls* a victim's private content **in** for the attacker. WCVS handles deception probing; the native confirmer is poisoning-shaped, so deception findings are surfaced but tend to score lower (see [Known limitations](#known-limitations-be-honest)).
+**Poisoning vs deception in one line:** poisoning *pushes* attacker content **out** to all victims; deception *pulls* a victim's private content **in** for the attacker. WCVS gives broad deception coverage, and RedAmon now adds a native, **auth-aware** deception probe: when the project has a session in scope it plants the authenticated page at a static-suffix URL (`…/x.css`, `…;x.css`) and confirms that same private response is served **from cache to an anonymous request** before recording it.
 
 ---
 
@@ -157,7 +157,7 @@ The classic family: a request header the cache ignores but the backend trusts an
 | Technique | How it works | Impact | Engine |
 |-----------|--------------|--------|:--:|
 | Unkeyed query param | A parameter that changes the response but is excluded from the key (`utm_*`, `lang`, tracking params) | Reflected XSS / redirect cached for everyone | W |
-| Fat GET | A request body sent on a GET; the cache keys on the URL only while the origin reads the body | Smuggle a payload past the cache key | W |
+| Fat GET | A request body sent on a GET; the cache keys on the URL only while the origin reads the body | Smuggle a payload past the cache key | W + N |
 | Parameter cloaking | Duplicate or oddly-delimited params (`?x=1;x=2`) parsed differently by cache vs origin | Bypass the key, poison the entry | W |
 | Cookie poisoning | An unkeyed cookie the backend reflects into the page | Reflected content cached across users | W |
 
@@ -165,7 +165,7 @@ The classic family: a request header the cache ignores but the backend trusts an
 
 | Technique | How it works | Impact | Engine |
 |-----------|--------------|--------|:--:|
-| Cache-key normalization | The cache normalizes path/params (case-folding, `%`-decoding, trailing slash) differently than the origin | Two different requests collide on one key | W |
+| Cache-key normalization | The cache normalizes path/params (case-folding, `%`-decoding, trailing slash, `;`-matrix params) differently than the origin | Two different requests collide on one key | W + N |
 | Cache-key injection | Inject a delimiter so the attacker's variant maps onto the victim's key | Targeted poison of a specific entry | W |
 | Path normalization | `/page/..%2f`, encoded slashes, dot-segments resolved differently by the two layers | Serve the wrong cached resource | W |
 
@@ -183,8 +183,8 @@ CPDoS is **off by default** and only runs in the `research` profile with the All
 
 | Variant | The trick | Impact | Engine |
 |---------|-----------|--------|:--:|
-| Static-extension confusion | `/account/profile/x.css` | Cache stores the private page | W |
-| Path-parameter confusion | `/account/profile;x.css`, `/account/profile%2fx.css` | Same, but bypasses stricter caches | W |
+| Static-extension confusion | `/account/profile/x.css` | Cache stores the private page | W + N |
+| Path-parameter confusion | `/account/profile;x.css`, `/account/profile%2fx.css` | Same, but bypasses stricter caches | W + N |
 | Encoded delimiter / newline | `%0a`, `%23`, `%3f` injected before the static suffix | Defeat suffix checks | W |
 | Static-directory confusion | `/static/..%2faccount/profile` | Map a dynamic page under a cached directory | W |
 
@@ -581,7 +581,7 @@ See [Recon Pipeline Workflow - Partial Recon](Recon-Pipeline-Workflow#partial-re
 
 - **Single-shot poison.** The native confirmer sends one poison request, then checks. On busy / short-TTL caches a poison may not reliably land before eviction - possible **false negatives**.
 - **Differential blind spot.** A non-reflective poison that only changes a response dimension the FP-guard marked **untrusted** (e.g. a body-diff on a page whose body legitimately flaps every request) is suppressed to avoid false positives - a deliberate recall-for-precision trade.
-- **Deception is weak.** True web-cache-deception needs an authenticated victim and a private-data-leak check; the poisoning-shaped loop tends to score it below threshold.
+- **Deception needs a session.** The native auth-aware deception probe runs only when the project has an in-scope auth profile: it needs an authenticated response to plant and then confirm the private-data leak from cache. Without an auth profile it falls back to WCVS's broad probing, which cannot prove the leak on its own.
 - **Framework packs go stale.** `x-invoke-status`, `__nextDataReq`, etc. are version-specific maintenance surface.
 - **No per-request rps throttle inside the native layer.** Load is bounded by Confirmation workers (URLs in flight); only WCVS itself honors the rps setting.
 - **WCVS is thorough and slow per URL** (hundreds of requests/URL across techniques); budget the 1800 s default accordingly.
