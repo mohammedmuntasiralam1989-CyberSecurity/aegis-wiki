@@ -359,7 +359,7 @@ Connecting an agent tells it *that* the tools exist. It does not tell it what Re
 
 Reach it from **Global Settings → MCP Server**: the **Agent Onboarding** button in the tab header, the **Onboard** button on any token row, or the reveal panel right after you mint a token.
 
-![Choosing an Agent Profile re-ticks the permissions that job needs, while recon:overwrite stays clear and flagged](images/mcp-server-profile-picker.png)
+![Choosing the Triage assistance profile ticks the permissions that job needs, while triage:mute is only suggested and stays clear, like recon:overwrite](images/mcp-server-profile-picker.png)
 
 ### The Agent Profile
 
