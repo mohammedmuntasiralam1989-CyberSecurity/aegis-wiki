@@ -162,12 +162,12 @@ The **Presets ▾** menu next to the mode toggle holds three actions:
 
 A rule never mutes a finding that:
 
-- **a person muted**: it stays theirs, and a rule does not touch it in either direction. An external agent's mute over MCP counts the same way, because it is made with the owner's access token;
-- **a person judged** Real or False positive on the Priority Board;
+- **a person muted**: it stays theirs, and a rule does not touch it in either direction. An external agent's mute over MCP counts the same way, because it is made with the owner's access token, and so does a [Multi mute](Muted-Nodes#multi-mute);
+- **a person judged** Real or False positive on the Priority Board (in the app, or through an agent holding their token). **Reset** on the board removes that judgement, and with it this protection: a reset finding may be muted by a rule like any other;
 - **was confirmed**, by a triage run's proof or by the agent in an attack chain;
 - **an operator unmuted** in [Muted Nodes](Muted-Nodes). That unmute is recorded as an **exemption**, so no rule mutes the finding again.
 
-If a finding becomes one of these while a rule has it muted (you record a verdict on it, for example), the next apply or scan unmutes it. A verdict sent by an MCP access token is refused on a muted finding instead, so an agent cannot unmute anything this way.
+If a finding becomes one of these while a rule has it muted (you record a verdict on it, for example), the next apply or scan unmutes it. A verdict sent by an MCP access token is refused on a muted finding instead, so an agent cannot unmute anything this way, and an agent can never change or reset a verdict you made in the app.
 
 **An agent can unmute a rule's mute only when asked to, explicitly.** An access token with the `triage:mute` permission can call `unmute_findings`, which leaves a rule's mute alone unless it passes `includeRuleMutes`. With it, the finding is unmuted and gets the same exemption your own unmute records, so it shows in the exemption count here and **Clear N exemptions** undoes it. Such an unmute is refused while a recon scan is running, because that scan's end-of-run sweep would mute the finding again. See [MCP Server](MCP-Server#mute_findings-and-unmute_findings-hiding-and-revealing-findings).
 
@@ -230,7 +230,7 @@ The last entry in the kind list, **Locked and later phases**, lists what can nev
 - **Apply uses the saved rules.** What runs is a snapshot of the rules as they were saved when you applied; nothing in the request can change it.
 - **A scan applies the rules as they are when it ends,** not as they were when it started, so a scan never undoes a later save. It only reconciles the findings it wrote itself, never ones another scanner wrote at the same time, and a failure there never fails the scan.
 - **Fails closed.** A rule document that cannot be read, or a catalog problem, means nothing is filtered.
-- **A stale finding a rule muted is removed.** When a scanner stops reporting a finding, one a person muted or judged is kept and marked resolved; one a rule muted is not a person's decision, so it is removed like any other stale finding.
+- **A stale finding a rule muted is removed.** When a scanner stops reporting a finding, one a person muted or judged is kept and marked resolved; one a rule muted is not a person's decision, so it is removed like any other stale finding. So is one a person **Reset** on the Priority Board: a reset finding carries no judgement any more.
 - **Export and import.** A project export carries the rules and the exemptions. On import the rules arrive **not** active on new scans, and a rule document that is not valid is skipped.
 
 ---
@@ -258,6 +258,9 @@ Rules active on new scans run once, when the scan finishes. Findings are visible
 **I renamed a preset, but the badge still shows the old name.**
 The badge records the name the preset had when you loaded it. Load the preset again to show the new one.
 
+**A rule or Multi mute?**
+[Multi mute](Muted-Nodes#multi-mute) mutes the findings like one you pick, as they are now; findings a later scan brings in stay visible. A rule keeps hiding a class on every scan. Multi mute is a quick way to find the class: the card of an exact group links here to create a rule on that kind.
+
 **Can the AI agent change the rules?**
 No. RedAmon's own agent cannot see muted findings or the rules, and nothing on the MCP surface can write the rules. An external agent with the `triage:mute` permission can mute and unmute single findings, and can release a rule's mute on a finding only with an explicit flag; that release is an exemption you see and can clear here.
 
@@ -266,5 +269,6 @@ No. RedAmon's own agent cannot see muted findings or the rules, and nothing on t
 ## See also
 
 - [Muted Nodes](Muted-Nodes): every muted finding, by a person, an agent or a rule, and where to unmute it
+- [Multi mute](Muted-Nodes#multi-mute): mute the findings like one you pick, in one go
 - [Priority Board](Priority-Board): per-finding mute and verdicts
 - [Scan Timeline](Scan-Timeline): versions, and why only the active one changes

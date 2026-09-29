@@ -134,7 +134,7 @@ Click the **trash icon** on any user preset card. A confirmation dialog appears 
 
 Describe your scanning goals in natural language and let an LLM generate a validated recon configuration for you. The AI generates **recon pipeline parameters only** (not agent or CypherFix settings). Once saved, the generated preset is stored in your My Project Presets collection and can be loaded like any other user preset.
 
-This feature requires at least one [AI Model Provider](AI-Model-Providers) configured in Global Settings.
+This feature requires at least one [AI Model Provider](AI-Model-Providers) configured in Global Settings. It runs on your **Recon preset generator** model, chosen once for your account in [Models by feature](Global-Settings#models-by-feature) and run on your own keys; the first time you press **Generate**, you are asked to choose one. AWS Bedrock models cannot be used here and are not offered.
 
 ### Step 1: Describe Your Goals
 
@@ -142,7 +142,7 @@ This feature requires at least one [AI Model Provider](AI-Model-Providers) confi
 2. Click **"Generate with AI"** (sparkle icon)
 3. Type a natural language description of what you want to scan and how
 
-The current LLM model is shown as a badge. Example prompts:
+The badge above the text box reads **Model: X · Change**: your Recon preset generator model, with a link to switch it. Example prompts:
 
 - *"Fast passive scan focused on subdomain discovery and OSINT, no active probing"*
 - *"Deep web app pentest with full crawling, directory fuzzing, and Nuclei on all severities"*

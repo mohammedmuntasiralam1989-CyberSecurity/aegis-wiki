@@ -138,6 +138,8 @@ None of these is writable through `update_recon_settings`, `create_project` or a
 
 In the **Engagement Record** tab of the project creation form, upload a `.pdf`, `.txt`, `.md` or `.docx`. What comes back is a **proposal**, not a write.
 
+The parse runs on your **RoE parsing** model, chosen once for your account in [Global Settings → LLM Providers → Models by feature](Global-Settings#models-by-feature) and run on your own keys. The first upload asks you to choose one; **Model: X · Change** next to **Upload & Parse Document** shows it. Pick a strong model with a long context: the parse reads up to the first 50,000 characters of the document.
+
 1. The text is extracted and sent to the agent, which parses it against a catalogue of every setting a policy could plausibly decide — generated from the settings registry, so it is never out of date with what the platform actually accepts.
 2. Every returned value is re-validated against the **same bounds and validators an API write goes through**. A document is a third party's text and an LLM reading it is not a sanitiser.
 3. You see a **diff**: what each setting is now, what the document would make it, and which section it lands in. Values the validators refused are shown rather than dropped — silently discarding one is how somebody believes a document applied when part of it did not.

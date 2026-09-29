@@ -48,7 +48,7 @@ flowchart LR
     subgraph "Agent session (every tool call)"
         A1[Agent picks resource_id]
         A2[Lexical rank sitemap, top 30]
-        A3[Small LLM picks best page]
+        A3[Your section picker model picks best page, if set]
         A4[Tier 1 HTTP fetch / cache hit]
         A5[Wrap in untrusted-content envelope]
     end
@@ -128,12 +128,12 @@ sequenceDiagram
     participant Tool as tradecraft_lookup
     participant Cache as sqlite + disk
     participant Web as Target site
-    participant LLM as Claude Haiku (section picker)
+    participant LLM as Your section picker model (optional)
 
     Agent->>Tool: resource_id, query
     Tool->>Tool: Look up resource by slug
     Tool->>Tool: Lexical rank sitemap (Jaccard + substring overlap, top 30)
-    alt sitemap small or top-1 score >= 0.6
+    alt no picker model, sitemap small or top-1 score >= 0.6
         Tool->>Tool: Use top lexical match
     else
         Tool->>LLM: Pick best of 30 titles
@@ -159,7 +159,9 @@ sequenceDiagram
 Two stages:
 
 1. **Cheap lexical filter** — score every sitemap entry against the query using Jaccard similarity over tokens, with a substring-overlap bonus that catches near-misses like `kerberoasting` vs `kerberoast`. Keep top 30.
-2. **One small LLM call** (Claude Haiku by default, configurable via `TRADECRAFT_SECTION_PICKER_MODEL`) — show the model the 30 candidates and ask "which one best answers the query?". Short-circuited when the sitemap has ≤5 entries or the top-1 lexical score is already ≥0.6.
+2. **One small LLM call** on your **Tradecraft section picker** model — show the model the 30 candidates and ask "which one best answers the query?". Short-circuited when the sitemap has ≤5 entries or the top-1 lexical score is already ≥0.6.
+
+The section picker model is optional and belongs to the user the agent session runs for: it is chosen once in [Global Settings → LLM Providers → Models by feature](Global-Settings#models-by-feature) and runs on that user's own keys. There is no default model: with none set, stage 2 is skipped and the top lexical match is used, and the tool never borrows the agent's model for it. The smallest model you have is enough, because it answers with one number. Saving a resource in [Global Settings → Tradecraft](Global-Settings#tradecraft) offers to pick one if you have not.
 
 If the LLM call fails for any reason, the tool falls back to the top-1 lexical match. The `cve-poc-db` type **skips this stage entirely** and uses the deterministic CVE-ID path.
 
@@ -328,7 +330,6 @@ All knobs live under the project's [Project Settings](Project-Settings-Reference
 | `TRADECRAFT_FETCH_TIMEOUT` | `30` | HTTP timeout (seconds) for Tier 1 / Tier 2 fetches |
 | `TRADECRAFT_TIER2_THRESHOLD_BYTES` | `800` | Tier-1 response size below which the tool escalates to Playwright |
 | `TRADECRAFT_DEFAULT_TTL_SEC` | `86400` | Fallback cache TTL when both type-default and per-resource override are zero |
-| `TRADECRAFT_SECTION_PICKER_MODEL` | `claude-haiku-4-5-20251001` | Small model for the at-query-time "which page best answers this?" decision |
 | `TRADECRAFT_CRAWL_MAX_PAGES` | `30` | Pages visited by the agentic-crawl loop |
 | `TRADECRAFT_CRAWL_MAX_LLM_CALLS` | `20` | "Which links to follow?" Claude calls per crawl |
 | `TRADECRAFT_CRAWL_TIME_BUDGET_SEC` | `180` | Wall-clock budget per crawl |
@@ -353,6 +354,6 @@ Per-user knobs live on each resource card (see [Global Settings → Tradecraft](
 - **Sitemap** — the per-resource map of pages, stored as JSON in the database. Built once at verify time.
 - **Catalog** — the dynamic tool description built from all enabled resources, shown to the agent at runtime.
 - **Verify** — the one-time process of fetching, typing, sitemap-building, and summarizing a newly-added resource.
-- **Section picker** — the at-query-time logic that narrows a sitemap to one page URL using lexical ranking + an optional small Claude call.
+- **Section picker** — the at-query-time logic that narrows a sitemap to one page URL using lexical ranking + an optional small call to your Tradecraft section picker model.
 - **Tier 1 / Tier 2** — two-step content fetch. Tier 1 is plain HTTPS; Tier 2 is Playwright. Used both at verify time and query time.
 - **Untrusted-content envelope** — the `[BEGIN UNTRUSTED TRADECRAFT RESULT]` / `[END ...]` wrapper around fetched content; engages the agent's existing prompt-injection scrubbing.

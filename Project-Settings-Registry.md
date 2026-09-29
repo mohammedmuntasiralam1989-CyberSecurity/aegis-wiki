@@ -149,7 +149,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `agentToolOutputMaxChars` | 1000–100000 count | `40000` | settable | Truncation limit for tool output |
 | `agentToolPhaseMap` | `json_object` | `{"query_graph":["informational","exploitation","post_exploitation"],"proxy_brain` | settable | Per-project overrides for which engagement phase each agent tool belongs to. |
 | `attackSkillConfig` | `json_object` | `{"builtIn":{"cve_exploit":true,"brute_force_credential_guess":true,"phishing_soc` | settable | Per-project enable state for the built-in attack skills. Rewritten across every project when a user deletes one of their own skills. |
-| `triageReviewBudget` | 0–10000 count | `150` | settable | How many findings one triage job may review before it stops and reports what it got through. |
+| `triageReviewBudget` | 0–1000 count | `150` | settable | How many findings one triage run may have its evidence reviewed by the configured model before it stops and ranks the rest on the rules alone. 0 means no review and needs no model. A run never reviews more than 1000, whatever is stored. |
 
 ### AI attack-surface recon
 
@@ -294,7 +294,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `cypherfixDefaultBranch` | `free_text` | `main` | settable | Base branch for creating fix branches (default: main). |
 | `cypherfixDefaultRepo` | `free_text` | (empty) | settable | GitHub repository to fix (owner/repo format). Can be overridden per remediation. |
 | `cypherfixGithubToken` | `free_text` | (empty) | closed | Personal access token with Withheld from every read on the MCP surface. |
-| `cypherfixLlmModel` | `free_text` | (empty) | settable | Override the LLM model for CypherFix agents, including the Priority Board pass that explains and groups the top-ranked findings. Leave empty to use the model selected in Agent Behaviour. |
+| `cypherfixLlmModel` | `free_text` | (empty) | settable | No longer used. The Triage review and CodeFix models are chosen per user, for all of that user's projects, in Global Settings > LLM Providers > Models by feature. Kept only so older exports and presets still load. |
 | `cypherfixRequireApproval` | true / false | `true` | settable | Whether a CypherFix patch must be approved by a human before it is pushed. |
 
 ### Denial of service

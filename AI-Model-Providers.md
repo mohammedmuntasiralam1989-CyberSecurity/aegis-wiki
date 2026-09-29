@@ -6,6 +6,8 @@
 
 RedAmon supports **twelve AI providers** out of the box, giving you access to **400+ language models** through a single, unified interface. The model selector in project settings dynamically fetches available models from each configured provider — no hardcoded lists, no manual updates.
 
+**Which model runs what.** Each project has its **agent model** (project settings → Agent Behaviour), which runs the AI agent and answers plain-English graph queries, and the recon AI pipeline has its own. Eight other AI features each run on their own model, chosen once for your account and used in all your projects: Triage review, CodeFix, Multi mute, Report narratives, RoE parsing, the Recon preset generator, the Command whisperer and the Tradecraft section picker. You choose them in **Global Settings → LLM Providers → [Models by feature](Global-Settings#models-by-feature)**, or when a feature first asks. Every feature runs on the provider keys of the person it runs for (the project owner's, for triage and CodeFix).
+
 ---
 
 ## Supported Providers
@@ -181,11 +183,12 @@ The easiest way to run local LLMs:
 - **Global Settings only** — All AI provider keys and Tavily API key are configured exclusively in the Global Settings page. They are not read from `.env` or environment variables.
 - **Multiple providers at once** — you can configure all twelve providers simultaneously. The model selector shows all available models from all providers, grouped by provider.
 - **OpenAI-Compatible** — each entry in Global Settings configures a single model+endpoint. For key-based providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, Bedrock), all models are auto-discovered from a single API key.
-- **Switching models** — you can change the model per project at any time. Switch between a free Llama model on OpenRouter for testing and Claude Opus on Anthropic for production assessments.
+- **Switching models** — you can change the model per project at any time. Switch between a free Llama model on OpenRouter for testing and Claude Opus on Anthropic for production assessments. The models in [Models by feature](Global-Settings#models-by-feature) are per account, not per project.
 
 ---
 
 ## Next Steps
 
 - **[Project Settings Reference > Agent Behavior](Project-Settings-Reference#agent-behavior)** — configure agent parameters
+- **[Global Settings > Models by feature](Global-Settings#models-by-feature)** — choose the model each AI feature runs on
 - **[AI Agent Guide](AI-Agent-Guide)** — learn how to use the agent

@@ -59,7 +59,7 @@ flowchart LR
 | `kali_exec` | A shell in the Kali sandbox: `bash -c`, full toolset, **no target check**. | `kali:exec` |
 | `kali_output` | Read a running command's output, paged from a byte cursor. | `kali:exec` |
 | `kali_cancel` | Stop a command it started. | `kali:exec` |
-| `list_findings` | What the scans found, in one ordered list across all eight finding types. Says when nothing is ranked yet. | `recon:read` |
+| `list_findings` | What the scans found, in one ordered list across all eight finding types, with the rules-only score and which layer set the final one. Says when nothing is ranked yet. | `recon:read` |
 | `list_muted_findings` | The findings someone suppressed as noise. Hidden from every other tool, which is why this exists. | `triage:read` |
 | `list_remediations` | What to fix: priority, CVSS, CVE/CWE/CAPEC, exploit availability, CISA KEV, fix complexity. | `triage:read` |
 | `get_project_activity` | Everything running on the project right now, and whether a scan start would be refused. | `recon:read` |
@@ -79,7 +79,13 @@ flowchart LR
 | `queue_recon` | Queue a full recon for when the host is free, instead of being refused. | `recon:queue` |
 | `cancel_queued_scan` | Cancel a job it queued, before it starts. | `recon:queue` |
 | `get_scan_status` | Whether one of the other six scanners is running: GVM, GitHub hunt, supply chain, TruffleHog, AI attack surface, partial recon. | `recon:read` |
-| `set_finding_verdict` | Mark a finding confirmed, likely noise, or unreviewed. Durable; survives re-scans. Refused on a muted finding. | `triage:write` |
+| `set_finding_verdict` | Mark a finding Real (raises its score), False positive, or reset a decision it made. Durable; rescored at once. Never a decision a person made in the app; refused on a muted finding. | `triage:write` |
+| `get_finding_triage` | Why a finding ranks where it does: the final score and the rules, review and decision behind it. | `triage:read` |
+| `get_finding_evidence` | The redacted evidence a reviewer reads, its hash, whether the finding can be reviewed, and the review vocabulary. | `triage:read` |
+| `submit_finding_review` | Correct the factors behind a finding's score with quotes from its evidence. RedAmon checks the quotes and recomputes the score. | `triage:review` |
+| `get_triage_status` | Where the ranking stands: the live run and its progress, recent runs, what a run would do, when the next MCP start is allowed. | `triage:read` |
+| `start_triage_run` | Re-rank the project. Spaced 30 minutes apart per project, 12 a day, at most 1,000 reviews. | `triage:run` |
+| `stop_triage_run` | Stop a run before it publishes. | `triage:run` |
 | `mute_findings` | Hide 1-25 findings as noise, with a reason, as if you had pressed Mute. Never a proven finding or one a person brought back; counted against a daily budget and marked as the agent's. | `triage:mute` |
 | `unmute_findings` | Bring up to 100 muted findings back, each becoming exempt from the Mute Rules. A rule's mute only when explicitly asked. | `triage:mute` |
 | `search_muted_findings` | Page through every muted finding with the Muted Nodes filters, including per rule and per token. The only way to learn a muted finding's id. | `triage:read` |
@@ -91,7 +97,7 @@ flowchart LR
 
 > **Full API reference:** every argument, type, constraint, example call and JSON Schema is on the **[MCP API Reference](MCP-API-Reference)** page. It is generated from the server itself, so if it ever disagrees with the table above, the reference is right. See [Regenerating the API reference](#regenerating-the-api-reference).
 
-**Not exposed, deliberately:** the agent chat, partial recon, deleting projects, your API keys, guardrails, the **engagement record** (the client, the contacts, the dates, the uploaded document), **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, and any *write* to the graph.
+**Not exposed, deliberately:** the agent chat, partial recon, deleting projects, your API keys, guardrails, the **engagement record** (the client, the contacts, the dates, the uploaded document), **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, setting a finding's score directly, and any *write* to the graph beyond the verdicts, reviews, mutes and triage runs described here.
 
 **Scope is a special case, and the rule is stricter than "not exposed".** An agent with `project:create` can open a NEW engagement and set its targeting mode there — exactly one of `targetDomain`, `targetIps` or `domainBatchHosts`. After that the target domain, the address list and the targeting mode are **immutable through every route on this surface**: `update_recon_settings` refuses a targeting column by name, and refuses it by classification rather than by a list, so a targeting column added tomorrow is refused the day it is added. A different target means a different project, which is why `create_project` exists rather than a way to re-point an existing one. This matters because the documents an agent reads are attacker-influenceable: a target can hand you a "scope document" whose appendix asks for three more hosts.
 
@@ -99,7 +105,7 @@ The one exception is narrow and has its own permission. `update_project_scope`, 
 
 The engagement's **limits** are a deliberate exception and go the other way: the rate ceiling, the never-touch hosts, the scanning window and the agent's denylists are ordinary settings here, reachable through `update_recon_settings`, in either direction. See [Rules of Engagement](Rules-of-Engagement) for why a one-direction write rule was the wrong control — and what replaced it.
 
-Their **findings** are readable (a finding is a finding whichever scanner wrote it) and so is their **status**, but starting those scans is not. An agent can also record a *verdict* on a finding, which ranks it. With a separate, opt-in permission, `triage:mute`, it can **mute** or **unmute** one, which hides or reveals it. Muting is the single action that makes a finding invisible to every other tool here, so that permission is never ticked for you and is bounded in code: see [hiding and revealing findings](#mute_findings-and-unmute_findings-hiding-and-revealing-findings). RedAmon's own AI triage still never mutes anything.
+Their **findings** are readable (a finding is a finding whichever scanner wrote it) and so is their **status**, but starting those scans is not. An agent can also record a *verdict* on a finding, and, with `triage:review`, submit a quoted **review** of its evidence, both of which rank it; with the opt-in `triage:run` it can start or stop a Priority Board run. See [reviewing findings](#reviewing-findings-over-mcp) and [triage runs](#triage-runs-over-mcp). With a separate, opt-in permission, `triage:mute`, it can **mute** or **unmute** one, which hides or reveals it. Muting is the single action that makes a finding invisible to every other tool here, so that permission is never ticked for you and is bounded in code: see [hiding and revealing findings](#mute_findings-and-unmute_findings-hiding-and-revealing-findings). RedAmon's own AI triage still never mutes anything.
 
 **`kali_exec` is a shell, and it is the exception to everything above.** Every other tool here is read-only and tenant-scoped. That one is `bash -c` with the sandbox's whole toolset and no check on what you point it at, exactly like the in-app agent. It is on by default at three independent levels, each of which can be switched off, and the third cannot be changed over MCP.
 
@@ -250,6 +256,63 @@ One check cannot run there: your exemptions live in Postgres, so the write is ha
 
 Two side effects worth knowing: muting every finding a remediation covers removes that remediation at the next triage run, and a comparison against a version frozen before a mute (or an unmute) shows that finding as resolved (or added), although nothing changed on the target.
 
+**A person's Multi mute is reported apart.** The muted-findings tools report a [Multi mute](Muted-Nodes#multi-mute) as `muted_via: multi`: a person's mute, chosen in bulk from AI suggestions of findings like one they were muting. The person confirmed it but did not judge each finding, so an agent should report it apart from `person` mutes and never as reviewed one by one. Multi mute itself is not available over MCP.
+
+### Reviewing findings over MCP
+
+A finding's Priority Board score has three layers: the **rules**, a **review**, and
+a person's **decision**, which always wins. With `triage:review` an agent can be a
+second reviewer next to RedAmon's own:
+
+1. `get_finding_triage` shows why the finding ranks where it does, layer by layer.
+2. `get_finding_evidence` returns the evidence the built-in reviewer is shown
+   (secret-shaped values redacted, volatile headers dropped), its `evidenceHash`,
+   whether the finding is reviewable, and the vocabulary: four verdicts, eight
+   disputable facts, the multiplier range.
+3. `submit_finding_review` sends the verdict, disputes and an optional impact
+   multiplier, each with a quote copied from the evidence, plus the unchanged
+   `evidenceHash`.
+
+RedAmon checks every quote; a quote that is not in the evidence is returned under
+`dropped` and its correction with it. It then recomputes the score with the same
+rules as everything else and answers with the score before and after. The agent
+never sets a number.
+
+A review is refused on a finding a person decided, on a proven finding when it
+would lower anything, when the evidence changed since it was read (`Refused
+(evidence_changed)`: read it again), and on findings that are not ranked or whose
+source is never reviewed. It is labelled **Agent** on the board with its token
+prefix, is replaced by a newer review, expires when the evidence changes, and is
+kept by later triage runs rather than reviewed over. Its text never reaches the
+CypherFix fix list, and an agent's false positive keeps its finding in its fix
+group. Reviews on TruffleHog findings and GVM exploits vanish at the next scan of
+that source, because those findings are recreated.
+
+A **verdict** (`set_finding_verdict`, `triage:write`) is the operator's decision:
+**Real** raises the score, **False positive** moves it to the false-positive section
+at once, and **unreviewed** resets a decision the agent made. A decision a person
+made in the app can never be changed or reset over MCP, and an agent's verdicts do
+not teach the board's detector learning.
+
+### Triage runs over MCP
+
+With the opt-in `triage:run`, `start_triage_run` re-ranks the project and
+`stop_triage_run` stops a run before it publishes. `get_triage_status` (with
+`triage:read`) shows the live run's phase and progress, the last runs, what a new
+run would do, and when the next start is allowed.
+
+- Runs started over MCP are spaced **30 minutes** apart per project and capped at
+  **12 a day**, across every token; a refusal names when the next start is
+  allowed. Runs you start in the app are not limited.
+- A run reviews at most **1,000** findings, whatever the project stores, and with
+  no review model configured it ranks on the rules alone.
+- While a run works, version activation, Recon Delta on the current graph, Mute
+  Rules apply, `start_recon` and comparisons against the current graph wait for it.
+- A stop is refused once the run is publishing: it finishes in moments.
+- The board shows **Started over MCP · rdmn_mcp_…** for a run an agent started.
+
+---
+
 ## Turning it on
 
 The server is controlled by one switch:
@@ -311,23 +374,27 @@ The form groups them the way you should think about them, and this table follows
 | Permission | UI label | Lets the agent | Default |
 |---|---|---|---|
 | `recon:read` | Read recon + graph | List projects, read status and settings, query the graph in natural language | **on** |
-| `triage:read` | Read suppressed findings and remediations | Read and search the muted findings (who muted them - a person, an agent or a rule - and why) and the remediation write-ups | off |
+| `triage:read` | Read suppressed findings, remediations and triage detail | Read and search the muted findings (who muted them - a person, an agent or a rule - and why), the remediation write-ups, and for any finding the breakdown behind its Priority Board score and the evidence a reviewer reads | off |
 | `graph:cypher` | Run raw Cypher | Send raw read-only Cypher instead of a question | off |
 
-**Run scans.** Start work that writes the attack-surface graph.
+**Run scans and triage.** Start work that writes the attack-surface graph.
 
 | Permission | UI label | Lets the agent | Default |
 |---|---|---|---|
 | `recon:scan` | Start and stop scans | Start a scan (saving the current graph as a version first), and stop the running scan | off |
 | `recon:queue` | Queue scans to run later | Queue a full recon for when the host is free, and cancel one it queued. A queued job outlives the token | off |
 | `recon:overwrite` | Discard the current graph on start | Start a scan that **discards** the current graph instead of saving it | off |
+| `triage:run` | Start and stop triage runs | Start a Priority Board run (it re-ranks the project, rewrites the fix list and spends your review model's budget) or stop one before it publishes. Spaced and capped per project | off, **opt-in on Triage assistance** |
 
 **Change settings and findings.** Writes that are not scans.
 
 | Permission | UI label | Lets the agent | Default |
 |---|---|---|---|
 | `recon:settings` | Change recon tuning settings | Change any settable field of an existing project: the whole pipeline, the agent's settings and the engagement's limits | off |
-| `triage:write` | Record a verdict on a finding | Mark a finding confirmed, likely noise or unreviewed, as if you had clicked it. A verdict ranks a finding and never hides one | off |
+| `preset:write` | Manage your recon preset library | Create, change and delete your own presets. Built-ins cannot be changed; an agent-written preset is badged | off |
+| `preset:apply` | Apply a recon preset to a project | Load a preset into a project, replacing its configuration, as the form's Load preset does | off |
+| `triage:write` | Record a verdict on a finding | Mark a finding Real or False positive, or reset a decision it made, as if you had clicked it. Never a decision you made in the app. A verdict ranks a finding and never hides one | off |
+| `triage:review` | Submit evidence reviews | Act as a second reviewer: correct the factors behind a finding's score, quoting its evidence. RedAmon checks every quote and computes the score; the review is labelled as an agent's and never overrides your decision | off |
 | `triage:mute` | Mute and unmute findings | Hide a finding as noise or bring a muted one back, as if you had pressed Mute or Unmute. Never a proven finding or one a person brought back; a reason on every mute, a daily limit, and marked as the agent's. See [hiding and revealing findings](#mute_findings-and-unmute_findings-hiding-and-revealing-findings) | off, **never ticked by a profile** |
 
 **Open an engagement.** Writes that create a project or record what permitted it.
@@ -377,7 +444,7 @@ A token is minted *for a job*. The profile names that job, and it does two thing
 | **Penetration testing** | Rules-of-engagement bounded, evidence-backed, client-safe | `recon:read`, `kali:exec`, `recon:scan`, `triage:read`, `graph:cypher` |
 | **Continuous attack surface monitoring** | Nightly rescan, diff, alert on what is new | `recon:read`, `kali:exec`, `recon:scan`, `triage:read`, `recon:queue` |
 | **Vulnerability management** | Turn remediations into tickets someone can work | `recon:read`, `kali:exec`, `triage:read` |
-| **Triage assistance** | Dedupe, prioritize, write verdicts back | `recon:read`, `kali:exec`, `triage:read`, `triage:write` |
+| **Triage assistance** | Dedupe, prioritize, write verdicts back | `recon:read`, `kali:exec`, `triage:read`, `triage:write`, `triage:review` |
 | **Asset inventory / CMDB** | What do we actually expose | `recon:read`, `kali:exec`, `graph:cypher` |
 | **Compliance and audit evidence** | Scan history, versions, proof of coverage | `recon:read`, `kali:exec`, `triage:read` |
 | **DevSecOps CI gating** | Fail a build when a new critical appears | `recon:read`, `kali:exec`, `triage:read`, `recon:queue` |
@@ -388,7 +455,7 @@ A token is minted *for a job*. The profile names that job, and it does two thing
 | **Research and training** | Safe targets, reproducible graphs, throwaway projects | `recon:read`, `kali:exec`, `recon:scan`, `recon:settings`, `preset:write`, `preset:apply`, `triage:read`, `graph:cypher` |
 | **Custom** | A job none of the others describes | `recon:read`, `kali:exec` |
 
-Every profile ticks `kali:exec` (see below). Apart from that, seven of the thirteen grant no write of any kind. A profile that does not need to start a scan does not get `recon:scan`, `triage:write` goes to exactly one profile, and `recon:settings` and the two preset permissions are ticked only by *Research and training*. *Bug bounty* and *Penetration testing* offer `recon:settings` and `preset:apply` as opt-ins, and *Continuous attack surface monitoring* offers `preset:apply`. The two unattended profiles (*Continuous attack surface monitoring* and *DevSecOps CI gating*) get `recon:queue`, because a job with nobody watching that can only start immediately simply fails whenever the project is busy.
+Every profile ticks `kali:exec` (see below). Apart from that, seven of the thirteen grant no write of any kind. A profile that does not need to start a scan does not get `recon:scan`, `triage:write` and `triage:review` go to exactly one profile (*Triage assistance*, which also offers `triage:run` as an opt-in), and `recon:settings` and the two preset permissions are ticked only by *Research and training*. *Bug bounty* and *Penetration testing* offer `recon:settings` and `preset:apply` as opt-ins, and *Continuous attack surface monitoring* offers `preset:apply`. The two unattended profiles (*Continuous attack surface monitoring* and *DevSecOps CI gating*) get `recon:queue`, because a job with nobody watching that can only start immediately simply fails whenever the project is busy.
 
 ### Always ticked, never ticked
 
@@ -548,11 +615,12 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 |---|---|---|---|
 | Reads | 120 / minute | Everything not named below: `list_projects`, status, settings, summary, schema, raw Cypher, the findings, remediation, version and reference tools | `MCP_RATE_READ_PER_MIN` |
 | Questions | 20 / minute | `query_graph` with `question`, `run_graph_view`, the three analytics views, and `get_project_activity` | `MCP_RATE_QUERY_PER_MIN` |
-| Writes | 10 / minute | `stop_recon`, `update_recon_settings`, `cancel_queued_scan`, `set_finding_verdict`, `mute_findings`, `unmute_findings`, the four preset writes (`create_`, `update_`, `delete_` and `apply_recon_preset`, dry runs included), `update_project_scope` | `MCP_RATE_WRITE_PER_MIN` |
+| Writes | 10 / minute | `stop_recon`, `update_recon_settings`, `cancel_queued_scan`, `set_finding_verdict`, `submit_finding_review`, `start_triage_run`, `stop_triage_run`, `mute_findings`, `unmute_findings`, the four preset writes (`create_`, `update_`, `delete_` and `apply_recon_preset`, dry runs included), `update_project_scope` | `MCP_RATE_WRITE_PER_MIN` |
 | Scan starts | 1 per 5 minutes, **per project** | `start_recon`, `queue_recon` | `MCP_RATE_START_PER_WINDOW`, `MCP_RATE_START_WINDOW_MS` |
 | Graph comparisons | 2 per 5 minutes, **per project** | `compare_scan_versions` | `MCP_RATE_COMPARE_PER_WINDOW`, `MCP_RATE_COMPARE_WINDOW_MS` |
 | Daily question budget | 200 / day | `query_graph` with `question` | `MCP_LLM_DAILY_BUDGET` |
 | Daily mute budget | 200 findings / day | `mute_findings`, counted per finding muted; unmutes are not counted | `MCP_MUTE_DAILY_BUDGET` |
+| Triage runs | 1 per 30 minutes and 12 / day, **per project**, across all tokens | `start_triage_run`. Deliberately NOT the scan-start bucket, so a triage run never takes a scan's window | none (constants) |
 | Sandbox commands | 20 / minute | `kali_exec` | `MCP_RATE_EXEC_PER_MIN` |
 
 `kali_output` uses the cheap **read** limit, not the exec one, so watching a slow command costs nothing like starting another. `kali_cancel` uses the write limit.
@@ -724,7 +792,9 @@ That is the same position RedAmon's in-app agent is in, and it is why the permis
 
 **It cannot hide or reveal a finding without `triage:mute`, and never a proven or kept-visible one.** A token can record a *verdict*, which ranks a finding. Only with the opt-in `triage:mute` can it **mute** or **unmute** one, which hides or reveals it, and even then it can never hide a confirmed or proven finding, one a person brought back, or change a mute that already exists; each mute needs a reason, counts against a daily budget and stays marked as the agent's. That is what keeps a manipulated agent from quietly making a real issue disappear: the worst it can do is hide a bounded number of unproven findings, each one labelled, listed per token and one click from coming back.
 
-**It cannot write anything else to the graph.** Every read runs in a read-only database session. A verdict, and with `triage:mute` a mute or an unmute, are the only writes on this surface.
+**It cannot set a score, or change a decision a person made in the app.** A review corrects factors with quotes and RedAmon computes the score; a verdict made in the app is out of reach of every token.
+
+**It cannot write anything else to the graph.** Every read runs in a read-only database session. A verdict, a review, a triage run start or stop, and with `triage:mute` a mute or an unmute, are the only writes on this surface.
 
 **It cannot quietly spend your money.** Natural-language queries use your configured LLM provider, so each token gets its own daily budget and its own rate limits on top of the account-wide cap. Raw Cypher and every other tool spend nothing.
 
@@ -738,7 +808,9 @@ That is the same position RedAmon's in-app agent is in, and it is why the permis
 - **Overwrite a change it has not seen.** Every settings, preset and target-list write checks the project's or preset's `updatedAt` and answers `conflict` if it moved. The project form does the same in the other direction: a form left open answers **This project changed since you opened it** on save instead of reverting what an agent changed.
 - **Answer "nothing found" when it means "could not ask".** If the orchestrator is unreachable, status comes back as *unknown*, never *not running*. If the graph cannot be read, that is an error, never an empty result.
 - **Compare a graph that moved while it was reading it.** Swapping a saved version in is not atomic, so a comparison that straddled one would report your whole attack surface as deleted. `compare_scan_versions` checks before and after, and refuses rather than returning a difference that never existed.
-- **Record a verdict a triage run is about to overwrite.** A run reads at its first step and publishes minutes later, so a verdict written in between would be silently re-filed. `set_finding_verdict` refuses while a run is in progress, and refuses too if it cannot tell whether one is.
+- **Record a verdict or a review a triage run could silently re-file.** A run reads at its first step and publishes minutes later; RedAmon's run re-reads decisions and reviews when it publishes, so a verdict or review written meanwhile is honoured. If the agent service cannot confirm it works that way (an older build), both are refused while a run is in progress, and refused too if the run state cannot be read.
+- **Change a decision a person made in the app.** `set_finding_verdict` answers `Refused (decided_in_app)` and writes nothing.
+- **Write during a version switch.** A verdict or review is refused while a version is being activated, and one that lands as a switch begins is reported as needing a re-check rather than as a success.
 - **Unmute a finding through a verdict.** Rules never mute a finding a person has judged, so a verdict on a finding a Mute Rule muted would release that mute at the next apply or scan. `set_finding_verdict` therefore refuses any muted finding and writes nothing, so `triage:write` alone can never release a rule mute. To have one judged, unmute it first (`unmute_findings`, which needs `triage:mute`), then record the verdict.
 - **Mute over evidence or over you.** `mute_findings` refuses a proven finding and one you brought back, and never changes a mute that already exists, whoever made it.
 - **Mute or unmute while the graph is being swapped.** A version activation, a Mute Rules apply, or (for a rule's mute) a running recon scan makes both tools answer `busy` with nothing written, and so do the in-app Mute and Unmute buttons during an activation.
@@ -756,7 +828,10 @@ Every call is recorded: which tool, which project, which token (by id and prefix
 | `mcp.start_recon`, `mcp.start_recon.refused` | A scan start, with mode, `scanJobId` and version |
 | `mcp.update_recon_settings` | A settings change, with before and after values |
 | `mcp.kali_exec`, `mcp.kali_exec.refused` | Every sandbox command, verbatim. **Refusals too**: a command aimed outside your scope is the clearest sign an agent has been talked into something, and this is the only record of what it tried |
-| `mcp.set_finding_verdict` | A verdict, with the finding, the status and the token. A verdict is durable and stops later AI review of that finding, so it is recorded on both the webapp and the agent side |
+| `mcp.set_finding_verdict` | A verdict, with the finding, the status, the token and the score before and after. A verdict is durable and outranks every review, so it is recorded on both the webapp and the agent side |
+| `triage.review` | A review by an agent: the finding, its verdict, the disputed fact names, the multiplier, the score before and after, the token, and a SHA-256 of its text (never the text itself) |
+| `triage.verdict` | A verdict from the Priority Board, with the real person behind it when an admin acts as another user |
+| `mcp.start_triage_run`, `mcp.stop_triage_run`, `triage.start`, `triage.finish`, `triage.finish.late` | A run started or stopped over MCP; every run's start (with who started it, the token, the budget and the model) and its outcome. `late` marks a run that reported after it had been declared lost |
 | `muted_nodes.muted`, `muted_nodes.unmuted` (source `mcp`) | A mute or unmute by an agent, with the token id and prefix, every item and its outcome, and the reason. `outcome: unknown` when the answer was lost. The agent logs each muted finding too |
 | `mcp.queue_recon`, `mcp.cancel_queued_scan` | Work queued or un-queued, with the job id |
 | `mcp.kali_cancel` | A command stopped, with its job id |

@@ -109,6 +109,8 @@ Import a previously exported project:
    - Artifacts are restored
 
 > **Mutes travel with the graph.** A muted finding stays muted after an import, with who muted it and why. A mute an external agent made over MCP also keeps the **prefix** of the access token that made it (`muted_token`), which is only the first characters of the token, never the token itself. In the imported project those prefixes belong to the exporting account's tokens, so the Token filter in [Muted Nodes](Muted-Nodes) lists them even though no token of yours matches.
+>
+> A [Multi mute](Muted-Nodes#multi-mute) keeps its batch id (`mm-` followed by eight hex characters) in the same `muted_token` field. It is a random label that groups the findings muted from one suggestion, not a credential, so it is harmless in an export. In the imported project it still groups those mutes in Muted Nodes.
 
 > **Note:** On import, a new project ID is generated. The imported project will not conflict with existing projects even if the original still exists.
 

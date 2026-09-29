@@ -196,6 +196,15 @@ If the model selector shows no models or specific providers are missing:
 2. Restart the agent container: `docker compose restart agent`
 3. Check agent logs for API key errors: `docker compose logs agent | grep -i "error\|key\|auth"`
 
+### A feature asks for a model, or says its model could not be used
+
+Triage review, CodeFix, Multi mute, report narratives, RoE parsing, the recon preset generator, the command whisperer and the Tradecraft section picker each run on their own model, set once per account in [Global Settings → LLM Providers → Models by feature](Global-Settings#models-by-feature). A feature with none asks the first time you use it.
+
+- *Your model X could not be used*: the provider refused that model or key, or the provider was deleted. Choose another model in the picker that opens, or fix the provider. The provider's own error is in `docker compose logs agent`, with keys redacted.
+- *The agent is older than the webapp: rebuild it*: the agent and webapp images come from different versions. Rebuild both (`./redamon.sh update`).
+- *The agent failed while handling this request*: an error inside the agent, not a version mismatch. The traceback is in `docker compose logs agent`.
+- *The project owner's model settings could not be loaded* (Triage review, CodeFix): the agent could not read the owner's settings or LLM providers from the webapp, so it did not start. Nothing was changed, and your model is still set: try again. If it keeps happening, `docker compose logs agent | grep "Failed to fetch user providers"` shows why.
+
 ---
 
 ## Reconnaissance Issues

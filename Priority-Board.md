@@ -12,8 +12,8 @@ The two halves are deliberately separate. The ranking is computed *for* you. Mut
 
 The ranking is done in code, not by an AI guessing. A model is used at one step,
 and only to check the findings that already rose to the top against their own
-evidence. Run it with no model configured and you still get a correct, complete
-ranking.
+evidence. Set the review budget to 0 and run it with no model at all, and you
+still get a correct, complete ranking.
 
 ---
 
@@ -26,6 +26,7 @@ ranking.
   - [State comes before score](#state-comes-before-score)
   - [The four sections](#the-four-sections)
   - [Where the proof comes from](#where-the-proof-comes-from)
+  - [Three layers, one result](#three-layers-one-result)
   - [The board learns from your Real and False positive clicks](#the-board-learns-from-your-real-and-false-positive-clicks)
 - [What the AI actually does](#what-the-ai-actually-does)
 - [What "muted" actually means](#what-muted-actually-means)
@@ -37,15 +38,18 @@ ranking.
   - [Before and after a run: three things the Score cell can say](#before-and-after-a-run-three-things-the-score-cell-can-say)
     - [Before the first run there is no score](#before-the-first-run-there-is-no-score)
     - [What "math only" actually means](#what-math-only-actually-means)
-    - [The score before the AI, and the score after](#the-score-before-the-ai-and-the-score-after)
-  - [The Verdict column, in detail](#the-verdict-column-in-detail)
+    - [The rules score and the final score](#the-rules-score-and-the-final-score)
+  - [The Decided by column, in detail](#the-decided-by-column-in-detail)
   - [The Signals column, in detail](#the-signals-column-in-detail)
   - [The row actions](#the-row-actions)
+  - [The detail panel](#the-detail-panel)
+  - [Filters](#filters)
   - [Mute outside the board](#mute-outside-the-board)
   - [Where muted findings went](#where-muted-findings-went)
 - [Running the Priority Board](#running-the-priority-board)
   - [Which model runs it](#which-model-runs-it)
   - [Your override wins](#your-override-wins)
+- [Triage from an external agent (MCP)](#triage-from-an-external-agent-mcp)
 - [Safety properties worth knowing](#safety-properties-worth-knowing)
 - [Scans and versions](#scans-and-versions)
   - [A version is a photograph, so it keeps whatever was true when it was taken](#a-version-is-a-photograph-so-it-keeps-whatever-was-true-when-it-was-taken)
@@ -67,7 +71,11 @@ ranking.
    filtered in the UI: genuinely unreachable. No question you can ask the agent
    will surface it.
 
-That third point is the one worth internalising, and the
+4. **Nobody writes a score.** A finding's score has three stored layers: the
+   rules, a review (the built-in AI's, or an external agent's), and your own
+   decision. RedAmon computes the final score from them; the higher layer wins.
+
+The third point is the one worth internalising, and the
 ["What muted actually means"](#what-muted-actually-means) section explains why it
 is stronger than it sounds.
 
@@ -75,28 +83,35 @@ is stronger than it sounds.
 
 ## What a triage run actually does
 
-One run, five steps, in this order. Steps 1 to 4 happen **entirely in memory**;
-step 5 is the only one that writes anything.
+One run, in this order. Everything up to the publish happens **in memory**; the
+publish is the only step that writes findings. (Scoring does refresh the shared
+CVE intelligence cache, which is not project data.)
 
 | Step | What happens | AI? |
 | --- | --- | --- |
-| **1. Score** | Every open finding is read out of the graph with the project's facts (which hosts are live, which ports an active scan found, which packages are actually served, what the agent proved) and scored 0-100. | No |
-| **2. Group** | Findings that share one fix become one group: the same CVE on three hosts, or every advisory on one package. | No |
-| **3. Review** | The highest-ranked findings whose evidence can be judged are sent to the model in batches, with the request, the response, the file path and the validation result. It corrects the **factors**; it never produces a score. | Yes |
-| **4. Fix items** | One remediation per group, in the board's order, written into [CypherFix](CypherFix-Automated-Remediation). | Partly |
-| **5. Publish** | The whole result is written at once. | No |
+| **1. Score** | Every open finding is read out of the graph with the project's facts (which hosts are live, which ports an active scan found, which packages are actually served, what the agent proved) and scored 0-100. This is the **rules** layer. | No |
+| **2. Read what is already decided** | The reviews and your decisions already on each finding. A review whose evidence has not changed is kept, not paid for again. | No |
+| **3. Group** | Findings that share one fix become one group: the same CVE on three hosts, or every advisory on one package. | No |
+| **4. Review** | Findings with **no still-valid review** whose evidence can be judged are sent to the model in batches, with the request, the response, the file path and the validation result. It corrects the **factors**; it never produces a score. | Yes |
+| **5. Combine** | Rules, review and your decision become the final score. The groups are then scored again from the result, so a false positive found in this run no longer lifts its group. | No |
+| **6. Fix items** | One remediation per group, in the board's order, written into [CypherFix](CypherFix-Automated-Remediation). | Partly |
+| **7. Publish** | The result is written in batches. Your decisions and any review an agent wrote while the run worked are read again at this moment, so they win. | No |
 
-Because nothing is written before step 5, a run you **Stop**, or one that is
-refused, leaves the previous ranking exactly as it was.
+Because nothing about a finding is written before step 7, a run you **Stop** or
+one that is refused leaves the previous ranking exactly as it was. Once the run
+is publishing, Stop is refused: the publish takes moments, and stopping halfway
+would leave the board half new and the fix list old.
 
 A real run on a 536-finding project, for scale: scored in about a second, 97
 groups, 150 findings reviewed in 13 model calls, the whole thing in **9
-minutes**, producing 88 fix items.
+minutes**, producing 88 fix items. The next run over the same evidence reviews
+only what changed.
 
 **What the AI is not allowed to do:** it never sets a score, never mutes
-anything, never overrules your verdict, and never talks down a finding something
-proved. It has no tools bound at all, so an instruction hidden in scanner output
-has nothing to reach for.
+anything, never overrules your decision, never replaces a still-valid review an
+external agent wrote, and never talks down a finding something proved. It has no
+tools bound at all, so an instruction hidden in scanner output has nothing to
+reach for.
 
 ---
 
@@ -168,6 +183,32 @@ GVM executed, the attack-chain outcomes the agent recorded, validated
 credentials, and malicious packages OSV confirmed. A proven finding is always
 Act now, and the AI cannot talk it down.
 
+### Three layers, one result
+
+Every finding stores three layers, each with who wrote it, how and when:
+
+| Layer | Who writes it | How long it lasts |
+| --- | --- | --- |
+| **Rules** | Every triage run, from the facts in the graph | Until the next run |
+| **Review** | The built-in AI during a run, or an [external agent over MCP](#triage-from-an-external-agent-mcp). Every correction quotes the evidence | Until the evidence changes, or a newer review replaces it |
+| **Decision** | You: **Real** or **False positive** (in the board, or an agent using your token over MCP) | Until a person changes it |
+
+The final score is computed from them, and nobody writes it directly. The rules
+are the base; a review that still describes the evidence corrects its factors; your
+decision wins over both. **Real** sets the finding's `real` factor to 100%, so it
+rises. **False positive** moves it to the third section at once. Each decision
+rescores its finding immediately; group scores and the fix list follow at the next
+run.
+
+A review's **evidence** is the same capped, secret-redacted text the model is shown:
+for a nuclei finding, the request it sent and the response it got. Keys, tokens,
+`Authorization` values and every cookie value are masked to their first four
+characters, because nuclei replays your own session in its requests. Volatile
+headers (`Date`, `ETag`, `Set-Cookie`, request ids) are dropped before it is
+fingerprinted, so a rescan that only moves the time keeps the review, and a rescan
+that changes what the target said makes it **out of date**: it stays on the finding,
+marked so, and stops counting.
+
 ### The board learns from your Real and False positive clicks
 
 A detector that is right everywhere is still wrong on somebody's estate. The
@@ -195,6 +236,9 @@ verdict on one CVE says nothing about another.
 
 Four things it will not do:
 
+- **It only learns from you, in the app.** A verdict an agent records with your
+  token over MCP does not teach your detectors, and neither do the decisions that
+  came with an imported project.
 - **It never crosses users.** Your clicks change your board. They are never
   pooled with anyone else's, on any plan.
 - **It never silences a detector.** Real is floored at 0.1. A detector you can
@@ -226,12 +270,20 @@ Everything it says is checked in code before it counts:
   at all, so an unsure model is never pushed towards a guess.
 - **It can only correct named things.** A verdict, an impact multiplier between
   0.5 and 1.5, and one of eight named facts it can dispute. Nothing else.
+- **A multiplier needs its own quote.** Without a quote showing why the impact
+  is worse or milder, the multiplier is ignored, so no correction moves a score
+  unquoted.
 - **The rules decide the outcome.** After its corrections, the tier and the
   score are recomputed by the same rules as before, so it can never move a
   finding somewhere the facts do not support.
 - **A proven finding cannot be talked down.** Proof came from an exploit that
   ran; a sentence in a response body does not outweigh it.
-- **Your own verdicts are never touched.**
+- **Your own decisions are never touched,** and a finding you decided is never
+  sent for review.
+- **Its review lasts until the evidence changes.** The next run keeps it rather
+  than asking again, even a run with no model at all. Switch the Triage review
+  model, or ship a new review prompt, and it reviews its own reviews again, once.
+  It never reviews over a still-valid review an external agent wrote.
 
 Findings it cannot usefully judge never reach it at all: a missing security
 header is a fact, and a dependency advisory's evidence is the advisory text
@@ -256,12 +308,14 @@ When you mute a finding, RedAmon adds a marker to that node in the graph. From t
 
 The agent side is enforced at the single point every graph query the AI writes must pass through, the same place that stops one project reading another project's data. Every query the model emits gets the exclusion added automatically, whatever shape it is written in: labelled, unlabelled, or a bare "give me everything". The agent also has no vocabulary for mute at all: a query that even names the marker is refused outright rather than answered. So there is no phrasing, and no prompt, that gets a muted finding back out.
 
-A finding is muted in one of two ways, and the difference matters:
+A finding is muted in one of four ways, and the difference matters:
 
 - **By a person**, with the **Mute** button on this board. That is a judgement of that one finding.
+- **By a person in bulk**, with [Multi mute](Muted-Nodes#multi-mute): the person confirmed it, but chose it together with others from AI suggestions of findings like one they were muting, so it is not a judgement of each one.
 - **By a mute rule**, from [Mute Rules](Mute-Rules), for example "every informational nuclei template". That is a policy over a whole class of findings, not a judgement of any one of them. Such a mute is marked with the rule that applied it, and disabling the rule and applying again brings those findings back.
+- **By an external agent** over the [MCP server](MCP-Server#mute_findings-and-unmute_findings-hiding-and-revealing-findings), with one of your access tokens and a permission you ticked. It is marked as the agent's.
 
-Both hide the finding in exactly the same places. [Muted Nodes](Muted-Nodes) lists both and says which is which, and the client report counts them on separate rows.
+All of them hide the finding in exactly the same places. [Muted Nodes](Muted-Nodes) lists them all and says which is which, and the client report counts them on separate rows.
 
 > **Why a mute is not reported as "fixed".** Recon Delta compares two scans and lists what disappeared. A finding you muted disappeared without being fixed, so it is excluded from both sides of the comparison rather than being counted as resolved. Muting never makes your remediation numbers look better than they are.
 
@@ -290,11 +344,12 @@ with the ranking.
 | --- | --- |
 | **Ranked** | Open findings the last run scored, most urgent first. This is the working list. |
 | **Not triaged yet** | Found since the last run, or never triaged. They have no score yet. Run triage to rank them. |
-| **Likely false positive, check me** | The AI or a person judged these not real. They are **not** muted and **not** deleted, and one click puts one back. |
+| **Likely false positive, check me** | You, the built-in AI's review or an external agent's review judged these not real. They are **not** muted and **not** deleted, and one click puts one back. |
 | **Resolved** | Fixed, gone, or a credential that no longer works. Kept, so they can come back if a scan finds them again. |
 
 Above the table, one chip per tier (**Act now**, **Act soon**, **Plan**,
-**Track**) with a count filters every section at once.
+**Track**) filters every section at once. Its count is the **ranked** findings in
+that tier: a finding with no score yet is not counted as Track.
 
 ### Every column
 
@@ -304,12 +359,12 @@ Above the table, one chip per tier (**Act now**, **Act soon**, **Plan**,
 | 2 | **#** | Rank **within its section**, so the first row of Ranked is 1. Not a stable id. |
 | 3 | **Finding** | Its name, or its id when it has no name. A **from &lt;date&gt;** tag appears here when the row was scored by an **older run** than the newest one on the board, which is how you spot a finding a scan added after the last triage. |
 | 4 | **Type** | The node label: `Vulnerability`, `Secret`, `GithubSecret`, `GithubSensitiveFile`, `MultiscannerFinding`, `JsReconFinding`, `MalPackageFinding`, `ExploitGvm`. |
-| 5 | **Score** | The 0-100 number, its tier chip, and the four factors underneath. Detailed below. |
-| 6 | **Verdict** | What the AI concluded, or your own decision. Detailed below. |
+| 5 | **Score** | The 0-100 number, its tier chip, the four factors underneath, and the rules-only score when a review or a decision moved it. Detailed below. |
+| 6 | **Decided by** | Your decision, the review and who wrote it, or **Rules only**. Detailed below. |
 | 7 | **Signals** | The named facts behind the factors, as chips. `-` when none applied. |
 | 8 | **Where** | The host the model actually scored against. Falls back to the finding's location, then `-`. |
-| 9 | **Why** | The one-sentence reason, plus a **fix lever** chip naming what would resolve it. `-` when the run wrote none. |
-| 10 | *(actions)* | **Real**, **False**, **Mute**. |
+| 9 | **Why** | Your reason when you decided it, else the review's one-sentence reason, plus a **fix lever** chip naming what would resolve it. `-` when there is none. |
+| 10 | *(actions)* | **Real**, **False**, **Reset** (on a finding you decided), **Mute**, **Multi**. |
 
 ### The Score column, in detail
 
@@ -319,6 +374,11 @@ A cell reads like this:
 62.5  [Act soon]
 real 95% · exploit 70% · impact 0.75 · reach 1.00
 ```
+
+When a review or your decision moved it, a muted second line shows the rules-only
+score and the difference, for example `rules 30.1 · Plan  +32.4`, and the factors
+the review or decision changed are highlighted. Hover the line and it names the
+layer that moved it.
 
 **Where the number comes from.** The four factors are multiplied, and the tier
 is added on top:
@@ -409,40 +469,41 @@ the current model assigns.
 project with a v3 score, a rule-assigned tier and the full factor line. `math
 only` is a sign the project is overdue a run, and nothing more.
 
-#### The score before the AI, and the score after
+#### The rules score and the final score
 
 Two numbers are stored per finding:
 
 | Stored as | What it is |
 | --- | --- |
-| `triage_math_score` | The score from the **rules alone**, before the AI looked at anything |
-| `triage_priority_score` | The **final** score, after the AI corrected the factors. This is what the board shows and sorts by |
+| `triage_math_score` | The score from the **rules alone**, from the facts in the graph |
+| `triage_priority_score` | The **final** score, after a still-valid review and your decision. This is what the board shows and sorts by |
 
-They are identical for every finding the AI did not review, which on a typical
-project is most of them. When they differ, it is because the AI disputed a
-factor against the evidence and the **same rules** were re-run on the corrected
-factors. The AI never edits a score directly: it can only move `real`,
-`exploit`, `impact` or `reach`, and the arithmetic is redone from those.
+They are identical for every finding no review or decision moved, which on a
+typical project is most of them. When they differ, a review disputed a factor
+against the evidence, or you decided the finding, and the **same rules** were
+re-run on the corrected factors. Nobody edits a score directly: a review can only
+move `real`, `exploit`, `impact` or `reach`, and the arithmetic is redone from
+those. `triage_decided_by` records which layer set the final one: `rules`,
+`review` or `person`.
 
-So the model with no key configured, and the model with a key, differ only in
-how good the four factors are. The formula on top of them never changes.
+### The Decided by column, in detail
 
-### The Verdict column, in detail
+It shows up to two chips: your decision, and the review.
 
-| Value | Meaning |
+| Chip | Meaning |
 | --- | --- |
-| **Real** | The AI checked the evidence and it supports the finding |
-| **Doubtful** | The evidence is weaker than the finding claims |
-| **Likely false positive** | The evidence contradicts it. The row moves to the third section |
-| **Unclear** | The AI declined to judge. This deliberately changes **nothing** about the rank |
-| **Not reviewed** | Outside the review budget, or no model configured, or its evidence needed no second opinion. The maths still ranked it |
-| **You: Real** | Your decision. No run and no AI will ever change it |
-| **You: False positive** | Your decision. The row moves to the third section, and it is **not** muted |
+| **You: Real** | Your decision. The finding's `real` factor is 100%, and no run or review changes it |
+| **You: False positive** | Your decision. The row is in the third section, and it is **not** muted |
+| **You via MCP · rdmn_mcp_…: Real** | Your decision, recorded by an agent using that access token of yours |
+| **AI: Real / Doubtful / False positive / Unclear** | The built-in AI's review. Hover it to see the model. **Unclear** deliberately changes nothing |
+| **Agent: Doubtful** (and the other verdicts) | An external agent's review over MCP. Hover it to see the token prefix |
+| **out of date** | Beside a review chip: the evidence changed since the review was written, so it no longer counts |
+| **Rules only** | No review or decision moved the score |
 
-Hover the chip to see which model reviewed it. Underneath, when the AI gave one,
-sits the **exact quote** it took from the evidence, in quotation marks. Every
-quote is verified to be a real substring of what the model was shown, so it
-cannot invent one.
+A finding you **Reset** shows no **You:** chip at all. Under the chips, when a
+review gave one, sits the **exact quote** it took from the evidence. Every quote is
+verified to be a real substring of what the reviewer was shown, so it cannot
+invent one.
 
 ### The Signals column, in detail
 
@@ -463,13 +524,44 @@ cannot invent one.
 
 | Button | What it does |
 | --- | --- |
-| **Real** | Records your verdict. Triage never changes it again, and the AI cannot overrule it |
-| **False** | Records it as a false positive. It moves to the third section. It is **not** muted and **not** deleted |
+| **Real** | Records your decision. The finding's `real` factor becomes 100% and it is rescored at once. No run or review changes it |
+| **False** | Records it as a false positive. It moves to the third section at once. It is **not** muted and **not** deleted |
+| **Reset** | Only on a finding you decided. Removes your decision: the finding is ranked from its rules and any review again. It also releases the protection a decision gives: a [Mute Rule](Mute-Rules) may then mute it, and a scan that stops reporting it removes it. A confirm names both |
 | **Mute** | The only action that hides anything. Confirm required. See [below](#what-muted-actually-means) |
+| **Multi** | Mute in bulk: finds the other findings of the same kind you would mute for the same reason, and lets you mute them with this one. See [Multi mute](Muted-Nodes#multi-mute) |
 
-Both verdict buttons also teach the board: each click is counted against the
-**detector** that produced the finding, and shifts the **real** factor for that
-detector on your future runs.
+Every decision replaces its row in place with the rescored one; the board does not
+reload. Real and False positive also teach the board: each click is counted
+against the **detector** that produced the finding, and shifts the **real** factor
+for that detector on your future runs.
+
+### The detail panel
+
+Click a row to open its detail panel: everything behind its place on the board.
+
+| Section | What it shows |
+| --- | --- |
+| **Result** | The final score, tier, factors and which layer decided it |
+| **Rules** | The rules-only score, the four factors with the fact each came from, the signals, the tier inputs (proven, KEV), and the detector line (`you judged 2 of 30 of these real`) |
+| **Review** | The review's verdict, who wrote it (the model, or the agent's token prefix), whether it still describes the evidence, its corrections and its reason |
+| **Decision** | Real, False positive and Reset, with an optional reason that is recorded with it |
+| **Evidence** | The evidence a reviewer reads, loaded when you open it, shown as untrusted text. It notes when the finding's reviews do not survive a rescan |
+| **Group** | The other findings the same fix resolves |
+
+A finding that has never been scored says **Not triaged yet**, and you can still
+decide it. One scored before this breakdown existed shows its score and says the
+breakdown comes with the next run. If the finding is gone (a rescan replaced it),
+the panel says so and the row drops from the board. On a narrow screen the panel
+opens as a full-width sheet.
+
+### Filters
+
+The **Decided by** menu filters the board by the layer that set the final score
+(you, a review, the rules), by who reviewed it (the built-in AI, an external
+agent, nobody) and by whether that review is current or out of date. Each option
+shows its count over the whole project, and picking one asks the server again, so
+the list and its total are exact even on a project larger than the board shows at
+once.
 
 ### Mute outside the board
 
@@ -478,7 +570,8 @@ The board's **Mute** is not the only one. The same button sits in the
 table (All Nodes, Node Inspector, JS Recon and the Red Zone tables); see
 [Node ID and Mute columns](Red-Zone#node-id-and-mute-columns). It asks for the
 same confirmation and does the same thing, so a finding muted anywhere shows up
-in [Muted Nodes](Muted-Nodes).
+in [Muted Nodes](Muted-Nodes). **Multi** sits next to it everywhere, the board
+included; see [Multi mute](Muted-Nodes#multi-mute).
 
 ### Where muted findings went
 
@@ -499,23 +592,23 @@ become the board's order **and** the CypherFix fix list, so the two always agree
 
 Before it starts, a dialog tells you what this run will do with your project's
 own numbers in it: how many findings are in scope and how many are new, when the
-last run was and with which model, roughly how many AI calls it will cost, how
-many fix items are pending and how many someone is already working on.
+last run was and with which model, the review budget it will actually use, how
+many reviews are still valid and will be kept (and how many of those an external
+agent wrote), roughly how many AI calls it will cost, how many fix items are
+pending and how many someone is already working on.
 
-1. **Score.** Every finding, from the facts in the graph. No AI.
-2. **Group.** Findings that share a fix are grouped: one CVE on three hosts is
-   one group, and every advisory on one package is one group.
-3. **Review.** The AI checks the evidence behind the findings it can judge.
-4. **Fix items.** One per group, in the same order as the board.
-5. **Publish.** Everything at once, at the end.
-
-**Nothing is written until the last step.** Until then, the previous ranking is
-still what you see, so a run you stop, or one that is refused, has changed
-nothing at all.
+The steps are the ones in [What a triage run actually does](#what-a-triage-run-actually-does).
+**Nothing about a finding is written until the publish.** Until then, the
+previous ranking is still what you see, so a run you stop, or one that is refused,
+has changed nothing at all. Once it is publishing, Stop is refused and the run
+finishes in moments.
 
 The run is a **background** job: it outlives the tab that started it. Leave the
-page mid-run and it keeps going; come back and it re-attaches. Only **Stop**
-cancels it, and only one run per project at a time.
+page mid-run and it keeps going; come back and it re-attaches, on the Priority
+Board or on the CypherFix page. A run started by an external agent shows a
+**Started over MCP · rdmn_mcp_…** banner. Only **Stop** cancels it, and only one
+run per project at a time. A new run started right after a Stop may be told the
+previous run is still finishing: retry a minute later.
 
 While it runs, version activation, project import and project delete wait for
 it. **Scans do not**: they can keep running, and any finding a scan changes
@@ -524,24 +617,69 @@ have since moved.
 
 ### Which model runs it
 
-The model set in **Project Settings → CypherFix & Priority Board LLM Model**,
-falling back to your Agent Behaviour model when that is empty. **Priority Board:
-findings the AI reviews** caps what a run costs; set it to 0 for a fully ranked,
-AI-free board. Findings whose evidence has not changed since the last review are
-reused and cost nothing.
+The **project owner's Triage review model**, on the owner's own keys. It belongs
+to the account, not the project: it is set once in
+[Global Settings → LLM Providers → Models by feature](Global-Settings#models-by-feature),
+or in **Project Settings → CypherFix Settings**, where the same picker is marked
+*Applies to all your projects*. It never falls back to the agent's model.
+
+**Priority Board: findings the AI reviews** caps what a run costs (at most
+1,000, whatever is stored), and decides whether a model is needed at all:
+
+- **Above 0**, a run needs the model. If there is none, pressing the run button
+  asks for one first, then the dialog names the model that will review.
+- **At 0**, no model is needed: the board is fully ranked, with no AI review,
+  and the fix items get their standard wording. If a model is set anyway, it
+  still words the fix items.
+
+A review lasts while its evidence is unchanged, so the next run keeps it and it
+costs nothing, even a run with no model at all. Switch the Triage review model
+and the next run reviews the built-in AI's reviews again, once. A run never
+reviews over a still-valid review an external agent wrote.
 
 ### Your override wins
 
-Press **Real** or **False positive** on a finding and that verdict is yours.
-Later runs never overwrite it, and neither can the AI.
+Press **Real** or **False positive** on a finding and that decision is yours.
+Later runs never overwrite it, no review overrides it, and **Real** raises the
+score.
 
-What they *do* keep updating are the facts and the four factors, because those
-are measurements. A finding you judged last month should not still be ranked on
-last month's graph: if the host has since gone away, or a CVE it carries has
-since entered CISA KEV, you want to know. Your decision about whether it is real
-stays exactly as you left it.
+What runs *do* keep updating are the facts and the four rules factors, because
+those are measurements. A finding you judged last month should not still be
+ranked on last month's graph: if the host has since gone away, or a CVE it
+carries has since entered CISA KEV, you want to know. Your decision about whether
+it is real stays exactly as you left it.
+
+A decision you made **in the app** cannot be changed or reset over MCP, even by an
+agent holding your token. A decision an agent recorded over MCP can be changed
+by you, or by an agent, and **Reset** removes either.
 
 Mute, the one action that hides something, always survives a re-run.
+
+---
+
+## Triage from an external agent (MCP)
+
+An agent connected to the [MCP server](MCP-Server) with one of your access tokens
+can work the Priority Board with you, within the permissions you ticked:
+
+| It can | With | What bounds it |
+| --- | --- | --- |
+| See why a finding ranks where it does, and read its evidence | `triage:read` | The evidence is secret-redacted; review text comes back only when asked |
+| **Review** a finding: correct its factors with quotes from the evidence | `triage:review` | Every quote is checked; RedAmon recomputes the score; the review is labelled **Agent** on the board, expires when the evidence changes, and never overrides your decision. It is refused on a finding you decided, and on a proven finding when it would lower anything |
+| Record, change or reset **its own** decisions | `triage:write` | Never one you made in the app. It does not teach your detectors |
+| **Start** or **stop** a run | `triage:run` (opt-in) | At most one start per 30 minutes per project and 12 a day, at most 1,000 reviews per run. It cannot stop a run that is publishing |
+
+Its reviews and verdicts are written **during** a run just as safely as yours: the
+run re-reads them when it publishes. Filter the board by **Decided by → Agent
+review** to see everything agents have reviewed, and open a row to see which
+token. Text an agent writes (its reason, its fix lever) never reaches the
+CypherFix fix list, so it never reaches the CodeFix agent; and an agent's
+**False positive** keeps its finding in the fix group, so an external review can
+never quietly remove a fix item.
+
+Reviews live on the finding. TruffleHog findings and GVM exploits are recreated at
+every scan of their source, so their reviews go with them; a finding the scanner
+stops reporting and nobody decided is removed with its review.
 
 ---
 
@@ -559,19 +697,33 @@ These are enforced in code, not by asking the model nicely:
   search the web, reach another project, or write anything but the handful of
   validated fields listed above.
 - **A failed run leaves findings visible.** If the model is unreachable, the
-  ranking still publishes and the findings are marked "Not reviewed". The system
-  fails towards showing you too much, never towards hiding something.
-- **A stopped run changes nothing.** Everything happens in memory until the last
-  step, so stopping mid-run leaves the previous ranking exactly as it was.
+  ranking still publishes and the findings keep whatever review they had; one
+  with none is marked "Not reviewed". The system fails towards showing you too
+  much, never towards hiding something.
+- **Nobody writes a score, including an external agent.** A review corrects
+  factors with quotes; RedAmon computes the score.
+- **A review expires when the evidence changes,** or when the scanner recreates
+  the finding.
+- **Decisions and reviews written during a run are honoured.** The run re-reads
+  them when it publishes.
+- **A stopped run changes nothing, and a Stop never half-publishes.** Everything
+  happens in memory until the publish, and a Stop is refused once the publish has
+  begun. A batch that fails to publish marks the run as partially completed
+  rather than claiming a board it only half wrote.
 - **A scan during a run cannot corrupt it.** Any finding a scan changes while a
   run is working is skipped at publish time and picked up by the next run,
   rather than being written with facts that have since moved.
+- **A decision is refused during a version switch.** A switch replaces the live
+  graph, so a decision or review arriving mid-switch is refused (or, if the
+  switch began while it was being saved, reported as needing a re-check) rather
+  than silently lost.
 - **Only findings can be muted.** Hosts, ports, domains, endpoints and certificates cannot: muting an IP would orphan the real findings attached to it.
 - **Mute survives a re-scan, and so does everything else you decided.** A scan
   no longer deletes its findings and re-creates them: it refreshes the ones it
   still reports and removes the ones it does not. A finding you muted or judged
   is never removed, even when the scanner stops reporting it: it moves to
-  **Resolved** and says so. A finding a mute rule muted is not your decision
+  **Resolved** and says so. A finding you **Reset** is no longer your decision,
+  so it is removed like any other. A finding a mute rule muted is not your decision
   about it, so it is removed like any other finding its scanner stopped reporting. You do not re-mute the same noise after every scan,
   and a fix item never ends up pointing at a finding that no longer exists.
 - **Unmute is lossless.** Restoring gives you the finding back with every relationship and property intact.
@@ -659,6 +811,15 @@ Reports are generated on demand, so a report you produce *after* muting will exc
 Yes, with [Mute Rules](Mute-Rules): write a rule such as "nuclei findings with
 severity info" and apply it to the current graph, to every new scan, or both. A
 rule never mutes a finding you judged, confirmed or unmuted yourself.
+
+**What does Reset do?**
+It removes your Real or False positive, so the finding is ranked from its rules
+and any review again. It also gives up what a decision protects: a Mute Rule may
+mute it, and a scan that stops reporting it removes it.
+
+**Can an agent change what I decided?**
+Not a decision you made in the app. An agent with your token can review findings,
+and record, change or reset the decisions it made itself.
 
 **Do I need an AI key to use it?**
 No. The ranking, the grouping and the fix items are all produced in code. A key

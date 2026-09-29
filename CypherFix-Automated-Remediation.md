@@ -55,7 +55,7 @@ Before using CypherFix you need:
 - **Reconnaissance data** — run at least one reconnaissance scan so the graph contains vulnerabilities, CVEs, and other findings for the triage agent to analyze
 - **A GitHub repository** with the source code of the target application (or the project you want fixes applied to)
 - **A GitHub Personal Access Token** with `repo` scope — needed for cloning, pushing branches, and creating pull requests
-- **An LLM API key** configured in the Agent Behaviour settings tab (the triage and CodeFix agents both need an LLM to reason)
+- **An LLM provider** in Global Settings, and two models chosen for your account in **Global Settings → LLM Providers → [Models by feature](Global-Settings#models-by-feature)**: **CodeFix**, and **Triage review** if triage runs review findings. Each is asked for the first time it is needed, and neither falls back to the agent's model
 
 ---
 
@@ -80,7 +80,11 @@ Navigate to **Project Settings** and open the **CypherFix Settings** tab (Tab 12
 | Setting | Default | Description |
 |---------|---------|-------------|
 | **Require Approval** | On | Pause before each code edit so you can review and accept or reject it. Recommended for production repositories |
-| **LLM Model Override** | (Agent default) | Use a different model for CodeFix than the one configured in Agent Behaviour. Useful if you want a more capable model for code generation |
+| **Triage review model** | (not set) | The model that reviews the top findings' evidence and words the fix list. **Yours, not this project's**: the same setting as Global Settings → LLM Providers → Models by feature, used in all your projects, and saved as soon as you pick it. Needed only when **Priority Board: findings the AI reviews** is above 0 |
+| **CodeFix model** | (not set) | The model the CodeFix agent runs on. Account-wide like the one above. It needs a strong model that supports tool calls, and CodeFix does not start without it |
+| **Priority Board: findings the AI reviews** | 150 | How many findings a triage run reviews with the AI. 0 ranks every finding with no AI review and needs no Triage review model |
+
+> There is no per-project CypherFix model: both models belong to your account, and triage and CodeFix run on the **project owner's** models and keys. A CypherFix model saved on a project before this change is ignored.
 
 > **Important:** If any required setting is missing, the CodeFix button on remediation details will be disabled with an alert listing exactly which fields need to be filled in.
 
@@ -114,6 +118,11 @@ items are pending or already being worked on. If something is blocking a run
 (a version activation, or another run already going) it says so and the button
 is disabled.
 
+If the run would review findings and you have no **Triage review** model yet,
+the model picker opens before the dialog. Once you pick one, the dialog names
+it as the model that will review. With **Priority Board: findings the AI
+reviews** at 0, no model is asked for.
+
 > The same button, with the same dialog, is on the [Priority Board](Priority-Board).
 > It is one job: whichever page you start it from, both update.
 
@@ -128,27 +137,42 @@ A modal overlay appears showing real-time triage progress:
 
 ### Triage Phases
 
-One run, five steps. Only the last one writes anything.
+One run. Only the last step writes findings.
 
 | Phase | What happens | AI? |
 |---|---|---|
 | **Authorizing** | Checks the project is yours, that no version activation is in progress, and that no other run is already going. Nothing is read until this passes | no |
 | **Scoring** | Reads the project's facts once (which hosts are live, which ports an active scan found, which packages are actually served, what the agent proved), then one row per finding, and scores each out of 100 | no |
 | **Grouping** | Findings that share a fix become one group: one CVE on three hosts, or every advisory on one package | no |
-| **Reviewing (n/N)** | The model reads the evidence behind each finding it can judge and corrects the four factors. Every quote it gives is checked | yes |
+| **Reviewing (n/N)** | The model reads the evidence behind each finding it can judge that has no still-valid review, and corrects the four factors. Every quote it gives is checked | yes |
 | **Writing fix items (n/N)** | One item per group, in the same order as the board. The fields are computed; only the wording comes from the model | yes |
 | **Publishing** | The ranking is written to the graph and the fix list is upserted, both at once | no |
 
 **Nothing is written until Publishing.** Stop a run before then and your previous
-ranking and fix list are exactly as they were.
+ranking and fix list are exactly as they were. Once it is publishing, Stop is
+refused: stopping halfway would leave the board and the fix list disagreeing.
+
+**Runs can also start over MCP.** An external agent holding one of your access
+tokens with the opt-in `triage:run` permission can start or stop a run; the
+dashboard then shows **Started over MCP · rdmn_mcp_…**. Runs an agent starts are
+spaced 30 minutes apart per project, capped at 12 a day, and review at most 1,000
+findings. See [Priority Board: Triage from an external agent](Priority-Board#triage-from-an-external-agent-mcp).
+The CypherFix page shows a run started anywhere else as soon as you open it.
 
 Findings the model cannot usefully judge never reach it: a missing security
 header is a fact, and a dependency advisory's evidence is the advisory text
 rather than anything about your target. On a real project that is most of the
 graph, which is where the cost would otherwise go.
 
-Findings whose evidence has not changed since the last review are reused and
-cost nothing.
+A review lasts while its evidence is unchanged, so a later run keeps it and it
+costs nothing.
+
+**Where a fix item's text comes from.** A fix item's solution and evidence come
+from the built-in AI's review only. An external agent's review over MCP can move a
+finding's score, but its text never reaches a fix item, and so never reaches the
+CodeFix agent. And an agent's **false positive** keeps its finding in the fix
+group: only your own False positive, or the built-in review's, takes a finding out
+of its fix item.
 
 ### What You See During Triage
 
@@ -262,6 +286,8 @@ At the bottom of the detail view, the CodeFix section shows one of these states:
 
 1. From the remediation detail view, click **"Start CodeFix Agent"**
 2. You'll be taken to the **DiffViewer** — a full-screen activity log view
+
+The first time, before anything starts, you are asked to choose your **CodeFix** model; it is saved to your account ([Models by feature](Global-Settings#models-by-feature)). CodeFix never starts without one, and never on a default. Choose a strong model that supports tool calls: the agent works entirely through the tools listed below. If the provider refuses the model, *Your model X could not be used* appears and the picker opens again.
 
 <!-- Screenshot: cypherfix-codefix-start.png — The DiffViewer showing the header with back button, remediation title, and stats, plus the activity log starting with the cloning phase -->
 ![CodeFix Starting](images/cypherfix-codefix-start.png)
@@ -472,6 +498,10 @@ You can re-run triage at any time to pick up new findings:
 - After updating the target application and wanting to verify fixes
 
 The triage agent is smart enough to skip issues that already have existing remediations, avoiding duplicates.
+
+A finding's review is kept while its evidence is unchanged. After you switch the Triage review model, the next run reviews the built-in AI's reviews again, once; an external agent's review is never re-reviewed by a run.
+
+**Muted findings leave triage.** At the next run, a fix item whose findings are all muted is removed if nobody has touched it, or kept with no live findings if someone owns it. [Multi mute](Muted-Nodes#multi-mute) says how many fix items will update when you close it.
 
 ---
 

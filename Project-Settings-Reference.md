@@ -2273,7 +2273,9 @@ Configure CypherFix automated vulnerability remediation. These settings control 
 | Default Branch | main | Base branch for creating fix branches |
 | Branch Prefix | cypherfix/ | Prefix for auto-created fix branches (e.g., `cypherfix/fix-sqli-42`) |
 | Require Approval | true | Pause before each code edit for human review. When disabled, blocks auto-accept after 5 minutes |
-| LLM Model Override | (Agent default) | Use a specific model for CodeFix instead of the model configured in Agent Behaviour |
+| Triage review model | (not set) | Account-wide, not per project: the model that reviews the top findings and words the fix list. The same setting as Global Settings → LLM Providers → [Models by feature](Global-Settings#models-by-feature). Needed only when the review budget below is above 0 |
+| CodeFix model | (not set) | Account-wide, like the one above: the model the CodeFix agent runs on. CodeFix does not start without it |
+| Priority Board: findings the AI reviews | 150 | How many findings a triage run reviews with the AI. 0 ranks every finding without AI review and needs no Triage review model |
 
 > See [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) for the full usage guide.
 

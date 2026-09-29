@@ -458,7 +458,7 @@ Every node table — the three base views above and the Red Zone finding tables 
 | Column | Where | What it does |
 |---|---|---|
 | **Node ID** | Leftmost, always shown | The node's internal graph id: `id(n)` in Cypher, the same number the [Node Drawer](#node-drawer) shows. **Click it to copy.** It is the handle for pointing at a row from outside the table: paste it to the [AI Agent](AI-Agent-Guide) or an external agent connected over [MCP](MCP-Server) ("what is node 1234 connected to?"). It is carried into the table exports too. |
-| **Mute** | Rightmost | The same **Mute** as the [Priority Board](Priority-Board): hides a noisy finding from the graph, reports and the agent, restorable from [Muted Nodes](Muted-Nodes). Only findings can be muted — on an asset row (IP, domain, port, technology…) the button is disabled and its tooltip says why. It is also disabled while you view a [saved version](Scan-Timeline), which is read-only. |
+| **Mute** | Rightmost | The same **Mute** as the [Priority Board](Priority-Board): hides a noisy finding from the graph, reports and the agent, restorable from [Muted Nodes](Muted-Nodes). Only findings can be muted — on an asset row (IP, domain, port, technology…) the button is disabled and its tooltip says why. It is also disabled while you view a [saved version](Scan-Timeline), which is read-only. Next to it, **Multi** mutes this finding and others like it in one go, from AI suggestions you confirm; see [Multi mute](Muted-Nodes#multi-mute). |
 
 > **A Node ID is for pointing, not for storing.** A rescan, an import or a version activation deletes and recreates nodes, and Neo4j reuses freed ids, so an id is only good for the graph as it is now. Don't save it in notes or tickets as a permanent reference.
 >
@@ -693,6 +693,7 @@ The **Basic Info** header carries a row of square icon buttons that act on the s
 | **Copy context** (copy icon) | Copies an LLM-ready Markdown description of the node to your clipboard — see below |
 | **Ask agent** (robot icon) | Opens a fresh AI Agent session focused on this node; a modal asks what you want the agent to do, then sends your request together with the node's full context as the first message. See [Start a session from a graph node](AI-Agent-Guide#starting-a-session-from-a-graph-node). Hidden while you view a [saved version](Scan-Timeline) — the agent only ever runs against the active graph |
 | **Mute** (eye-off icon) | Hides a noisy finding from the graph, reports and the agent, exactly as the Priority Board's Mute does; restore it from [Muted Nodes](Muted-Nodes). Only findings can be muted — on an asset row (IP, domain, port, technology…) the button is disabled and its tooltip says why. Hidden on a saved version. See [Priority Board](Priority-Board) |
+| **Multi** (next to Mute) | Finds the other findings of the same kind you would mute for the same reason, using your Multi mute model, and lets you mute them together with this one. Not available on assets, on a saved version, on GVM exploits or on JS file containers. See [Multi mute](Muted-Nodes#multi-mute) |
 | **Delete** (trash icon) | Permanently removes the node and its relationships from the graph, after a confirmation. Shown for every node **except** Domain and Subdomain (the recon roots), and hidden on a saved version |
 
 ### Copy context (for an external agent)

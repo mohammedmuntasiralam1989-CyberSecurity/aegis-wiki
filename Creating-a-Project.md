@@ -392,7 +392,8 @@ Configure CypherFix automated vulnerability remediation:
 - **Default Branch** — base branch for fix branches (default: `main`)
 - **Branch Prefix** — prefix for auto-created branches (default: `cypherfix/`)
 - **Require Approval** — pause before each code edit for human review
-- **LLM Model Override** — use a specific model for CodeFix
+- **Triage review model** and **CodeFix model** — the models triage and CodeFix run on. They belong to your account, not the project: the same pickers are in Global Settings → LLM Providers → [Models by feature](Global-Settings#models-by-feature), and a change applies to all your projects
+- **Priority Board: findings the AI reviews** — how many findings a triage run reviews with the AI; 0 needs no Triage review model
 
 > See [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) for the full usage guide, and [Project Settings Reference > CypherFix Configuration](Project-Settings-Reference#cypherfix-configuration) for all parameters.
 

@@ -26,6 +26,80 @@ Click **Add Provider** to register a new provider. Choose the type (OpenAI, Anth
 
 > For full details on supported providers, model discovery, and setup guides, see [AI Model Providers](AI-Model-Providers).
 
+### Models by feature
+
+Below the providers list, **Models by feature** chooses the model for each AI feature other than the agent itself. Each feature runs on its own model, chosen once for your account and used in all your projects. A feature never borrows the project's agent model, another feature's model or a hidden default.
+
+The section shows one tile per feature, four to a row (two on a narrow window, one on a phone). Each tile has the feature's description, a model picker listing your providers' models, a status chip, a hint on the size of model it needs, and **Also in:**, the other places that change the same setting. A pick is saved at once; the **×** next to the picker clears it.
+
+| Chip | Meaning |
+|---|---|
+| **Set** | The feature runs on this model |
+| **Not set** | The feature asks for a model the first time you use it. The Tradecraft section picker, which is optional, picks pages by text match instead |
+| **Provider removed** | The saved model is not among your providers' models any more. The feature asks for a new one the next time it runs |
+
+With no provider yet, the section shows *Add an LLM provider above to choose models for these features*. If the model list cannot be loaded, each tile shows its saved model read-only, with **Retry**.
+
+| Feature | What it does | Hint on the tile | Asks for a model |
+|---|---|---|---|
+| **Triage review** | Checks each finding's evidence and words the fix list | A small or mid-size model is enough. Not needed when the review budget is 0 | When you start a triage run that reviews findings |
+| **CodeFix** | The coding agent that writes the fix and opens the pull request | Needs a strong model that supports tool calls | When you start the CodeFix agent |
+| **Multi mute** | Finds the findings like the one you mute and groups them | A small or mid-size model is enough | When you press **Multi** next to a Mute button |
+| **Report narratives** | Writes the prose sections of the pentest report | A mid-size model that writes well | When you press **Generate Report** |
+| **RoE parsing** | Reads a Rules of Engagement document and fills the project settings | A strong model with a long context (documents up to 50,000 characters) | When you press **Upload & Parse Document** |
+| **Recon preset generator** | Turns a plain description into a recon preset | A mid-size model. AWS Bedrock isn't supported here | When you press **Generate** in the Generate with AI dialog |
+| **Command whisperer** | Turns a plain-English request into a shell command in session terminals | A small model is enough | When you send a request from a session terminal |
+| **Tradecraft section picker** | Picks which page of a Tradecraft resource the agent reads | The smallest model is enough: it answers with one number. Not set: pages are picked by text match | Never while the agent runs. Saving a Tradecraft resource offers to pick one |
+
+#### The first time a feature runs
+
+A feature with no model asks for one before it does anything. The dialog **Choose a model for &lt;feature&gt;** lists only the models that feature can use, with the tile's hint. **Save and continue** saves the pick to your account and carries on with what you were doing; **Cancel** stops it. Multi mute asks inside its own dialog, with **Save and run**. Nothing is filled in for you, so each feature asks once, unless you set them all here first.
+
+With no provider yet, the dialog says **You have no LLM provider yet**, with **Add provider** (it opens this tab in a new browser tab) and **Check again** for when you have added one. When none of your models suits the feature, for example only AWS Bedrock models for the Recon preset generator, it says **None of your models can run &lt;feature&gt;**.
+
+Each feature also shows its model where it is used, with a link that opens the same picker:
+
+| Where | What it shows |
+|---|---|
+| Project settings → **Engagement Record**, next to **Upload & Parse Document** | **Model: X · Change** (RoE parsing) |
+| The **Generate with AI** dialog of the recon presets | **Model: X · Change** (Recon preset generator) |
+| The **Reports** page, next to **Generate Report** | **Narratives model: X · Change** |
+| Session terminals, under the Command Whisperer input | **Model: X · Change** |
+| The Multi mute dialog | **Model: X · Change** |
+| Project settings → **CypherFix Settings** | Two pickers, **Triage review model** and **CodeFix model**, marked *Applies to all your projects · also in Global Settings → LLM Providers* |
+
+With no model saved, the line reads *not set* and the link reads **Choose**.
+
+#### Notes on single features
+
+- **Triage review** is needed only when a run reviews findings, that is when **Priority Board: findings the AI reviews** is above 0 in the project's CypherFix settings. With a budget of 0 and no model, triage still ranks every finding and writes the fix list in its standard wording, and asks for nothing. With a model set, the model reviews the findings and also words the fix list. After you switch models, the next run reviews the findings again once, because a review is reused only by the model that made it. See [Which model runs it](Priority-Board#which-model-runs-it).
+- **CodeFix** does not start without its model. There is no per-project CypherFix model any more: a value saved on a project earlier is ignored.
+- **Tradecraft section picker** is optional and has no default: with none set, the page is picked by text match. It never falls back to the agent's model. See [Section picker](Tradecraft-Lookup#section-picker).
+
+#### Whose keys a feature spends
+
+Each feature runs on the providers and keys of the person it runs for: yours for what you start, and the **project owner's** for Triage review and CodeFix, which run for the project. An admin acting as a user runs on that user's models and keys. A model has to name a provider that still exists: a `custom/…` model whose provider was deleted is never swapped for another of your custom providers; the feature asks for a new model instead.
+
+#### When a feature cannot run
+
+| Message | What it means | What to do |
+|---|---|---|
+| *Your model X could not be used* | The provider refused the model or the key, or the provider is gone. Its own error text goes to the agent log, with keys redacted, and is never shown | The model picker opens: choose another model, or fix the provider above |
+| *Couldn't load your LLM providers, try again* | The agent could not read your provider list | Try again |
+| *The agent service isn't running* | The webapp could not reach the agent | Start the stack (`./redamon.sh up`) |
+| *The model took too long, try again* | The model did not answer in time | Try again, or choose a faster model |
+| *The agent is older than the webapp: rebuild it* | The agent image was built before this feature | Rebuild the agent and the webapp together (`./redamon.sh update`) |
+
+#### Not in this grid
+
+These keep their own settings:
+
+- the agent's model (project settings → **Agent Behaviour**), which also answers plain-English graph queries;
+- the recon AI pipeline model;
+- the target guardrail;
+- each Tradecraft resource's own model, used when the resource is verified;
+- the models a new project starts with, and the AI Attack Surface judge.
+
 ---
 
 ## API Keys
@@ -361,6 +435,8 @@ The presets are grouped by type below. Use this list to understand which resourc
 
 > **Why no "type" field?** Resource type is **always auto-detected at verify time** from the homepage HTML. A manual override would let users misclassify a site (e.g. mark a generic blog as `mkdocs-wiki`), which then breaks the sitemap builder. The chip on each Quick Add row is a hint, not a setting.
 
+> **The section picker model.** When you save a resource and have no **Tradecraft section picker** model yet, the form offers to pick one: *Optional. This model picks which page of a long resource the agent reads; without one, pages are picked by text match. Cancel saves the resource either way.* It asks at most once per page load. The pick is saved to your account, in [Models by feature](#models-by-feature), not to the resource.
+
 ### Resource type differences
 
 The six resource types are not interchangeable — each one drives a different sitemap-extraction strategy, a different cache TTL, and a different at-query-time fetch path. Pick the right type or, equivalently, pick a URL whose homepage will trigger the right detector.
@@ -412,7 +488,7 @@ The agentic-crawl loop and the cache layer expose four knobs in the project's [P
 | `TRADECRAFT_CRAWL_TIME_BUDGET_SEC` | 180 | Wall-clock budget per crawl |
 | `TRADECRAFT_CRAWL_MAX_DEPTH` | 3 | Max link depth from the homepage |
 
-Plus three runtime knobs:
+Plus four runtime knobs:
 
 | Setting | Default | Effect |
 |---------|---------|--------|
@@ -420,7 +496,8 @@ Plus three runtime knobs:
 | `TRADECRAFT_FETCH_TIMEOUT` | 30 | HTTP timeout (seconds) for Tier 1 / Tier 2 fetches |
 | `TRADECRAFT_TIER2_THRESHOLD_BYTES` | 800 | Tier-1 response size below which the tool escalates to Playwright |
 | `TRADECRAFT_DEFAULT_TTL_SEC` | 86400 | Fallback cache TTL when both type-default and per-resource override are zero |
-| `TRADECRAFT_SECTION_PICKER_MODEL` | `claude-haiku-4-5-20251001` | Small model used for the at-query-time "which page best answers this?" decision |
+
+The model for the at-query-time "which page best answers this?" decision is not a setting here: it is the **Tradecraft section picker** in [Models by feature](#models-by-feature), chosen once for your account. `TRADECRAFT_SECTION_PICKER_MODEL` no longer exists.
 
 ---
 

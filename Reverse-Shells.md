@@ -44,7 +44,9 @@ The terminal supports:
 
 ## Command Whisperer
 
-Above the terminal command input sits the **Command Whisperer** — an AI-powered input where you describe what you want in plain English, and the project's LLM translates it into the correct command for the current shell type.
+Above the terminal command input sits the **Command Whisperer** — an AI-powered input where you describe what you want in plain English, and your **Command whisperer** model translates it into the correct command for the current shell type.
+
+The model is yours, not the project's: it is chosen once for your account, runs on your own provider keys, and a small model is enough. The first time you send a request, you are asked to choose one. Under the input, **Model: X · Change** shows it and lets you switch; it is also in [Global Settings → LLM Providers → Models by feature](Global-Settings#models-by-feature).
 
 For example:
 - *"list all files containing passwords"* → `search -f *password*` (meterpreter) or `find / -name "*password*" 2>/dev/null` (shell)
