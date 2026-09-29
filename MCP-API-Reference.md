@@ -1195,7 +1195,7 @@ Rename, re-describe, or change the values of a preset YOU saved. `settings` is m
 
 Built-in presets cannot be changed: copy one with create_recon_preset({fromPresetId}) and change the copy. A call that changes nothing is refused rather than reported as done.
 
-Projects that already loaded the preset keep the settings it produced then; nothing is re-applied. Every write is a compare-and-swap on the preset's updatedAt.
+Projects that already loaded the preset keep the settings it produced then; nothing is re-applied. A rename renames their "Preset applied" badge too (`badgesRenamed`). Every write is a compare-and-swap on the preset's updatedAt.
 
 #### Arguments
 
@@ -1288,7 +1288,7 @@ Projects that already loaded the preset keep the settings it produced then; noth
 **Permission:** `preset:write`  
 **Behaviour:** changes state, may overwrite or discard existing state, idempotent
 
-Delete a preset YOU saved. Built-in presets cannot be deleted. Projects that loaded it keep their settings.
+Delete a preset YOU saved. Built-in presets cannot be deleted. Projects that loaded it keep their settings; their "Preset applied" badge is cleared (`badgesCleared`).
 
 There is no undo on this surface: the audit log keeps what the preset held, and that is the only way back. Refused if the preset changed since you read it.
 
@@ -3146,6 +3146,8 @@ Change the target LISTS of a project that already exists - the ones the project 
 domainBatchHosts replaces a domain-batch project's host list (only on a project created in batch mode); the grouping is re-derived here, and every root goes through the permanent guardrail. gvmScanTargets is both, ips_only or hostnames_only. GitHub names and the supply-chain repository are validated as the form validates them.
 
 On a THIRD-PARTY engagement a widening - a new batch host or root, a new GitHub organisation, more repositories, a new supply-chain organisation or repository - is refused unless `authorization` records what authorized the wider scope, in the same transaction. Passing `authorization` needs the engagement:authorize permission too. Removals and narrowing need neither.
+
+A batch that gains hosts also PAUSES the project's scan schedules in the same transaction, so no unattended run reaches the new hosts first; the result lists them in `pausedSchedules`, and only a person re-enables them, in the Scans tab.
 
 Refused while anything reads or writes this project's graph. A compare-and-swap on the project's updatedAt. Applies to the NEXT scan: call preflight_scope_check afterwards and report what it says.
 

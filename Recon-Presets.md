@@ -113,6 +113,8 @@ If something else changed the project while you had the settings page open (an M
 
 While the project's saved settings still match the loaded preset, a **Preset applied** badge with a check mark and the preset's name shows at the right end of the tab bar. Change any preset setting and save (Update Settings, a workflow toggle, or an MCP write) and the badge disappears; the target, the RoE and the project name do not count, because they are not part of a preset.
 
+The badge follows the preset it names. Rename one of your presets and the badge on every project that loaded it shows the new name; delete it and those badges go away, while the projects keep their settings. Changing a preset's values leaves the badge where it is: it says the project still holds what loading that preset produced. A badge from before this release keeps the name it was written with, and one that disappeared when two settings left presets (the MCP sandbox switch and graph writes) shows again.
+
 <!-- Screenshot: recon-preset-my-presets.png -- The "My Recon Presets" tab showing saved presets with name, description, date, and the "Generate with AI" button -->
 ![My Recon Presets](images/recon-preset-my-presets.png)
 
@@ -124,7 +126,7 @@ With more than 10 saved presets, both lists show a **Filter by name** box, and t
 
 ### Deleting a Preset
 
-Click the **trash icon** on any user preset card. A confirmation dialog appears before the preset is permanently deleted.
+Click the **trash icon** on any user preset card. A confirmation dialog appears before the preset is permanently deleted. Projects that loaded it keep their settings and lose only its **Preset applied** badge.
 
 ---
 

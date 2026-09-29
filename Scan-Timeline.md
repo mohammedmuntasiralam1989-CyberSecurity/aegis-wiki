@@ -234,6 +234,8 @@ Under **Scheduled scans**, fill in the form:
 | **State** | **Enabled** or **Disabled**. |
 | **Actions** | Pause/resume (disable/enable) and **Delete**. Deleting a schedule keeps its past runs in the history. |
 
+A schedule you did not disable can also read **Disabled** because an MCP agent added hosts to a batch project's host list: that pauses every enabled schedule of the project, so no unattended run reaches the new hosts before you have looked at them. Check the host list, then resume the schedules. See [MCP Server](MCP-Server#update_project_scope-changing-a-projects-target-lists).
+
 ### Scan queue
 
 The **Scan queue** section is the live view: everything running or waiting for this project **right now**, of every scan type — full recon, partial recon, GVM, GitHub hunt, Secret Multiscanner (one entry per source), supply chain (including per-repo org batch items) and AI attack surface.

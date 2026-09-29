@@ -198,6 +198,7 @@ What keeps it safe:
 - **An agent-written preset is badged.** In **My Presets** and in the preset picker, a preset an agent wrote last shows **Edited by an MCP agent**, with the token's prefix, until a person saves it again. A person applying a preset later can see where it came from before trusting it.
 - **Presets are yours alone.** Another account's preset id answers exactly like one that does not exist.
 - **Every change is audited** with a before and an after, and deleting a preset keeps what it held in the audit log. That is the only way back: there is no undo here.
+- **The badge follows the preset.** Renaming a preset renames the **Preset applied** badge on the projects that loaded it (`badgesRenamed`), and deleting one clears it (`badgesCleared`). Their settings do not move either way.
 
 Holding both `preset:write` and `preset:apply` amounts to *Change recon tuning settings* over every field a preset covers, which is why neither is ticked for you except by *Research and training*.
 
@@ -209,6 +210,7 @@ A project's target domain, address list and targeting mode are fixed when it is 
 - **Validated like the form.** The GVM strategy is `both`, `ips_only` or `hostnames_only`. GitHub names follow GitHub's rules, and a repository list holds repository names only. A supply-chain repository must be on github.com or a GitHub Enterprise host you registered.
 - **Widening a third-party engagement needs a record of what authorized it.** A new host or root, a wildcard, a new GitHub organisation, more repositories, or a new supply-chain organisation or repository is refused unless the call carries an `authorization`, written in the same transaction. Passing one also needs *Record what authorized an engagement*. Removing targets needs neither.
 - **Refused while anything reads or writes the graph**, and a new root is added to the graph right away so a partial recon can target it.
+- **A batch that gains hosts pauses the project's scheduled scans**, in the same write. A scheduled scan is a full recon of the whole batch that nobody watches start, so it must not be the first thing to reach a host an agent added. The answer lists them in `pausedSchedules`; turn them back on in the **Scans** tab once you have looked at the new scope. Removing hosts and changing the other scanners' targets pause nothing.
 
 A token holding both *Change an existing project's target lists* and *Record what authorized an engagement* can record an authorization for any document and widen with it. That claim carries the token's id, so it is attributable, but nothing can verify it. Give both only to an agent you would trust to widen an engagement.
 
@@ -728,7 +730,7 @@ That is the same position RedAmon's in-app agent is in, and it is why the permis
 
 - **Start a scan while you are working.** If you have the in-app agent open on that project, a triage run going, or Mute Rules being applied, `start_recon` refuses. A full scan rebuilds the graph from scratch and would pull it out from under you.
 - **Change settings mid-scan.** Recon reads its settings once, when the scan container starts. A change made afterwards would do nothing, so the tool says so instead of reporting a success that is not one.
-- **Apply a preset or change a target list while the graph is in use.** `apply_recon_preset` and `update_project_scope` refuse while a scan, a triage run or an in-app agent session is running, because the agent re-reads project settings on every turn.
+- **Apply a preset or change a target list while the graph is in use.** `apply_recon_preset` and `update_project_scope` refuse while a scan, a triage run or an in-app agent session is running, because the agent re-reads project settings on every turn. A session counts only while the agent confirms it is running: one left marked as running by an agent that restarted mid-run is cleared the next time anything checks, instead of locking the project. If the agent cannot be reached, the session still counts, and the refusal says to check the agent.
 - **Overwrite a change it has not seen.** Every settings, preset and target-list write checks the project's or preset's `updatedAt` and answers `conflict` if it moved. The project form does the same in the other direction: a form left open answers **This project changed since you opened it** on save instead of reverting what an agent changed.
 - **Answer "nothing found" when it means "could not ask".** If the orchestrator is unreachable, status comes back as *unknown*, never *not running*. If the graph cannot be read, that is an error, never an empty result.
 - **Compare a graph that moved while it was reading it.** Swapping a saved version in is not atomic, so a comparison that straddled one would report your whole attack surface as deleted. `compare_scan_versions` checks before and after, and refuses rather than returning a difference that never existed.
