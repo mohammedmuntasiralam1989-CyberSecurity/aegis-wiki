@@ -110,6 +110,11 @@ Once configured, a badge below the field shows the total key count and rotation 
 
 **Check API usage** (in the API Keys header, and on the LLM Providers tab) checks every saved credential in one click: the API keys, every rotation key on its own, the GitHub tokens, the Secret Multiscanner credentials and your LLM providers. Empty fields are skipped. For each key the report says what the provider told us: plan, used, limit, remaining and the next reset.
 
+<!-- Screenshot: api_keys_usage_report_button.png — The API Keys header with Check API usage (15 keys) and Last report next to Download Template / Import Keys -->
+![Check API usage and Last report in the API Keys header](images/api_keys_usage_report_button.png)
+
+The button says how many keys a check would cover, rotation keys included (**Check API usage (15 keys)**). Once a report exists, **Last report · &lt;date&gt;** appears next to it. While a check runs the button reads **Checking… since &lt;time&gt;**; closing the report window does not stop the check, and the page picks up the result when it lands.
+
 It calls **only account and usage endpoints** and never runs a search. The keys never reach your browser: the webapp makes the calls and returns numbers, plan names and the last 4 characters of each key.
 
 The report groups the keys into:
@@ -121,7 +126,37 @@ The report groups the keys into:
 | **Valid, no usage API** | The key works, but the provider exposes no quota to a normal key. |
 | **Not checked** | No call was made, and the row says why: checking would spend credits, the key needs a paid plan to check, a companion value is missing, or there is no account API. |
 
-**Saved report.** The report is saved (one per user). **Last report · <date>** reopens it at any time. A new check replaces it after you confirm; the previous report cannot be recovered. A check runs at most once a minute. If your keys change after a report, it says so.
+The counters at the top of the report (errors, usage, valid, not checked) jump to their section.
+
+#### Reading the report
+
+<!-- Screenshot: api_usage_report.png — The report: a FOFA timeout in Errors, then two Shodan rows (primary and rotation #1) and urlscan.io under Usage reported -->
+![API usage report](images/api_usage_report.png)
+
+Each row is **one key**:
+
+- **Header**: the service, the key's last 4 characters, which key it is (**primary**, or **rotation #1**, **#2**, ... for the Key Rotation list) and a status badge: **OK**, **Low**, **Exhausted** or **Valid**, the error in words, or why it was not checked.
+- **Plan**: the plan or account type the provider reported.
+- **Meters**: what is left out of the limit and its window (per hour, day, month, or a balance), with a bar, and when it resets. **estimated** means the reset date was computed from the provider's documented rule (for example the 1st of the month) because the answer did not include it. **not in plan** means the plan includes none of that quota: it never counts as exhausted. **unlimited** and **not reported** say what the provider did not give a number for.
+- **Show N more meters**: secondary meters, such as short per-minute windows or quotas of other products on the same account. They never change the badge.
+- **Footer**: what the check itself cost (almost always nothing) and a link to the provider's dashboard.
+
+Error rows add the provider's own message (with the key and any email address removed), the HTTP status or provider code when there is one, and what to do next.
+
+In the screenshot:
+
+- **FOFA** did not answer within 10 s. The key may be fine: the row says to try again later.
+- **Shodan** appears twice because a rotation key is configured. The primary key is on the free **oss** plan, which has no query credits (**not in plan**, so still **OK**). **rotation #1** is a different account whose 100 monthly query credits are used up, so it is **Exhausted**. Rotation keys usually belong to separate accounts, each with its own quota, so each gets its own row: a healthy primary says nothing about the others.
+- **urlscan.io** reports its daily quotas; the search, public scan and private scan limits are shown, and 27 more product quotas sit behind **Show 27 more meters**.
+
+A few rules worth knowing:
+
+- **Top-ups.** When a plan quota is used up but a top-up still pays for calls (SerpAPI extra credits, Tavily pay-as-you-go, ZoomEye-Points, ViewDNS prepaid queries), the row is **Low**, not **Exhausted**, and a note says the calls now spend the top-up.
+- **Censys Organization ID.** A Starter or Enterprise token without its Organization ID, or with a wrong one, is reported as **Not allowed for this key or plan**: the token itself works, the Organization ID is what to fix.
+- **Secret Multiscanner GitHub token.** It is checked against github.com. A token you use with a GitHub Enterprise endpoint set in a Multiscanner scan shows as rejected there, and the row says why.
+- **LLM Providers tab.** Each provider card shows the last report's verdict for it, such as **Balance $12.40 · 2 hours ago**. After you change that provider's key, region or base URL, the card says **Key changed since the last check** instead.
+
+**Saved report.** The report is saved (one per user). **Last report · &lt;date&gt;** reopens it at any time. A new check replaces it after you confirm; the previous report cannot be recovered. A check runs at most once a minute. If your keys change after a report, it says so.
 
 **Running scans.** If a scan or the agent is running on one of your projects, the check asks first: its calls can push the scan's Shodan, Censys, FOFA, Netlas or OTX requests into rate limits, and a rate-limited scan skips results.
 
@@ -141,7 +176,7 @@ The report groups the keys into:
 
 **Small disclosed costs.** A few checks use something, and the report says so on the row: NVD uses 1 of the 50 requests a key gets per rolling 30 s; ProjectDiscovery uses 1 request of its per-minute vulnx window; Postman counts 1 call toward the month's Postman API calls. For SecurityTrails, ViewDNS, Onyphe, OTX, Vulners and Qianxin Hunter the provider does not document the cost of its account endpoint (Netlas and ZoomEye do not either, but their counters were checked not to move).
 
-**Air-gapped hosts.** Set `API_USAGE_CHECK_ENABLED=false` in `.env` and restart the webapp to switch the check off (the webapp then makes no provider call). The last saved report stays readable.
+**Air-gapped hosts.** Set `API_USAGE_CHECK_ENABLED=false` (or `0`, `no`, `off`, in any case) in `.env` and restart the webapp to switch the check off (the webapp then makes no provider call). The last saved report stays readable.
 
 ---
 
