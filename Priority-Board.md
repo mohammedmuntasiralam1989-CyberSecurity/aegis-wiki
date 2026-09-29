@@ -41,6 +41,7 @@ ranking.
   - [The Verdict column, in detail](#the-verdict-column-in-detail)
   - [The Signals column, in detail](#the-signals-column-in-detail)
   - [The row actions](#the-row-actions)
+  - [Mute outside the board](#mute-outside-the-board)
   - [Where muted findings went](#where-muted-findings-went)
 - [Running the Priority Board](#running-the-priority-board)
   - [Which model runs it](#which-model-runs-it)
@@ -299,15 +300,16 @@ Above the table, one chip per tier (**Act now**, **Act soon**, **Plan**,
 
 | # | Column | What it holds |
 | --- | --- | --- |
-| 1 | **#** | Rank **within its section**, so the first row of Ranked is 1. Not a stable id. |
-| 2 | **Finding** | Its name, or its id when it has no name. A **from &lt;date&gt;** tag appears here when the row was scored by an **older run** than the newest one on the board, which is how you spot a finding a scan added after the last triage. |
-| 3 | **Type** | The node label: `Vulnerability`, `Secret`, `GithubSecret`, `GithubSensitiveFile`, `MultiscannerFinding`, `JsReconFinding`, `MalPackageFinding`, `ExploitGvm`. |
-| 4 | **Score** | The 0-100 number, its tier chip, and the four factors underneath. Detailed below. |
-| 5 | **Verdict** | What the AI concluded, or your own decision. Detailed below. |
-| 6 | **Signals** | The named facts behind the factors, as chips. `-` when none applied. |
-| 7 | **Where** | The host the model actually scored against. Falls back to the finding's location, then `-`. |
-| 8 | **Why** | The one-sentence reason, plus a **fix lever** chip naming what would resolve it. `-` when the run wrote none. |
-| 9 | *(actions)* | **Real**, **False**, **Mute**. |
+| 1 | **Node ID** | The finding's graph id, pinned leftmost. Click to copy, then hand it to the agent or an [MCP](MCP-Server) client. Not stable across rescans; see [Node ID and Mute columns](Red-Zone#node-id-and-mute-columns). |
+| 2 | **#** | Rank **within its section**, so the first row of Ranked is 1. Not a stable id. |
+| 3 | **Finding** | Its name, or its id when it has no name. A **from &lt;date&gt;** tag appears here when the row was scored by an **older run** than the newest one on the board, which is how you spot a finding a scan added after the last triage. |
+| 4 | **Type** | The node label: `Vulnerability`, `Secret`, `GithubSecret`, `GithubSensitiveFile`, `MultiscannerFinding`, `JsReconFinding`, `MalPackageFinding`, `ExploitGvm`. |
+| 5 | **Score** | The 0-100 number, its tier chip, and the four factors underneath. Detailed below. |
+| 6 | **Verdict** | What the AI concluded, or your own decision. Detailed below. |
+| 7 | **Signals** | The named facts behind the factors, as chips. `-` when none applied. |
+| 8 | **Where** | The host the model actually scored against. Falls back to the finding's location, then `-`. |
+| 9 | **Why** | The one-sentence reason, plus a **fix lever** chip naming what would resolve it. `-` when the run wrote none. |
+| 10 | *(actions)* | **Real**, **False**, **Mute**. |
 
 ### The Score column, in detail
 
@@ -468,6 +470,15 @@ cannot invent one.
 Both verdict buttons also teach the board: each click is counted against the
 **detector** that produced the finding, and shifts the **real** factor for that
 detector on your future runs.
+
+### Mute outside the board
+
+The board's **Mute** is not the only one. The same button sits in the
+[Node Drawer](Red-Zone#node-drawer) and as the rightmost column of every node
+table (All Nodes, Node Inspector, JS Recon and the Red Zone tables); see
+[Node ID and Mute columns](Red-Zone#node-id-and-mute-columns). It asks for the
+same confirmation and does the same thing, so a finding muted anywhere shows up
+in [Muted Nodes](Muted-Nodes).
 
 ### Where muted findings went
 

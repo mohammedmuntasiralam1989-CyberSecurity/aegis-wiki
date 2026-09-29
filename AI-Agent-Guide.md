@@ -85,6 +85,7 @@ The agent can handle a wide range of queries:
 - *"Show me all open ports on the subdomains"*
 - *"Find all endpoints with injectable parameters"*
 - *"Summarize the attack surface for this project"*
+- *"What is node 1234, and what is it connected to?"* — paste the **Node ID** from any table's leftmost column (see [Node ID and Mute columns](Red-Zone#node-id-and-mute-columns)); the agent looks it up without needing its type
 
 **Exploitation requests:**
 - *"Exploit CVE-2021-41773 on the Apache server"*

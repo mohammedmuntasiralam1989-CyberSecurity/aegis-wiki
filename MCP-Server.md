@@ -391,8 +391,9 @@ It is exactly as safe as the natural-language path, because both end in the same
 
 1. **Writes are refused.** `CREATE`, `MERGE`, `SET`, `DELETE`, `REMOVE`, `DROP`, `LOAD CSV` and similar are rejected before anything runs. On top of that, the database session itself is opened **read-only**, so even a cleverly disguised write is refused by Neo4j.
 2. **Every node needs a label.** A bare `MATCH (n)` that dumps the whole graph is refused.
-3. **Procedures are blocked.** `CALL` is limited to a few read-only schema procedures. Anything like `apoc.cypher.run("...")`, which would hide a second query inside a string, is refused.
-4. **Every node pattern is rewritten to your project.** Your query:
+3. **Procedures and APOC functions are blocked.** `CALL` is limited to a few read-only schema procedures. Anything like `apoc.cypher.run("...")`, which would hide a second query inside a string, is refused, and so is any other `apoc.*` call, including the **function** forms that need no `CALL` (`apoc.cypher.runFirstColumn*`, `apoc.load.*`).
+4. **Variable-length paths are refused.** A `[*]` or `[:REL*1..3]` hop, or a quantified path pattern (`{1,3}`), walks through intermediate nodes that are never written as patterns, so they cannot be scoped to your project. Write the hops out one by one instead: `(a:Subdomain)-[:RESOLVES_TO]->(i:IP)-[:HAS_PORT]->(p:Port)`.
+5. **Every node pattern is rewritten to your project.** Your query:
    ```
    MATCH (s:Subdomain) RETURN s.name
    ```
@@ -401,10 +402,12 @@ It is exactly as safe as the natural-language path, because both end in the same
    MATCH (s:Subdomain&!Muted {user_id: $tenant_user_id, project_id: $tenant_project_id}) RETURN s.name
    ```
    If any pattern cannot be proven scoped this way, the query is refused rather than run.
-5. **Every returned row is checked again** on the way out. If any node belongs to another user or project, the **whole** answer is discarded and a security event is logged.
+6. **Every returned row is checked again** on the way out. If any node belongs to another user or project, the **whole** answer is discarded and a security event is logged.
 
 Things to know when writing Cypher for it:
 
+- **Look a node up by its Node ID.** Every node in a result carries `nodeId`, the number the RedAmon tables show in their leftmost [Node ID column](Red-Zone#node-id-and-mute-columns). A user can paste one to you and you can ask about it in English ("what is node 1234 and what is it connected to?") without knowing its type. In raw Cypher compare `id(n)` with an integer, never `n.id` (a different property) and never a string, and name the label: `MATCH (n:Vulnerability) WHERE id(n) = 1234`. The shared CVE, CWE and CAPEC nodes cannot be reached by Node ID; look them up by their public id. A Node ID is only valid until the next rescan of that data.
+- **`list_findings` returns two ids.** `id` is the finding's key and is what `set_finding_verdict` takes; `nodeId` is the graph Node ID. A verdict sent to a Node ID matches no finding, is not recorded, and the error says to pass the finding's `id` instead.
 - **Put the label in the pattern.** Write `MATCH (p:Package)`, not `MATCH (n) WHERE n:Package`. The error message tells you which pattern it could not scope.
 - **The write check reads the raw text**, so a harmless filter such as `WHERE p.title CONTAINS 'set'` is refused because the word `set` appears in it. Use a different way to phrase it, or ask in English.
 - **Muted findings are invisible.** You cannot match them, and mentioning the `Muted` label at all is refused.

@@ -451,6 +451,19 @@ The **Data Table** tab opens a dropdown with 20 presets: 3 base views plus 17 Re
 | 2 | **All Nodes** | Table2 | Flat list of every node in the graph. Row-expand shows all node properties. Filtered by node type via the bottom-bar legend. |
 | 3 | **JS Recon** | Code | Full JS reconnaissance dataset with sub-tabs: Secrets, Endpoints, Dependencies, Source Maps, Security, Attack Surface. |
 
+### Node ID and Mute columns
+
+Every node table — the three base views above and the Red Zone finding tables below — carries two extra columns:
+
+| Column | Where | What it does |
+|---|---|---|
+| **Node ID** | Leftmost, always shown | The node's internal graph id: `id(n)` in Cypher, the same number the [Node Drawer](#node-drawer) shows. **Click it to copy.** It is the handle for pointing at a row from outside the table: paste it to the [AI Agent](AI-Agent-Guide) or an external agent connected over [MCP](MCP-Server) ("what is node 1234 connected to?"). It is carried into the table exports too. |
+| **Mute** | Rightmost | The same **Mute** as the [Priority Board](Priority-Board): hides a noisy finding from the graph, reports and the agent, restorable from [Muted Nodes](Muted-Nodes). Only findings can be muted — on an asset row (IP, domain, port, technology…) the button is disabled and its tooltip says why. It is also disabled while you view a [saved version](Scan-Timeline), which is read-only. |
+
+> **A Node ID is for pointing, not for storing.** A rescan, an import or a version activation deletes and recreates nodes, and Neo4j reuses freed ids, so an id is only good for the graph as it is now. Don't save it in notes or tickets as a permanent reference.
+>
+> Where a row is not itself an addressable node, the Node ID points at the project node that holds it. CVE nodes are shared across projects, so the **Kill-Chain Explorer** shows the id of the Technology carrying the CVE.
+
 #### Node Inspector — in detail
 
 <!-- Screenshot: 08b-node-inspector.png — Node Inspector view with the type selector dropdown, columns menu, search bar, and table showing one node type's rows with each property as a column -->
@@ -464,7 +477,7 @@ The **Data Table** tab opens a dropdown with 20 presets: 3 base views plus 17 Re
 |---|---|
 | **Search** (left) | Filters visible rows by node name OR any property value (case-insensitive substring). Honored by exports — only matching rows are written. |
 | **Row count badge** | Shows `filtered/total` rows for the selected type. |
-| **XLSX / JSON / MD buttons** | Download the current view (filtered + visible columns only). Filename pattern: `redamon-<nodetype-slug>-<YYYY-MM-DD-HH-MM-SS>.{xlsx\|json\|md}`. |
+| **CSV / JSON / MD buttons** | Download the current view (filtered + visible columns only). Filename pattern: `redamon-<nodetype-slug>-<YYYY-MM-DD-HH-MM-SS>.{csv\|json\|md}`. |
 | **Type selector** (right, with colored swatch) | Single-select dropdown listing every node type present in the current graph data, sorted alphabetically with per-type counts. Defaults to the first type alphabetically. |
 | **Columns menu** (right, badge shows `visible/total`) | Multi-toggle popover with one checkbox per hideable column, plus **Show all** / **Hide all**. Toggling persists to the DB (debounced 400 ms). |
 
@@ -473,10 +486,13 @@ The **Data Table** tab opens a dropdown with 20 presets: 3 base views plus 17 Re
 | Position | Column | Hideable | Source |
 |---|---|---|---|
 | 1 | Expand chevron | No | Opens the same expanded-row detail used by All Nodes (full property list + connections in/out + 2-hop / 3-hop). |
-| 2 | **Name** | No | Node name. Rendered as a clickable external link when the node is web-addressable (Domain/Subdomain → `https://`, IP → `http://`, anything with an explicit `url`/`endpoint`/`href` property → that URL). |
-| 3 ... N | **Dynamic property columns** | Yes | One column per property key found across at least one node of the selected type, sorted alphabetically. Internal scoping fields (`project_id`, `user_id`) are always excluded. |
+| 2 | **Node ID** | No | The node's graph id, pinned leftmost. Click to copy. See [Node ID and Mute columns](#node-id-and-mute-columns). |
+| 3 | **Name** | No | Node name. Rendered as a clickable external link when the node is web-addressable (Domain/Subdomain → `https://`, IP → `http://`, anything with an explicit `url`/`endpoint`/`href` property → that URL). |
+| 4 ... N | **Dynamic property columns** | Yes | One column per property key found across at least one node of the selected type, sorted alphabetically. Internal scoping fields (`project_id`, `user_id`) are always excluded. |
 | N + 1 | **In** | Yes | Count of incoming graph relationships. |
 | N + 2 | **Out** | Yes | Count of outgoing graph relationships. |
+| N + 3 | **Updated** | Yes | When the node was last written. |
+| N + 4 | *(Mute)* | No | The row's **Mute** button. See [Node ID and Mute columns](#node-id-and-mute-columns). |
 
 **Auto-linkified cells.** Property values that match known patterns are rendered as external links automatically — URLs (pass-through), IPs (→ `http://<ip>`), hostnames (→ `https://<host>`), CVE IDs (→ NVD detail), CWE IDs (→ MITRE), CAPEC IDs (→ MITRE), emails (→ `mailto:`), GitHub `owner/repo` slugs (→ github.com), `host:port` (→ `http://host:port`). Plain words (e.g. registrar names like `GoDaddy`) and file names (e.g. `config.xml`) stay as text — there's a deny-list for common file extensions to avoid false positives.
 
@@ -662,7 +678,7 @@ When you click on a node in the graph (or a row in the data table), the **Node D
 |---------|-------------|
 | **Title** | `Type: name` of the selected node. Shown 30% smaller than other drawers so long names fit; when a name is still too long to fit, it is clipped with `…` and hovering it shows the full name |
 | **Type badge** | Color-coded label showing the node type (e.g., "Subdomain", "Vulnerability") |
-| **Node ID** | The internal identifier |
+| **Node ID** | The node's graph id — the same number the tables show in their [Node ID column](#node-id-and-mute-columns) |
 | **Node name** | The display name (e.g., domain name, IP address, CVE ID) |
 | **Properties** | All properties of the node, formatted and labeled |
 

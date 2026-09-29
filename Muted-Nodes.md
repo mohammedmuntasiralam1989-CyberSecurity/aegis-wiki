@@ -4,7 +4,7 @@
 
 # Muted Nodes
 
-A muted finding is hidden from the Graph Map, the AI agent, analytics and reports. **Muted Nodes** lists every muted finding in the project and is where you bring one back. It shows both kinds of mute: a person pressing **Mute** on the [Priority Board](Priority-Board), and a rule from [Mute Rules](Mute-Rules).
+A muted finding is hidden from the Graph Map, the AI agent, analytics and reports. **Muted Nodes** lists every muted finding in the project and is where you bring one back. It shows both kinds of mute: a person pressing **Mute** (on the [Priority Board](Priority-Board), in the [Node Drawer](Red-Zone#node-drawer), or in any node table's [Mute column](Red-Zone#node-id-and-mute-columns)), and a rule from [Mute Rules](Mute-Rules).
 
 ![Muted Nodes: six findings muted by rules, each linking to its rule, and four muted by hand](images/muted-nodes.png)
 
@@ -16,7 +16,7 @@ On the **[Red Zone](Red-Zone)**, there are three ways in:
 
 - open the **▾** menu on the node-table tab (it reads **All Nodes** or **Node Inspector**, whichever you used last) and choose **Muted Nodes**;
 - press **Muted** in the Priority Board header;
-- after you mute a finding on the Priority Board, press **View muted** on the "Finding muted" notification.
+- after you mute a finding anywhere (Priority Board, node drawer or a node table), press **View muted** on the "Finding muted" notification.
 
 Only the project owner, or an admin acting as them, can open the list and unmute.
 
@@ -30,6 +30,7 @@ The header shows **Muted Nodes · N**, the number of findings that match the cur
 
 | Column | What it holds |
 | --- | --- |
+| **Node ID** | The finding's graph id, pinned leftmost; click to copy. For pointing only, not stable across rescans; see [Node ID and Mute columns](Red-Zone#node-id-and-mute-columns) |
 | **Kind** | The finding's type and, when it has one, its source: `Vuln · nuclei`, `Secret · js_recon`, `JsReconFinding · js_recon` |
 | **Name** | The finding, with its host underneath when it has one |
 | **Sev** | The severity the scanner reported |
@@ -72,7 +73,7 @@ Every unmute is audited: how many findings, which ones, and who did it, includin
 
 ## Export
 
-**Export** downloads the current filtered view, not just the visible page, as **CSV** or **JSON**, up to 5,000 rows; a notification says when the list was cut. The file carries the id, kind, name, severity, host, who muted it and how, the rule, the mute reason, the time and the state.
+**Export** downloads the current filtered view, not just the visible page, as **CSV** or **JSON**, up to 5,000 rows; a notification says when the list was cut. The file carries the Node ID, the id, kind, name, severity, host, who muted it and how, the rule, the mute reason, the time and the state.
 
 Every CSV cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is prefixed with `'`. Finding names and hosts come from the target, and a spreadsheet would otherwise run them as formulas.
 

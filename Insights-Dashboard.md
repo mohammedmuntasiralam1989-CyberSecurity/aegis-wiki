@@ -188,12 +188,13 @@ A sortable table of the top 20 chain findings, ranked by severity. Columns inclu
 
 | Column | Description |
 |--------|-------------|
+| **Node ID** | The finding's graph id; click to copy, then ask the agent about it. See [Node ID and Mute columns](Red-Zone#node-id-and-mute-columns) |
 | **Severity** | Color-coded badge (critical, high, medium, low, info) |
 | **Title** | Finding title/description |
 | **Type** | Finding type classification |
-| **Phase** | Attack phase when the finding was produced |
 | **Target** | Target host or IP |
-| **Confidence** | Confidence percentage (shown as a progress bar) |
+| **Phase** | Attack phase when the finding was produced |
+| **Evidence** | The first 80 characters of the evidence; hover for the full text |
 
 ### Row 5 — Attack Flow Visualizations (2 full-width Sankey diagrams)
 

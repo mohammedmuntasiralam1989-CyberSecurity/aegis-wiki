@@ -163,6 +163,8 @@ Once loaded, a **totals bar** summarizes the diff: `{n} added`, `{n} removed`, `
 | **Security ({n})** | Security-focused lenses that translate raw diffs into "what matters" (see below). | A titled list per lens; an empty lens shows `None`. |
 | **Graph overlay** | Both versions merged and drawn on the graph canvas, colored by change state. | Interactive graph (see below). |
 
+**Node ID.** The **New**, **Removed** and **Changed** tabs also start with a **Node ID** column (click to copy), so you can hand an asset straight to the agent. Only the **live graph** can name an id: a stored version keeps no internal ids, and its nodes may have been deleted or recreated since. So the column is filled only when one side of the comparison is **Current (live graph)** and the asset exists there; otherwise it shows `-`. See [Node ID and Mute columns](Red-Zone#node-id-and-mute-columns).
+
 ### The Security lenses
 
 The **Security** tab is the fastest way to read a delta from an attacker's or defender's point of view. Each lens is a named list of the affected assets:
