@@ -103,11 +103,14 @@ Its scanner stopped reporting it. A rule mute is not a person's decision, so the
 **Why is Unmute refused?**
 Mute rules are being applied to the current graph, or a version is being activated. Try again when it ends.
 
+**Why is Mute refused?**
+A version is being activated, and a mute written now could be lost when the graph is swapped; the message says so, and nothing is reloaded. Try again when it ends. If instead the message says the finding *changed while the page was open*, a rescan or an activation replaced it: the page reloads, and you can mute it again. A finding someone else muted in the meantime (a rule, an agent or another tab) is left exactly as it was, and the notification says **This finding was already muted**.
+
 **Can other tools see muted findings?**
 External agents connected over MCP can list and search them with `list_muted_findings` and `search_muted_findings` (the `triage:read` permission). With the separate, never pre-ticked `triage:mute` permission they can also mute and unmute, within the limits described on [MCP Server](MCP-Server#mute_findings-and-unmute_findings-hiding-and-revealing-findings): never a proven finding or one you brought back, never over an existing mute, with a reason and a daily cap. Every such mute appears here as **Agent (MCP)**.
 
 **Does a person's unmute survive an agent?**
-Yes. The exemption your unmute records stops an agent from muting that finding again as well as a rule; the agent is told `kept_visible` and can only report it.
+Yes. The exemption your unmute records stops an agent from muting that finding again as well as a rule; the agent is told `kept_visible` and can only report it. That holds even when you unmute while an agent's mute of the same finding is still running: the call checks the exemptions again after its write and brings the finding back.
 
 ---
 
