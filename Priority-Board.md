@@ -201,8 +201,10 @@ rescores its finding immediately; group scores and the fix list follow at the ne
 run.
 
 A review's **evidence** is the same capped, secret-redacted text the model is shown:
-for a nuclei finding, the request it sent and the response it got. Keys, tokens,
-`Authorization` values and every cookie value are masked to their first four
+for a nuclei finding, the matcher, the request it sent and the response it got;
+for a GVM finding, the port and the solution type too. Keys, tokens,
+`Authorization` values, every cookie value and any header whose name marks a
+credential (`X-Api-Key`, `X-Session`, ...) are masked to their first four
 characters, because nuclei replays your own session in its requests. Volatile
 headers (`Date`, `ETag`, `Set-Cookie`, request ids) are dropped before it is
 fingerprinted, so a rescan that only moves the time keeps the review, and a rescan
@@ -667,7 +669,7 @@ can work the Priority Board with you, within the permissions you ticked:
 | See why a finding ranks where it does, and read its evidence | `triage:read` | The evidence is secret-redacted; review text comes back only when asked |
 | **Review** a finding: correct its factors with quotes from the evidence | `triage:review` | Every quote is checked; RedAmon recomputes the score; the review is labelled **Agent** on the board, expires when the evidence changes, and never overrides your decision. It is refused on a finding you decided, and on a proven finding when it would lower anything |
 | Record, change or reset **its own** decisions | `triage:write` | Never one you made in the app. It does not teach your detectors |
-| **Start** or **stop** a run | `triage:run` (opt-in) | At most one start per 30 minutes per project and 12 a day, at most 1,000 reviews per run. It cannot stop a run that is publishing |
+| **Start** or **stop** a run | `triage:run` (opt-in) | At most one start per 30 minutes per project and 12 a day, at most 1,000 reviews per run. It cannot stop a run that is publishing; its stop shows in every tab that has the board open |
 
 Its reviews and verdicts are written **during** a run just as safely as yours: the
 run re-reads them when it publishes. Filter the board by **Decided by → Agent

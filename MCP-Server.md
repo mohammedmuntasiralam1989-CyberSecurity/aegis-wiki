@@ -79,7 +79,7 @@ flowchart LR
 | `queue_recon` | Queue a full recon for when the host is free, instead of being refused. | `recon:queue` |
 | `cancel_queued_scan` | Cancel a job it queued, before it starts. | `recon:queue` |
 | `get_scan_status` | Whether one of the other six scanners is running: GVM, GitHub hunt, supply chain, TruffleHog, AI attack surface, partial recon. | `recon:read` |
-| `set_finding_verdict` | Mark a finding Real (raises its score), False positive, or reset a decision it made. Durable; rescored at once. Never a decision a person made in the app; refused on a muted finding. | `triage:write` |
+| `set_finding_verdict` | Mark a finding Real (raises its score), False positive, or reset a decision it made. Durable; rescored at once. Never a decision a person made in the app; refused on a muted finding, and by an agent image older than the webapp. | `triage:write` |
 | `get_finding_triage` | Why a finding ranks where it does: the final score and the rules, review and decision behind it. | `triage:read` |
 | `get_finding_evidence` | The redacted evidence a reviewer reads, its hash, whether the finding can be reviewed, and the review vocabulary. | `triage:read` |
 | `submit_finding_review` | Correct the factors behind a finding's score with quotes from its evidence. RedAmon checks the quotes and recomputes the score. | `triage:review` |
@@ -265,10 +265,14 @@ a person's **decision**, which always wins. With `triage:review` an agent can be
 second reviewer next to RedAmon's own:
 
 1. `get_finding_triage` shows why the finding ranks where it does, layer by layer.
+   Review text (the why, the quotes and the fix lever) comes back only with
+   `includeQuotes`, marked as untrusted. `proof.count` is proof of this finding;
+   `proof.onProvenHost` says only that something else on its host was proven.
 2. `get_finding_evidence` returns the evidence the built-in reviewer is shown
-   (secret-shaped values redacted, volatile headers dropped), its `evidenceHash`,
-   whether the finding is reviewable, and the vocabulary: four verdicts, eight
-   disputable facts, the multiplier range.
+   (secret-shaped values and credential headers redacted, volatile headers
+   dropped), its `evidenceHash`, whether the finding is reviewable, whether it
+   is `proven`, and the vocabulary: four verdicts, eight disputable facts, the
+   multiplier range.
 3. `submit_finding_review` sends the verdict, disputes and an optional impact
    multiplier, each with a quote copied from the evidence, plus the unchanged
    `evidenceHash`.
@@ -279,20 +283,23 @@ rules as everything else and answers with the score before and after. The agent
 never sets a number.
 
 A review is refused on a finding a person decided, on a proven finding when it
-would lower anything, when the evidence changed since it was read (`Refused
-(evidence_changed)`: read it again), and on findings that are not ranked or whose
-source is never reviewed. It is labelled **Agent** on the board with its token
-prefix, is replaced by a newer review, expires when the evidence changes, and is
-kept by later triage runs rather than reviewed over. Its text never reaches the
-CypherFix fix list, and an agent's false positive keeps its finding in its fix
-group. Reviews on TruffleHog findings and GVM exploits vanish at the next scan of
-that source, because those findings are recreated.
+would lower anything (one that only raises it is accepted), when the evidence
+changed since it was read (`Refused (evidence_changed)`: read it again), and on
+findings that are not ranked or whose source is never reviewed. It is labelled
+**Agent** on the board with its token prefix, is replaced by a newer review,
+expires when the evidence changes, and is kept by later triage runs rather than
+reviewed over. Its text never reaches the CypherFix fix list, and an agent's false
+positive keeps its finding in its fix group. Reviews on TruffleHog findings and
+GVM exploits vanish at the next scan of that source, because those findings are
+recreated.
 
 A **verdict** (`set_finding_verdict`, `triage:write`) is the operator's decision:
 **Real** raises the score, **False positive** moves it to the false-positive section
 at once, and **unreviewed** resets a decision the agent made. A decision a person
 made in the app can never be changed or reset over MCP, and an agent's verdicts do
-not teach the board's detector learning.
+not teach the board's detector learning. An agent image older than the webapp
+cannot enforce that rule, so while it runs every verdict over MCP is refused as
+`Refused (agent_outdated)` until the agent image is rebuilt.
 
 ### Triage runs over MCP
 
@@ -308,7 +315,9 @@ run would do, and when the next start is allowed.
   no review model configured it ranks on the rules alone.
 - While a run works, version activation, Recon Delta on the current graph, Mute
   Rules apply, `start_recon` and comparisons against the current graph wait for it.
-- A stop is refused once the run is publishing: it finishes in moments.
+- A stop is refused once the run is publishing: it finishes in moments. A stop
+  ends the run in every open tab too, and a second stop while the run is already
+  ending is answered without being applied again.
 - The board shows **Started over MCP · rdmn_mcp_…** for a run an agent started.
 
 ---

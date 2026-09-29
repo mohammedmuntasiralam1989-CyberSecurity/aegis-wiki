@@ -35,6 +35,12 @@ Instead of opening the drawer and describing a node by hand, you can launch the 
 
 RedAmon then closes the node drawer, opens the AI Agent drawer on a **fresh session**, and sends your request as the first message — together with the node's full context (its identity, properties and relationships, the same brief as **Copy context**). You do not have to paste anything.
 
+The agent receives that context, the node's name included, marked as untrusted
+data rather than as your words: a node's properties can carry text a target
+controls (a DNS TXT record, a page title) or an external agent wrote, and the
+triage text an agent can write is left out of it entirely. Only your request is
+read as an instruction.
+
 In the chat, that first message shows your request under a badge naming the node; the node context itself sits behind a collapsible **"Node context sent to the agent"** disclosure so the transcript stays readable. The conversation is titled `Type: name: your request`.
 
 <!-- Screenshot: ai-agent-node-session.png — A node-scoped agent session: the node badge, the user's request, and the expanded "Node context sent to the agent" block -->
