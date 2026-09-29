@@ -108,6 +108,8 @@ Import a previously exported project:
    - Graph nodes and relationships are re-imported
    - Artifacts are restored
 
+> **Mutes travel with the graph.** A muted finding stays muted after an import, with who muted it and why. A mute an external agent made over MCP also keeps the **prefix** of the access token that made it (`muted_token`), which is only the first characters of the token, never the token itself. In the imported project those prefixes belong to the exporting account's tokens, so the Token filter in [Muted Nodes](Muted-Nodes) lists them even though no token of yours matches.
+
 > **Note:** On import, a new project ID is generated. The imported project will not conflict with existing projects even if the original still exists.
 
 ---
