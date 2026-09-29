@@ -39,7 +39,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Recon Pipeline Workflow](Recon-Pipeline-Workflow) | Interactive visual pipeline diagram -- data flow, chain breaking, tool dependencies, produces/consumes reference |
 | [Running Reconnaissance](Running-Reconnaissance) | Starting scans, real-time logs, the parallelized fan-out/fan-in pipeline, downloading results |
 | [Scan Timeline](Scan-Timeline) | Versioned recon graphs -- keep each scan as a snapshot, view/activate any version, compare two scans (Recon Delta), Version Manager, and the **Scans** tab (schedules, the live scan queue and run history) |
-| [AI Agent Guide](AI-Agent-Guide) | Chat interface, agent phases, Wave Runner (parallel tools), approval workflows, guidance, reports |
+| [AI Agent Guide](AI-Agent-Guide) | Chat interface, agent phases, Wave Runner (parallel tools), approval workflows, guidance, reports, starting a session from a graph node |
 | [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists) | Fan-out the agent into N specialist sub-agents on independent angles; per-member panels, per-member tool approvals, every project parameter explained |
 | [Exploit-Path Search (LATS)](Exploit-Path-Search-LATS) | Optional value-guided tree search over exploit probes during exploitation; fans out attack paths, scores each probe, prunes WAF/403 dead ends, live tree card + expandable modal, every parameter explained |
 | [Agent Workspace](Agent-Workspace) | Per-project filesystem the agent + the kali-sandbox + you all share — drag-and-drop drawer, 24 `fs_*` tools, 5 `job_*` background-job tools, auto-offload of huge tool outputs |

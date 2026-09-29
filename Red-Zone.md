@@ -30,7 +30,7 @@ The Graph page is organized into several sections:
 | **View Tabs** | Below toolbar | Switch between Graph Map, Data Table, Reverse Shell, RedAmon Terminal, and RoE |
 | **Main Canvas** | Center | 2D/3D graph visualization or data table |
 | **Bottom Bar** | Bottom | Node type legend with filtering |
-| **Node Drawer** | Left side (on click) | Detailed properties of selected node |
+| **Node Drawer** | Left side (on click) | Detailed properties of selected node, plus copy-context / ask-agent / mute / delete actions |
 | **Logs Drawer** | Right side (during scans) | Real-time scan logs |
 | **AI Agent Drawer** | Right side (on toggle) | AI chat interface |
 
@@ -655,18 +655,40 @@ This is especially useful for large graphs where you want to focus on specific n
 
 When you click on a node in the graph (or a row in the data table), the **Node Drawer** slides in from the left.
 
-<!-- Screenshot: 17-node-drawer.png — The Node Drawer showing a selected node with its type badge, name, ID, and all properties listed -->
+<!-- Screenshot: 17-node-drawer.png — The Node Drawer showing a selected node with its type badge, name, ID, all properties, and the Basic Info action row (copy context, ask agent, mute, delete) -->
 ![Node Drawer](images/17-node-drawer.png)
 
 | Element | Description |
 |---------|-------------|
+| **Title** | `Type: name` of the selected node. Shown 30% smaller than other drawers so long names fit; when a name is still too long to fit, it is clipped with `…` and hovering it shows the full name |
 | **Type badge** | Color-coded label showing the node type (e.g., "Subdomain", "Vulnerability") |
 | **Node ID** | The internal identifier |
 | **Node name** | The display name (e.g., domain name, IP address, CVE ID) |
 | **Properties** | All properties of the node, formatted and labeled |
-| **Delete button** | Only shown for Exploit nodes — allows removing a specific exploit record |
 
 > Internal fields like `project_id` and `user_id` are hidden automatically.
+
+### Basic Info actions
+
+The **Basic Info** header carries a row of square icon buttons that act on the selected node, left to right:
+
+| Button | Description |
+|--------|-------------|
+| **Copy context** (copy icon) | Copies an LLM-ready Markdown description of the node to your clipboard — see below |
+| **Ask agent** (robot icon) | Opens a fresh AI Agent session focused on this node; a modal asks what you want the agent to do, then sends your request together with the node's full context as the first message. See [Start a session from a graph node](AI-Agent-Guide#starting-a-session-from-a-graph-node). Hidden while you view a [saved version](Scan-Timeline) — the agent only ever runs against the active graph |
+| **Mute** (eye-off icon) | Hides a noisy finding from the graph, reports and the agent, exactly as the Priority Board's Mute does; restore it from [Muted Nodes](Muted-Nodes). Only findings can be muted — on an asset row (IP, domain, port, technology…) the button is disabled and its tooltip says why. Hidden on a saved version. See [Priority Board](Priority-Board) |
+| **Delete** (trash icon) | Permanently removes the node and its relationships from the graph, after a confirmation. Shown for every node **except** Domain and Subdomain (the recon roots), and hidden on a saved version |
+
+### Copy context (for an external agent)
+
+**Copy context** puts a self-contained Markdown brief on your clipboard, ready to paste into Claude or any other assistant. It contains:
+
+- a header with the project name and target,
+- the node's identity (type, name, graph ID, severity and URL where they apply),
+- every property except the hidden internal fields, and
+- the node's **relationships**, written in Cypher-style notation — e.g. `(:Endpoint)-[:USES_TECHNOLOGY]->(this)` — with each neighbour's graph ID and URL so same-named nodes stay distinct.
+
+To keep the brief usable as a prompt, a relationship group is capped at 30 neighbours (with an "…and N more" count) and any single property value longer than 4,000 characters is truncated with a note.
 
 ---
 

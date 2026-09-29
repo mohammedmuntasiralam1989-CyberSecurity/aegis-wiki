@@ -12,11 +12,35 @@ The AI Agent is RedAmon's autonomous pentesting engine — a LangGraph-based sys
 
 ## Opening the AI Agent
 
-1. On the **Red Zone**, click the **"AI Agent"** button on the right side of the toolbar
-2. The **AI Agent Drawer** slides in from the right side of the screen
+There are two ways in:
+
+1. On the **Red Zone**, click the **"AI Agent"** button on the right side of the toolbar. The **AI Agent Drawer** slides in from the right side of the screen.
+2. From a **graph node** — click a node, then **Ask agent** in the node drawer to start a session already focused on it. See [Starting a Session from a Graph Node](#starting-a-session-from-a-graph-node).
 
 <!-- Screenshot: 14-ai-agent-drawer.png — The AI Agent drawer open on the right side, showing the chat interface with connection status, phase badge, and message input area -->
 ![AI Agent Drawer](images/14-ai-agent-drawer.png)
+
+---
+
+## Starting a Session from a Graph Node
+
+Instead of opening the drawer and describing a node by hand, you can launch the agent straight from a node on the graph.
+
+1. Click a node to open the [Node Drawer](Red-Zone#node-drawer).
+2. Click **Ask agent** (the robot icon on the Basic Info row).
+3. A modal asks **what you want the agent to do**. Type your request and click **Start session** (or press Ctrl/⌘ + Enter).
+
+<!-- Screenshot: node-drawer-ask-agent-modal.png — The "Start an agent session from this node" modal, with the node label and the request textarea -->
+![Ask agent modal](images/node-drawer-ask-agent-modal.png)
+
+RedAmon then closes the node drawer, opens the AI Agent drawer on a **fresh session**, and sends your request as the first message — together with the node's full context (its identity, properties and relationships, the same brief as **Copy context**). You do not have to paste anything.
+
+In the chat, that first message shows your request under a badge naming the node; the node context itself sits behind a collapsible **"Node context sent to the agent"** disclosure so the transcript stays readable. The conversation is titled `Type: name: your request`.
+
+<!-- Screenshot: ai-agent-node-session.png — A node-scoped agent session: the node badge, the user's request, and the expanded "Node context sent to the agent" block -->
+![Node-scoped session](images/ai-agent-node-session.png)
+
+> **Ask agent is hidden while you view a [saved version](Scan-Timeline).** The agent always runs against the active graph, so a node from an immutable snapshot cannot start one.
 
 ---
 
@@ -1048,7 +1072,7 @@ The agent supports **multiple conversations** per project. Each conversation is 
 2. A **Conversation History** panel slides in showing all past conversations
 
 Each conversation shows:
-- Title (auto-generated from the first message)
+- Title (auto-generated from the first message; for a session started from a node, `Type: name: your request`)
 - Status (active, completed)
 - Agent running indicator
 - Current phase

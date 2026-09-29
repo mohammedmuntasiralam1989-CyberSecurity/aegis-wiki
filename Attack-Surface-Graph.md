@@ -217,7 +217,7 @@ The graph is visualized on the [Red Zone](Red-Zone):
 - **Render off** — a persistent per-project switch that stops the graph being fetched or drawn at all, for projects large enough to slow the browser down; the data stays readable in the table views
 - **Color coding** — each node type has a distinct color
 - **Filtering** — use the bottom bar to show/hide specific node types
-- **Node drawer** — click any node to see all properties
+- **Node drawer** — click any node to see all properties, copy an LLM-ready context brief, or [start an agent session from it](AI-Agent-Guide#starting-a-session-from-a-graph-node)
 
 ---
 
