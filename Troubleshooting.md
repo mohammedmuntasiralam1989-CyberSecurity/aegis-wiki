@@ -180,6 +180,15 @@ If the agent seems stuck:
 2. Check agent logs for errors: `docker compose logs -f agent`
 3. Click **Resume** to continue, or start a new conversation
 
+### "An agent session is running", but none is
+
+Activating a version, dispatching a queued full recon, and applying a preset or changing a target list over MCP all wait while an agent session is running on the project, because they would change or wipe the graph under it. RedAmon asks the agent which sessions it is really running, so a session left marked as running by an agent that restarted mid-run is cleared the next time one of these checks runs, and stops blocking.
+
+If the message says *an agent session is marked running and the agent could not be reached to confirm it*, the agent container is down or not answering:
+1. Check it: `docker compose ps agent`
+2. Read its logs: `docker compose logs --tail=100 agent`
+3. Start it again with `./redamon.sh up`, then retry.
+
 ### Model not available
 
 If the model selector shows no models or specific providers are missing:

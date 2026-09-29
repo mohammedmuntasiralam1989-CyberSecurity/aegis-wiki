@@ -137,7 +137,7 @@ Under the hood, activation is safe and atomic:
 Guards you may encounter:
 
 - A version **with no snapshot** cannot be activated (it predates Scan Timeline or its capture failed).
-- You **cannot activate while another writer is running** (a scan or partial recon). Stop it first.
+- You **cannot activate while another writer is running**: a full or partial recon, a GVM, secret, supply-chain or AI attack-surface scan, a triage run, a Mute Rules apply, or an agent session. Stop it first. An agent session counts only while the agent confirms it is running, so one left marked as running by an agent that restarted mid-run does not block you (see [Troubleshooting](Troubleshooting#an-agent-session-is-running-but-none-is)).
 
 ---
 
@@ -234,6 +234,8 @@ Under **Scheduled scans**, fill in the form:
 | **State** | **Enabled** or **Disabled**. |
 | **Actions** | Pause/resume (disable/enable) and **Delete**. Deleting a schedule keeps its past runs in the history. |
 
+Pausing takes effect even while one of the schedule's runs is starting: the run does not switch it back on.
+
 A schedule you did not disable can also read **Disabled** because an MCP agent added hosts to a batch project's host list: that pauses every enabled schedule of the project, so no unattended run reaches the new hosts before you have looked at them. Check the host list, then resume the schedules. See [MCP Server](MCP-Server#update_project_scope-changing-a-projects-target-lists).
 
 ### Scan queue
@@ -251,6 +253,8 @@ The **Scan queue** section is the live view: everything running or waiting for t
 Below the table, a line summarises your **other** projects (`N running, M queued`) and, on a shared install, everyone else's work as an anonymised count. Other people's scans are never listed row by row.
 
 **How a scan gets into the queue.** Starting a scan normally runs it immediately. If it *cannot* start — not enough memory, a scan already running on the project, a version activation in flight — the refusal dialog offers **Add to queue**. Queued jobs are also created by a [schedule](#creating-a-schedule) and by a [supply-chain org batch](Supply-Chain-Scanning#github-organization-mode), which queues one scan per repository. A background dispatcher then starts each job as capacity frees up, re-running every check (rules of engagement, guardrails, target validation, memory admission) at dispatch time rather than trusting the checks made when it was queued.
+
+A queued **full recon** also waits while an agent session is running on the project, because it would wipe the graph under the agent; its **Reason** says so, and says when the agent could not be reached to confirm the session.
 
 **needs review.** If the project's scan-relevant settings changed between queueing and dispatch, the job is **not** run with stale settings: it moves to `needs_review` and waits for you to **Re-confirm** it against the current settings, or **Cancel** it.
 
