@@ -63,7 +63,7 @@ Before using CypherFix you need:
 
 Navigate to **Project Settings** and open the **CypherFix Settings** tab (Tab 12).
 
-<!-- Screenshot: cypherfix-settings-tab.png — The CypherFix Settings tab showing GitHub token, repository, branch, prefix, approval toggle, and LLM override fields -->
+<!-- Screenshot: cypherfix-settings-tab.png — The CypherFix Settings tab showing GitHub token, repository, branch, prefix, approval toggle, and the account-wide Triage review and CodeFix model pickers -->
 ![CypherFix Settings](images/cypherfix-settings-tab.png)
 
 ### Required Settings

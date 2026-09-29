@@ -30,7 +30,9 @@ Click **Add Provider** to register a new provider. Choose the type (OpenAI, Anth
 
 Below the providers list, **Models by feature** chooses the model for each AI feature other than the agent itself. Each feature runs on its own model, chosen once for your account and used in all your projects. A feature never borrows the project's agent model, another feature's model or a hidden default.
 
-The section shows one tile per feature, four to a row (two on a narrow window, one on a phone). Each tile has the feature's description, a model picker listing your providers' models, a status chip, a hint on the size of model it needs, and **Also in:**, the other places that change the same setting. A pick is saved at once; the **×** next to the picker clears it.
+![Models by feature: one tile per AI feature, each with its model picker and status chip](images/feature-models-grid.png)
+
+The section shows one tile per feature, four to a row (two on a narrow window, one on a phone). Each tile has the feature's description, a model picker listing your providers' models, a status chip, a hint on the size of model it needs, and **Also in:**, the other places that change the same setting. A pick is saved at once; the **×** next to the picker clears it. While one tile saves, the others wait, so a second pick is never lost.
 
 | Chip | Meaning |
 |---|---|

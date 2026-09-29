@@ -671,8 +671,8 @@ This is especially useful for large graphs where you want to focus on specific n
 
 When you click on a node in the graph (or a row in the data table), the **Node Drawer** slides in from the left.
 
-<!-- Screenshot: 17-node-drawer.png — The Node Drawer showing a selected node with its type badge, name, ID, all properties, and the Basic Info action row (copy context, ask agent, mute, delete) -->
-![Node Drawer](images/17-node-drawer.png)
+<!-- Screenshot: 17-node-drawer.png — The Node Drawer showing a selected finding with its type badge, name, ID, all properties, and the Basic Info action row (copy context, ask agent, Multi mute, mute, delete) -->
+![Node Drawer on a JS Recon finding: the action row (copy context, ask agent, Multi mute, Mute, delete) above its basic info and properties](images/17-node-drawer.png)
 
 | Element | Description |
 |---------|-------------|
@@ -692,8 +692,8 @@ The **Basic Info** header carries a row of square icon buttons that act on the s
 |--------|-------------|
 | **Copy context** (copy icon) | Copies an LLM-ready Markdown description of the node to your clipboard — see below |
 | **Ask agent** (robot icon) | Opens a fresh AI Agent session focused on this node; a modal asks what you want the agent to do, then sends your request together with the node's full context as the first message. See [Start a session from a graph node](AI-Agent-Guide#starting-a-session-from-a-graph-node). Hidden while you view a [saved version](Scan-Timeline) — the agent only ever runs against the active graph |
+| **Multi mute** (left of Mute) | Finds the other findings of the same kind you would mute for the same reason, using your Multi mute model, and lets you mute them together with this one. Not available on assets, on a saved version, on GVM exploits or on JS file containers. See [Multi mute](Muted-Nodes#multi-mute) |
 | **Mute** (eye-off icon) | Hides a noisy finding from the graph, reports and the agent, exactly as the Priority Board's Mute does; restore it from [Muted Nodes](Muted-Nodes). Only findings can be muted — on an asset row (IP, domain, port, technology…) the button is disabled and its tooltip says why. Hidden on a saved version. See [Priority Board](Priority-Board) |
-| **Multi** (next to Mute) | Finds the other findings of the same kind you would mute for the same reason, using your Multi mute model, and lets you mute them together with this one. Not available on assets, on a saved version, on GVM exploits or on JS file containers. See [Multi mute](Muted-Nodes#multi-mute) |
 | **Delete** (trash icon) | Permanently removes the node and its relationships from the graph, after a confirmation. Shown for every node **except** Domain and Subdomain (the recon roots), and hidden on a saved version |
 
 ### Copy context (for an external agent)

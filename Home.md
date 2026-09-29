@@ -29,7 +29,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [User Management](User-Management) | Creating users, switching between users, deleting users |
 | [Creating a Project](Creating-a-Project) | Setting up a target (single domain, IP/CIDR, or a Domain batch of many domains), configuring scan modules, the 16-tab project form |
 | [Recon Presets](Recon-Presets) | 21 built-in presets, user-saved presets, AI-generated presets -- configure 328+ parameters in one click |
-| [Global Settings](Global-Settings) | LLM providers, tool API keys (Tavily, Shodan, SerpAPI), agent skill management |
+| [Global Settings](Global-Settings) | LLM providers, the model each AI feature runs on ([Models by feature](Global-Settings#models-by-feature)), tool API keys (Tavily, Shodan, SerpAPI), agent skill management |
 
 ### Core Workflow
 
@@ -80,7 +80,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [CVE Intel](CVE-Intel) | Structured CVE intelligence for the agent — exploitability scoring, KEV status, EPSS, public PoC links, and Nuclei template availability via the `vulnx` CLI (the structured query axis that semantic search can't answer) |
 | [Playwright Browser Automation](Playwright-Browser-Automation) | The agent drives a real headless Chromium (the `execute_playwright` MCP tool) to test SPAs and JS-heavy pages where `curl` only returns empty loader HTML |
 | [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
-| [Priority Board](Priority-Board) | Deterministic ranking of every finding by exploitability and exposure, and muting so noise is hidden from the graph, reports and the AI agent |
+| [Priority Board](Priority-Board) | Deterministic ranking of every finding by exploitability and exposure, and muting so noise is hidden from the graph, reports and the AI agent; [Multi mute](Muted-Nodes#multi-mute) finds the findings like the one you mute and groups them for you to confirm |
 | [Rules of Engagement (RoE)](Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
 
 ### HackLab
@@ -145,4 +145,4 @@ RedAmon is an AI-powered agentic red team framework that automates offensive sec
 - **Scan Timeline** -- version history for the recon graph: keep each scan as an immutable snapshot, view or activate any past version, diff two scans field-by-field with Recon Delta (new/removed/changed/relationships/security lenses/graph overlay), and schedule scans to run automatically
 - **Recon Presets** -- 21 built-in reconnaissance configurations plus AI-generated custom presets for instant project setup
 - **245+ Project Settings** — fine-grained control over every tool and behavior
-- **400+ AI Models** — support for 12 providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, Bedrock, OpenAI-Compatible) plus local models via Ollama
+- **400+ AI Models** — support for 12 providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, Bedrock, OpenAI-Compatible) plus local models via Ollama, and a model of your choice for each AI feature ([Models by feature](Global-Settings#models-by-feature))

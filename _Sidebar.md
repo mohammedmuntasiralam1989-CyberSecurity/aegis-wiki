@@ -10,6 +10,7 @@
 - [Creating a Project](Creating-a-Project)
 - [Recon Presets](Recon-Presets)
 - [Global Settings](Global-Settings)
+  - [Models by feature](Global-Settings#models-by-feature)
 
 **Core Workflow**
 
@@ -56,6 +57,7 @@
 - [Priority Board](Priority-Board)
   - [Mute Rules](Mute-Rules)
   - [Muted Nodes](Muted-Nodes)
+  - [Multi mute](Muted-Nodes#multi-mute)
 - [Rules of Engagement (RoE)](Rules-of-Engagement)
 
 **HackLab**

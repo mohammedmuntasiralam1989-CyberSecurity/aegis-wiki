@@ -82,6 +82,8 @@ Every unmute is audited: how many findings, which ones, and who did it, includin
 
 Noise tends to come in dozens: one version banner on forty hosts, one placeholder key in every bundle. **Multi** sits next to every **Mute**: in the Red Zone tables, the [node drawer](Red-Zone#basic-info-actions), the graph data tables and the [Priority Board](Priority-Board). Press it on the finding you are about to mute, the *seed*, and your **Multi mute** model looks for the other findings of the same kind that you would mute for the same reason. They come back as groups in a dialog, and you decide what to mute.
 
+![Multi mute on a missing-header finding: the model's read of the seed, the pool it compared, an AI-suggested group with a match and a maybe, and the exact Same host group](images/multi-mute-modal.png)
+
 **Multi** is disabled on a saved version, which is read-only, on anything that is not a finding, on GVM exploits (`ExploitGvm`) and on JS file containers.
 
 The first time, the dialog asks you to choose a model, with **Save and run**. The model is saved to your account and used in all your projects; change it with **Change** in the dialog, or in [Global Settings → Models by feature](Global-Settings#models-by-feature). Multi mute also needs the internal key that `./redamon.sh install` generates; without it the dialog says Multi mute is disabled.
@@ -161,6 +163,7 @@ Everything else treats it as a person's mute: Mute Rules never touch it, and whe
 - **CypherFix work items.** A muted finding leaves triage. At the next triage run, a work item whose findings are all muted is removed if nobody has touched it, or kept with no live findings if someone owns it.
 - **Version comparison.** Each version hides its own muted findings, so a comparison against a version saved before a Multi mute (or its Undo) shows those findings as resolved (or added), although nothing changed on the target. The same is true of an agent's mute over [MCP](MCP-Server#mute_findings-and-unmute_findings-hiding-and-revealing-findings).
 - **Export and import.** The batch id travels with each mute; see [Data Export & Import](Data-Export-and-Import#project-import).
+- **Once the seed is muted, it cannot start a new search.** **Change** or **Retry** after muting it keeps the groups and the **Undo** on screen and says so; undo the seed's mute to search from it again.
 
 ---
 
