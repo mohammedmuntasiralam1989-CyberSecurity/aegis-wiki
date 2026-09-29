@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **715** parameters. 648 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **717** parameters. 650 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -60,7 +60,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [naabu](#naabu) (14)
 - [Netlas](#netlas) (2)
 - [Nmap](#nmap) (8)
-- [Nuclei](#nuclei) (27)
+- [Nuclei](#nuclei) (29)
 - [Origin discovery](#origin-discovery) (9)
 - [OSINT enrichment](#osint-enrichment) (1)
 - [ParamSpider](#paramspider) (4)
@@ -82,8 +82,8 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Subdomain takeover](#subdomain-takeover) (7)
 - [subfinder](#subfinder) (3)
 - [subjack](#subjack) (9)
-- [Supply chain recon](#supply-chain-recon) (3)
-- [Supply chain scan](#supply-chain-scan) (15)
+- [Supply chain recon](#supply-chain-recon) (4)
+- [Supply chain scan](#supply-chain-scan) (14)
 - [Targeting and scope](#targeting-and-scope) (11)
 - [tlsx](#tlsx) (18)
 - [TruffleHog](#trufflehog) (16)
@@ -426,8 +426,8 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `githubScanCommits` | true / false | `true` | settable | Walks commit history as well as the working tree, which is where most leaked secrets actually live. |
 | `githubScanGists` | true / false | `true` | settable | Includes the organisation members' public gists in the hunt. |
 | `githubScanMembers` | true / false | `false` | settable | Includes the organisation members' own repositories in the hunt. |
-| `githubTargetOrg` | `free_text` | (empty) | create-only | The GitHub organisation the secret hunt scans. It points a scanner at someone else's assets, so it is scope by another name: settable when the project is created and immutable afterwards. Fixed at project creation; refused on an existing project. |
-| `githubTargetRepos` | `free_text` | (empty) | create-only | Comma-separated list. Leave empty to scan all repositories. Fixed at project creation; refused on an existing project. |
+| `githubTargetOrg` | `github_name` | (empty) | create-only | The GitHub organisation the secret hunt scans. It points a scanner at someone else's assets, so it is scope by another name: set when the project is created, and afterwards changed only by the project form or by update_project_scope under its own permission. Fixed at project creation; refused on an existing project. |
+| `githubTargetRepos` | `github_repo_list` | (empty) | create-only | Comma-separated list. Leave empty to scan all repositories. Fixed at project creation; refused on an existing project. |
 
 ### GraphQL Cop
 
@@ -483,7 +483,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `gvmPollInterval` | 5–300 count | `30` | settable | Seconds between scan status checks. Lower values give faster log updates. |
 | `gvmPortList` | `free_text` | `All TCP and Nmap top 100 UDP` | settable | Which ports GVM probes on every target. The full IANA UDP range is the single biggest driver of scan time: closed UDP ports answer with silence and must each be timed out, and GVM reports no progress percentage until that finishes. |
 | `gvmScanConfig` | `free_text` | `Full and fast` | settable | GVM scan configuration preset. &ldquo;Full and fast&rdquo; is recommended for most targets. |
-| `gvmScanTargets` | `free_text` | `both` | create-only | Which targets from recon data to scan. &ldquo;Both&rdquo; provides the most thorough coverage. Fixed at project creation; refused on an existing project. |
+| `gvmScanTargets` | `both`, `ips_only`, `hostnames_only` | `both` | create-only | Which targets from recon data to scan: both, ips_only or hostnames_only. Both provides the most thorough coverage. An unknown value makes the GVM scan select nothing, so the value set is closed. Fixed at project creation; refused on an existing project. |
 | `gvmTaskTimeout` | 0–86400 seconds | `14400` | settable | How long gvm may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 
 ### HackerTarget
@@ -784,7 +784,9 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `nucleiFollowRedirects` | true / false | `true` | settable | Follows a redirect while running a template rather than matching on the redirect itself. A template that expects its payload to land on the final page needs this; one matching a redirect header does not. |
 | `nucleiHeadless` | true / false | `false` | settable | Browser-based testing In stealth mode this is forced to `false`. |
 | `nucleiInteractsh` | true / false | `true` | settable | Out-of-band interaction detection In stealth mode this is forced to `false`. |
+| `nucleiMaxHostError` | 1–10000 count | `30` | settable | How many errors nuclei tolerates from one host before it stops probing that host (nuclei's -mhe), so one dead host in a large target list cannot soak the whole pass in timeouts. |
 | `nucleiMaxRedirects` | 0–50 count | `10` | settable | Maximum redirect chain to follow |
+| `nucleiMaxRuntime` | 600–604800 seconds | `86400` | settable | Wall-clock ceiling for a single nuclei pass, in seconds (default 24h). A pass that reaches it is stopped, its partial findings are kept, and the run is recorded as truncated. Not a rate and has no unlimited value; raise it (up to 7 days) rather than disabling it. |
 | `nucleiNewTemplatesOnly` | true / false | `false` | settable | Restricts the run to templates added since the last template update, for a fast re-check. |
 | `nucleiRateLimit` | 1–100000 rps | `100` | settable | Requests per second nuclei sends, across all templates and all targets combined rather than per template. Capped by the engagement ceiling at scan start. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `5`. |
 | `nucleiRetries` | 0–10 count | `1` | settable | How many times nuclei retries a failed request before giving up on it. |
@@ -796,7 +798,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `nucleiTakeoverRunTimeout` | 1–86400 seconds | `1800` | settable | How long nuclei may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `nucleiTakeoversEnabled` | true / false | `true` | settable | Whether nuclei runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `nucleiTemplates` | `free_text` | (empty) | settable | Specific template paths to include |
-| `nucleiTimeout` | 1–86400 seconds | `10` | settable | How long nuclei may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `nucleiTimeout` | 1–86400 seconds | `10` | settable | Per-request timeout, in seconds: how long nuclei waits for one template's HTTP request (nuclei's -timeout), NOT a cap on the whole run. The wall-clock ceiling for a pass is nucleiMaxRuntime. |
 
 ### Origin discovery
 
@@ -1124,6 +1126,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
+| `scaIntelCorrelationEnabled` | true / false | `true` | create-only | Whether supply-chain findings are correlated against the wider intelligence set. It reaches beyond this project's own assets, so it moves with the scope. Fixed at project creation; refused on an existing project. |
 | `supplyChainReconDeepAnalysisEnabled` | true / false | `false` | settable | Whether Supply chain recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `supplyChainReconEcosystems` | `free_text` | `npm` | settable | Comma-separated OSV ecosystems to report (default "npm"). Matched EXACTLY against the harvested package ecosystem, so use these names verbatim, case included: npm, PyPI, Go, Maven, crates.io, Packagist, RubyGems, NuGet. Empty string means no filter (report every ecosystem) |
 | `supplyChainReconEnabled` | true / false | `false` | settable | Whether Supply chain recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
@@ -1134,7 +1137,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `scaIntelCorrelationEnabled` | true / false | `true` | create-only | Whether supply-chain findings are correlated against the wider intelligence set. It reaches beyond this project's own assets, so it moves with the scope. Fixed at project creation; refused on an existing project. |
 | `supplyChainDeepAnalysisEnabled` | true / false | `false` | settable | Whether Supply chain scan runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `supplyChainEcosystems` | `free_text` | `npm,PyPI,Go,Maven,crates.io,Packagist,RubyGems,NuGet` | settable | Package ecosystems the supply-chain scan analyses, such as npm, pypi or go. |
 | `supplyChainInputMode` | `upload`, `github`, `org` | `upload` | settable | Whether the supply-chain scan reads an uploaded SBOM, a repository, or an organisation. |
@@ -1142,11 +1144,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `supplyChainOrgIncludeArchived` | true / false | `false` | settable | Whether archived repositories are included when scanning an organisation. |
 | `supplyChainOrgIncludeForks` | true / false | `false` | settable | Whether forked repositories are included when scanning an organisation. |
 | `supplyChainOrgMaxRepos` | 0–10000 count | `50` | settable | Maximum repositories walked when scanning an organisation. |
-| `supplyChainOrgName` | `free_text` | (empty) | create-only | The GitHub organisation whose repositories the supply-chain scan walks. Points the scanner at someone else's assets, so it is write-once. Fixed at project creation; refused on an existing project. |
+| `supplyChainOrgName` | `free_text` | (empty) | create-only | The GitHub organisation whose repositories the supply-chain scan walks. Points the scanner at someone else's assets, so after creation only the project form or update_project_scope changes it. Fixed at project creation; refused on an existing project. |
 | `supplyChainOrgRef` | `free_text` | (empty) | settable | The git ref checked out in each organisation repository, when one is pinned. |
-| `supplyChainRepoRef` | `free_text` | (empty) | create-only | The git ref checked out in the scanned repository. Write-once with the repository it belongs to. Fixed at project creation; refused on an existing project. |
-| `supplyChainRepoScope` | `free_text` | (empty) | create-only | Which parts of the repository the scan reads. Write-once with the repository it belongs to. Fixed at project creation; refused on an existing project. |
-| `supplyChainRepoUrl` | `free_text` | (empty) | create-only | The repository the supply-chain scan clones. It becomes a git clone argument against a third party's infrastructure, so it is write-once like the scope. Fixed at project creation; refused on an existing project. |
+| `supplyChainRepoRef` | `free_text` | (empty) | create-only | The git ref checked out in the scanned repository. Changed together with the repository it belongs to. Fixed at project creation; refused on an existing project. |
+| `supplyChainRepoScope` | `free_text` | (empty) | create-only | Which parts of the repository the scan reads. Changed together with the repository it belongs to. Fixed at project creation; refused on an existing project. |
+| `supplyChainRepoUrl` | `free_text` | (empty) | create-only | The repository the supply-chain scan clones. It becomes a git clone argument against a third party's infrastructure, so like the scope it is changed after creation only by the project form or by update_project_scope. Fixed at project creation; refused on an existing project. |
 | `supplyChainSbomFile` | `free_text` | (empty) | closed | The uploaded SBOM this project analyses. Written only by the upload endpoint, which also places the file on disk; a second writer could name a file the project never uploaded. |
 | `supplyChainTyposquatEnabled` | true / false | `false` | settable | Whether Supply chain scan runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 
@@ -1157,7 +1159,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `domainBatchGroups` | `json_object` | — | closed | Groups derived from the list at save time: [{ rootDomain, prefixes[], hosts[] }]. Persisted rather than re-derived so the grouping rule has exactly ONE implementation, and so what the operator approved in the preview is literally what the pipeline runs. Always recomputed server-side; never trusted from a body. A prefix is a subdomain label, or one of two sentinels: "." meaning the root domain itself, and "*" meaning enumerate this domain (full subdomain discovery, as a single-domain project runs it). Wildcard-ness is read from the prefixes; there is no separate flag. |
-| `domainBatchHosts` | `free_text` | (empty) | create-only | Raw hostname list as entered or uploaded. What the operator edits. An entry may carry a wildcard marker - "*.example.com" or "*example.com" - which makes that one domain be fully enumerated instead of scanned as listed; every other entry stays literal. Editable after creation from the project form only: it stays create_only over MCP, so a parsed Rules of Engagement document can never re-point the platform's targets. Fixed at project creation; refused on an existing project. |
+| `domainBatchHosts` | `free_text` | (empty) | create-only | Raw hostname list as entered or uploaded. What the operator edits. An entry may carry a wildcard marker - "*.example.com" or "*example.com" - which makes that one domain be fully enumerated instead of scanned as listed; every other entry stays literal. Editable after creation from the project form, and over MCP only by update_project_scope under its own permission: update_recon_settings and a parsed Rules of Engagement document can never re-point the platform's targets. Fixed at project creation; refused on an existing project. |
 | `domainBatchMode` | true / false | `false` | create-only | Domain batch: the third targeting mode. Mutually exclusive with ipMode. One full recon walks the derived groups in order, appending to one graph. Fixed at project creation; refused on an existing project. |
 | `ipMode` | true / false | `false` | create-only | Switches targeting from a domain to the explicit IP list. Mutually exclusive with domainBatchMode, and part of the scope, so it is write-once. Fixed at project creation; refused on an existing project. |
 | `ownershipToken` | `free_text` | `your-secret-token-here` | create-only | The secret published in the ownership TXT record. Compared against what DNS returns, so it proves the scope rather than configuring a tool. Fixed at project creation; refused on an existing project. Withheld from every read on the MCP surface. |

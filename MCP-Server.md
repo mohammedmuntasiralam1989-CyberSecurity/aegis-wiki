@@ -42,20 +42,20 @@ flowchart LR
 
 ---
 
-## The thirty-four tools
+## The tools
 
 | Tool | What the agent gets | Needs |
 |---|---|---|
 | `list_projects` | Your projects (id, name, targets). The only way it discovers a project id, and it cannot see anyone else's. | `recon:read` |
 | `get_recon_status` | Whether a scan is running, its phase, start and end time, and whether it failed. | `recon:read` |
-| `get_recon_settings` | The tuning values it is allowed to change, plus the project's `updatedAt` for safe writes. | `recon:read` |
+| `get_recon_settings` | Every setting it may change, plus the read-only engagement scope and the project's `updatedAt` for safe writes. Credentials are never returned. | `recon:read` |
 | `graph_summary` | A count per node type and per relationship type, plus whether the graph is settled right now. | `recon:read` |
 | `graph_schema` | What the graph *means*: node types, properties, relationships. Reads no data. | `recon:read` |
 | `query_graph` | "Which subdomains have an open admin panel?" Ask in English; it handles the schema. | `recon:read` (+ `graph:cypher` for raw Cypher) |
 | `kali_toolbox` | What the Kali sandbox carries, by category. A list, not a licence: nothing here runs it. | `recon:read` |
 | `start_recon` | Start the full recon pipeline. | `recon:scan` (+ `recon:overwrite` for overwrite mode) |
 | `stop_recon` | Stop the full recon scan running on the project. | `recon:scan` |
-| `update_recon_settings` | Change recon tuning (rate limits, threads, timeouts, which phases run) AND the engagement's own limits. | `recon:settings` |
+| `update_recon_settings` | Change any settable field of an existing project: the whole recon pipeline, the agent's settings AND the engagement's own limits. | `recon:settings` |
 | `kali_exec` | A shell in the Kali sandbox: `bash -c`, full toolset, **no target check**. | `kali:exec` |
 | `kali_output` | Read a running command's output, paged from a byte cursor. | `kali:exec` |
 | `kali_cancel` | Stop a command it started. | `kali:exec` |
@@ -66,7 +66,11 @@ flowchart LR
 | `list_scan_versions` | The saved graph versions, and which of them will survive retention. | `recon:read` |
 | `compare_scan_versions` | What changed between two versions of the attack surface. | `recon:read` |
 | `describe_recon_settings` | Every settable field, what it means and its real bounds. Reads no data. | `recon:read` |
-| `list_recon_presets` | The 26 engagement presets, and how much of each can be applied from here. | `recon:read` |
+| `list_recon_presets` | The 26 built-in presets and the presets you saved, optionally with the values each holds. | `recon:read` |
+| `create_recon_preset` | Save a preset: from values it writes, a copy of another preset, or a capture of one of your projects. | `preset:write` |
+| `update_recon_preset` | Rename one of your presets or change its values. Built-in presets cannot be changed. | `preset:write` |
+| `delete_recon_preset` | Delete one of your presets. | `preset:write` |
+| `apply_recon_preset` | Load a preset into a project, exactly as the form's **Load preset** does: it replaces the configuration. Has a dry run. | `preset:apply` |
 | `get_attack_surface_overview` | One picture of what the project exposes, from hosts to findings by severity. | `recon:read` |
 | `list_exploit_paths` | Vulnerable technology paired with CVE, ranked by observed exploit then CVSS. | `recon:read` |
 | `get_blast_radius` | Which single technology touches the most of the surface. The highest-leverage fix. | `recon:read` |
@@ -80,12 +84,15 @@ flowchart LR
 | `attach_engagement_authorization` | Record the scope document that permits this engagement: its digest, kind, source and issue date. Append-only. | `engagement:authorize` |
 | `list_engagement_authorizations` | Read that history: what authorized the engagement, when, and which token recorded it. | `recon:read` |
 | `preflight_scope_check` | Read-only proof that the configured pipeline fits the engagement. Reports RESOLVED values, not written ones. | `recon:read` |
+| `update_project_scope` | Change an existing project's target LISTS: a batch project's hosts and the other scanners' targets. Never the domain, the address list or the targeting mode. | `project:rescope` |
 
 > **Full API reference:** every argument, type, constraint, example call and JSON Schema is on the **[MCP API Reference](MCP-API-Reference)** page. It is generated from the server itself, so if it ever disagrees with the table above, the reference is right. See [Regenerating the API reference](#regenerating-the-api-reference).
 
 **Not exposed, deliberately:** the agent chat, partial recon, deleting projects, your API keys, guardrails, the **engagement record** (the client, the contacts, the dates, the uploaded document), **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, and any *write* to the graph.
 
-**Scope is a special case, and the rule is stricter than "not exposed".** An agent with `project:create` can open a NEW engagement and set its targeting mode there — exactly one of `targetDomain`, `targetIps` or `domainBatchHosts`. After that the scope is **immutable through every route on this surface**: `update_recon_settings` refuses a targeting column by name, and refuses it by classification rather than by a list, so a targeting column added tomorrow is refused the day it is added. A different target means a different project, which is why `create_project` exists rather than a way to re-point an existing one. This matters because the documents an agent reads are attacker-influenceable: a target can hand you a "scope document" whose appendix asks for three more hosts.
+**Scope is a special case, and the rule is stricter than "not exposed".** An agent with `project:create` can open a NEW engagement and set its targeting mode there — exactly one of `targetDomain`, `targetIps` or `domainBatchHosts`. After that the target domain, the address list and the targeting mode are **immutable through every route on this surface**: `update_recon_settings` refuses a targeting column by name, and refuses it by classification rather than by a list, so a targeting column added tomorrow is refused the day it is added. A different target means a different project, which is why `create_project` exists rather than a way to re-point an existing one. This matters because the documents an agent reads are attacker-influenceable: a target can hand you a "scope document" whose appendix asks for three more hosts.
+
+The one exception is narrow and has its own permission. `update_project_scope`, under `project:rescope`, can change the **target lists** the project form also lets you edit after creation — a batch project's host list, the GitHub hunt's organisation and repositories, the GVM target strategy, and the supply-chain organisation, repository, ref and scope — and nothing else. See [changing a project's target lists](#update_project_scope-changing-a-projects-target-lists).
 
 The engagement's **limits** are a deliberate exception and go the other way: the rate ceiling, the never-touch hosts, the scanning window and the agent's denylists are ordinary settings here, reachable through `update_recon_settings`, in either direction. See [Rules of Engagement](Rules-of-Engagement) for why a one-direction write rule was the wrong control — and what replaced it.
 
@@ -173,6 +180,35 @@ Switch 3 cannot be set over MCP. It is denied to `update_recon_settings` by name
 
 `/tmp` persists between calls, so multi-step work can be staged through files.
 
+### Recon presets: `list`, `create`, `update`, `delete` and `apply_recon_preset`
+
+A preset is a whole scan configuration: the 26 built-ins named by engagement type, and the ones you saved with **Save as Preset**. An agent can now work with both.
+
+- **Reading them** needs only `recon:read`. `list_recon_presets` returns the built-ins and your own presets; with a `presetId` and `includeSettings` it returns the values one holds. If your saved presets cannot be read it says so, rather than listing none.
+- **Keeping your library** needs `preset:write` (*Manage your recon preset library*). An agent can save a preset from values it chooses, as a copy of another preset, or as a capture of one of your projects; rename it, change or drop values; and delete it. Built-in presets cannot be changed. Names are unique per account, ignoring case, and an account holds at most 200.
+- **Applying one** needs `preset:apply` (*Apply a recon preset to a project*). It is the form's **Load preset**, run by the server: every preset field takes the preset's value, and every one the preset does not name goes back to the default. The two LLM model choices are kept, as in the form. The project shows **Preset applied** afterwards. Run it with `dryRun` first: it lists what will change, and which of those change only because the preset did not name them.
+
+What keeps it safe:
+
+- **A preset never carries** the target or scope, the engagement's limits or record, a credential, an uploaded file, or the MCP sandbox switch. Every value an agent stores is checked against the same bounds as a settings change, and one bad value refuses the whole call. Applying never touches those fields, so the engagement's rate ceiling still caps every rate at scan start.
+- **Apply is refused** while anything reads or writes the project's graph (a scan, a triage run, an in-app agent session), and when the recon and agent backends' defaults cannot be read. Nothing is written in either case.
+- **An agent-written preset is badged.** In **My Presets** and in the preset picker, a preset an agent wrote last shows **Edited by an MCP agent**, with the token's prefix, until a person saves it again. A person applying a preset later can see where it came from before trusting it.
+- **Presets are yours alone.** Another account's preset id answers exactly like one that does not exist.
+- **Every change is audited** with a before and an after, and deleting a preset keeps what it held in the audit log. That is the only way back: there is no undo here.
+
+Holding both `preset:write` and `preset:apply` amounts to *Change recon tuning settings* over every field a preset covers, which is why neither is ticked for you except by *Research and training*.
+
+### `update_project_scope`: changing a project's target lists
+
+A project's target domain, address list and targeting mode are fixed when it is created. Its other target **lists** are not: the project form has always let you edit a batch project's host list and point the other scanners elsewhere. `update_project_scope` gives an agent exactly those eight fields and nothing else, under its own permission, `project:rescope` (*Change an existing project's target lists*), which no profile ticks for you.
+
+- **Batch hosts.** The new list replaces the old one, and only on a project created in batch mode. The grouping is worked out by the server, and every root goes through the permanent guardrail.
+- **Validated like the form.** The GVM strategy is `both`, `ips_only` or `hostnames_only`. GitHub names follow GitHub's rules, and a repository list holds repository names only. A supply-chain repository must be on github.com or a GitHub Enterprise host you registered.
+- **Widening a third-party engagement needs a record of what authorized it.** A new host or root, a wildcard, a new GitHub organisation, more repositories, or a new supply-chain organisation or repository is refused unless the call carries an `authorization`, written in the same transaction. Passing one also needs *Record what authorized an engagement*. Removing targets needs neither.
+- **Refused while anything reads or writes the graph**, and a new root is added to the graph right away so a partial recon can target it.
+
+A token holding both *Change an existing project's target lists* and *Record what authorized an engagement* can record an authorization for any document and widen with it. That claim carries the token's id, so it is attributable, but nothing can verify it. Give both only to an agent you would trust to widen an engagement.
+
 ## Turning it on
 
 The server is controlled by one switch:
@@ -249,15 +285,16 @@ The form groups them the way you should think about them, and this table follows
 
 | Permission | UI label | Lets the agent | Default |
 |---|---|---|---|
-| `recon:settings` | Change recon tuning settings | Change allowlisted recon tuning | off |
+| `recon:settings` | Change recon tuning settings | Change any settable field of an existing project: the whole pipeline, the agent's settings and the engagement's limits | off |
 | `triage:write` | Record a verdict on a finding | Mark a finding confirmed, likely noise or unreviewed, as if you had clicked it. It cannot mute or unmute anything | off |
 
 **Open an engagement.** Writes that create a project or record what permitted it.
 
 | Permission | UI label | Lets the agent | Default |
 |---|---|---|---|
-| `project:create` | Open a new engagement | Create a project with its targeting mode, settings and authorization record, atomically. Scope is fixed at creation and immutable afterwards. A third-party engagement without a non-zero rate ceiling **and** an authorization record is refused outright | off |
+| `project:create` | Open a new engagement | Create a project with its targeting mode, settings and authorization record, atomically. The domain, the address list and the targeting mode are fixed at creation and immutable afterwards. A third-party engagement without a non-zero rate ceiling **and** an authorization record is refused outright | off |
 | `engagement:authorize` | Record what authorized an engagement | Attach a scope document's digest, kind, source and issue date. **Append-only**: there is no tool here that edits or deletes one, and the record carries the id of the token that wrote it, so a revoked credential is still attributable | off |
+| `project:rescope` | Change an existing project's target lists | Edit a batch project's host list and the other scanners' targets. Never the domain, the address list or the targeting mode; a third-party widening also needs an authorization record | off, **never ticked by a profile** |
 
 > Only the **digest** of a scope document is ever stored, never the document. Treat writing one of these as a durable claim you are making: it is what an incident review reads afterwards to establish that a scan was permitted.
 
@@ -279,7 +316,7 @@ Write permissions do not include reading. A token with only `recon:scan` can sta
 
 ## Agent Onboarding
 
-Connecting an agent tells it *that* the tools exist. It does not tell it what RedAmon is, what its recon pipeline produces, or which of thirty-four tools to reach for first. **Agent Onboarding writes those instructions for you**, tailored to the job you picked and to exactly what the token can do.
+Connecting an agent tells it *that* the tools exist. It does not tell it what RedAmon is, what its recon pipeline produces, or which of its tools to reach for first. **Agent Onboarding writes those instructions for you**, tailored to the job you picked and to exactly what the token can do.
 
 > **Agent Skills teach RedAmon's agent. Agent Onboarding teaches yours.**
 > RedAmon's built-in [Agent Skills](Agent-Skills), Chat Skills and Community Agent Skills all point inward: they make *RedAmon's* agent better. This one points outward.
@@ -306,16 +343,18 @@ A token is minted *for a job*. The profile names that job, and it does two thing
 | **M&A and third-party risk** | Map an unfamiliar estate and judge its posture | `recon:read`, `kali:exec`, `recon:scan`, `triage:read`, `graph:cypher` |
 | **Threat intel correlation** | Pivot CVE to CWE to CAPEC | `recon:read`, `kali:exec`, `triage:read`, `graph:cypher` |
 | **SOC enrichment** | Is this alerting host part of our known surface | `recon:read`, `kali:exec`, `graph:cypher` |
-| **Research and training** | Safe targets, reproducible graphs, throwaway projects | `recon:read`, `kali:exec`, `recon:scan`, `recon:settings`, `triage:read`, `graph:cypher` |
+| **Research and training** | Safe targets, reproducible graphs, throwaway projects | `recon:read`, `kali:exec`, `recon:scan`, `recon:settings`, `preset:write`, `preset:apply`, `triage:read`, `graph:cypher` |
 | **Custom** | A job none of the others describes | `recon:read`, `kali:exec` |
 
-Every profile ticks `kali:exec` (see below). Apart from that, seven of the thirteen grant no write of any kind. A profile that does not need to start a scan does not get `recon:scan`, and `triage:write` and `recon:settings` each go to exactly one profile. The two unattended profiles (*Continuous attack surface monitoring* and *DevSecOps CI gating*) get `recon:queue`, because a job with nobody watching that can only start immediately simply fails whenever the project is busy.
+Every profile ticks `kali:exec` (see below). Apart from that, seven of the thirteen grant no write of any kind. A profile that does not need to start a scan does not get `recon:scan`, `triage:write` goes to exactly one profile, and `recon:settings` and the two preset permissions are ticked only by *Research and training*. *Bug bounty* and *Penetration testing* offer `recon:settings` and `preset:apply` as opt-ins, and *Continuous attack surface monitoring* offers `preset:apply`. The two unattended profiles (*Continuous attack surface monitoring* and *DevSecOps CI gating*) get `recon:queue`, because a job with nobody watching that can only start immediately simply fails whenever the project is busy.
 
 ### Always ticked, never ticked
 
 **`kali:exec` is always ticked**, whatever profile you choose, *Custom* included. The sandbox is meant to work out of the box. That makes the box the thing to look at before you mint: `kali:exec` is a real shell with no allowlist and no per-command target check, and with the deployment switch and the project toggle both on by default, **unticking it** is what stands between an agent and any host that sandbox can reach.
 
 **`recon:overwrite` is always left unticked**, whatever profile you choose. *Research and training* recommends it, but renders it as "recommended, tick it yourself" with the box clear and the danger callout showing. Irreversibly destroying a graph should never arrive as a side effect of choosing an item from a dropdown.
+
+**`project:rescope` is always left unticked** for the same reason. It changes an existing project's target lists, which every other permission treats as fixed at creation. *Continuous attack surface monitoring* offers it as "recommended, tick it yourself", because watching an estate can mean adding a newly found property to a batch project.
 
 ### A profile is not a permission
 
@@ -444,15 +483,15 @@ If RedAmon cannot tell whether the start went through, it says so and tells the 
 
 **`update_recon_settings`** takes a map of setting name to value. Call `get_recon_settings` first: it lists what is settable and the current values.
 
-- **648 of the platform's 714 settings are settable**: per-tool enable flags, rate limits, thread and worker counts, timeouts, retries, depth and max caps, severity and status-code lists, container images, wordlists and which pipeline phases run. What each one accepts comes from the settings registry, so this surface and the form enforce the same bounds. The remaining 66 are 19 **create-only** columns (the engagement's targeting and scope, fixed when the project is opened) and 47 closed outright (credentials, the engagement record, another user's data).
+- **650 of the platform's 717 settings are settable**: per-tool enable flags, rate limits, thread and worker counts, timeouts, retries, depth and max caps, severity and status-code lists, container images, wordlists, custom headers, the agent's settings and which pipeline phases run. What each one accepts comes from the settings registry, so this surface and the form enforce the same bounds. The remaining 67 are 19 **create-only** columns (the engagement's targeting and scope, fixed when the project is opened) and 48 closed outright (credentials, the engagement record, another user's data). The tool's own description lists every one of them, and it is built from the same registry, so it cannot drift from what is enforced.
 - **Numbers must fall within the same min and max as the project form.** An out-of-range value is refused, naming the limit. Nothing is quietly clamped.
 - **Any other field is refused by name**, with the reason (for example: `'targetDomain' cannot be changed over MCP: engagement scope`). One bad key refuses the whole call, so nothing is half-applied.
-- **Safe concurrent edits.** Pass `expectedUpdatedAt` (the `updatedAt` you got from `get_recon_settings`). If someone saved the project form in the meantime, the call is refused with a conflict instead of silently overwriting their change.
+- **Safe concurrent edits.** Every write is a compare-and-swap on the project's `updatedAt`. Pass `expectedUpdatedAt` (the `updatedAt` you got from `get_recon_settings`) and a change you have not seen refuses the call with a conflict instead of being silently overwritten. Without it the write still refuses when the project changes between the tool's own read and write. Nothing retries for you. The same protection runs the other way: a project form left open answers **409** on save instead of reverting what the agent changed.
 - **Refused while a scan is running.** A scan reads its settings once, when it starts, so a change made afterwards would do nothing.
 
 The answer lists what changed and adds two warnings when they apply:
 
-- `queuedJobsNeedingReview`: queued scans whose settings no longer match what they were queued with. They are parked until a human reviews them, so the agent should not wait for them.
+- `queuedJobsNeedingReview`: `{ count, jobIds }`, the queued scans whose settings no longer match what they were queued with, computed exactly as the dispatcher computes it. They are parked until a human reviews them, so the agent should not wait for them.
 - `affectedSchedules`: enabled [scheduled scans](Scan-Timeline) that will pick up the new values on their next run.
 
 ---
@@ -465,7 +504,7 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 |---|---|---|---|
 | Reads | 120 / minute | Everything not named below: `list_projects`, status, settings, summary, schema, raw Cypher, the findings, remediation, version and reference tools | `MCP_RATE_READ_PER_MIN` |
 | Questions | 20 / minute | `query_graph` with `question`, `run_graph_view`, the three analytics views, and `get_project_activity` | `MCP_RATE_QUERY_PER_MIN` |
-| Writes | 10 / minute | `stop_recon`, `update_recon_settings`, `cancel_queued_scan`, `set_finding_verdict` | `MCP_RATE_WRITE_PER_MIN` |
+| Writes | 10 / minute | `stop_recon`, `update_recon_settings`, `cancel_queued_scan`, `set_finding_verdict`, the four preset writes (`create_`, `update_`, `delete_` and `apply_recon_preset`, dry runs included), `update_project_scope` | `MCP_RATE_WRITE_PER_MIN` |
 | Scan starts | 1 per 5 minutes, **per project** | `start_recon`, `queue_recon` | `MCP_RATE_START_PER_WINDOW`, `MCP_RATE_START_WINDOW_MS` |
 | Graph comparisons | 2 per 5 minutes, **per project** | `compare_scan_versions` | `MCP_RATE_COMPARE_PER_WINDOW`, `MCP_RATE_COMPARE_WINDOW_MS` |
 | Daily question budget | 200 / day | `query_graph` with `question` | `MCP_LLM_DAILY_BUDGET` |
@@ -618,7 +657,7 @@ An administrator can list your tokens and take power away from them during an in
 
 This is the part worth reading twice.
 
-**It cannot change what RedAmon is pointed at.** Not the target domain, not the IP list, not the subdomain seed list, not the domain batch, not the scope guardrail.
+**It cannot change what RedAmon is pointed at.** Not the target domain, not the IP list, not the subdomain seed list, not the targeting mode, not the scope guardrail. The one exception is `project:rescope`, which edits a batch project's host list and the other scanners' targets — the lists the project form also edits — behind its own permission and, for a third-party engagement, a new authorization record.
 
 The reason is blunt: if a token could set `targetDomain` and switch off the guardrail, then "let my agent rescan my own projects" would quietly become "let my agent scan anyone, with the safety off". That is the boundary the whole product's legal posture rests on. Every targeting column is fixed at creation and refused **by name** afterwards, never silently dropped, so your agent always knows a setting did not apply. A test asserts every one of the 700-plus project columns is explicitly classified, so a field added next month has a stated disposition rather than an accidental one.
 
@@ -630,7 +669,7 @@ The reason is blunt: if a token could set `targetDomain` and switch off the guar
 
 **It cannot spawn an arbitrary container.** Every `*DockerImage` field is a closed list of the shipped images, and a value outside it is refused at the write rather than accepted and silently replaced at scan start.
 
-It also cannot reach the other scanners' targets, the wordlists, templates, custom headers or out-of-band callbacks beyond their validators, or one stored credential.
+It also cannot reach the other scanners' targets without `project:rescope`, the wordlists, templates, custom headers or out-of-band callbacks beyond their validators, or one stored credential.
 
 **`kali_exec` is the exception, and you should read it as one.** Everything above describes what a token cannot do *by enforcement*. `kali_exec` is not enforced: it is a shell, it has no target check, and an agent holding `kali:exec` can reach any host the sandbox can - including one this project is not for.
 
@@ -650,6 +689,8 @@ That is the same position RedAmon's in-app agent is in, and it is why the permis
 
 - **Start a scan while you are working.** If you have the in-app agent open on that project, a triage run going, or Mute Rules being applied, `start_recon` refuses. A full scan rebuilds the graph from scratch and would pull it out from under you.
 - **Change settings mid-scan.** Recon reads its settings once, when the scan container starts. A change made afterwards would do nothing, so the tool says so instead of reporting a success that is not one.
+- **Apply a preset or change a target list while the graph is in use.** `apply_recon_preset` and `update_project_scope` refuse while a scan, a triage run or an in-app agent session is running, because the agent re-reads project settings on every turn.
+- **Overwrite a change it has not seen.** Every settings, preset and target-list write checks the project's or preset's `updatedAt` and answers `conflict` if it moved. The project form does the same in the other direction: a form left open answers **This project changed since you opened it** on save instead of reverting what an agent changed.
 - **Answer "nothing found" when it means "could not ask".** If the orchestrator is unreachable, status comes back as *unknown*, never *not running*. If the graph cannot be read, that is an error, never an empty result.
 - **Compare a graph that moved while it was reading it.** Swapping a saved version in is not atomic, so a comparison that straddled one would report your whole attack surface as deleted. `compare_scan_versions` checks before and after, and refuses rather than returning a difference that never existed.
 - **Record a verdict a triage run is about to overwrite.** A run reads at its first step and publishes minutes later, so a verdict written in between would be silently re-filed. `set_finding_verdict` refuses while a run is in progress, and refuses too if it cannot tell whether one is.

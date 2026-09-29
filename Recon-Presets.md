@@ -94,6 +94,7 @@ Presets are stored per-user in the database and available across all your projec
 | **The whole engagement** -- its LIMITS (the rate ceiling, the never-touch hosts, the scanning window, the agent's denylists), its RECORD (the client name, the contacts, the dates, the document text), its kind and its identity header | A limit belongs to ONE engagement, not to a reusable configuration. Loading a preset from project A into project B used to overwrite B's rate ceiling and exclusion list with A's, and copy A's client contact details across |
 | **Credentials** -- the CypherFix GitHub token, the GraphQL auth value, the phishing SMTP config, the ownership token | A per-target credential applied to another project would be sent to a target it was never issued for |
 | **The project row itself** -- id, owner, timestamps, activation state | Not settings. A preset carrying the project id made the receiving project's next save try to rewrite its key |
+| **Switches that are not scan configuration** -- *Allow MCP Sandbox Commands* and *Update Graph DB* | A preset resets every setting it does not name to its default, and both default to ON. When presets carried them, loading ANY preset silently switched the MCP sandbox back on for a project where you had turned it off |
 
 The excluded set is built from **registry queries**, not a list of column names. That distinction is load-bearing: these columns are still called `roe*` and will stay called that, but they no longer mean "the RoE block" -- fifteen of them became ordinary settings and the rest became the contract. A guard written as a name-prefix match would survive that reclassification by accident, so reclassifying a field or renaming a column moves this boundary with it automatically.
 
@@ -108,10 +109,18 @@ Click a preset to load it. A confirmation dialog warns that the project's curren
 
 On an existing project the loaded settings are **saved immediately**. Only the preset's settings are written: an unsaved edit to the target or the RoE stays unsaved. On a new project they are saved when you create it.
 
+If something else changed the project while you had the settings page open (an MCP agent, or you in another tab), **Update Settings** stops with *This project changed since you opened it (possibly by an MCP agent). Reload to see the current settings.* instead of overwriting that change with the values your page loaded. Reload, then make your edit again. Uploading a file from inside the form does not trigger it.
+
 While the project's saved settings still match the loaded preset, a **Preset applied** badge with a check mark and the preset's name shows at the right end of the tab bar. Change any preset setting and save (Update Settings, a workflow toggle, or an MCP write) and the badge disappears; the target, the RoE and the project name do not count, because they are not part of a preset.
 
 <!-- Screenshot: recon-preset-my-presets.png -- The "My Recon Presets" tab showing saved presets with name, description, date, and the "Generate with AI" button -->
 ![My Recon Presets](images/recon-preset-my-presets.png)
+
+### Presets an agent wrote
+
+An MCP agent holding *Manage your recon preset library* can create, change and delete your presets, and one holding *Apply a recon preset to a project* can load a preset into a project the way the form does (see [MCP Server](MCP-Server#recon-presets-list-create-update-delete-and-apply_recon_preset)). A preset an agent wrote last shows an **Edited by an MCP agent** badge, with the token's prefix, in both lists, until a person saves over it. Check what such a preset holds before you load it.
+
+With more than 10 saved presets, both lists show a **Filter by name** box, and the most recently changed preset is listed first.
 
 ### Deleting a Preset
 
