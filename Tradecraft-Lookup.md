@@ -37,15 +37,16 @@ If **zero resources are enabled**, the tool is removed from the registry entirel
 The tool's design separates a slow, expensive **one-time setup** from a fast, cheap **per-call lookup**:
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart LR
-    subgraph "Verify phase (once per resource)"
+    subgraph verify["Verify phase (once per resource)"]
         V1[Detect type from homepage]
         V2[Build sitemap with type-specific strategy]
         V3[LLM writes 250-350 word summary]
         V4[Persist sitemap + summary]
     end
 
-    subgraph "Agent session (every tool call)"
+    subgraph session["Agent session (every tool call)"]
         A1[Agent picks resource_id]
         A2[Lexical rank sitemap, top 30]
         A3[Your section picker model picks best page, if set]
@@ -54,7 +55,14 @@ flowchart LR
     end
 
     V1 --> V2 --> V3 --> V4
-    V4 -.JSON in DB.-> A2
+    V4 -. JSON in DB .-> A2
+
+    classDef ai fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    class V3,A3 ai
+    class V1,V2,V4,A1,A2,A4,A5 step
+    style verify fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
+    style session fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
 ```
 
 - **Verify phase** runs once when you click **Add Resource** (or **Refresh**). Slow (seconds to minutes), expensive (one or many LLM calls), produces durable data.
@@ -123,6 +131,7 @@ Toggling a resource off in the UI removes it from this catalog on the next agent
 ## What happens on each call
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'actorBkg':'#64748b','actorBorder':'#475569','actorTextColor':'#ffffff','actorLineColor':'#8b949e','signalColor':'#8b949e','signalTextColor':'#737b85','noteBkgColor':'#b45309','noteBorderColor':'#92400e','noteTextColor':'#ffffff','labelBoxBkgColor':'#475569','labelBoxBorderColor':'#8b949e','labelTextColor':'#ffffff','loopTextColor':'#737b85','activationBkgColor':'#475569','activationBorderColor':'#8b949e','sequenceNumberColor':'#ffffff','primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85'},'sequence':{'noteMargin':12,'boxMargin':12}}}%%
 sequenceDiagram
     participant Agent as Claude (main agent)
     participant Tool as tradecraft_lookup
@@ -217,17 +226,27 @@ trickest/cve/
 ```
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart TD
     A[Agent calls<br>resource_id='trickest_cve'<br>cve_id='CVE-2021-41773'] --> B[Tool sees type=cve-poc-db]
     B --> C[Skip section picker entirely]
     C --> D[Build path: contents/2021/CVE-2021-41773.md]
     D --> E[GitHub Contents API direct hit]
     E --> F{200 OK?}
-    F -->|yes| G[Return markdown]
-    F -->|no| H[Fallback: list /contents/2021<br>+ substring match]
+    F -->|"&nbsp;yes&nbsp;"| G[Return markdown]
+    F -->|"&nbsp;no&nbsp;"| H[Fallback: list /contents/2021<br>+ substring match]
     H --> I{found?}
-    I -->|yes| G
-    I -->|no| J[Return 'PoC not found']
+    I -->|"&nbsp;yes&nbsp;"| G
+    I -->|"&nbsp;no&nbsp;"| J[Return 'PoC not found']
+
+    classDef ai fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    classDef good fill:#15803d,stroke:#14532d,color:#ffffff
+    classDef warn fill:#b45309,stroke:#78350f,color:#ffffff
+    class A ai
+    class B,C,D,E,F,H,I step
+    class G good
+    class J warn
 ```
 
 The tool docstring tells the agent **"You MUST pass `cve_id='CVE-YYYY-NNNNN'`"** for `cve-poc-db` resources, so Claude knows to provide the ID when calling.
@@ -239,12 +258,20 @@ The tool docstring tells the agent **"You MUST pass `cve_id='CVE-YYYY-NNNNN'`"**
 All fetched pages live on disk under `/app/tradecraft_cache/<resource_id>/<sha256(url)>.md`, indexed by a SQLite database at `/app/tradecraft_cache/index.sqlite`. Each row tracks `{url, fetched_at, ttl, resource_id, file_path, tier}`.
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart LR
     Q[Tool query] --> CC{Cache lookup}
-    CC -->|hit & fresh| H[Return cached file<br>~ms]
-    CC -->|miss or stale| F[Fetch live]
-    F --> S[Save to disk + sqlite row]
-    S --> R[Return content<br>~seconds]
+    CC -->|"&nbsp;hit & fresh&nbsp;"| H[Return cached file<br>~ms]
+    CC -->|"&nbsp;miss or stale&nbsp;"| F[Fetch live]
+    F --> St[Save to disk + sqlite row]
+    St --> R[Return content<br>~seconds]
+
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    classDef store fill:#0f766e,stroke:#134e4a,color:#ffffff
+    classDef good fill:#15803d,stroke:#14532d,color:#ffffff
+    class Q,CC,F step
+    class St store
+    class H,R good
 ```
 
 | Mechanism | Effect |
@@ -291,27 +318,41 @@ The agent's prompt is updated to tell it: **prefer `tradecraft_lookup` after `qu
 ## Lifecycle of one resource
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','stateBkg':'#64748b','stateLabelColor':'#ffffff','stateBorder':'#475569','lineColor':'#8b949e','transitionColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','transitionLabelColor':'#ffffff','labelBackgroundColor':'#475569','specialStateColor':'#8b949e','innerEndBackground':'#8b949e','compositeBackground':'transparent','compositeTitleBackground':'#475569','altBackground':'transparent'}}}%%
 stateDiagram-v2
-    [*] --> Adding: User clicks Add Resource
-    Adding --> Verifying: Webapp creates row,<br>calls /tradecraft/verify
-    Verifying --> Active: Summary + type + sitemap saved
-    Verifying --> ActiveDegraded: Verify failed,<br>resource saved with lastError
+    direction LR
+    state "Verifying" as Verifying
+    state "Active" as Active
+    state "Active, degraded" as ActiveDegraded
+    state "Refreshing" as Refreshing
+    state "Disabled" as Disabled
+    state "Tool callable" as ToolCallable
 
-    Active --> ToolCallable: Agent loads project
-    ActiveDegraded --> ToolCallable: Same, with warning chip
+    [*] --> Verifying: user clicks Add Resource,<br/>webapp calls /tradecraft/verify
+    Verifying --> Active: summary + type<br/>+ sitemap saved
+    Verifying --> ActiveDegraded: verify failed,<br/>saved with lastError
 
-    ToolCallable --> CacheMiss: Agent calls tool, no cache
-    ToolCallable --> CacheHit: Agent calls tool, cache hit
-    CacheMiss --> ToolCallable: Page fetched + cached
-    CacheHit --> ToolCallable: Page returned ~ms
+    Active --> ToolCallable: agent loads project
+    ActiveDegraded --> ToolCallable: same, with<br/>a warning chip
+    ToolCallable --> ToolCallable: tool call: cache hit (~ms)<br/>or live fetch, then cached
 
-    Active --> Refreshing: User clicks Refresh
-    Refreshing --> Active: Sitemap rebuilt
+    Active --> Refreshing: user clicks Refresh
+    Refreshing --> Active: sitemap rebuilt
+    Active --> Disabled: toggled off
+    Disabled --> Active: toggled on
+    Active --> [*]: deleted
+    Disabled --> [*]: deleted
 
-    Active --> Disabled: User toggles off
-    Disabled --> Active: User toggles on
-    Disabled --> [*]: User deletes
-    Active --> [*]: User deletes
+    classDef ai fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+    classDef good fill:#15803d,stroke:#14532d,color:#ffffff
+    classDef warn fill:#b45309,stroke:#78350f,color:#ffffff
+    classDef actor fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    class Verifying,Refreshing ai
+    class Active good
+    class ActiveDegraded warn
+    class ToolCallable actor
+    class Disabled step
 ```
 
 When a resource is **disabled**, it is filtered out before the agent's tool docstring is built, so the agent literally cannot see it as an option. There is no risk of the agent trying to call a disabled resource.

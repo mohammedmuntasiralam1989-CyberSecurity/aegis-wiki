@@ -280,6 +280,7 @@ Each sheet is deep-linkable (`/graph?table=supplyChainSca&sheet=advisories`) and
 Two node types are shared by all layers, so a repo scan, an SBOM upload, and a live harvest of the same project dedup onto the same nodes. See the full schema on [Attack Surface Graph](Attack-Surface-Graph).
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart LR
     DOM[Domain]
     GR[GithubRepository - L1 repo]
@@ -289,14 +290,19 @@ flowchart LR
     MF[MalPackageFinding]
     VU[Vulnerability source=osv]
 
-    DOM -->|HAS_REPOSITORY| GR
-    DOM -->|HAS_SBOM_DOCUMENT| SB
-    GR -->|DEPENDS_ON| PK
-    SB -->|DEPENDS_ON| PK
-    BU -->|DEPENDS_ON| PK
-    PK -->|FLAGGED_AS| MF
-    PK -->|HAS_VULNERABILITY| VU
-    BU -->|CONTACTS_MALICIOUS_HOST| TP[ThreatPulse - incident]
+    DOM -->|"&nbsp;HAS_REPOSITORY&nbsp;"| GR
+    DOM -->|"&nbsp;HAS_SBOM_DOCUMENT&nbsp;"| SB
+    GR -->|"&nbsp;DEPENDS_ON&nbsp;"| PK
+    SB -->|"&nbsp;DEPENDS_ON&nbsp;"| PK
+    BU -->|"&nbsp;DEPENDS_ON&nbsp;"| PK
+    PK -->|"&nbsp;FLAGGED_AS&nbsp;"| MF
+    PK -->|"&nbsp;HAS_VULNERABILITY&nbsp;"| VU
+    BU -->|"&nbsp;CONTACTS_MALICIOUS_HOST&nbsp;"| TP[ThreatPulse - incident]
+
+    classDef node fill:#64748b,stroke:#475569,color:#ffffff
+    classDef finding fill:#b91c1c,stroke:#7f1d1d,color:#ffffff
+    class DOM,GR,SB,BU,PK node
+    class MF,VU,TP finding
 ```
 
 - **`Package`** is a discovered dependency (`purl`, `ecosystem`, `name`, `version`, `source`, `source_path`). Merge key `(purl, user_id, project_id)`.

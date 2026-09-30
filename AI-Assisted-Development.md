@@ -100,20 +100,26 @@ We recommend using **[Claude Code](https://docs.anthropic.com/en/docs/claude-cod
 This iterative workflow uses the AI agent's ability to review its own output. Each loop catches mistakes the previous step missed. **Do not skip the review loops** — they're where the AI catches its own errors.
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart TD
     A["① PROMPT"] --> B["② PLAN"]
     B --> C["③ REVIEW PLAN"]
     C --> D["④ IMPLEMENT"]
     D --> E["⑤ DEEP REVIEW"]
-    E -->|Issues found| F["Fix"]
+    E -->|"&nbsp;Issues found&nbsp;"| F["Fix"]
     F --> E
-    E -->|Clean| G["⑥ UNIT TESTS"]
+    E -->|"&nbsp;Clean&nbsp;"| G["⑥ UNIT TESTS"]
     G --> H["⑦ END-TO-END UI TEST"]
     H --> I(["✅ PR Ready"])
 
-    style A fill:#2563eb,color:#fff
-    style I fill:#16a34a,color:#fff
-    style F fill:#dc2626,color:#fff
+    classDef actor fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    classDef good fill:#15803d,stroke:#14532d,color:#ffffff
+    classDef guard fill:#b91c1c,stroke:#7f1d1d,color:#ffffff
+    class A actor
+    class B,C,D,E,G,H step
+    class F guard
+    class I good
 ```
 
 ### Step 1 — Prompt

@@ -25,15 +25,31 @@ A token gives them a narrow, revocable way in. They ask "what did the last scan 
 ## How it works, in one picture
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#1f2937','primaryTextColor':'#f9fafb','primaryBorderColor':'#ef4444','lineColor':'#9ca3af','textColor':'#f9fafb','edgeLabelBackground':'#1f2937','secondaryColor':'#111827','tertiaryColor':'#111827','noteTextColor':'#111827'}}}%%
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':18,'nodeSpacing':32,'rankSpacing':64,'wrappingWidth':320}}}%%
 flowchart LR
-    A[Your AI agent] -->|HTTPS + Bearer token| B["/api/mcp-server<br/>(webapp)"]
-    B -->|1. token, permission,<br/>project ownership, rate limit| B
-    B -->|scans, settings| C[Recon orchestrator]
-    B -->|graph reads| D["Agent /graph/*<br/>read-only, tenant-scoped"]
-    D --> E[(Neo4j)]
-    D -->|rows| B
-    B -->|2. every row re-checked<br/>against your tenant| A
+    agent(["<b>Your AI agent</b><br/>any MCP client"])
+
+    subgraph redamon["RedAmon"]
+        web("<b>/api/mcp-server</b> (webapp)<br/><br/><b>every call:</b> token, permission,<br/>project ownership, rate limit<br/><b>every row back:</b> re-checked<br/>against your tenant")
+        orch("<b>Recon orchestrator</b>")
+        graphapi("<b>Agent /graph/*</b><br/>read-only, tenant-scoped")
+        neo[("<b>Neo4j</b>")]
+    end
+
+    agent <-->|"&nbsp;HTTPS + Bearer token&nbsp;"| web
+    web -->|"&nbsp;scans, settings&nbsp;"| orch
+    web <-->|"&nbsp;graph reads, rows&nbsp;"| graphapi
+    graphapi <--> neo
+
+    classDef actor fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef guard fill:#b91c1c,stroke:#7f1d1d,color:#ffffff
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    classDef store fill:#0f766e,stroke:#134e4a,color:#ffffff
+    class agent actor
+    class web guard
+    class orch,graphapi step
+    class neo store
+    style redamon fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
 ```
 
 - Every call is **stateless**. The token is checked again on every single call, so a revoke or an expiry takes effect on the agent's next call, not its next reconnect.

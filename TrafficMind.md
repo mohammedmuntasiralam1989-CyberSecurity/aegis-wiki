@@ -47,6 +47,7 @@ requests without leaving the platform.
 
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart LR
     TOOLS["your tools<br/>(recon crawlers + agent)"] --> PROXY["capture proxy"]
     PROXY --> TARGET["target"]
@@ -54,6 +55,16 @@ flowchart LR
     PROXY --> STORE[("TrafficMind store")]
     STORE --> UI["TrafficMind view<br/>(you)"]
     STORE --> AGENT["proxy_brain<br/>(the agent)"]
+
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    classDef store fill:#0f766e,stroke:#134e4a,color:#ffffff
+    classDef actor fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef ai fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+    class TOOLS,TARGET step
+    class PROXY step
+    class STORE store
+    class UI actor
+    class AGENT ai
 ```
 
 ---

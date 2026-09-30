@@ -37,6 +37,7 @@ configure auth once, not per tool. It lives in its own database row (never on th
 project record), which is what keeps the secret off browser responses by default.
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart LR
   subgraph Browser["Operator browser (dedicated profile)"]
     B["Log in to the target"]
@@ -55,31 +56,24 @@ flowchart LR
     R["Recon tools (-H)"]
     A["Agent replay"]
   end
-  B -->|"proxied"| P --> E -->|"observe"| S
-  S -->|"operator confirms"| AP
-  AP -->|"in-scope only"| R
-  AP -->|"in-scope only"| A
+  B -->|"&nbsp;proxied&nbsp;"| P --> E -->|"&nbsp;observe&nbsp;"| S
+  S -->|"&nbsp;operator confirms&nbsp;"| AP
+  AP -->|"&nbsp;in-scope only&nbsp;"| R
+  AP -->|"&nbsp;in-scope only&nbsp;"| A
 
-  %% Greyscale only. Each fill carries its own text colour, so contrast comes
-  %% from the box rather than the page and the diagram reads the same on
-  %% GitHub's light and dark themes; mermaid's defaults are picked for a white
-  %% page and wash out on a dark one. With no hue to carry meaning, the two
-  %% emphasised nodes are separated by lightness and border weight instead:
-  %% the proxy is lighter, the secret is inverted. Edge labels are left to the
-  %% theme, which already swaps them per mode. #808080 is the one grey legible
-  %% against both a white and a near-black background.
-  classDef step fill:#3f3f3f,stroke:#a1a1a1,stroke-width:1px,color:#fafafa
-  classDef guard fill:#6e6e6e,stroke:#fafafa,stroke-width:2px,color:#ffffff
-  classDef secret fill:#e5e5e5,stroke:#1a1a1a,stroke-width:2px,color:#1a1a1a
-  class B,E,S,R,A step
-  class P guard
+  classDef actor fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+  classDef step fill:#64748b,stroke:#475569,color:#ffffff
+  classDef secret fill:#b45309,stroke:#78350f,color:#ffffff
+  classDef ai fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+  class B actor
+  class P,E,S,R step
   class AP secret
-
-  style Browser fill:transparent,stroke:#808080,stroke-dasharray:4 3,color:#808080
-  style Proxy fill:transparent,stroke:#808080,stroke-dasharray:4 3,color:#808080
-  style Ingest fill:transparent,stroke:#808080,stroke-dasharray:4 3,color:#808080
-  style Web fill:transparent,stroke:#808080,stroke-dasharray:4 3,color:#808080
-  style Consumers fill:transparent,stroke:#808080,stroke-dasharray:4 3,color:#808080
+  class A ai
+  style Browser fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
+  style Proxy fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
+  style Ingest fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
+  style Web fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
+  style Consumers fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
 ```
 
 ## Components

@@ -76,6 +76,7 @@ When those two overlap, an attacker tweaks the unkeyed input, the origin bakes t
 Poisoning **pushes** a malicious response into the shared cache so that it is served to all victims. The canonical attack chain:
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'actorBkg':'#64748b','actorBorder':'#475569','actorTextColor':'#ffffff','actorLineColor':'#8b949e','signalColor':'#8b949e','signalTextColor':'#737b85','noteBkgColor':'#b45309','noteBorderColor':'#92400e','noteTextColor':'#ffffff','labelBoxBkgColor':'#475569','labelBoxBorderColor':'#8b949e','labelTextColor':'#ffffff','loopTextColor':'#737b85','activationBkgColor':'#475569','activationBorderColor':'#8b949e','sequenceNumberColor':'#ffffff','primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85'},'sequence':{'noteMargin':12,'boxMargin':12}}}%%
 sequenceDiagram
     participant A as Attacker
     participant Cache as Shared cache / CDN
@@ -108,6 +109,7 @@ Deception is the inverse trick. Instead of pushing a payload *out* to everyone, 
 The mechanism is **path confusion**: many caches will store anything whose path *looks* static (ends in `.css`, `.js`, `.jpg`) regardless of what the origin actually returned, while the origin ignores the extra path segment and serves the normal dynamic page.
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'actorBkg':'#64748b','actorBorder':'#475569','actorTextColor':'#ffffff','actorLineColor':'#8b949e','signalColor':'#8b949e','signalTextColor':'#737b85','noteBkgColor':'#b45309','noteBorderColor':'#92400e','noteTextColor':'#ffffff','labelBoxBkgColor':'#475569','labelBoxBorderColor':'#8b949e','labelTextColor':'#ffffff','loopTextColor':'#737b85','activationBkgColor':'#475569','activationBorderColor':'#8b949e','sequenceNumberColor':'#ffffff','primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85'},'sequence':{'noteMargin':12,'boxMargin':12}}}%%
 sequenceDiagram
     participant A as Attacker
     participant V as Victim (logged in)
@@ -204,14 +206,16 @@ RedAmon adds these only when the recon technology fingerprint matches the stack,
 Detection is a **two-engine pipeline**. Each engine alone is insufficient: the first is broad but noisy, the second is precise but narrow. Together they turn "looks vulnerable" into a trustworthy, scored finding.
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart LR
     T["Target URLs"] --> W["WCVS · breadth<br/>find suspects<br/>10+ technique classes"]
     W --> C["Native 5-phase · depth<br/>confirm suspects<br/>baseline → poison → clean"]
     C --> F["Scored findings<br/>≥ min confidence"]
-    classDef a fill:#e0e0e0,stroke:#555,color:#000
-    classDef b fill:#bdbdbd,stroke:#444,color:#000
-    class T,W,C a
-    class F b
+
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    classDef out fill:#b45309,stroke:#78350f,color:#ffffff
+    class T,W,C step
+    class F out
 ```
 
 | Engine | Role | Strength | Weakness |
@@ -245,6 +249,7 @@ Phase A is fanned out via `ThreadPoolExecutor`, and each scanner uses an `_isola
 ## How a scan flows (the macro view)
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart TD
     S0["0 · Collect targets<br/>http_probe + resource_enum · RoE filtered · cap 200"]
     S1["1 · WCVS breadth<br/>docker run redamon-wcvs → candidates"]
@@ -257,10 +262,10 @@ flowchart TD
     S5 --> OUT["cache_scan output<br/>scan_metadata · by_target · findings · summary"]
     OUT --> NEO[("Neo4j<br/>Vulnerability source=cache_poisoning")]
 
-    classDef mod fill:#f0f0f0,stroke:#666,color:#000
-    classDef out fill:#bdbdbd,stroke:#444,color:#000
-    classDef store fill:#9e9e9e,stroke:#333,color:#000
-    class S0,S1,S1b,S2,S3,S4,S5 mod
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    classDef out fill:#b45309,stroke:#78350f,color:#ffffff
+    classDef store fill:#0f766e,stroke:#134e4a,color:#ffffff
+    class S0,S1,S1b,S2,S3,S4,S5 step
     class OUT out
     class NEO store
 ```
@@ -325,6 +330,7 @@ There are two sources of vectors:
 For each vector, the confirmer runs a 4-request sequence **all in one isolated cache-buster slot**, using a **benign canary**:
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'actorBkg':'#64748b','actorBorder':'#475569','actorTextColor':'#ffffff','actorLineColor':'#8b949e','signalColor':'#8b949e','signalTextColor':'#737b85','noteBkgColor':'#b45309','noteBorderColor':'#92400e','noteTextColor':'#ffffff','labelBoxBkgColor':'#475569','labelBoxBorderColor':'#8b949e','labelTextColor':'#ffffff','loopTextColor':'#737b85','activationBkgColor':'#475569','activationBorderColor':'#8b949e','sequenceNumberColor':'#ffffff','primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85'},'sequence':{'noteMargin':12,'boxMargin':12}}}%%
 sequenceDiagram
     participant S as Scanner
     participant C as Cache / CDN
@@ -358,22 +364,26 @@ sequenceDiagram
 Not every "yes" from Phase 4 is equally trustworthy, so instead of a raw true/false the engine assigns a **confidence tier** based on *how much* of the proof chain held. The single most important fact is `persisted_on_clean`: did the poison come back on the clean, payload-free follow-up request? If not, then whatever you saw was a one-request reflection, not a cached poison, and it is **Rejected** outright. If it did persist, the tier then rises with corroborating evidence, an observed cache HIT on the clean request, the poison repeating on a second clean request, and the response staying stable, each of which makes a coincidence less likely.
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart TD
     R["confirmation record"] --> P{"persisted_on_clean?"}
-    P -- "no · reflected only" --> RJ["Rejected < 0.50"]
-    P -- "yes" --> CH{"cache_hit AND repeated AND stable?"}
-    CH -- "yes" --> CF["Confirmed 0.95–0.99"]
-    CH -- "no" --> ST{"cache_hit or stable?"}
-    ST -- "yes" --> SG["Strong 0.80–0.94"]
-    ST -- "no" --> TT["Tentative 0.50–0.79"]
+    P -- "&nbsp;no · reflected only&nbsp;" --> RJ["Rejected < 0.50"]
+    P -- "&nbsp;yes&nbsp;" --> CH{"cache_hit AND repeated AND stable?"}
+    CH -- "&nbsp;yes&nbsp;" --> CF["Confirmed 0.95–0.99"]
+    CH -- "&nbsp;no&nbsp;" --> ST{"cache_hit or stable?"}
+    ST -- "&nbsp;yes&nbsp;" --> SG["Strong 0.80–0.94"]
+    ST -- "&nbsp;no&nbsp;" --> TT["Tentative 0.50–0.79"]
 
-    classDef g fill:#e8e8e8,stroke:#555,color:#000
-    classDef d fill:#bdbdbd,stroke:#444,color:#000
-    classDef t fill:#9e9e9e,stroke:#333,color:#000
-    class R g
-    class P,CH,ST d
-    class CF,SG t
-    class TT,RJ g
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    classDef good fill:#15803d,stroke:#14532d,color:#ffffff
+    classDef strong fill:#0f766e,stroke:#134e4a,color:#ffffff
+    classDef warn fill:#b45309,stroke:#78350f,color:#ffffff
+    classDef guard fill:#b91c1c,stroke:#7f1d1d,color:#ffffff
+    class R,P,CH,ST step
+    class CF good
+    class SG strong
+    class TT warn
+    class RJ guard
 ```
 
 Only findings with `confidence ≥ Min confidence` (default 0.8, which keeps **Confirmed + Strong** and discards Tentative + Rejected) are written to the graph. Raising the threshold trades recall for precision; lowering it surfaces weaker signals you would then triage by hand. Separately, the concrete **impact** (resolved in Phase 4, for example a persisted payload landing in a `Location` header makes it `open_redirect`) maps to a severity and CVSS score: `stored_xss` → critical / 9.3, `open_redirect` → high / 7.4, `deception` → high / 7.5, `dos` → high / 7.5, `reflected` → medium / 5.3. Confidence (how sure we are it is real) and severity (how bad it is if real) are deliberately kept as two independent axes.
@@ -385,6 +395,7 @@ Only findings with `confidence ≥ Min confidence` (default 0.8, which keeps **C
 Target `https://shop.example/home`, Cloudflare-fronted, backend reflects `X-Forwarded-Host` into a `<script src>`. Buster `?rdmncb=cb9f1a2b`, canary `rdmn1a2b3c.redamon-poc.invalid`.
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'actorBkg':'#64748b','actorBorder':'#475569','actorTextColor':'#ffffff','actorLineColor':'#8b949e','signalColor':'#8b949e','signalTextColor':'#737b85','noteBkgColor':'#b45309','noteBorderColor':'#92400e','noteTextColor':'#ffffff','labelBoxBkgColor':'#475569','labelBoxBorderColor':'#8b949e','labelTextColor':'#ffffff','loopTextColor':'#737b85','activationBkgColor':'#475569','activationBorderColor':'#8b949e','sequenceNumberColor':'#ffffff','primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85'},'sequence':{'noteMargin':12,'boxMargin':12}}}%%
 sequenceDiagram
     participant S as Scanner
     participant C as Cloudflare
@@ -520,15 +531,16 @@ This payload is consumed by the graph writer (`graph_db/mixins/cache_mixin.py`) 
 **Produces:** `Vulnerability` (with `source="cache_poisoning"`)
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart LR
-    BU[("BaseURL")] -- "HAS_ENDPOINT" --> EP[("Endpoint")]
-    EP -- "HAS_VULNERABILITY" --> V[("Vulnerability<br/>source=cache_poisoning")]
-    BU -- "HAS_VULNERABILITY" --> V
+    BU[("BaseURL")] -- "&nbsp;HAS_ENDPOINT&nbsp;" --> EP[("Endpoint")]
+    EP -- "&nbsp;HAS_VULNERABILITY&nbsp;" --> V[("Vulnerability<br/>source=cache_poisoning")]
+    BU -- "&nbsp;HAS_VULNERABILITY&nbsp;" --> V
 
-    classDef n fill:#d9d9d9,stroke:#444,color:#000
-    classDef v fill:#9e9e9e,stroke:#333,color:#000
-    class BU,EP n
-    class V v
+    classDef node fill:#64748b,stroke:#475569,color:#ffffff
+    classDef finding fill:#b91c1c,stroke:#7f1d1d,color:#ffffff
+    class BU,EP node
+    class V finding
 ```
 
 Findings reuse the shared **`Vulnerability`** node (no new label) with `source="cache_poisoning"` and `vulnerability_type="web_cache_poisoning"`. The mixin MERGEs the BaseURL/Endpoint on the fly, so a finding whose endpoint wasn't crawled still lands in a connected subgraph. The node id is deterministic and tenant-scoped, so re-scans dedupe via MERGE:
@@ -553,6 +565,7 @@ RETURN e.url, v.cache_header, v.cache_impact, v.confidence, v.poc_link
 The same engine can be launched for a single phase from the workflow graph via the ▶ **Run partial recon** button or the workflow node's Play button.
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart TD
     M["Workflow graph · Play button"] --> MOD["PartialReconModal<br/>URL textarea + scope guard"]
     MOD --> API["POST /api/recon/projectId/partial"]
@@ -563,8 +576,10 @@ flowchart TD
     INJ --> RUN["run_cache_scan"]
     RUN --> GW["update_graph_from_cache_scan + link user URLs"]
 
-    classDef g fill:#e8e8e8,stroke:#555,color:#000
-    class M,MOD,API,ORCH,PR,GB,INJ,RUN,GW g
+    classDef actor fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    class M actor
+    class MOD,API,ORCH,PR,GB,INJ,RUN,GW step
 ```
 
 Key points:

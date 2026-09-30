@@ -45,6 +45,7 @@ weaker identity getting the same data, a boolean flip.
 ## How it works, end to end
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart LR
     subgraph kali["kali sandbox (no DB credential)"]
       CODE["proxy_brain<br/>(agent's Python)"] --> SDK["redamon SDK"]
@@ -56,10 +57,19 @@ flowchart LR
     end
     PG[("TrafficMind store")]
     PROXY["capture proxy<br/>(egress guard + re-capture)"]
-    SDK -- "read" --> EXEC --> PG
-    SDK -- "active" --> RPLY --> PROXY --> PG
-    SDK -- "browser" --> BRWS
-    SDK -- "chromium" --> PROXY
+    SDK -- "&nbsp;read&nbsp;" --> EXEC --> PG
+    SDK -- "&nbsp;active&nbsp;" --> RPLY --> PROXY --> PG
+    SDK -- "&nbsp;browser&nbsp;" --> BRWS
+    SDK -- "&nbsp;chromium&nbsp;" --> PROXY
+
+    classDef ai fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+    classDef step fill:#64748b,stroke:#475569,color:#ffffff
+    classDef store fill:#0f766e,stroke:#134e4a,color:#ffffff
+    class CODE ai
+    class SDK,EXEC,RPLY,BRWS,PROXY step
+    class PG store
+    style kali fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
+    style agent fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
 ```
 
 1. The agent decides to work the traffic and calls `proxy_brain` with a block of
