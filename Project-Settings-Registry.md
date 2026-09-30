@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **717** parameters. 650 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **718** parameters. 651 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -37,7 +37,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [DNS](#dns) (4)
 - [Domain recon AI hints](#domain-recon-ai-hints) (2)
 - [Engagement](#engagement) (2)
-- [ffuf](#ffuf) (18)
+- [ffuf](#ffuf) (19)
 - [Fireteam](#fireteam) (8)
 - [FOFA](#fofa) (3)
 - [gau](#gau) (21)
@@ -358,6 +358,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `ffufRecursion` | true / false | `false` | settable | Follows a discovered directory down into its own contents, which multiplies the request count. |
 | `ffufRecursionDepth` | 1–5 depth | `2` | settable | How many directories deep recursion goes before it stops. |
 | `ffufSmartFuzz` | true / false | `true` | settable | Picks extensions and wordlist entries from what the target has already revealed rather than fuzzing blind. |
+| `ffufSmartFuzzMaxBasePaths` | 1–50 count | `20` | settable | The most crawler-discovered directory prefixes smart fuzz runs the whole wordlist under, on every target. Each one adds a full wordlist pass per target, so this multiplies the request count. When crawlers find more, a random sample of this size is fuzzed. |
 | `ffufThreads` | 1–200 threads | `40` | settable | How many ffuf operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `ffufTimeout` | 1–86400 seconds | `10` | settable | How long ffuf may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `ffufWordlist` | `project_file` | `/usr/share/seclists/Discovery/Web-Content/common.txt` | settable | Path to wordlist file |

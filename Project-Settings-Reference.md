@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **717** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **650** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **718** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **651** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
@@ -859,7 +859,7 @@ FFuf (Fuzz Faster U Fool) is a Go-based directory + content brute-forcer baked i
 
 **Wordlist source**: the module ships a default wordlist (curated paths with the highest hit-rate per request) and supports per-project user-uploaded wordlists. Uploaded wordlists are stored under the project ID and mounted into the recon container at scan time, so you can load engagement-specific wordlists (e.g. tech-stack-specific lists for known PHP/Java/Node targets).
 
-**Smart Fuzzing toggle**: when on, FFuf only fuzzes paths *under directories already discovered by Katana/Hakrawler* — instead of fuzzing the root `/`, it fuzzes `/api/`, `/admin/`, `/static/`, etc. that crawlers found. This dramatically cuts noise and request count: a typical web app might have 5-10 discovered directories, so 5,000-word fuzzing limits to those is 25k-50k requests instead of 5k requests against a single irrelevant root that returns 404 for every word.
+**Smart Fuzzing toggle**: when on, FFuf only fuzzes paths *under directories already discovered by Katana/Hakrawler* — instead of fuzzing the root `/`, it fuzzes `/api/`, `/admin/`, `/static/`, etc. that crawlers found. This dramatically cuts noise and request count: a typical web app might have 5-10 discovered directories, so 5,000-word fuzzing limits to those is 25k-50k requests instead of 5k requests against a single irrelevant root that returns 404 for every word. The number of base paths is capped by **Smart-fuzz: max base paths** (default 20), because each one adds a full wordlist pass per target. When crawlers find more than the cap, a random sample is fuzzed rather than the alphabetically first ones, so `/internal/` is as likely to be picked as `/assets/`.
 
 **Filter and matcher engines**: ffuf supports filtering on response status (`-fc`), size (`-fs`), word count (`-fw`), line count (`-fl`), regex (`-fr`), and time (`-ft`). The flip side is matchers (`-mc`, `-ms`, `-mw`, `-ml`, `-mr`). Default project policy uses match-status filters — only keep responses with codes in the configured allowlist (typically `200,201,301,302,401,403`). Tweak the size filter when the target returns a custom error page that's a fixed size (helps cut false positives).
 
@@ -893,6 +893,7 @@ FFuf (Fuzz Faster U Fool) brute-forces directory and endpoint paths using wordli
 | Follow Redirects | false | Follow HTTP redirects |
 | Custom Headers | [] | Custom HTTP headers (one per line, `Name: Value` format) |
 | Smart Fuzz | true | Fuzz under base paths discovered by crawlers (e.g., `/api/v1/FUZZ`) |
+| Smart-fuzz: max base paths | 20 | Most discovered base paths fuzzed per target; the full wordlist runs under each one. When crawlers find more, a random sample of this size is taken (1-50) |
 | Parallelism | 3 | Number of targets to fuzz in parallel. Per-target threads are automatically reduced to avoid resource contention (1-10) |
 
 **Custom Wordlists:**
