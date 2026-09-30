@@ -607,8 +607,10 @@ finishes in moments.
 
 The run is a **background** job: it outlives the tab that started it. Leave the
 page mid-run and it keeps going; come back and it re-attaches, on the Priority
-Board or on the CypherFix page. A run started by an external agent shows a
-**Started over MCP · rdmn_mcp_…** banner. Only **Stop** cancels it, and only one
+Board or on the CypherFix page. Every open tab follows the same run, so both
+pages side by side see its progress and its end. A run started by an external
+agent shows a **Started over MCP · rdmn_mcp_…** banner; a tab that was already
+open when the agent started it shows it after a reload. Only **Stop** cancels it, and only one
 run per project at a time. A new run started right after a Stop may be told the
 previous run is still finishing: retry a minute later.
 
