@@ -122,7 +122,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 ## What is RedAmon?
 
-RedAmon is an AI-powered agentic red team framework that automates offensive security operations — from reconnaissance to exploitation to post-exploitation — with zero human intervention. Everything runs inside Docker containers: no security tools needed on your host machine.
+RedAmon is an open-source, self-hosted AI penetration testing framework that maps your attack surface into a graph, autonomously exploits it from a Kali sandbox with human approval gates, and opens pull requests that fix what it finds. It is MCP-native both ways: plug any MCP server in as a tool, or drive RedAmon from Claude Code or your own agent. Everything runs inside Docker containers: no security tools needed on your host machine.
 
 **Key capabilities:**
 
