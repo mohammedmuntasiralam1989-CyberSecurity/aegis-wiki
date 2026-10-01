@@ -29,7 +29,7 @@ RedAmon supports **twelve AI providers** out of the box, giving you access to **
 
 All providers are configured exclusively in **Global Settings** (http://localhost:3000/settings → gear icon in the header). API keys are stored per-user in the database.
 
-One more key lives in the same tab but is **not a chat provider**: [TypeSafe AI (Jev)](#typesafe-ai-jev), a decision model that four recon AI hooks can use instead of an LLM. It has its own section, never appears in a model picker, and does not count as "an LLM provider" for any gate.
+One more key lives in the same tab but is **not a chat provider**: [TypeSafe AI (Jev)](#typesafe-ai-jev), a decision model that four recon AI hooks can use instead of an LLM. It has its own section, never appears in a model picker, and does not count as "an LLM provider" for any gate. What Jev is and how it plugs into recon is covered on its own page, [TypeSafe Jev](TypeSafe-Jev).
 
 ---
 
@@ -127,13 +127,16 @@ Any backend exposing `/v1/chat/completions` endpoint works. The agent container 
 ### TypeSafe AI (Jev)
 
 Settings → LLM Providers → **TypeSafe AI (Jev)** section → Add token. Get a key at
-[console.typesafe.ai/keys](https://console.typesafe.ai/keys).
+[console.typesafe.ai/keys](https://console.typesafe.ai/keys). You can also add it
+without leaving a project: the **AI in Pipeline** panel of the project form has a
+**Jev engine** column with the same input, and saving there is the same as saving
+here. The full guide is [TypeSafe Jev](TypeSafe-Jev).
 
 - **One token per account.** A second add is refused; edit the existing one to rotate it.
 - **Pinned model.** The row is always `jev-1.13.0`: the recon thresholds are calibrated against that version, so a move to a newer one is a deliberate change, not an alias drift. You cannot set a base URL, headers or a model; the key can only ever be sent to `api.typesafe.ai`.
 - **Test Connection** lists the models your key can use, which spends no credit.
 - **Check API usage** adds the key to its report. TypeSafe has no balance endpoint, so the check also asks one tiny question (about 300 input tokens, roughly a hundredth of a cent) to prove the account can still pay: *Key valid*, *Key rejected* or *Quota used up*.
-- **What it does.** It answers four recon AI hooks (FFuf extensions, Nuclei tags, WAF classification, takeover disambiguation) when you switch their engine to Jev. See [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline#choosing-the-engine-llm-or-typesafe-jev). The recon container never sees the token: the agent calls TypeSafe on its behalf.
+- **What it does.** It answers four recon AI hooks (FFuf extensions, Nuclei tags, WAF classification, takeover disambiguation) when you switch their engine to Jev. See [TypeSafe Jev](TypeSafe-Jev). The recon container never sees the token: the agent calls TypeSafe on its behalf.
 - **Not a chat model.** It is excluded from model discovery, the project LLM gate and the triage preflight, so a Jev token alone does not let you create a project or run a triage review. Add a chat provider for those.
 
 ---

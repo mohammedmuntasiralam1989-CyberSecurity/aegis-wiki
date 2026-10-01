@@ -112,6 +112,8 @@ Import a previously exported project:
 >
 > A [Multi mute](Muted-Nodes#multi-mute) keeps its batch id (`mm-` followed by eight hex characters) in the same `muted_token` field. It is a random label that groups the findings muted from one suggestion, not a credential, so it is harmless in an export. In the imported project it still groups those mutes in Muted Nodes.
 
+> **Jev engine choices are kept.** A recon AI hook set to the [TypeSafe Jev](TypeSafe-Jev) engine in the exported project stays on Jev after the import, even when your account has no Jev token. It then uses its static fallback at scan time, and the project form shows a *No Jev token* badge on it until you add a token or switch the hook back to the LLM. The token itself is never part of an export.
+
 > **Note:** On import, a new project ID is generated. The imported project will not conflict with existing projects even if the original still exists.
 
 ---

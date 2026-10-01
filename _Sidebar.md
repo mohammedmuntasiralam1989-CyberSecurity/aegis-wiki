@@ -27,6 +27,8 @@
 **Scanning & OSINT**
 
 - [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline)
+  - [TypeSafe Jev](TypeSafe-Jev)
+  - [Jev Meets the Recon Pipeline (slides)](https://www.redamon.org/jev-meets-the-recon-pipeline)
 - [Adversarial AI Recon](Adversarial-AI-Recon)
 - [AI Gauntlet](AI-Gauntlet)
 - [JS Reconnaissance](JS-Reconnaissance)

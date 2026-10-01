@@ -171,8 +171,9 @@ tool sections, which both bind to the same fields. Practically: flip AI in
 Pipeline in the project's Target section to control the whole set, and use each
 tool's own section (Nuclei, FFuf, and so on) to see the same state.
 
-Every helper shares one model, chosen by the **AI Pipeline Model** picker
-(`aiPipelineModel`). The recon container never holds the key: it delegates each
+Every helper on the LLM engine shares one model, chosen by the **AI Pipeline
+Model** picker (`aiPipelineModel`); a hook you switch to
+[TypeSafe Jev](TypeSafe-Jev) uses Jev instead. The recon container never holds the key: it delegates each
 call to the agent's `/llm/*` endpoints, so all five helpers use whichever
 provider that model id routes to. At least one [AI Model Provider](AI-Model-Providers)
 must be configured in Global Settings; with no provider (or the model left
@@ -198,6 +199,10 @@ decision model that answers typed questions (yes/no, pick one, score) instead of
 writing text. It is fast and cheap, and its answers can only be one of the shapes
 your code asked for, which suits a decision buried inside a live scan.
 
+> The full guide, covering what Jev is asked for each hook, the thresholds, the
+> failure table, cost and the MCP surface, is on its own page:
+> **[TypeSafe Jev](TypeSafe-Jev)**. This section is the summary.
+
 | Hook | Engine field | What Jev does |
 | --- | --- | --- |
 | FFuf extension planner | `ffufAiUseJev` | Scores a fixed catalog of 40 extensions; never invents one. `.bak` and `.old` are always kept. |
@@ -209,11 +214,15 @@ The **Nuclei false-positive response filter has no Jev option, on purpose.** It
 can delete a finding based on bytes the target controls, and Jev can be steered by
 crafted input, so that hook stays on the LLM.
 
-**Setting it up.** Save one Jev API key in Settings, LLM Providers, in the
-TypeSafe AI (Jev) section. It is not a chat model and never appears in a model
-picker. Then, under each hook's toggle in the project form, pick **LLM** or
-**Jev**. The control is only enabled when the hook's AI toggle is on, and Jev can
-only be chosen when you have a token. Check API usage shows the key's status.
+**Setting it up.** Save one Jev API key on your account, either in Global
+Settings, LLM Providers, in the TypeSafe AI (Jev) section, or straight from the
+project form: the **AI in Pipeline** panel shows a **Jev engine** column next to
+the AI model, with the same key input when you have no token and a confirmation
+when you do. It is not a chat model and never appears in a model picker. Then,
+on each hook's card in that panel (or under the hook's toggle in its own tool
+section), pick **LLM** or **Jev** in the **Engine** row. The control is only
+enabled when the hook's AI toggle is on, and Jev can only be chosen when you
+have a token. Check API usage shows the key's status.
 
 **Three levels, not two.** `aiInPipeline` is the master switch, each hook has its
 own AI flag, and the `*UseJev` field is the engine. The master switch forces the
@@ -266,5 +275,6 @@ tell you which steps ran without AI.
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow) — where each step sits in the pipeline.
 - [Running Reconnaissance](Running-Reconnaissance) — running the full pipeline end to end.
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection) — the scanner the takeover classifier disambiguates for.
+- [TypeSafe Jev](TypeSafe-Jev) — the second engine for four of the helpers, in full.
 - [AI Model Providers](AI-Model-Providers) — where the API keys the helpers call live, including the TypeSafe AI (Jev) token.
 - [Recon Presets](Recon-Presets) — AI-generated presets can set these toggles for you.

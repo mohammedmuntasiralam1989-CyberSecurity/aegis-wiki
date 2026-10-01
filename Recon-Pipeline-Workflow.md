@@ -399,21 +399,22 @@ Four concrete benefits drive most projects to enable it:
 - **Fewer false positives in findings.** The Nuclei response filter and takeover disambiguator distinguish real findings from WAF block pages, so injection findings on AWS-WAF-fronted targets and high-severity takeover alerts on Cloudflare-protected hostnames stop pinging on-call at 3am.
 - **Self-updating coverage.** New tech buckets and CVE-year tags land in the candidate pool automatically (read live from the Nuclei templates volume) -- no recon rebuild needed when ProjectDiscovery ships a new template category.
 
-**AI in Pipeline** is a master switch in the project's **Target** tab that unlocks per-tool AI hooks. When the master is OFF, no LLM calls are made by the recon container and every per-tool AI flag is forced OFF (defense-in-depth -- the cascade prevents drift between the master and the individual flags).
+**AI in Pipeline** is a master switch in the project's **Target & Modules** tab that unlocks per-tool AI hooks. When the master is OFF, the recon container makes no LLM or Jev calls and every per-tool AI flag is forced OFF (defense-in-depth -- the cascade prevents drift between the master and the individual flags).
 
-<!-- Screenshot: ai-in-pipeline-target-tab.png -- The "AI in Pipeline" panel inside the Target tab of the Project Settings form, showing: the master "Enable AI in Pipeline" toggle ON, the AI Model picker set to "Claude Sonnet 4", and the five per-tool toggles below (FFuf: Use AI for Extensions, Nuclei: Use AI for Tag Selection, Security Checks: WAF AI Classifier, Nuclei: Use AI to Filter False-Positive Block Pages, Takeover: Use AI to Disambiguate WAF "No-Host" Pages) all enabled with their explanatory paragraphs visible -->
-![AI in Pipeline -- Target tab](images/ai-in-pipeline-target-tab.png)
+<!-- Screenshot: ai-in-pipeline-target-tab.png -- The "AI in Pipeline" panel inside the Target & Modules tab of the Project Settings form, showing: the master "Enable AI in Pipeline" toggle ON; the AI Model picker and, beside it, the "Jev engine" column with the TypeSafe AI (Jev) token panel ("Not added", API key input, Test Connection, Save token); then the scrollable list of hook cards, each with its toggle, a one-line summary and an ENGINE row (LLM | Jev), with the Nuclei false-positive filter reading "LLM only" -->
+![AI in Pipeline -- Target & Modules tab: the AI model and the TypeSafe Jev token side by side, then one card per hook with an LLM | Jev engine row](images/ai-in-pipeline-target-tab.png)
 
 ### How the master toggle works
 
-- **Master OFF (default).** Every per-tool AI flag is forced OFF and disabled in the UI. The recon pipeline runs entirely on static configuration. Zero LLM calls, zero per-user API key usage.
-- **Master ON.** Each per-tool toggle becomes editable and individually controllable. You can mix and match -- run Nuclei AI without FFuf AI, or only enable the WAF classifier for security checks.
-- **AI Model.** Pick the model used by every AI hook in the recon pipeline. This is independent of the agent's own model selection -- pick a cheaper model here if cost matters more than peak quality.
+- **Master OFF (default).** Every per-tool AI flag is forced OFF and disabled in the UI. The recon pipeline runs entirely on static configuration. Zero LLM or Jev calls, zero per-user API key usage.
+- **Master ON.** At scan start the master forces **every** per-tool AI flag ON, so all five hooks run whatever their individual toggles show. What you choose per hook is the **engine**: each card's **Engine** row picks **LLM** or **Jev** for the four hooks [TypeSafe Jev](TypeSafe-Jev) can answer. The Nuclei false-positive filter reads **LLM only**.
+- **AI Model.** Pick the model used by every AI hook on the LLM engine. This is independent of the agent's own model selection -- pick a cheaper model here if cost matters more than peak quality.
+- **Jev engine.** Next to the AI Model, the **TypeSafe AI (Jev)** panel shows whether your account has a Jev token. With none it offers the same key input as Global Settings (saved to your account, not to the project); with one it confirms it is included, with a **Manage** link.
 
 ### Bidirectional toggles
 
-Each per-tool AI toggle appears in **two places**:
-- The master **AI in Pipeline** panel in the Target tab (shown above).
+Each per-tool AI toggle, and its **Engine** control, appears in **two places**:
+- The master **AI in Pipeline** panel in the Target & Modules tab (shown above).
 - The tool's own settings section (FFuf, Nuclei, ...).
 
 Both controls are bound to the same form field, so flipping either updates the other automatically. The tool's section additionally **dims the static input that the AI replaces** when the toggle is on (e.g. the FFuf "Extensions" textbox is greyed out when "Use AI for Extensions" is enabled).
@@ -428,6 +429,8 @@ Both controls are bound to the same form field, so flipping either updates the o
 | Nuclei: AI Response Filter | Nuclei (`is_false_positive`) | Per-finding, cached by response fingerprint | Augments the static WAF/rate-limit keyword list |
 | Takeover AI Classifier | Subdomain Takeover (`_apply_ai_waf_disambiguation`) | Per-finding, cached by response fingerprint | Disambiguates static fingerprint matches from WAF block pages |
 
+Every hook except the Nuclei response filter can run on a second engine, **[TypeSafe Jev](TypeSafe-Jev)**, a typed decision model, instead of the LLM. The Jev path takes the same request body on a `/jev/*` endpoint and returns the same shape, so the cache, validation and fallback below are unchanged.
+
 #### FFuf: AI for Extensions
 
 Before each FFuf fuzz, the planner sends a single HEAD request to the target and asks the configured model to suggest the most likely file extensions based on the response headers (`Server`, `X-Powered-By`, `X-AspNet-Version`). When on, the static FFuf extensions list is **ignored**. A per-fingerprint cache means N hosts behind the same stack collapse to one LLM call per scan.
@@ -435,6 +438,7 @@ Before each FFuf fuzz, the planner sends a single HEAD request to the target and
 - Helper: `recon/helpers/ai_planner/ffuf_extensions.py`
 - Agent endpoint: `POST /llm/ffuf-extensions`
 - Setting: `FFUF_AI_EXTENSIONS` (camelCase: `ffufAiExtensions`)
+- Jev engine: `POST /jev/ffuf-extensions`, setting `FFUF_AI_USE_JEV` (camelCase: `ffufAiUseJev`). Jev ranks a fixed 40-extension catalog and always keeps `.bak` and `.old`
 - Typical impact: **30-50% fewer FFuf requests** per target with no recall loss, because the AI drops extensions that don't match the detected stack (e.g. `.aspx` on Apache+PHP).
 
 #### Nuclei: AI for Tag Selection
@@ -446,6 +450,7 @@ If `http_probe` data is missing (partial-recon-with-bare-URLs case), the planner
 - Helper: `recon/helpers/ai_planner/nuclei_tags.py`
 - Agent endpoint: `POST /llm/nuclei-tags`
 - Setting: `NUCLEI_AI_TAGS` (camelCase: `nucleiAiTags`)
+- Jev engine: `POST /jev/nuclei-tags`, setting `NUCLEI_TAGS_AI_USE_JEV` (camelCase: `nucleiTagsAiUseJev`). Jev scores every candidate tag and always keeps the universal ones (`cve`, `exposure`, `misconfig`, `default-login`, `kev`, `oast`, `takeover`)
 - Typical impact: **~50% fewer templates loaded** at scan time (the count column in the recon drawer drops from ~12,000 templates to ~6,000), with the same vulnerability coverage for the detected stack.
 
 #### WAF AI Classifier
@@ -457,6 +462,7 @@ The classifier runs as a **second pass** after the static check inside `_has_cdn
 - Helper: `recon/helpers/ai_planner/waf_classifier.py`
 - Agent endpoint: `POST /llm/waf-classify`
 - Setting: `WAF_AI_CLASSIFIER` (camelCase: `wafAiClassifier`)
+- Jev engine: `POST /jev/waf-classify`, setting `WAF_AI_USE_JEV` (camelCase: `wafAiUseJev`). Jev answers "WAF or not" and picks one of 14 vendors; a bypass it detects records `detection_method: "jev_classifier"`
 - Typical impact: catches modern WAFs with rebranded/stripped headers that the static token list misses, without false-positive bursts (the classifier returns a deterministic safe fallback on any failure).
 
 #### Nuclei: AI Response Filter
@@ -474,18 +480,19 @@ The AI filter runs as a **second pass** after the keyword check, but only when t
 
 Subjack and Nuclei takeover templates fingerprint response bodies for strings like `"There's nothing here yet"` (Heroku), `"NoSuchBucket"` (S3), `"The page you have requested does not exist"` (Bitbucket). WAFs gating a hostname they don't recognise return very similar text — `"The requested resource was not found"`, `"Forbidden"`, generic `"page not found"` 404s. The collision produces critical-severity false positives that page on-call.
 
-The classifier runs as an **enrichment pass** between CNAME validation and dedupe/scoring. For each takeover candidate the scanner probes the hostname (HTTPS first, HTTP fallback, 4KB body cap). If the response carries an unambiguous third-party vendor token (`Heroku-Request-Id`, `x-amz-bucket-region`, `Server: GitHub.com`, `Server: Netlify`, ...), the AI is **skipped** — the third-party fingerprint is genuine. Otherwise the LLM classifies the body as `is_waf_block: true|false`. AI-flagged collisions get `ai_waf_likely=true` set on the finding, which feeds back into `score_finding` as a -40 score penalty — enough to demote the strongest possible static signal (subjack + nuclei + auto-exploitable provider + cname method = score 100) into the `manual_review` bucket. Per-response-fingerprint cache deduplicates across hostnames behind the same WAF.
+The classifier runs as an **enrichment pass** between CNAME validation and dedupe/scoring. For each takeover candidate the scanner probes the hostname (HTTPS first, HTTP fallback, 4KB body cap). If the response carries an unambiguous third-party vendor token (`Heroku-Request-Id`, `x-amz-bucket-region`, `Server: GitHub.com`, `Server: Netlify`, ...), the AI is **skipped** — the third-party fingerprint is genuine. Otherwise the LLM classifies the body as `is_waf_block: true|false`. AI-flagged collisions get `ai_waf_likely=true` set on the finding, which feeds back into `score_finding` as a -40 score penalty, usually enough to move a finding down a verdict: the strongest DNS-only static signal (subjack + nuclei + auto-exploitable provider + cname method = score 100) drops to 60, *likely* rather than *confirmed* at the default threshold of 60, and a merely *likely* candidate drops to `manual_review`. Per-response-fingerprint cache deduplicates across hostnames behind the same WAF.
 
 - Helper: `recon/helpers/ai_planner/takeover_classifier.py`
 - Agent endpoint: `POST /llm/takeover-classify`
 - Setting: `TAKEOVER_AI_CLASSIFIER` (camelCase: `takeoverAiClassifier`)
+- Jev engine: `POST /jev/takeover-classify`, setting `TAKEOVER_AI_USE_JEV` (camelCase: `takeoverAiUseJev`). A finding Jev down-scores carries `ai_engine: "jev"`
 - Typical impact: keeps the strongest takeover findings (multi-tool confirmed, auto-exploitable provider, cname method) but deflects WAF-block collisions into manual_review where they can be reviewed without paging on-call.
 
 ### Operational notes
 
-- All five hooks **never raise**. On any LLM failure (network error, no API key, malformed response, rejected output) they fall back to the user's static configuration and log `[!][{Tool}-AI] ...` lines in the recon drawer.
-- Logs prefixed `[*][{Tool}-AI]` (normal events) and `[!][{Tool}-AI]` (warnings/fallbacks) surface in the recon drawer SSE stream so you can verify the hook is firing at scan time.
-- The `aiPipelineModel` setting controls which model every hook uses. The recon container delegates each LLM call to the agent's `/llm/*` endpoints, so per-user provider API keys live in a single place (`Global Settings -> LLM Providers`).
+- All five hooks **never raise**. On any LLM or Jev failure (network error, no API key or token, no credit, malformed response, rejected output) they fall back to the user's static configuration and log `[!][{Tool}-AI] ...` lines (`[!][{Tool}-Jev] ...` on the Jev engine) in the recon drawer. A Jev failure never re-routes the hook to the LLM, and Jev has its own circuit breaker, so an exhausted Jev balance does not pause the LLM hooks.
+- Logs prefixed `[*][{Tool}-AI]` / `[*][{Tool}-Jev]` (normal events) and `[!][{Tool}-AI]` / `[!][{Tool}-Jev]` (warnings/fallbacks) surface in the recon drawer SSE stream so you can verify the hook is firing at scan time.
+- The `aiPipelineModel` setting controls which model every hook on the LLM engine uses. The recon container delegates each call to the agent's `/llm/*` or `/jev/*` endpoints, so per-user provider API keys and the Jev token live in a single place (`Global Settings -> LLM Providers`) and never enter the scan container.
 - Stealth mode and AI in Pipeline are independent toggles. When both are on, stealth's narrowing (lower rate limits, expanded exclude lists, DAST off) still applies on top of whatever the AI picks -- AI cannot bypass stealth.
 
 > **Tip:** AI in Pipeline is most cost-effective on large scans (many subdomains, many BaseURLs). For a single-target test, the static lists are usually fast enough; the AI shines when N targets share a stack and the cache amortizes one LLM call across all of them.
@@ -495,6 +502,7 @@ The classifier runs as an **enrichment pass** between CNAME validation and dedup
 ## Next Steps
 
 - [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline) -- how the five LLM helpers sharpen individual scan steps
+- [TypeSafe Jev](TypeSafe-Jev) -- the typed decision model four of those hooks can run on instead of the LLM
 - [Running Reconnaissance](Running-Reconnaissance) -- start a scan and monitor progress
 - [Project Settings Reference](Project-Settings-Reference) -- complete reference for all 196+ parameters
 - [Recon Presets](Recon-Presets) -- apply pre-built configurations with one click
