@@ -1274,7 +1274,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `wafAiClassifier` | true / false | `false` | settable | Use AI to classify WAF/CDN presence from response headers/body/latency when the static check misses (requires aiInPipeline=true). Augments _has_cdn_markers and check_waf_bypass; AI-detected bypasses are tagged detection_method=ai_classifier. Default false. |
+| `wafAiClassifier` | true / false | `false` | settable | Use AI to classify WAF/CDN presence from response headers/body/latency when the static check misses (requires aiInPipeline=true). Augments _has_cdn_markers and check_waf_bypass; AI-detected bypasses are tagged detection_method=ai_classifier (jev_classifier when wafAiUseJev is on). Default false. |
 | `wafAiUseJev` | true / false | `false` | settable | Engine for the WAF classifier: false uses the LLM in aiPipelineModel, true uses TypeSafe AI Jev (model jev-1.13.0). Takes effect only when aiInPipeline is true, and aiInPipeline does not reset it. Needs a Jev token on the project owner's account; without one the hook uses its static fallback. |
 
 ### Wappalyzer
