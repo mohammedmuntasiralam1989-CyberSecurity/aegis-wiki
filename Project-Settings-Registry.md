@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **718** parameters. 651 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **722** parameters. 655 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -37,7 +37,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [DNS](#dns) (4)
 - [Domain recon AI hints](#domain-recon-ai-hints) (2)
 - [Engagement](#engagement) (2)
-- [ffuf](#ffuf) (19)
+- [ffuf](#ffuf) (20)
 - [Fireteam](#fireteam) (8)
 - [FOFA](#fofa) (3)
 - [gau](#gau) (21)
@@ -60,7 +60,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [naabu](#naabu) (14)
 - [Netlas](#netlas) (2)
 - [Nmap](#nmap) (8)
-- [Nuclei](#nuclei) (29)
+- [Nuclei](#nuclei) (30)
 - [Origin discovery](#origin-discovery) (9)
 - [OSINT enrichment](#osint-enrichment) (1)
 - [ParamSpider](#paramspider) (4)
@@ -79,7 +79,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Shodan](#shodan) (6)
 - [SQL injection](#sql-injection) (3)
 - [Subdomain discovery](#subdomain-discovery) (1)
-- [Subdomain takeover](#subdomain-takeover) (7)
+- [Subdomain takeover](#subdomain-takeover) (8)
 - [subfinder](#subfinder) (3)
 - [subjack](#subjack) (9)
 - [Supply chain recon](#supply-chain-recon) (4)
@@ -91,7 +91,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [urlscan.io](#urlscanio) (2)
 - [Vhost / SNI enumeration](#vhost--sni-enumeration) (11)
 - [VirusTotal](#virustotal) (2)
-- [WAF detection](#waf-detection) (1)
+- [WAF detection](#waf-detection) (2)
 - [Wappalyzer](#wappalyzer) (6)
 - [Web cache poisoning](#web-cache-poisoning) (19)
 - [WHOIS](#whois) (2)
@@ -344,6 +344,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `ffufAiExtensions` | true / false | `false` | settable | When true, FFuf file extensions are picked per-target by AI from response headers (requires aiInPipeline=true). The static ffufExtensions list is ignored. |
+| `ffufAiUseJev` | true / false | `false` | settable | Engine for the FFuf extension picker: false uses the LLM in aiPipelineModel, true uses TypeSafe AI Jev (model jev-1.13.0). Takes effect only when aiInPipeline is true, and aiInPipeline does not reset it. Needs a Jev token on the project owner's account; without one the hook uses its static fallback. Jev picks only from a fixed 40-extension catalog. |
 | `ffufAutoCalibrate` | true / false | `true` | settable | Learns what a 'not found' response looks like on this target before filtering, which removes most soft-404 noise. |
 | `ffufCustomHeaders` | `http_header` | (empty) | settable | One header per line. Sent with every request |
 | `ffufEnabled` | true / false | `false` | settable | Whether ffuf runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
@@ -796,6 +797,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `nucleiSeverity` | `info`, `low`, `medium`, `high`, `critical`, `unknown` | `["critical","high","medium","low"]` | settable | Severity filter: "critical", "high", "medium", "low" |
 | `nucleiSystemResolvers` | true / false | `true` | settable | Uses the container's own DNS resolvers rather than nuclei's defaults. |
 | `nucleiTags` | `free_text` | `["cve","xss","sqli","rce","lfi","ssrf","xxe","ssti"]` | settable | Template tags to include |
+| `nucleiTagsAiUseJev` | true / false | `false` | settable | Engine for the Nuclei tag selector: false uses the LLM in aiPipelineModel, true uses TypeSafe AI Jev (model jev-1.13.0). Takes effect only when aiInPipeline is true, and aiInPipeline does not reset it. Needs a Jev token on the project owner's account; without one the hook uses its static fallback. |
 | `nucleiTakeoverRunTimeout` | 1–86400 seconds | `1800` | settable | How long nuclei may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `nucleiTakeoversEnabled` | true / false | `true` | settable | Whether nuclei runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `nucleiTemplates` | `free_text` | (empty) | settable | Specific template paths to include |
@@ -1089,6 +1091,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `subdomainTakeoverEnabled` | true / false | `false` | settable | Whether takeover runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `takeoverAiClassifier` | true / false | `false` | settable | Use AI to disambiguate takeover findings from WAF "no host" block pages that match the same static fingerprint (requires aiInPipeline=true). For each finding the scanner probes the host, short-circuits on third-party vendor tokens, and otherwise asks the LLM to classify the body. AI-flagged collisions get score -40 (lands in manual_review). Default false. |
+| `takeoverAiUseJev` | true / false | `false` | settable | Engine for the takeover disambiguator: false uses the LLM in aiPipelineModel, true uses TypeSafe AI Jev (model jev-1.13.0). Takes effect only when aiInPipeline is true, and aiInPipeline does not reset it. Needs a Jev token on the project owner's account; without one the hook uses its static fallback. |
 | `takeoverCertValidationEnabled` | true / false | `true` | settable | Whether takeover runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `takeoverConfidenceThreshold` | 0–100 percent | `60` | settable | 0..100. Findings >= threshold+10 are confirmed, >= threshold are likely, otherwise manual_review |
 | `takeoverManualReviewAutoPublish` | true / false | `false` | settable | Publish manual_review findings into the main Vulnerability stream (default false) |
@@ -1272,6 +1275,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `wafAiClassifier` | true / false | `false` | settable | Use AI to classify WAF/CDN presence from response headers/body/latency when the static check misses (requires aiInPipeline=true). Augments _has_cdn_markers and check_waf_bypass; AI-detected bypasses are tagged detection_method=ai_classifier. Default false. |
+| `wafAiUseJev` | true / false | `false` | settable | Engine for the WAF classifier: false uses the LLM in aiPipelineModel, true uses TypeSafe AI Jev (model jev-1.13.0). Takes effect only when aiInPipeline is true, and aiInPipeline does not reset it. Needs a Jev token on the project owner's account; without one the hook uses its static fallback. |
 
 ### Wappalyzer
 

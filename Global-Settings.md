@@ -231,6 +231,7 @@ A few rules worth knowing:
 - **Censys Organization ID.** A Starter or Enterprise token without its Organization ID, or with a wrong one, is reported as **Not allowed for this key or plan**: the token itself works, the Organization ID is what to fix.
 - **Secret Multiscanner GitHub token.** It is checked against github.com. A token you use with a GitHub Enterprise endpoint set in a Multiscanner scan shows as rejected there, and the row says why.
 - **LLM Providers tab.** Each provider card shows the last report's verdict for it, such as **Balance $12.40 · 2 hours ago**. After you change that provider's key, region or base URL, the card says **Key changed since the last check** instead.
+- **TypeSafe AI (Jev) spends a trace of credit.** It is the one check that is not free. TypeSafe has no balance endpoint, so a key that works but has no credit looks fine until a billed call fails. The check lists models (free), then asks one tiny question, about 300 input tokens, roughly a hundredth of a cent. The row reads **Valid** when the account answered, **Rejected** for a bad key, and **Quota used up** when TypeSafe answers that there is no credit. The footer says what the check cost.
 
 **Saved report.** The report is saved (one per user). **Last report · &lt;date&gt;** reopens it at any time. A new check replaces it after you confirm; the previous report cannot be recovered. A check runs at most once a minute. If your keys change after a report, it says so.
 

@@ -29,6 +29,8 @@ RedAmon supports **twelve AI providers** out of the box, giving you access to **
 
 All providers are configured exclusively in **Global Settings** (http://localhost:3000/settings → gear icon in the header). API keys are stored per-user in the database.
 
+One more key lives in the same tab but is **not a chat provider**: [TypeSafe AI (Jev)](#typesafe-ai-jev), a decision model that four recon AI hooks can use instead of an LLM. It has its own section, never appears in a model picker, and does not count as "an LLM provider" for any gate.
+
 ---
 
 ## How It Works
@@ -122,6 +124,18 @@ Add Provider → OpenAI-Compatible. Choose from presets (Ollama, vLLM, LM Studio
 
 Any backend exposing `/v1/chat/completions` endpoint works. The agent container includes `host.docker.internal` resolution, so local servers on your host machine are reachable from Docker.
 
+### TypeSafe AI (Jev)
+
+Settings → LLM Providers → **TypeSafe AI (Jev)** section → Add token. Get a key at
+[console.typesafe.ai/keys](https://console.typesafe.ai/keys).
+
+- **One token per account.** A second add is refused; edit the existing one to rotate it.
+- **Pinned model.** The row is always `jev-1.13.0`: the recon thresholds are calibrated against that version, so a move to a newer one is a deliberate change, not an alias drift. You cannot set a base URL, headers or a model; the key can only ever be sent to `api.typesafe.ai`.
+- **Test Connection** lists the models your key can use, which spends no credit.
+- **Check API usage** adds the key to its report. TypeSafe has no balance endpoint, so the check also asks one tiny question (about 300 input tokens, roughly a hundredth of a cent) to prove the account can still pay: *Key valid*, *Key rejected* or *Quota used up*.
+- **What it does.** It answers four recon AI hooks (FFuf extensions, Nuclei tags, WAF classification, takeover disambiguation) when you switch their engine to Jev. See [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline#choosing-the-engine-llm-or-typesafe-jev). The recon container never sees the token: the agent calls TypeSafe on its behalf.
+- **Not a chat model.** It is excluded from model discovery, the project LLM gate and the triage preflight, so a Jev token alone does not let you create a project or run a triage review. Add a chat provider for those.
+
 ---
 
 ## Local Models & Self-Hosted Options
@@ -181,6 +195,7 @@ The easiest way to run local LLMs:
 ## Important Notes
 
 - **Global Settings only** — All AI provider keys and Tavily API key are configured exclusively in the Global Settings page. They are not read from `.env` or environment variables.
+- **Jev is separate** — the TypeSafe AI (Jev) token is not one of the twelve chat providers and is never offered as a model; it only powers the recon hooks you switch to it.
 - **Multiple providers at once** — you can configure all twelve providers simultaneously. The model selector shows all available models from all providers, grouped by provider.
 - **OpenAI-Compatible** — each entry in Global Settings configures a single model+endpoint. For key-based providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, Bedrock), all models are auto-discovered from a single API key.
 - **Switching models** — you can change the model per project at any time. Switch between a free Llama model on OpenRouter for testing and Claude Opus on Anthropic for production assessments. The models in [Models by feature](Global-Settings#models-by-feature) are per account, not per project.

@@ -19,6 +19,7 @@
   - [WAF classifier](#waf-classifier)
   - [Takeover false-positive classifier](#takeover-false-positive-classifier)
 - [Turning it on](#turning-it-on)
+- [Choosing the engine: LLM or TypeSafe Jev](#choosing-the-engine-llm-or-typesafe-jev)
 - [Watching it work](#watching-it-work)
 - [See also](#see-also)
 
@@ -190,6 +191,56 @@ resource-enumeration phase and the standalone web-crawling partial-recon run.
 
 ---
 
+## Choosing the engine: LLM or TypeSafe Jev
+
+Four of the five helpers can run on a second engine: **TypeSafe AI Jev**, a
+decision model that answers typed questions (yes/no, pick one, score) instead of
+writing text. It is fast and cheap, and its answers can only be one of the shapes
+your code asked for, which suits a decision buried inside a live scan.
+
+| Hook | Engine field | What Jev does |
+| --- | --- | --- |
+| FFuf extension planner | `ffufAiUseJev` | Scores a fixed catalog of 40 extensions; never invents one. `.bak` and `.old` are always kept. |
+| Nuclei tag selector | `nucleiTagsAiUseJev` | Scores each candidate tag. The universal tags (`cve`, `exposure`, `misconfig`, `default-login`, `kev`, `oast`, `takeover`) are always kept when present. |
+| WAF classifier | `wafAiUseJev` | Answers "did a WAF or CDN edge produce this?" and picks one of 14 vendors. |
+| Takeover classifier | `takeoverAiUseJev` | Answers "is this a WAF block page rather than the provider's unclaimed page?" |
+
+The **Nuclei false-positive response filter has no Jev option, on purpose.** It
+can delete a finding based on bytes the target controls, and Jev can be steered by
+crafted input, so that hook stays on the LLM.
+
+**Setting it up.** Save one Jev API key in Settings, LLM Providers, in the
+TypeSafe AI (Jev) section. It is not a chat model and never appears in a model
+picker. Then, under each hook's toggle in the project form, pick **LLM** or
+**Jev**. The control is only enabled when the hook's AI toggle is on, and Jev can
+only be chosen when you have a token. Check API usage shows the key's status.
+
+**Three levels, not two.** `aiInPipeline` is the master switch, each hook has its
+own AI flag, and the `*UseJev` field is the engine. The master switch forces the
+per-hook AI flags at scan start but **never changes an engine choice**, and
+applying a preset keeps your engine choices too.
+
+**What contains a bad answer.** Jev's answers are checked in code, not trusted:
+every answer set is closed (an extension or tag outside the catalog is
+impossible), the always-kept floors above hold whatever Jev says, and an answer
+can only tune, rank or annotate. A takeover finding is down-scored, never
+deleted. No finding or host is dropped because of a Jev answer.
+
+**When Jev is unavailable.** A missing token, a rejected key, no credit or a
+TypeSafe outage makes the hook use its **static fallback**, the same coverage as
+a scan with no AI. It never silently re-routes to the LLM and never returns an
+empty result. A Jev failure is tracked separately from the LLM, so an empty Jev
+balance never switches off the LLM hooks for the rest of the run. Deleting your
+token mid-scan has the same effect on the next call.
+
+**Your data.** Unlike the LLM path, which goes to whichever provider your model
+id routes to, the Jev path sends the response headers, body sample and tech
+fingerprint of the target to `api.typesafe.ai`. That makes TypeSafe a third party
+that receives target data when you turn the engine to Jev. The token itself stays
+in the agent container: recon only calls the agent and never sees it.
+
+---
+
 ## Watching it work
 
 Every helper logs to recon stdout with a bracketed tag so you can see the
@@ -200,8 +251,9 @@ decisions in the live recon drawer:
 - `[*][Nuclei-FP-AI]` / `[!][Nuclei-FP-AI]`
 - `[*][WAF-AI]` / `[!][WAF-AI]`
 - `[*][Takeover-AI]` / `[!][Takeover-AI]`
+- `[*][FFuf-Jev]`, `[*][Nuclei-Jev]`, `[*][WAF-Jev]`, `[*][Takeover-Jev]` (and their `[!]` forms) when a hook runs on Jev
 
-`[*]` marks a decision the LLM made; `[!]` marks a fallback to the static value.
+`[*]` marks a decision the LLM (or Jev) made; `[!]` marks a fallback to the static value.
 Because every failure falls back, you can stop the agent container mid-scan and
 the recon run still completes on its deterministic path — the `[!]` lines simply
 tell you which steps ran without AI.
@@ -214,5 +266,5 @@ tell you which steps ran without AI.
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow) — where each step sits in the pipeline.
 - [Running Reconnaissance](Running-Reconnaissance) — running the full pipeline end to end.
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection) — the scanner the takeover classifier disambiguates for.
-- [AI Model Providers](AI-Model-Providers) — where the API keys the helpers call live.
+- [AI Model Providers](AI-Model-Providers) — where the API keys the helpers call live, including the TypeSafe AI (Jev) token.
 - [Recon Presets](Recon-Presets) — AI-generated presets can set these toggles for you.
