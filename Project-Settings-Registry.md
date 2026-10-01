@@ -1189,7 +1189,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `tlsxIncludeHttpPorts` | true / false | `false` | settable | Also grab certs on HTTP/HTTPS ports httpx already covers (duplicate handshakes). Default false. |
 | `tlsxInjectHostnames` | true / false | `true` | settable | Merge in-scope certificate SAN hostnames into dns.subdomains as new probe targets. Default true. |
 | `tlsxMaxHostnamesPerIp` | 0–1000 count | `1` | settable | When one IP serves several known hostnames, how many to scan (each may present a different cert). Default 1. |
-| `tlsxMaxInjectedHostnames` | 0–10000 count | `200` | settable | Cap on in-scope certificate SAN hostnames merged back into dns.subdomains as scan targets. Default 200. |
+| `tlsxMaxInjectedHostnames` | 0–10000 count | `200` | settable | Cap on in-scope hostnames merged back into dns.subdomains as scan targets from certificate SANs and from JavaScript recon, applied to each source separately. Default 200. |
 | `tlsxMaxTargets` | 1–100000 count | `2000` | settable | Hard cap on ip:port pairs tlsx scans. Default 2000. |
 | `tlsxProbeJarm` | true / false | `false` | settable | Compute JARM + JA3 fingerprints (~10 extra handshakes per target, loud). Default false. In stealth mode this is forced to `false`. |
 | `tlsxRetries` | 0–10 count | `1` | settable | How many times tlsx retries a failed request before giving up on it. |

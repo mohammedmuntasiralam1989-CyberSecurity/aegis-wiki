@@ -392,7 +392,15 @@ Nodes that are **not** read: `Service`, `Endpoint`, `Technology`, `Parameter`, `
 | `hosts_hidden_vhosts` | `true` if any hidden vhost was confirmed |
 | `hidden_vhost_count` | number of hidden vhosts found |
 | `is_reverse_proxy` | `true` if at least one L4 anomaly fired (SNI routing differs from default → likely k8s ingress / NGINX-ingress / Cloudflare) |
+| `is_permissive_frontend` | `true` if a port answered nearly every candidate with the same one or two responses, so its anomalies were discarded as noise |
+| `vhost_sni_suppressed_by_control` | candidates dropped because they matched a random-hostname control probe |
+| `vhost_sni_suppressed_as_noise` | anomalies discarded on permissive-frontend ports (none of them became a finding) |
+| `vhost_sni_suppressed_sample` | up to 20 of those discarded names, as `hostname:port`, sorted |
 | `vhost_sni_tested_at` | ISO timestamp |
+
+A permissive frontend's anomalies are not written as findings, because almost all of them are the frontend's default page. The last two properties keep that decision visible: if a real hidden vhost sits behind a catch-all frontend, its name may be in the sample.
+
+A name found on a target IP but outside the engagement's domains (a co-hosted third party) is kept as a BaseURL hung off the IP's Service, as a record of what the IP serves. Partial recon does not treat such a host as a scan target: that name resolves wherever its own DNS points, usually somebody else's server.
 
 **No new node labels** are introduced. **No new relationship types** are introduced. The module deliberately reuses existing types so the graph schema stays narrow.
 
