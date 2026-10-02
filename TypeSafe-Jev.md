@@ -199,7 +199,7 @@ It runs only in the ambiguous middle case: a candidate already flagged by Subjac
 
 **Asked:** for each page, five yes/no questions, one per class: *"Item page_N is only a login or single-sign-on wall"*, *"... a domain-parking or domain-for-sale page"*, *"... a web server's or vendor's default landing page"*, *"... a placeholder such as a 'coming soon' page"*, *"... an error page rather than real content"*. The state is the page's status code, sizes, word and line counts, response time and CDN flag (computed by RedAmon), and its URL, host, CNAME, title, Server, headers and the first 4 KB of body (from the target, so wrapped). A page with no body is judged on its title and size; a page with neither is skipped.
 
-A **deterministic pre-filter** places the easy pages first, with no call: known default-install titles (*Welcome to nginx!*, *IIS Windows Server*, *It works!*), parking titles and parking-provider CNAMEs, *Coming soon* titles, error statuses and soft-404 titles, obvious login paths, and empty bodies.
+A **deterministic pre-filter** places the easy pages first, with no call: known default-install titles (*Welcome to nginx!*, *IIS Windows Server*, *It works!*), parking titles and parking-provider CNAMEs, *Coming soon* titles, error statuses and soft-404 titles, obvious login paths, and empty HTML bodies (a tiny JSON or text answer is an API, so it is left to Jev).
 
 Each page is asked about in its own request. Measured on `jev-1.13.0`, a login page sharing a request with other pages scored 0.55 for *login wall*, and 0.92 on its own: with a dozen fields per page, the answers blur across pages.
 
@@ -244,7 +244,7 @@ This hook sits on a deterministic check that runs on every scan, with or without
 
 A failure or an undecided result is recorded as a coverage gap on the run, one entry per tool. When Katana or Hakrawler failed and jsluice extracts secrets, the previous run's jsluice secrets are kept out of the end-of-run prune, because the JS files that feed jsluice were not re-crawled. A partial recon never prunes, so there the gaps are informational. Some failures leave no trace at all: GAU without `--verbose`, and FFuf in silent mode, exit 0 with nothing on stderr even when every request failed, so no check, and no model, can tell them from an empty result.
 
-**Asked:** only about **undecided** results: *"The tool's error output in the state describes a transient failure (a timeout, a network or rate-limit error, a crashed or killed container) rather than a permanent one."* The state is the tool name, exit code, elapsed time and seed count (computed by RedAmon), and the error output, with configured header values and anything shaped like a credential redacted before it leaves recon, then wrapped.
+**Asked:** only about **undecided** results: *"The tool's error output in the state describes a transient failure (a timeout, a network or rate-limit error, a crashed or killed container) rather than a permanent one."* The state is the tool name, exit code, elapsed time and seed count (computed by RedAmon), and the error output, with configured header values, the authenticated-session profile's headers and anything shaped like a credential redacted before it leaves recon, then wrapped.
 
 **Result:** "transient" at 0.5 or above. The deterministic verdict always stands: Jev never turns a gap back into a genuine result. What a "transient" answer would add is one retry of that tool, which is not built yet.
 
@@ -416,7 +416,7 @@ The last line says "Agent LLM" for every hook, but under a `-Jev` tag it refers 
 | Page-type labels | Per page: URL, host, CNAME, title, Server, headers, the first 4 KB of body, status code, sizes, word and line counts, response time, CDN flag |
 | FFuf base-path ranking | The discovered directory names (up to 400), never their content |
 | Hakrawler seed order | Per host: hostname, root page title and Server, status code, size, word and line counts, seed count |
-| Tool health | The tool name, exit code, elapsed time, seed count and its error output, with configured header values and credential-shaped tokens redacted |
+| Tool health | The tool name, exit code, elapsed time, seed count and its error output, with configured header values, the authenticated-session headers and credential-shaped tokens redacted |
 
 That makes TypeSafe a **third party that receives target-derived data** for the hooks you switch to Jev, just as your LLM provider does for hooks on the LLM. If the engagement's rules restrict where target data may go, keep those hooks on the LLM (or on a local model), or AI in Pipeline off. The agent logs one line per call with the user, project, number of questions, model, latency and outcome. It never logs the key, the state or the answers.
 
