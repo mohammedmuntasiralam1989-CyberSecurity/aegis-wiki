@@ -3901,7 +3901,7 @@ It reports RESOLVED values, not written ones, and that distinction is why it exi
 
 It also names every enabled tool whose PHASE is not in scanModules. Those are the silent no-ops: the scan succeeds, that tool never runs, and no result field says why.
 
-`aiHooks` gives, for each recon hook that can run on Jev, its kind, the engine the row asks for and the one that will run. An `engine` hook asks for llm or jev; an `enable` hook (Jev-only, in shadow mode) asks for off or jev. Every hook is off when aiInPipeline is off, and a hook on Jev reads as its static fallback when the project owner has no Jev token.
+`aiHooks` gives, for each recon hook that can run on Jev, its kind, the engine the row asks for and the one that will run. An `engine` hook asks for llm or jev; an `enable` hook (Jev-only) asks for off or jev. Every hook is off when aiInPipeline is off, and a hook on Jev reads as its static fallback when the project owner has no Jev token.
 
 `startable` is false when a third-party engagement is missing its ceiling or its authorization record, which is exactly what start_recon will refuse on.
 

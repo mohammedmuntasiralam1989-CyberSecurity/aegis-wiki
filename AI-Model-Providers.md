@@ -136,7 +136,7 @@ here. The full guide is [TypeSafe Jev](TypeSafe-Jev).
 - **Pinned model.** The row is always `jev-1.13.0`: the recon thresholds are calibrated against that version, so a move to a newer one is a deliberate change, not an alias drift. You cannot set a base URL, headers or a model; the key can only ever be sent to `api.typesafe.ai`.
 - **Test Connection** lists the models your key can use, which spends no credit.
 - **Check API usage** adds the key to its report. TypeSafe has no balance endpoint, so the check also asks one tiny question (about 300 input tokens, roughly a hundredth of a cent) to prove the account can still pay: *Key valid*, *Key rejected* or *Quota used up*.
-- **What it does.** It answers four recon AI hooks (FFuf extensions, Nuclei tags, WAF classification, takeover disambiguation) when you switch their engine to Jev, and four Jev-only hooks, in shadow mode, when you turn them on (page-type labels, FFuf base-path ranking, Hakrawler seed order, tool health). See [TypeSafe Jev](TypeSafe-Jev). The recon container never sees the token: the agent calls TypeSafe on its behalf.
+- **What it does.** It answers four recon AI hooks (FFuf extensions, Nuclei tags, WAF classification, takeover disambiguation) when you switch their engine to Jev, and four Jev-only hooks when you turn them on (page-type labels, FFuf base-path ranking, Hakrawler seed order, tool health). See [TypeSafe Jev](TypeSafe-Jev). The recon container never sees the token: the agent calls TypeSafe on its behalf.
 - **Not a chat model.** It is excluded from model discovery, the project LLM gate and the triage preflight, so a Jev token alone does not let you create a project or run a triage review. Add a chat provider for those.
 
 ---

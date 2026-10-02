@@ -401,13 +401,13 @@ Four concrete benefits drive most projects to enable it:
 
 **AI in Pipeline** is a master switch in the project's **Target & Modules** tab that unlocks per-tool AI hooks. When the master is OFF, the recon container makes no LLM or Jev calls and every per-tool AI flag is forced OFF (defense-in-depth -- the cascade prevents drift between the master and the individual flags).
 
-<!-- Screenshot: ai-in-pipeline-target-tab.png -- The "AI in Pipeline" panel inside the Target & Modules tab of the Project Settings form, showing: the master "Enable AI in Pipeline" toggle ON; the AI Model picker and, beside it, the "Jev engine" column with the TypeSafe AI (Jev) token panel ("Not added", API key input, Test Connection, Save token); then the scrollable list of hook cards, scrolled to its end: the takeover card's ENGINE row (LLM | Jev), and the four Jev-only cards, each marked "Shadow" with a JEV ONLY row (Off | Jev) -->
-![AI in Pipeline -- Target & Modules tab: the AI model and the TypeSafe Jev token side by side, then the hook cards, scrolled to the four Jev-only hooks marked Shadow with an Off | Jev row](images/ai-in-pipeline-target-tab.png)
+<!-- Screenshot: ai-in-pipeline-target-tab.png -- The "AI in Pipeline" panel inside the Target & Modules tab of the Project Settings form, showing: the master "Enable AI in Pipeline" toggle ON; the AI Model picker and, beside it, the "Jev engine" column with the TypeSafe AI (Jev) token panel ("Not added", API key input, Test Connection, Save token); then the scrollable list of hook cards, scrolled to its end: the takeover card's ENGINE row (LLM | Jev), and the four Jev-only cards, each with a JEV ONLY row (Off | Jev) -->
+![AI in Pipeline -- Target & Modules tab: the AI model and the TypeSafe Jev token side by side, then the hook cards, scrolled to the four Jev-only hooks, each with an Off | Jev row](images/ai-in-pipeline-target-tab.png)
 
 ### How the master toggle works
 
 - **Master OFF (default).** Every per-tool AI flag is forced OFF and disabled in the UI. The recon pipeline runs entirely on static configuration. Zero LLM or Jev calls, zero per-user API key usage.
-- **Master ON.** At scan start the master forces **every** per-tool AI flag ON, so all five hooks run whatever their individual toggles show. What you choose per hook is the **engine**: each card's **Engine** row picks **LLM** or **Jev** for the four hooks [TypeSafe Jev](TypeSafe-Jev) can answer. The Nuclei false-positive filter reads **LLM only**. The four Jev-only hooks below follow, marked **Shadow**, each with an **Off | Jev** row; the master switch unlocks them but never sets or resets them.
+- **Master ON.** At scan start the master forces **every** per-tool AI flag ON, so all five hooks run whatever their individual toggles show. What you choose per hook is the **engine**: each card's **Engine** row picks **LLM** or **Jev** for the four hooks [TypeSafe Jev](TypeSafe-Jev) can answer. The Nuclei false-positive filter reads **LLM only**. The four Jev-only hooks below follow, each with an **Off | Jev** row; the master switch unlocks them but never sets or resets them.
 - **AI Model.** Pick the model used by every AI hook on the LLM engine. This is independent of the agent's own model selection -- pick a cheaper model here if cost matters more than peak quality.
 - **Jev engine.** Next to the AI Model, the **TypeSafe AI (Jev)** panel shows whether your account has a Jev token. With none it offers the same key input as Global Settings (saved to your account, not to the project); with one it confirms it is included, with a **Manage** link.
 
@@ -488,18 +488,18 @@ The classifier runs as an **enrichment pass** between CNAME validation and dedup
 - Jev engine: `POST /jev/takeover-classify`, setting `TAKEOVER_AI_USE_JEV` (camelCase: `takeoverAiUseJev`). A finding Jev down-scores carries `ai_engine: "jev"`
 - Typical impact: keeps the strongest takeover findings (multi-tool confirmed, auto-exploitable provider, cname method) but deflects WAF-block collisions into manual_review where they can be reviewed without paging on-call.
 
-#### Jev-only hooks (shadow mode)
+#### Jev-only hooks
 
-Four decisions run only on [TypeSafe Jev](TypeSafe-Jev#hook-by-hook), with no LLM version. Each needs `aiInPipeline` and its own setting, and runs in **shadow mode**: Jev's answer is logged (`jev-shadow ...` lines, at most 50 per hook plus a summary) and kept in the recon output under `jev_shadow.<hook>`, and the step still does what it does without AI. See [Shadow mode](TypeSafe-Jev#shadow-mode).
+Four decisions run only on [TypeSafe Jev](TypeSafe-Jev#hook-by-hook), with no LLM version. Each needs `aiInPipeline` and its own setting. Each decision is logged next to the deterministic answer (`jev-shadow ...` lines, at most 50 per hook plus a summary) and kept in the recon output under `jev_shadow.<hook>`. See [Decision records](TypeSafe-Jev#decision-records).
 
-- **Page-type labels**, in HTTP probing (full scan and partial Httpx): a deterministic pre-filter, then five yes/no questions per distinct page (login wall, parked, default install page, placeholder, error page); `app` unless one clears 0.70. At most 300 distinct pages per scan, within 60 seconds.
-  - Jev engine: `POST /jev/page-type`, setting `HTTPX_JEV_PAGE_TYPE` (camelCase: `httpxJevPageType`). Annotation only; sends nothing to the target.
+- **Page-type labels**, in HTTP probing (full scan and partial Httpx): five yes/no questions per distinct page (login wall, parked, default install page, placeholder, error page); `app` unless one clears 0.70, and a deterministic pre-filter supplies the label for any page Jev gives no answer for. At most 300 distinct pages per scan, within 60 seconds.
+  - Jev engine: `POST /jev/page-type`, setting `HTTPX_JEV_PAGE_TYPE` (camelCase: `httpxJevPageType`). The label is written onto the Endpoint in the graph (`page_class`); it sends nothing to the target and changes nothing about what is scanned.
 - **FFuf base-path ranking**, in smart fuzz, once per scan when the crawl found more directories than `ffufSmartFuzzMaxBasePaths`: one yes/no per directory, "likely to hold sensitive, administrative or application content?".
-  - Jev engine: `POST /jev/ffuf-base-paths`, setting `FFUF_JEV_BASE_PATHS` (camelCase: `ffufJevBasePaths`). Would choose which directories fill the cap; the same number is fuzzed either way.
+  - Jev engine: `POST /jev/ffuf-base-paths`, setting `FFUF_JEV_BASE_PATHS` (camelCase: `ffufJevBasePaths`). Chooses which directories fill the cap: FFuf fuzzes the ones Jev ranks highest, and the same number is fuzzed either way.
 - **Hakrawler seed order**, once per scan: one yes/no per probed host, "likely to have a rich web application surface?". Partial recon keeps the alphabetical order.
-  - Jev engine: `POST /jev/crawl-seed-order`, setting `HAKRAWLER_JEV_SEED_ORDER` (camelCase: `hakrawlerJevSeedOrder`). Would reorder the seeds host by host; no seed is dropped, and Katana is not affected.
+  - Jev engine: `POST /jev/crawl-seed-order`, setting `HAKRAWLER_JEV_SEED_ORDER` (camelCase: `hakrawlerJevSeedOrder`). Reorders the seeds host by host so the promising hosts are crawled first; no seed is dropped, and Katana is not affected.
 - **Tool health**, after the crawlers and collectors: every empty result is classified from its exit code and error output, with or without Jev, and one that looks like a failure is recorded as a coverage gap (and a failed Katana or Hakrawler keeps last run's jsluice secrets out of the prune). Jev is asked only about error output the check cannot place, at most 20 times per run.
-  - Jev engine: `POST /jev/tool-health`, setting `RESOURCE_ENUM_JEV_TOOL_HEALTH` (camelCase: `resourceEnumJevToolHealth`). Would trigger a single retry of a transient failure (not built yet).
+  - Jev engine: `POST /jev/tool-health`, setting `RESOURCE_ENUM_JEV_TOOL_HEALTH` (camelCase: `resourceEnumJevToolHealth`). Records Jev's transient-or-permanent verdict next to the coverage gap; no tool is re-run.
 
 ### Operational notes
 

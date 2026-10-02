@@ -20,7 +20,7 @@
   - [Takeover false-positive classifier](#takeover-false-positive-classifier)
 - [Turning it on](#turning-it-on)
 - [Choosing the engine: LLM or TypeSafe Jev](#choosing-the-engine-llm-or-typesafe-jev)
-- [Jev-only hooks, in shadow mode](#jev-only-hooks-in-shadow-mode)
+- [Jev-only hooks](#jev-only-hooks)
 - [Watching it work](#watching-it-work)
 - [See also](#see-also)
 
@@ -251,26 +251,24 @@ in the agent container: recon only calls the agent and never sees it.
 
 ---
 
-## Jev-only hooks, in shadow mode
+## Jev-only hooks
 
 Four more decisions have **no LLM helper**: they run only on Jev, and they were
-deterministic steps before. They run in **shadow mode**: each asks Jev, records
-the answer next to what the step decided without AI, and then does what it does
-without AI, so a scan finds exactly what it finds with them off. Acting on the
-answers is a later change, made after the recorded agreement has been reviewed.
+fixed steps before. Each asks Jev and the step uses its answer; a decision Jev
+cannot give falls back to the fixed behaviour.
 
-| Hook | Setting | What Jev is asked | What it would change |
+| Hook | Setting | What Jev is asked | What the answer changes |
 | --- | --- | --- | --- |
-| Page-type labels | `httpxJevPageType` | Per probed page, one yes/no per class (login wall, parked, default install page, placeholder, error page), after a deterministic pre-filter places the easy ones | A label on each URL, `app` unless one class clears 0.70 |
-| FFuf base-path ranking | `ffufJevBasePaths` | Per discovered directory, "likely to hold sensitive, administrative or application content?" | Which directories fill the smart-fuzz cap (same number either way) |
-| Hakrawler seed order | `hakrawlerJevSeedOrder` | Per probed host, "likely to have a rich web application surface?" | The order Hakrawler reaches hosts in under its URL cap (no seed dropped) |
-| Tool health | `resourceEnumJevToolHealth` | Per empty collector result with unexplained error output, "a transient failure?" | A single retry of that tool (not built yet) |
+| Page-type labels | `httpxJevPageType` | Per probed page, one yes/no per class (login wall, parked, default install page, placeholder, error page); a deterministic pre-filter labels any page Jev gives no answer for | A `page_class` label on each URL and on its Endpoint in the graph, `app` unless one class clears 0.70 |
+| FFuf base-path ranking | `ffufJevBasePaths` | Per discovered directory, "likely to hold sensitive, administrative or application content?" | Which directories fill the smart-fuzz cap: FFuf fuzzes the ones Jev ranks highest (same number either way) |
+| Hakrawler seed order | `hakrawlerJevSeedOrder` | Per probed host, "likely to have a rich web application surface?" | The order Hakrawler crawls hosts in under its URL cap: the promising ones first (no seed dropped) |
+| Tool health | `resourceEnumJevToolHealth` | Per empty collector result with unexplained error output, "a transient failure?" | Jev's verdict is recorded next to the coverage gap; no tool is re-run |
 
 Each takes **two** settings: `aiInPipeline` and its own flag, which the master
 switch never sets or resets. Switching one on needs a Jev token on the project
-owner's account, like an engine switch. The records go into the recon output
-under `jev_shadow.<hook>`; the drawer gets at most 50 lines per hook and one
-summary. Under the tool-health hook there is a deterministic check that runs on
+owner's account, like an engine switch. Each decision is also kept, next to the
+deterministic answer, in the recon output under `jev_shadow.<hook>`; the drawer
+gets at most 50 lines per hook and one summary. Under the tool-health hook there is a deterministic check that runs on
 every scan, Jev or not: an empty result from a crawler or collector that looks
 like a failure (a timeout, a crash, a non-zero exit, error output) is recorded as
 a coverage gap. See [TypeSafe Jev](TypeSafe-Jev#hook-by-hook) for each hook in
