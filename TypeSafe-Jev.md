@@ -4,9 +4,9 @@
 
 # TypeSafe Jev
 
-> 🎬 **Prefer slides? Watch the animated walkthrough: [Jev Meets the Recon Pipeline](https://www.redamon.org/jev-meets-the-recon-pipeline).** A 15-slide visual explainer of how Jev plugs into the recon pipeline and what each hook gains. It opens on redamon.org.
+> 🎬 **Prefer slides? Watch the animated walkthrough: [Jev Meets the Recon Pipeline](https://www.redamon.org/jev-meets-the-recon-pipeline).** A 15-slide visual explainer of how Jev plugs into the recon pipeline and what each hook gains. It covers the four hooks that act today, not the shadow-mode ones. It opens on redamon.org.
 
-**Jev**, from [TypeSafe AI](https://typesafe.ai), is a decision model. RedAmon can use it instead of an LLM for four of the small decisions the recon pipeline makes on its own: which file extensions FFuf should try, which Nuclei tags to run, whether a WAF sits in front of a host, and whether a takeover candidate is really a WAF block page. You switch it on per hook. Everything else in RedAmon (the agent, triage, reports, every other AI feature) keeps using your chat LLM.
+**Jev**, from [TypeSafe AI](https://typesafe.ai), is a decision model. RedAmon can use it instead of an LLM for four of the small decisions the recon pipeline makes on its own: which file extensions FFuf should try, which Nuclei tags to run, whether a WAF sits in front of a host, and whether a takeover candidate is really a WAF block page. Four more decisions run only on Jev, in [shadow mode](#shadow-mode) for now: what kind of page each probed URL is, which discovered directories FFuf smart-fuzzes, which hosts Hakrawler reaches first under its URL cap, and whether a tool's empty result with odd error output was a transient failure. You switch it on per hook. Everything else in RedAmon (the agent, triage, reports, every other AI feature) keeps using your chat LLM.
 
 This page explains what Jev is, where it plugs into the pipeline, what it is asked, what its answers can and cannot change, and how to set it up. For the AI hooks themselves and the LLM engine, see [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline).
 
@@ -21,6 +21,11 @@ This page explains what Jev is, where it plugs into the pipeline, what it is ask
   - [Nuclei tag selector](#nuclei-tag-selector)
   - [WAF classifier](#waf-classifier)
   - [Takeover classifier](#takeover-classifier)
+  - [Page-type labels](#page-type-labels)
+  - [FFuf base-path ranking](#ffuf-base-path-ranking)
+  - [Hakrawler seed order](#hakrawler-seed-order)
+  - [Tool health](#tool-health)
+- [Shadow mode](#shadow-mode)
 - [Setting it up](#setting-it-up)
 - [How the switches combine](#how-the-switches-combine)
 - [Whose token a scan uses](#whose-token-a-scan-uses)
@@ -47,7 +52,7 @@ It returns exactly one typed answer per question:
 
 | Answer type | What comes back | What RedAmon uses it for |
 | --- | --- | --- |
-| **Yes/no** (`noul`) | The probability, from 0 to 1, that the statement is true | Each FFuf extension, each Nuclei tag, "a WAF or CDN edge produced this response", "this is a WAF block page" |
+| **Yes/no** (`noul`) | The probability, from 0 to 1, that the statement is true | Each FFuf extension, each Nuclei tag, "a WAF or CDN edge produced this response", "this is a WAF block page", each page class, each discovered directory, each host, "this error output is a transient failure" |
 | **Pick one** (`choice`) | One option from the list the question gave | The WAF vendor, out of 14 |
 | **Score** | A value on a scale the question defines | Not used |
 
@@ -81,7 +86,16 @@ You can still keep a hook on the LLM. The switch is per hook, and the LLM path i
 | [WAF classifier](#waf-classifier) | Security checks (direct-IP and WAF-bypass checks), per response | "Did a WAF or CDN edge produce this response?" and "which vendor?" | Whether a response counts as WAF-fronted | `wafAiUseJev` |
 | [Takeover classifier](#takeover-classifier) | [Subdomain takeover](Subdomain-Takeover-Detection) triage, per ambiguous candidate | "Is this a WAF block page rather than the provider's unclaimed-site page?" | The candidate's score (down by 40) | `takeoverAiUseJev` |
 
-**The fifth hook stays on the LLM.** The Nuclei false-positive response filter has no Jev option, on purpose. It can delete a finding based on bytes the target controls, and a decision model can be steered by crafted input. Every Jev hook can only rank, tune or annotate. None of them can remove a finding.
+Four more hooks have no LLM version. They run only on Jev, and only in [shadow mode](#shadow-mode) for now, so their answers are recorded and change nothing yet:
+
+| Hook | Pipeline step | What Jev is asked | What the answer would change | Setting |
+| --- | --- | --- | --- | --- |
+| [Page-type labels](#page-type-labels) | HTTP probing (full scan and partial Httpx), per distinct page | For each of five classes: "is this page a login wall / parked / a default install page / a placeholder / an error page?" | A label on each URL: `app` unless one class wins | `httpxJevPageType` |
+| [FFuf base-path ranking](#ffuf-base-path-ranking) | Resource enumeration (and the FFuf partial recon), once per scan when smart fuzz finds more directories than its cap | For each discovered directory: "likely to hold sensitive, administrative or application content?" | Which directories fill the smart-fuzz cap | `ffufJevBasePaths` |
+| [Hakrawler seed order](#hakrawler-seed-order) | Resource enumeration, once per scan | For each probed host: "likely to have a rich web application surface?" | The order Hakrawler crawls its seeds in | `hakrawlerJevSeedOrder` |
+| [Tool health](#tool-health) | Resource enumeration, after the crawlers and collectors | For each empty result with unexplained error output: "a transient failure a second run could fix?" | Whether that tool would be retried once | `resourceEnumJevToolHealth` |
+
+**The Nuclei false-positive filter stays on the LLM.** The Nuclei false-positive response filter has no Jev option, on purpose. It can delete a finding based on bytes the target controls, and a decision model can be steered by crafted input. Every Jev hook can only rank, tune or annotate. None of them can remove a finding.
 
 ---
 
@@ -118,11 +132,11 @@ flowchart TB
   style Agent fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
 ```
 
-1. **The hook reads its engine field.** On Jev, it calls the agent's `/jev/<hook>` endpoint instead of `/llm/<hook>`. The request body is identical, so caching and validation in recon don't change.
+1. **The hook reads its engine field.** On Jev, it calls the agent's `/jev/<hook>` endpoint instead of `/llm/<hook>`. The request body is identical, so caching and validation in recon don't change. A Jev-only hook calls its own `/jev/<hook>` endpoint, with a request and an answer shape of its own that recon validates.
 2. **The agent checks the caller.** The same internal key, per-user rate limit and daily call cap as the LLM endpoints apply. Then the agent confirms the project belongs to the user the scan runs as (it fails closed: if that can't be checked, nothing is sent), and only after that loads the **project owner's** Jev token.
 3. **The agent builds the questions.** Target data goes into the state, wrapped as untrusted data and clipped to a fixed size. It is never pasted into a question's wording.
 4. **One request to TypeSafe**, or several for a large set. Sets above 200 questions are split into sequential requests, and if any of them fails the whole hook fails, so a half-answered set never narrows coverage. Each request has a 5-second timeout and no retry; recon's breaker decides when to try again.
-5. **The answers are mapped back to the exact shape the LLM endpoint returns**, with the floors and closed answer sets applied (see [What contains a bad answer](#what-contains-a-bad-answer)).
+5. **The answers are mapped back to the exact shape the LLM endpoint returns**, with the floors and closed answer sets applied (see [What contains a bad answer](#what-contains-a-bad-answer)). A Jev-only hook whose items are themselves target data (pages, hosts, directories) puts them in the state and asks about each one by index (`page_3`), and splits the items across requests so each request carries only its own.
 6. **Recon validates the answer the same way it validates the LLM's**, and on any failure falls back to the hook's static value.
 
 ---
@@ -181,6 +195,96 @@ It runs only in the ambiguous middle case: a candidate already flagged by Subjac
 
 **On failure:** "not a WAF block", so the candidate keeps its static score.
 
+### Page-type labels
+
+**Asked:** for each page, five yes/no questions, one per class: *"Item page_N is only a login or single-sign-on wall"*, *"... a domain-parking or domain-for-sale page"*, *"... a web server's or vendor's default landing page"*, *"... a placeholder such as a 'coming soon' page"*, *"... an error page rather than real content"*. The state is the page's status code, sizes, word and line counts, response time and CDN flag (computed by RedAmon), and its URL, host, CNAME, title, Server, headers and the first 4 KB of body (from the target, so wrapped). A page with no body is judged on its title and size; a page with neither is skipped.
+
+A **deterministic pre-filter** places the easy pages first, with no call: known default-install titles (*Welcome to nginx!*, *IIS Windows Server*, *It works!*), parking titles and parking-provider CNAMEs, *Coming soon* titles, error statuses and soft-404 titles, obvious login paths, and empty bodies.
+
+Each page is asked about in its own request. Measured on `jev-1.13.0`, a login page sharing a request with other pages scored 0.55 for *login wall*, and 0.92 on its own: with a dozen fields per page, the answers blur across pages.
+
+**Result:** the class with the highest yes-probability at **0.70 or above**, else `app`. An unsure answer is `app`, which is how every page is treated today. At most **300 distinct pages** per scan are asked about, within **60 seconds**; the rest get no label and one drawer line says how many.
+
+**Cache:** pages with the same title, body, status, size bucket and Server share one answer, failures included, so identical pages are asked about once.
+
+**On failure:** no label. In shadow mode nothing is written either way.
+
+### FFuf base-path ranking
+
+**Asked:** for each directory smart fuzz discovered: *"Is the directory in item path_N likely to hold sensitive, administrative or application content, rather than static assets?"* The directory names come from the target's own links, so they are wrapped state, never question text. At most 400 directories are asked about; above that, a random 400. In a partial recon the candidates are every endpoint path in the project's graph, as smart fuzz already uses there.
+
+It runs only when the crawl found more directories than `ffufSmartFuzzMaxBasePaths` (default 20). Under the cap, every directory is fuzzed and there is nothing to rank.
+
+**Result:** the directories ordered by Jev's score (ties by name), first `cap` kept. Jev cannot add a directory, and the cap cuts the same number either way.
+
+**Cache:** none. It runs once per scan.
+
+**On failure:** the random pick smart fuzz uses without AI.
+
+### Hakrawler seed order
+
+**Asked:** for each probed host: *"Is the host in item host_N likely to have a rich web application surface (many pages, forms, APIs or an admin area) rather than a thin or static site?"* The state is the status, size, word and line counts of the host's root page (or of its largest probed page) and its seed count (computed by RedAmon), and its hostname, title and Server (wrapped). At most 400 hosts are scored; above that, a sample chosen by a hash of the hostname, which is stable between runs.
+
+Hakrawler crawls one seed at a time per worker, in list order, and stops at `hakrawlerMaxUrls`. With a cap that binds, hosts late in the alphabet are never reached. Katana is not affected: its limit is time, not order.
+
+**Result:** the seeds grouped by host, hosts ordered by Jev's score, unscored hosts after them alphabetically. Every seed stays in the list. Partial recon keeps the alphabetical order, because its probe data (rebuilt from the graph) has no title, size or word count to rank on.
+
+**Cache:** none. It runs once per scan.
+
+**On failure:** the alphabetical order.
+
+### Tool health
+
+This hook sits on a deterministic check that runs on every scan, with or without Jev. When a crawler or collector (Katana, Hakrawler, GAU, ParamSpider, Kiterunner, FFuf, Arjun) returns nothing, RedAmon classifies the empty result from its exit code and error output:
+
+- a timeout, a kill, a crash or a non-zero exit is a **failure**;
+- error output that names a failure (an error, a timeout, a refusal, a rate limit) is a **failure**, even with exit code 0 (ParamSpider gives up on an archive and exits 0);
+- other error output, once each tool's routine lines are set aside, is **undecided**;
+- a clean exit with nothing on stderr is a **genuine** empty result.
+
+A failure or an undecided result is recorded as a coverage gap on the run, one entry per tool. When Katana or Hakrawler failed and jsluice extracts secrets, the previous run's jsluice secrets are kept out of the end-of-run prune, because the JS files that feed jsluice were not re-crawled. A partial recon never prunes, so there the gaps are informational. Some failures leave no trace at all: GAU without `--verbose`, and FFuf in silent mode, exit 0 with nothing on stderr even when every request failed, so no check, and no model, can tell them from an empty result.
+
+**Asked:** only about **undecided** results: *"The tool's error output in the state describes a transient failure (a timeout, a network or rate-limit error, a crashed or killed container) rather than a permanent one."* The state is the tool name, exit code, elapsed time and seed count (computed by RedAmon), and the error output, with configured header values and anything shaped like a credential redacted before it leaves recon, then wrapped.
+
+**Result:** "transient" at 0.5 or above. The deterministic verdict always stands: Jev never turns a gap back into a genuine result. What a "transient" answer would add is one retry of that tool, which is not built yet.
+
+**Cache:** none. At most **20** questions per run.
+
+**On failure:** nothing changes; the gap is already recorded.
+
+---
+
+## Shadow mode
+
+The four Jev-only hooks run in **shadow mode**. Each one asks Jev, records the answer next to what the pipeline decided without AI, and then does what it does without AI. A scan with these hooks on finds exactly what it finds with them off; it costs their Jev calls. Letting a hook act on Jev's answer is a later, separate change, made after the recorded agreement has been reviewed.
+
+What a shadow hook leaves behind:
+
+- **Up to 50 lines per hook per run in the recon drawer**, one per decision, then one line saying how many more were not printed. Items are named by index, never by URL, host or path:
+
+  ```
+  jev-shadow page_type: project=<project id> item=page_12 jev=parked conf=88 baseline=app agreed=false model=jev-1.13.0
+  ```
+
+- **One summary line per hook**, always: decisions, the share Jev agreed with the deterministic answer, mean confidence, and how many calls fell back.
+
+  ```
+  jev-shadow page_type: summary decisions=118 agreed=91% mean_conf=84 fallbacks=0 model=jev-1.13.0
+  ```
+
+- **Every record, in the recon output** of a full scan, under `jev_shadow.<hook>` (download it from the project's recon data). Here the item itself is kept next to the index: the URL, directory, host or tool. A partial recon writes no recon output file, so it keeps the drawer lines and the summary only.
+
+What each hook compares against:
+
+| Hook | Jev's answer | The deterministic baseline |
+| --- | --- | --- |
+| Page-type labels | The label | The pre-filter's label, or `app` |
+| FFuf base-path ranking | `keep` / `cut` per directory | The first `cap` directories in name order (a fresh random draw would make the overlap meaningless) |
+| Hakrawler seed order | Whether a host lands in the first or second half of the list | The same, in alphabetical order |
+| Tool health | `retry` / `no_retry` | `no_retry` |
+
+`conf` is Jev's confidence in the answer it gave (the winning yes-probability, or one minus it for `app`, `no_retry` or `cut`); for the base-path and seed-order hooks it is Jev's score for that item, the number the order is built from. In shadow mode the page-type hook also asks about the pages the pre-filter placed, because they are the only ones with a deterministic label to agree or disagree with.
+
 ---
 
 ## Setting it up
@@ -208,17 +312,17 @@ Rules for the token:
 
 ### 3. Switch hooks to Jev
 
-In the project form, open **Target & Modules** and turn on **Enable AI in Pipeline**. Each hook has its own card with an **Engine** row: pick **LLM** or **Jev**. The Nuclei false-positive filter shows **LLM only**.
+In the project form, open **Target & Modules** and turn on **Enable AI in Pipeline**. Each hook has its own card with an **Engine** row: pick **LLM** or **Jev**. The Nuclei false-positive filter shows **LLM only**. The four Jev-only hooks follow, each marked **Shadow**, with a **Jev only** row: pick **Off** or **Jev**.
 
-![The AI in Pipeline panel: the AI model and the TypeSafe Jev token side by side, then one card per hook with its toggle and an LLM | Jev engine row; the Nuclei false-positive filter reads LLM only](images/ai-in-pipeline-target-tab.png)
+![The AI in Pipeline panel: the AI model and the TypeSafe Jev token side by side, then the hook cards, scrolled to their end: the takeover hook's LLM | Jev engine row, and the four Jev-only hooks, each marked Shadow with an Off | Jev row](images/ai-in-pipeline-target-tab.png)
 
-The same **Engine** control also appears under each hook's toggle in its own tool section (FFuf under Resource Enum, Nuclei under Vulnerability Scanning, the WAF classifier under Security Checks, and takeover under Subdomain Takeover). Both controls are bound to the same field.
+The same **Engine** control also appears under each hook's toggle in its own tool section (FFuf under Resource Enum, Nuclei under Vulnerability Scanning, the WAF classifier under Security Checks, and takeover under Subdomain Takeover). The Off | Jev controls appear in the httpx section (*Page Type (Jev)*), the FFuf section under smart fuzz, the Hakrawler section's options, and the Endpoint AI Classifier section (*Tool Health (Jev)*). Both controls of a hook are bound to the same field.
 
-**Jev** can be clicked only when the hook is on and you have a token. Hover it to see which of the two is missing. Then save the project.
+**Jev** can be clicked only when AI in Pipeline (and, for an engine switch, the hook) is on and you have a token. Hover it to see which is missing. Then save the project.
 
 ### 4. Run a scan
 
-Start a full scan or a partial recon as usual. The live recon drawer shows `[*][FFuf-Jev]`, `[*][Nuclei-Jev]`, `[*][WAF-Jev]` and `[*][Takeover-Jev]` lines when a hook runs on Jev. See [Watching it work](#watching-it-work).
+Start a full scan or a partial recon as usual. The live recon drawer shows `[*][FFuf-Jev]`, `[*][Nuclei-Jev]`, `[*][WAF-Jev]` and `[*][Takeover-Jev]` lines when a hook runs on Jev, and `[*][PageType-Jev]`, `[*][FFuf-BasePaths-Jev]`, `[*][CrawlOrder-Jev]`, `[*][ToolHealth-Jev]` and `jev-shadow` lines for the Jev-only hooks. See [Watching it work](#watching-it-work).
 
 ---
 
@@ -240,9 +344,11 @@ Three settings decide what a hook does:
 Things that are easy to miss:
 
 - **The master switch never changes an engine.** Turning AI in Pipeline off and on again keeps every LLM/Jev choice.
-- **Presets keep your engines unless they name them.** Built-in and AI-generated [Recon Presets](Recon-Presets) never set the four engine fields, so applying one leaves your choices as they are: whether Jev can serve a hook depends on a token no preset knows about. A preset you saved yourself carries the engines it was saved with, and applying it is refused if it would switch a hook onto Jev for an owner without a token.
+- **Presets keep your Jev settings unless they name them.** Built-in [Recon Presets](Recon-Presets) never set the Jev fields, so applying one leaves your choices as they are: whether Jev can serve a hook depends on a token no preset knows about. A preset you saved yourself, or one the AI generator wrote, can name them; applying it is refused if it would switch a hook onto Jev for an owner without a token.
 - **Importing a project keeps the bundle's engines.** A project exported from an account with a token still imports on one without: the hooks set to Jev stay on Jev, use their static fallback, and show the *No Jev token* badge in the form until you add a token or switch them back. See [Data Export & Import](Data-Export-and-Import#project-import).
 - **The AI Model picker still matters.** Hooks left on the LLM, and the Nuclei false-positive filter, use it.
+
+The Jev-only hooks have **two** levels: AI in Pipeline, then the hook's own setting (`ffufJevBasePaths`, `httpxJevPageType`, `resourceEnumJevToolHealth`, `hakrawlerJevSeedOrder`). There is no per-hook AI flag and no LLM engine, and AI in Pipeline does not set or reset them. On with no token, the hook does what it does without AI.
 
 ---
 
@@ -250,7 +356,7 @@ Things that are easy to miss:
 
 Recon resolves credentials from the **project owner**, so a scan always spends the **owner's** Jev token, whoever starts it. The server enforces this on every write:
 
-- **Switching a hook onto Jev requires the project owner to have a token.** The project form, the MCP tools, applying a preset and creating a project all refuse otherwise, with: *"Can't switch to the Jev engine for ffufAiUseJev (FFuf extensions): the project owner has no TypeSafe AI (Jev) token. Add one in Settings → LLM Providers."* If the check itself fails, the write is refused too (fails closed).
+- **Switching a hook onto Jev requires the project owner to have a token.** That covers an engine switch and turning on a Jev-only hook. The project form, the MCP tools, applying a preset and creating a project all refuse otherwise, with: *"Can't use Jev for ffufAiUseJev (FFuf extensions): the project owner has no TypeSafe AI (Jev) token. Add one in Settings → LLM Providers."* If the check itself fails, the write is refused too (fails closed).
 - **Only a switch-on is checked.** Switching back to the LLM always works, and a project already set to Jev still saves normally.
 - **A stored Jev choice is never reset for you.** If the owner deletes the token later, the engine stays on Jev and the form shows a badge, *No Jev token: this hook uses its static fallback*, until you switch it back or add a token.
 - **Deleting the token mid-scan** has the same effect on the next call: that hook falls back to static for the rest of the run.
@@ -261,10 +367,10 @@ Recon resolves credentials from the **project owner**, so a scan always spends t
 
 A decision model can be wrong, and the target can try to steer it, since the state is built from bytes the target sends. RedAmon does not rely on Jev behaving. These guards are in code:
 
-- **Closed answer sets.** FFuf can only get extensions from the 40-entry catalog, Nuclei only tags from the installed candidates, and the WAF vendor only one of 14 names. Anything else is impossible, not just filtered.
-- **Floors.** `.bak`/`.old` and the universal Nuclei tags are kept whatever Jev answers, so Jev can only add coverage on top of them.
-- **Annotate, never delete.** The WAF classifier only adds a verdict, and the takeover classifier only lowers a score. No host, URL or finding is dropped because of a Jev answer, and the one hook that could delete a finding (the false-positive filter) has no Jev option.
-- **Target data is data.** Headers, body samples, URLs and hostnames go into the state wrapped as untrusted content and clipped (16,000 characters of headers, 8,000 of body or fingerprint, 2,000 of URL or hostname). They are never part of a question.
+- **Closed answer sets.** FFuf can only get extensions from the 40-entry catalog, Nuclei only tags from the installed candidates, the WAF vendor only one of 14 names, and a page only one of six labels. The base-path and seed-order hooks answer a score per item they were given, and recon keeps only items it sent. Anything else is impossible, not just filtered.
+- **Floors.** `.bak`/`.old` and the universal Nuclei tags are kept whatever Jev answers, so Jev can only add coverage on top of them. A page is `app` unless one class clears 0.70. The base-path cap keeps the same number of directories, and the seed order keeps every seed.
+- **Annotate, never delete.** The WAF classifier only adds a verdict, the takeover classifier only lowers a score, and the Jev-only hooks only label, rank or reorder. No host, URL or finding is dropped because of a Jev answer, and the one hook that could delete a finding (the false-positive filter) has no Jev option. The tool-health answer can never turn a recorded coverage gap back into a genuine empty result.
+- **Target data is data.** Headers, body samples, URLs and hostnames go into the state wrapped as untrusted content and clipped (16,000 characters of headers, 8,000 of body or fingerprint, 2,000 of URL or hostname; and per item for the Jev-only hooks: 4,000 of body, 2,000 of headers, 500 of URL, 300 of a title, Server, host or CNAME, 200 of a directory name, 4,000 of error output). They are never part of a question. So are the items a Jev-only hook ranks: a directory name, a hostname or a page is named by its index in the question, never quoted.
 - **Provenance comes from the caller.** `jev_classifier` and `ai_engine: "jev"` are stamped from the engine recon asked for, not read from the answer, so a response cannot pass itself off as the other engine.
 - **Validation is the same as for the LLM.** Every answer goes through the recon validator the LLM path uses, and anything that fails it falls back.
 
@@ -307,6 +413,10 @@ The last line says "Agent LLM" for every hook, but under a `-Jev` tag it refers 
 | Nuclei | The detected technologies and `Server` header values |
 | WAF | URL, status code, response time, headers, body sample |
 | Takeover | Hostname, claimed provider, status code, headers, response sample |
+| Page-type labels | Per page: URL, host, CNAME, title, Server, headers, the first 4 KB of body, status code, sizes, word and line counts, response time, CDN flag |
+| FFuf base-path ranking | The discovered directory names (up to 400), never their content |
+| Hakrawler seed order | Per host: hostname, root page title and Server, status code, size, word and line counts, seed count |
+| Tool health | The tool name, exit code, elapsed time, seed count and its error output, with configured header values and credential-shaped tokens redacted |
 
 That makes TypeSafe a **third party that receives target-derived data** for the hooks you switch to Jev, just as your LLM provider does for hooks on the LLM. If the engagement's rules restrict where target data may go, keep those hooks on the LLM (or on a local model), or AI in Pipeline off. The agent logs one line per call with the user, project, number of questions, model, latency and outcome. It never logs the key, the state or the answers.
 
@@ -322,6 +432,10 @@ TypeSafe bills input tokens; see [typesafe.ai](https://typesafe.ai) for current 
 | Nuclei | One per candidate tag (around 130) | Once per scan |
 | WAF | 2 | Once per distinct response the static check missed |
 | Takeover | 1 | Once per ambiguous takeover candidate |
+| Page-type labels | 5 per distinct page, one request per page, 4 pages per agent call | At most 300 distinct pages per scan, within 60 seconds. Measured at about 0.4 s per page, so a large pass ends on the time budget, around 150 pages, before it reaches the cap |
+| FFuf base-path ranking | One per directory, up to 400 (two requests) | Once per scan, and only when the crawl found more directories than the cap |
+| Hakrawler seed order | One per probed host, up to 400 (two requests) | Once per scan |
+| Tool health | 1 | Once per undecided empty result, at most 20 per run |
 
 Limits that apply:
 
@@ -335,10 +449,10 @@ Limits that apply:
 
 An external agent connected through the [MCP Server](MCP-Server) sees and sets the engine fields like any other recon setting:
 
-- **`describe_recon_settings`** lists the four `*UseJev` fields with their meaning, and its notes explain the three-level model above.
+- **`describe_recon_settings`** lists the Jev fields with their meaning, and its notes explain the three-level model above and the two-level one of the Jev-only hooks.
 - **`get_recon_settings`** returns their current values.
 - **`update_recon_settings`** can set them. A switch onto Jev is refused, with the message quoted above, when the project owner has no token. `apply_recon_preset` follows the same preset rule and the same owner check as the UI.
-- **`preflight_scope_check`** returns an `aiHooks` block: for each hook, the engine the project asks for (`llm` or `jev`) and the one that will actually run: `off`, `llm`, `jev`, `jev → static fallback (no Jev token on the owner's account)`, or `jev (could not check the owner's Jev token)`. It counts the owner's Jev tokens and never reads one.
+- **`preflight_scope_check`** returns an `aiHooks` block: for each hook, its `kind`, the engine the project asks for and the one that will actually run. An `engine` hook (the four with an LLM version) asks for `llm` or `jev`; an `enable` hook (the four Jev-only ones) asks for `off` or `jev`. What will run is `off`, `llm`, `jev`, `jev → static fallback (no Jev token on the owner's account)`, or `jev (could not check the owner's Jev token)`. It counts the owner's Jev tokens and never reads one.
 
 The token itself is not reachable over MCP. See the [MCP API Reference](MCP-API-Reference) for the full tool contracts.
 
@@ -354,8 +468,14 @@ The token itself is not reachable over MCP. See the [MCP API Reference](MCP-API-
 | `[Nuclei-Jev]` | `[*][Nuclei-Jev] Calling agent http://…/jev/nuclei-tags with model=… (3 techs, 1 servers, 131 candidates)` |
 | `[WAF-Jev]` | `[+][WAF-Jev] cloudflare detected (confidence=86)` |
 | `[Takeover-Jev]` | `[+][Takeover-Jev] WAF block masquerading as takeover (confidence=78): ...` |
+| `[PageType-Jev]` | `[*][PageType-Jev] 140 pages, 31 placed by the pre-filter, 62 distinct to ask` |
+| `[FFuf-BasePaths-Jev]` | `[+][FFuf-BasePaths-Jev] Jev keeps 20; 6 of them are in the deterministic first 20` |
+| `[CrawlOrder-Jev]` | `[+][CrawlOrder-Jev] Jev would move 9 host(s) from the second half of the list into the first` |
+| `[ToolHealth]` | `[!][ToolHealth] paramspider: 3 empty result(s) look like a failure, recorded as a coverage gap` (the deterministic check, with or without Jev) |
+| `[ToolHealth-Jev]` | `[*][ToolHealth-Jev] 2 empty result(s) with unexplained error output; asking about 2` |
+| `jev-shadow` | One line per decision and one summary per Jev-only hook; see [Shadow mode](#shadow-mode) |
 
-`[*]` and `[+]` lines are decisions Jev made, `[!]` lines are fallbacks to the static value. The Nuclei call line prints the AI Model picker's value because the request body is shared with the LLM path; Jev ignores it and always uses `jev-1.13.0`.
+`[*]` and `[+]` lines are decisions Jev made, `[!]` lines are fallbacks to the static value. The Jev-only hooks print counts and indexes only: a URL or hostname in a drawer line could match the drawer's phase detection (a host called `portal.example.test/scan` reads as port scanning). The Nuclei call line prints the AI Model picker's value because the request body is shared with the LLM path; Jev ignores it and always uses `jev-1.13.0`.
 
 **In the results**, a WAF-bypass finding decided by Jev carries `detection_method: "jev_classifier"`, and a takeover finding Jev down-scored carries `ai_engine: "jev"` with `ai_confidence`.
 
@@ -371,14 +491,17 @@ jev ffuf-extensions: user=<user id> project=<project id> questions=40 model=jev-
 
 | Symptom | Cause | What to do |
 | --- | --- | --- |
-| The **Jev** button is greyed out | AI in Pipeline or the hook is off, or your account has no Jev token. The tooltip says which | Turn the hook on, or add a token (step 2) |
+| The **Jev** button is greyed out | AI in Pipeline or the hook is off, or your account has no Jev token. The tooltip says which | Turn AI in Pipeline or the hook on, or add a token (step 2) |
 | **Couldn't check your Jev token** with **Retry** | The token lookup failed. The form does not assume you have none | Click **Retry**. The engine control stays as stored meanwhile |
 | Badge **No Jev token: this hook uses its static fallback** | The hook is stored on Jev but the owner's account has no token | Add a token, or switch the hook back to LLM |
-| Saving the project fails with *Can't switch to the Jev engine for …* | You switched a hook to Jev on a project whose owner has no token | The owner adds a token, or keep the hook on the LLM |
+| Saving the project fails with *Can't use Jev for …* | You switched a hook to Jev, or turned on a Jev-only hook, on a project whose owner has no token | The owner adds a token, or keep the hook on the LLM (or off) |
 | Drawer shows `jev_no_credit` and `stopped for the rest of this run` | The TypeSafe balance is used up | Top up at TypeSafe. The next scan uses Jev again. The LLM hooks in this run were not affected |
 | Drawer shows `jev_auth` | The key was revoked or mistyped | Edit the token in Global Settings → LLM Providers and click **Test Connection** |
 | Drawer shows `jev_not_configured` but you have a token | The scan runs on the **owner's** token, and the project belongs to someone else | The owner adds their own token |
 | No `-Jev` lines at all | AI in Pipeline is off, or the hooks are still on the LLM | Check the hook cards in the Target & Modules tab |
+| A Jev-only hook is on but prints nothing | It had nothing to decide: smart fuzz found no more directories than its cap, fewer than two hosts were probed, or no empty result had unexplained error output | Nothing to fix. The page-type hook always prints its counts and a summary |
+| `jev-shadow` lines but the scan looks unchanged | Shadow mode: the answers are recorded, not acted on | Expected. The records are in the recon output under `jev_shadow` |
+| No `jev_shadow` block in a partial recon's output | A partial recon writes no recon output file | Read the drawer's `jev-shadow` lines and summary |
 
 ---
 
@@ -390,8 +513,12 @@ jev ffuf-extensions: user=<user id> project=<project id> questions=40 model=jev-
 | `nucleiTagsAiUseJev` | `NUCLEI_TAGS_AI_USE_JEV` | `false` | Nuclei tag selector | settable |
 | `wafAiUseJev` | `WAF_AI_USE_JEV` | `false` | WAF classifier | settable |
 | `takeoverAiUseJev` | `TAKEOVER_AI_USE_JEV` | `false` | Takeover classifier | settable |
+| `httpxJevPageType` | `HTTPX_JEV_PAGE_TYPE` | `false` | Page-type labels (shadow) | settable |
+| `ffufJevBasePaths` | `FFUF_JEV_BASE_PATHS` | `false` | FFuf base-path ranking (shadow) | settable |
+| `hakrawlerJevSeedOrder` | `HAKRAWLER_JEV_SEED_ORDER` | `false` | Hakrawler seed order (shadow) | settable |
+| `resourceEnumJevToolHealth` | `RESOURCE_ENUM_JEV_TOOL_HEALTH` | `false` | Tool health (shadow) | settable |
 
-`false` uses the LLM in `aiPipelineModel`, `true` uses TypeSafe Jev. Each takes effect only when `aiInPipeline` is on. The full generated entries are in the [Project Settings Registry](Project-Settings-Registry).
+For the first four, `false` uses the LLM in `aiPipelineModel` and `true` uses TypeSafe Jev. For the last four, `false` means the hook is off and `true` runs it on Jev. Each takes effect only when `aiInPipeline` is on. The full generated entries are in the [Project Settings Registry](Project-Settings-Registry).
 
 ---
 

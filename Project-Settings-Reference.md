@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **722** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **655** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **726** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **659** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 

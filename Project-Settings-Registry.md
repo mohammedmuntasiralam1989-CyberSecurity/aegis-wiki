@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **722** parameters. 655 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **726** parameters. 659 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -37,7 +37,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [DNS](#dns) (4)
 - [Domain recon AI hints](#domain-recon-ai-hints) (2)
 - [Engagement](#engagement) (2)
-- [ffuf](#ffuf) (20)
+- [ffuf](#ffuf) (21)
 - [Fireteam](#fireteam) (8)
 - [FOFA](#fofa) (3)
 - [gau](#gau) (21)
@@ -46,8 +46,8 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [GraphQL security](#graphql-security) (13)
 - [GVM vulnerability scan](#gvm-vulnerability-scan) (6)
 - [HackerTarget](#hackertarget) (2)
-- [hakrawler](#hakrawler) (10)
-- [HTTP probe AI hints](#http-probe-ai-hints) (4)
+- [hakrawler](#hakrawler) (11)
+- [HTTP probe AI hints](#http-probe-ai-hints) (5)
 - [httpx](#httpx) (32)
 - [Hydra](#hydra) (8)
 - [JS recon](#js-recon) (30)
@@ -72,7 +72,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Project identity](#project-identity) (14)
 - [puredns](#puredns) (6)
 - [Remote code execution](#remote-code-execution) (3)
-- [Resource enum AI hints](#resource-enum-ai-hints) (5)
+- [Resource enum AI hints](#resource-enum-ai-hints) (6)
 - [Rules of Engagement](#rules-of-engagement) (40)
 - [Security checks](#security-checks) (37)
 - [Server-side request forgery](#server-side-request-forgery) (11)
@@ -352,6 +352,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `ffufFilterCodes` | `status_codes` | (empty) | settable | HTTP status codes to filter out |
 | `ffufFilterSize` | `free_text` | (empty) | settable | Filter responses by size |
 | `ffufFollowRedirects` | true / false | `false` | settable | Follows a redirect rather than recording it, which can turn one request into several. |
+| `ffufJevBasePaths` | true / false | `false` | settable | Ranks the smart-fuzz base paths with TypeSafe AI Jev (model jev-1.13.0): false keeps the random pick that fills ffufSmartFuzzMaxBasePaths, true asks Jev, per discovered directory, whether it is likely to hold sensitive, administrative or application content. Takes effect only when aiInPipeline is true, and aiInPipeline does not reset it. Needs a Jev token on the project owner's account; without one the random pick is used. Jev only ranks the directories the crawl found, and the cap keeps the same number either way. Runs in shadow mode: Jev's pick is logged and kept in the recon output next to the random pick, and FFuf still fuzzes the random pick. |
 | `ffufMatchCodes` | `status_codes` | `[200,201,204,301,302,307,308,401,403,405]` | settable | HTTP status codes to match, e.g. [200, 301, 403] |
 | `ffufMaxTime` | 60–86400 seconds | `1800` | settable | Max total time in seconds |
 | `ffufParallelism` | 1–50 threads | `20` | settable | How many ffuf operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
@@ -509,6 +510,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `hakrawlerEnabled` | true / false | `true` | settable | Whether hakrawler runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `hakrawlerIncludeSubs` | true / false | `true` | settable | Follows links onto subdomains of the target rather than staying on one host. |
 | `hakrawlerInsecure` | true / false | `true` | settable | Skip TLS verification |
+| `hakrawlerJevSeedOrder` | true / false | `false` | settable | Orders Hakrawler's seed URLs with TypeSafe AI Jev (model jev-1.13.0): false keeps the alphabetical order, true asks Jev, per probed host, whether it is likely to have a rich web application surface, so that under hakrawlerMaxUrls the promising hosts would be crawled first. Takes effect only when aiInPipeline is true, and aiInPipeline does not reset it. Needs a Jev token on the project owner's account; without one the alphabetical order is used. Ordering only: every seed stays in the list, and partial recon keeps the alphabetical order. Runs in shadow mode: Jev's order is logged and kept in the recon output, and Hakrawler still gets the alphabetical list. |
 | `hakrawlerMaxUrls` | 1–100000 count | `50000` | settable | The most results hakrawler accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. |
 | `hakrawlerParallelism` | 1–10 threads | `5` | settable | How many hakrawler operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `hakrawlerThreads` | 1–20 threads | `5` | settable | How many hakrawler operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. Capped to the engagement rate ceiling at scan start. |
@@ -524,6 +526,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `httpProbeAiHeaderScanEnabled` | true / false | `true` | settable | Whether HTTP probe AI hints runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `httpProbeAiTitleDetectionEnabled` | true / false | `true` | settable | Whether HTTP probe AI hints runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `httpProbeAiWappalyzerEnabled` | true / false | `true` | settable | Whether HTTP probe AI hints runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `httpxJevPageType` | true / false | `false` | settable | Labels each probed URL with TypeSafe AI Jev (model jev-1.13.0): false labels nothing, true asks Jev whether a page is a login wall, a parked domain, a default install page, a placeholder or an error page, and calls it an app otherwise. A deterministic pre-filter places the easy pages first. Takes effect only when aiInPipeline is true, and aiInPipeline does not reset it. Needs a Jev token on the project owner's account; without one no label is computed. Annotation only, and no traffic to the target: at most 300 distinct pages per scan, within 60 seconds. Runs in shadow mode: the labels are logged and kept in the recon output, and nothing is written to the graph. |
 
 ### httpx
 
@@ -942,6 +945,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `resourceEnumAiPathClassifierEnabled` | true / false | `true` | settable | Whether Resource enum AI hints runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `resourceEnumAiRagPathFlagEnabled` | true / false | `true` | settable | Whether Resource enum AI hints runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `resourceEnumAiToolArgPathEnabled` | true / false | `true` | settable | Whether Resource enum AI hints runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `resourceEnumJevToolHealth` | true / false | `false` | settable | Asks TypeSafe AI Jev (model jev-1.13.0) about a collection tool's empty result whose error output the deterministic checks cannot place: false asks nothing, true asks whether it describes a transient failure that a second run could fix. The deterministic checks always run and record such a result as a coverage gap whatever this says. Takes effect only when aiInPipeline is true, and aiInPipeline does not reset it. Needs a Jev token on the project owner's account. At most 20 questions per run, with header values redacted. Runs in shadow mode: the verdict is logged and kept in the recon output, and nothing is retried. |
 
 ### Rules of Engagement
 

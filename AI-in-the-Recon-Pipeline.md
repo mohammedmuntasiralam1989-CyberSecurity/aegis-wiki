@@ -20,6 +20,7 @@
   - [Takeover false-positive classifier](#takeover-false-positive-classifier)
 - [Turning it on](#turning-it-on)
 - [Choosing the engine: LLM or TypeSafe Jev](#choosing-the-engine-llm-or-typesafe-jev)
+- [Jev-only hooks, in shadow mode](#jev-only-hooks-in-shadow-mode)
 - [Watching it work](#watching-it-work)
 - [See also](#see-also)
 
@@ -227,7 +228,7 @@ have a token. Check API usage shows the key's status.
 **Three levels, not two.** `aiInPipeline` is the master switch, each hook has its
 own AI flag, and the `*UseJev` field is the engine. The master switch forces the
 per-hook AI flags at scan start but **never changes an engine choice**, and
-applying a preset keeps your engine choices too.
+applying a built-in preset keeps your engine choices too.
 
 **What contains a bad answer.** Jev's answers are checked in code, not trusted:
 every answer set is closed (an extension or tag outside the catalog is
@@ -250,6 +251,33 @@ in the agent container: recon only calls the agent and never sees it.
 
 ---
 
+## Jev-only hooks, in shadow mode
+
+Four more decisions have **no LLM helper**: they run only on Jev, and they were
+deterministic steps before. They run in **shadow mode**: each asks Jev, records
+the answer next to what the step decided without AI, and then does what it does
+without AI, so a scan finds exactly what it finds with them off. Acting on the
+answers is a later change, made after the recorded agreement has been reviewed.
+
+| Hook | Setting | What Jev is asked | What it would change |
+| --- | --- | --- | --- |
+| Page-type labels | `httpxJevPageType` | Per probed page, one yes/no per class (login wall, parked, default install page, placeholder, error page), after a deterministic pre-filter places the easy ones | A label on each URL, `app` unless one class clears 0.70 |
+| FFuf base-path ranking | `ffufJevBasePaths` | Per discovered directory, "likely to hold sensitive, administrative or application content?" | Which directories fill the smart-fuzz cap (same number either way) |
+| Hakrawler seed order | `hakrawlerJevSeedOrder` | Per probed host, "likely to have a rich web application surface?" | The order Hakrawler reaches hosts in under its URL cap (no seed dropped) |
+| Tool health | `resourceEnumJevToolHealth` | Per empty collector result with unexplained error output, "a transient failure?" | A single retry of that tool (not built yet) |
+
+Each takes **two** settings: `aiInPipeline` and its own flag, which the master
+switch never sets or resets. Switching one on needs a Jev token on the project
+owner's account, like an engine switch. The records go into the recon output
+under `jev_shadow.<hook>`; the drawer gets at most 50 lines per hook and one
+summary. Under the tool-health hook there is a deterministic check that runs on
+every scan, Jev or not: an empty result from a crawler or collector that looks
+like a failure (a timeout, a crash, a non-zero exit, error output) is recorded as
+a coverage gap. See [TypeSafe Jev](TypeSafe-Jev#hook-by-hook) for each hook in
+full.
+
+---
+
 ## Watching it work
 
 Every helper logs to recon stdout with a bracketed tag so you can see the
@@ -261,6 +289,8 @@ decisions in the live recon drawer:
 - `[*][WAF-AI]` / `[!][WAF-AI]`
 - `[*][Takeover-AI]` / `[!][Takeover-AI]`
 - `[*][FFuf-Jev]`, `[*][Nuclei-Jev]`, `[*][WAF-Jev]`, `[*][Takeover-Jev]` (and their `[!]` forms) when a hook runs on Jev
+- `[*][PageType-Jev]`, `[*][FFuf-BasePaths-Jev]`, `[*][CrawlOrder-Jev]`, `[*][ToolHealth-Jev]` and `jev-shadow ...` lines for the Jev-only hooks
+- `[!][ToolHealth]` when an empty collector result looks like a failure (always on)
 
 `[*]` marks a decision the LLM (or Jev) made; `[!]` marks a fallback to the static value.
 Because every failure falls back, you can stop the agent container mid-scan and
@@ -275,6 +305,6 @@ tell you which steps ran without AI.
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow) — where each step sits in the pipeline.
 - [Running Reconnaissance](Running-Reconnaissance) — running the full pipeline end to end.
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection) — the scanner the takeover classifier disambiguates for.
-- [TypeSafe Jev](TypeSafe-Jev) — the second engine for four of the helpers, in full.
+- [TypeSafe Jev](TypeSafe-Jev) — the second engine for four of the helpers, and the four Jev-only hooks, in full.
 - [AI Model Providers](AI-Model-Providers) — where the API keys the helpers call live, including the TypeSafe AI (Jev) token.
 - [Recon Presets](Recon-Presets) — AI-generated presets can set these toggles for you.
