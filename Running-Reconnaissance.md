@@ -146,7 +146,7 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 **Purpose:** Map the target's subdomain landscape. All three top-level tasks (WHOIS, discovery, URLScan) run concurrently. Within discovery, all 5 tools run in parallel.
 
 **Techniques used (all concurrent):**
-- **Certificate Transparency** via crt.sh — finds certificates issued for the domain
+- **Certificate Transparency** via crt.sh — finds certificates issued for the domain. When crt.sh gives no answer (an error, a timeout, or paused after repeated failures), the same lookup is sent to [crt.name](https://crt.name) instead. crt.name allows 100 requests per IP per day, so it is asked once per domain per run and stops for the run when that quota is spent. It refuses a domain with too many names (the log says so), and at most the first 50,000 names of an answer are read. Turning crt.sh off turns this fallback off too
 - **HackerTarget API** — passive DNS lookup
 - **Subfinder** — passive subdomain enumeration using 50+ online sources (certificate logs, DNS databases, web archives)
 - **Amass** — OWASP Amass subdomain enumeration using 50+ data sources (certificate logs, DNS databases, web archives, WHOIS). Supports optional active mode (zone transfers, certificate grabs) and DNS brute forcing

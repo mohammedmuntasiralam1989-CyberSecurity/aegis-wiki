@@ -87,7 +87,7 @@ Works with **zero API keys**; this is what keeps the module useful out of the bo
 
 - **Non-CDN subdomain probing.** Resolves 44 origin-leaking subdomain names against the target domain (`mail`, `webmail`, `smtp`, `pop`, `imap`, `ftp`, `sftp`, `cpanel`, `whm`, `plesk`, `webmin`, `direct`, `origin`, `origin-www`, `direct-connect`, `dev`, `staging`, `stage`, `test`, `qa`, `uat`, `api`, `backend`, `admin`, `panel`, `old`, `legacy`, `backup`, `bak`, `ns1`, `ns2`, `dns`, `vpn`, `remote`, `gateway`, `mx`, `mx1`, `mx2`, `mailgw`, `autodiscover`, `autoconfig`, `portal`, `intranet`, `internal`). Any that resolve to a **routable, non-CDN** IP become candidates. This is the highest-yield keyless technique.
 - **SPF / MX email records.** Parses the domain's `TXT` SPF record for `ip4:` / `ip6:` entries (expanding CIDRs up to /24), and resolves `MX` hosts to IPs, **skipping managed mail vendors** (`google`, `outlook`, `microsoft`, `mimecast`, `proofpoint`, `barracuda`, `pphosted`) whose IPs are never the origin.
-- **crt.sh certificate transparency.** Queries crt.sh for every certificate naming the domain, extracts the SAN hostnames, and resolves them to off-CDN IPs (reuses RedAmon's `query_crtsh`).
+- **crt.sh certificate transparency.** Queries crt.sh for every certificate naming the domain, extracts the SAN hostnames, and resolves them to off-CDN IPs (reuses RedAmon's `query_crtsh`). When crt.sh gives no answer, the hostnames come from crt.name instead, once per domain per run.
 - **Favicon hash.** Read from the httpx probe when available; otherwise the module self-fetches `/favicon.ico` (SSRF-guarded, rate-limited) and computes the hash itself. Feeds the scanner favicon pivots below.
 
 ### Scanner group (`originDiscoveryScanners`, default on)
