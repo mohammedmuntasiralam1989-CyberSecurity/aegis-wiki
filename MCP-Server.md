@@ -102,8 +102,8 @@ flowchart LR
 | `get_triage_status` | Where the ranking stands: the live run and its progress, recent runs, what a run would do, when the next MCP start is allowed. | `triage:read` |
 | `start_triage_run` | Re-rank the project. Spaced 30 minutes apart per project, 12 a day, at most 1,000 reviews. | `triage:run` |
 | `stop_triage_run` | Stop a run before it publishes. | `triage:run` |
-| `mute_findings` | Hide 1-25 findings as noise, with a reason, as if you had pressed Mute. Never a proven finding or one a person brought back; counted against a daily budget and marked as the agent's. | `triage:mute` |
-| `unmute_findings` | Bring up to 100 muted findings back, each becoming exempt from the Mute Rules. A rule's mute only when explicitly asked. | `triage:mute` |
+| `mute_findings` | Hide 1-5,000 findings as noise, with a reason, as if you had pressed Mute. Never a proven finding or one a person brought back; marked as the agent's. | `triage:mute` |
+| `unmute_findings` | Bring up to 5,000 muted findings back, each becoming exempt from the Mute Rules. A rule's mute only when explicitly asked. | `triage:mute` |
 | `search_muted_findings` | Page through every muted finding with the Muted Nodes filters, including per rule and per token. The only way to learn a muted finding's id. | `triage:read` |
 | `create_project` | Open a NEW engagement: its targeting mode, its settings and the record of what authorized it, written atomically. Scope is fixed here and nowhere else. | `project:create` |
 | `attach_engagement_authorization` | Record the scope document that permits this engagement: its digest, kind, source and issue date. Append-only. | `engagement:authorize` |
@@ -258,13 +258,13 @@ Each check runs inside the graph write, under the finding's lock, so nothing rea
 
 One check cannot run there: your exemptions live in Postgres, so the write is handed the list read just before it, and the call can then wait at the findings service for up to a minute. If you unmute a finding in that window, the agent's call reads the exemptions again after its write and **unmutes that finding again**, reporting it as `kept_visible` like any other finding you brought back. If that undo fails, the answer carries a warning naming the finding.
 
-**Every mute is bounded and marked.** It needs a **reason** (3-500 characters), which people read in Muted Nodes. It mutes at most **25 findings per call** (unmute: 100), and each token may mute at most **200 findings a day** (`MCP_MUTE_DAILY_BUDGET`), the one limit on how much an agent that has been talked into something can hide in total. A mute keeps **your** user id as `muted_by`, because the token carries your authority, and is stamped `muted_channel = mcp` plus the token's **prefix** (never the token). That is why it shows as *Agent (MCP)* in Muted Nodes, counts apart from people's mutes in the pentest report, and is never presented to a client as your judgement.
+**Every mute is marked, and bounded per call.** It needs a **reason** (3-500 characters), which people read in Muted Nodes. One call mutes or unmutes at most **5,000 findings**, and a token makes at most **200 mute or unmute calls a minute** (`MCP_RATE_MUTE_PER_MIN`). **Nothing caps how many findings a token mutes in total**, so what limits an agent that has been talked into something is your review of what it muted, described below. A mute keeps **your** user id as `muted_by`, because the token carries your authority, and is stamped `muted_channel = mcp` plus the token's **prefix** (never the token). That is why it shows as *Agent (MCP)* in Muted Nodes, counts apart from people's mutes in the pentest report, and is never presented to a client as your judgement.
 
 **An unmute sticks.** Each unmuted finding gets the same Mute Rules exemption your own unmute writes, so no rule hides it again until you clear that on the Mute Rules page. The agent writes the exemption **before** the graph write, so an answer lost in transit can never leave a finding unmuted with nothing stopping the next sweep from hiding it again. The verdict is kept.
 
-**A lost answer is said out loud.** If the connection drops after the request was sent, or the findings service answers with a server error (the write may have committed just before it failed), the tool answers `mute_outcome_unknown` or `unmute_outcome_unknown`, never "unavailable" or "refused": the write may have happened. An unknown mute keeps its place in the daily budget, and an unknown unmute keeps the exemptions it wrote. The agent is told to check with `search_muted_findings` and then retry; a retry is safe, because an already-muted finding is reported and never changed. Only an error the service marks as "nothing was changed" (the finding was locked, or the graph was busy) is reported as a plain refusal.
+**A lost answer is said out loud.** If the connection drops after the request was sent, or the findings service answers with a server error (the write may have committed just before it failed), the tool answers `mute_outcome_unknown` or `unmute_outcome_unknown`, never "unavailable" or "refused": the write may have happened. An unknown unmute keeps the exemptions it wrote. The agent is told to check with `search_muted_findings` and then retry; a retry is safe, because an already-muted finding is reported and never changed. Only an error the service marks as "nothing was changed" (the finding was locked, or the graph was busy) is reported as a plain refusal.
 
-**The codes are in the message.** An MCP client receives a failed call as its text only, so each code an agent is told to act on starts that text: `Refused (busy): …`, `Refused (budget_exhausted): …`, `Outcome unknown (mute_outcome_unknown): …`.
+**The codes are in the message.** An MCP client receives a failed call as its text only, so each code an agent is told to act on starts that text: `Refused (busy): …`, `Outcome unknown (mute_outcome_unknown): …`.
 
 **Reviewing and reverting what an agent did.** In **Muted Nodes**, filter *Muted by* to *Agent (MCP)* and pick one token in the *Token* filter: every mute that token made is listed together, with its reason, and can be unmuted in one go. The audit log records each mute and unmute with the token id, prefix, items and reason (`muted_nodes.muted`, `muted_nodes.unmuted`, source `mcp`). Deleting a token does **not** undo its mutes; its prefix is the only record of which token made them, which is why the delete dialog shows it.
 
@@ -420,7 +420,7 @@ The form groups them the way you should think about them, and this table follows
 | `preset:apply` | Apply a recon preset to a project | Load a preset into a project, replacing its configuration, as the form's Load preset does | off |
 | `triage:write` | Record a verdict on a finding | Mark a finding Real or False positive, or reset a decision it made, as if you had clicked it. Never a decision you made in the app. A verdict ranks a finding and never hides one | off |
 | `triage:review` | Submit evidence reviews | Act as a second reviewer: correct the factors behind a finding's score, quoting its evidence. RedAmon checks every quote and computes the score; the review is labelled as an agent's and never overrides your decision | off |
-| `triage:mute` | Mute and unmute findings | Hide a finding as noise or bring a muted one back, as if you had pressed Mute or Unmute. Never a proven finding or one a person brought back; a reason on every mute, a daily limit, and marked as the agent's. See [hiding and revealing findings](#mute_findings-and-unmute_findings-hiding-and-revealing-findings) | off, **never ticked by a profile** |
+| `triage:mute` | Mute and unmute findings | Hide a finding as noise or bring a muted one back, as if you had pressed Mute or Unmute. Never a proven finding or one a person brought back; a reason on every mute, up to 5,000 findings a call with no daily limit, and marked as the agent's. See [hiding and revealing findings](#mute_findings-and-unmute_findings-hiding-and-revealing-findings) | off, **never ticked by a profile** |
 
 **Open an engagement.** Writes that create a project or record what permitted it.
 
@@ -640,11 +640,11 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 |---|---|---|---|
 | Reads | 120 / minute | Everything not named below: `list_projects`, status, settings, summary, schema, raw Cypher, the findings, remediation, version and reference tools | `MCP_RATE_READ_PER_MIN` |
 | Questions | 20 / minute | `query_graph` with `question`, `run_graph_view`, the three analytics views, and `get_project_activity` | `MCP_RATE_QUERY_PER_MIN` |
-| Writes | 10 / minute | `stop_recon`, `update_recon_settings`, `cancel_queued_scan`, `set_finding_verdict`, `submit_finding_review`, `start_triage_run`, `stop_triage_run`, `mute_findings`, `unmute_findings`, the four preset writes (`create_`, `update_`, `delete_` and `apply_recon_preset`, dry runs included), `update_project_scope` | `MCP_RATE_WRITE_PER_MIN` |
+| Writes | 10 / minute | `stop_recon`, `update_recon_settings`, `cancel_queued_scan`, `set_finding_verdict`, `submit_finding_review`, `start_triage_run`, `stop_triage_run`, the four preset writes (`create_`, `update_`, `delete_` and `apply_recon_preset`, dry runs included), `update_project_scope` | `MCP_RATE_WRITE_PER_MIN` |
+| Mutes and unmutes | 200 / minute | `mute_findings`, `unmute_findings`. One call names up to 5,000 findings, and nothing caps a token's total | `MCP_RATE_MUTE_PER_MIN` |
 | Scan starts | 1 per 5 minutes, **per project** | `start_recon`, `queue_recon` | `MCP_RATE_START_PER_WINDOW`, `MCP_RATE_START_WINDOW_MS` |
 | Graph comparisons | 2 per 5 minutes, **per project** | `compare_scan_versions` | `MCP_RATE_COMPARE_PER_WINDOW`, `MCP_RATE_COMPARE_WINDOW_MS` |
 | Daily question budget | 200 / day | `query_graph` with `question` | `MCP_LLM_DAILY_BUDGET` |
-| Daily mute budget | 200 findings / day | `mute_findings`, counted per finding muted; unmutes are not counted | `MCP_MUTE_DAILY_BUDGET` |
 | Triage runs | 1 per 30 minutes and 12 / day, **per project**, across all tokens | `start_triage_run`. Deliberately NOT the scan-start bucket, so a triage run never takes a scan's window | none (constants) |
 | Sandbox commands | 20 / minute | `kali_exec` | `MCP_RATE_EXEC_PER_MIN` |
 
@@ -654,7 +654,7 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 
 A single question can cost up to 9 calls to your AI provider, because query generation is retried when it fails. The daily budget is per token, so one runaway agent cannot use up your whole account. The account-wide LLM cap still applies on top of it.
 
-Graph queries from MCP also run at most **2 at a time** across all tokens (`GRAPH_EXEC_MCP_CONCURRENCY`), so a looping agent cannot slow down the graph page or running scans. That ceiling covers the findings tools as well as the query ones: they read through the same service your own Priority Board reads, so without it a looping agent would contend directly with your triage screen.
+Graph queries from MCP also run at most **5 at a time** across all tokens (`GRAPH_EXEC_MCP_CONCURRENCY`), so a looping agent cannot slow down the graph page or running scans. That ceiling covers the findings tools as well as the query ones: they read through the same service your own Priority Board reads, so without it a looping agent would contend directly with your triage screen.
 
 `compare_scan_versions` is bounded differently, because it is bounded by something else: capturing the live graph takes one of only two snapshot slots shared with version activation, and it **refuses** rather than queueing when none is free. Comparing two saved versions does not need a slot at all.
 
@@ -707,7 +707,7 @@ A working token returns the list of tools. Both `Accept` values are required; le
 | `403` | A browser `Origin` that is not your RedAmon host, or the deploy's edge gate. | Call from a non-browser client; on a deploy see the gates below. |
 | `405` | A `GET` or `DELETE`. The server only takes `POST`. | Use `POST`. |
 | `406` | The `Accept` header does not include both `application/json` and `text/event-stream`. | Send both. |
-| `413` | Request body over 64 KB. | Send smaller requests. |
+| `413` | Request body over 1 MB. | Send smaller requests. |
 | `415` | `Content-Type` is not `application/json`. | Set it. |
 | `400` | Invalid JSON, or several JSON-RPC requests batched into one. | Send one request per call. |
 
@@ -815,7 +815,7 @@ That is the same position RedAmon's in-app agent is in, and it is why the permis
 
 **It cannot reach another user's data.** A token is one user. A project id that is not yours returns "not found", the same answer as a project id that does not exist, so the tool cannot be used to discover what exists. Every graph query is rewritten to your project before it runs, and every row that comes back is re-checked against your tenant on the way out; anything that fails drops the entire response and raises an audit record.
 
-**It cannot hide or reveal a finding without `triage:mute`, and never a proven or kept-visible one.** A token can record a *verdict*, which ranks a finding. Only with the opt-in `triage:mute` can it **mute** or **unmute** one, which hides or reveals it, and even then it can never hide a confirmed or proven finding, one a person brought back, or change a mute that already exists; each mute needs a reason, counts against a daily budget and stays marked as the agent's. That is what keeps a manipulated agent from quietly making a real issue disappear: the worst it can do is hide a bounded number of unproven findings, each one labelled, listed per token and one click from coming back.
+**It cannot hide or reveal a finding without `triage:mute`, and never a proven or kept-visible one.** A token can record a *verdict*, which ranks a finding. Only with the opt-in `triage:mute` can it **mute** or **unmute** one, which hides or reveals it, and even then it can never hide a confirmed or proven finding, one a person brought back, or change a mute that already exists; each mute needs a reason and stays marked as the agent's. That is what keeps a manipulated agent from quietly making a real issue disappear: the worst it can do is hide unproven findings, with no cap on how many, each one labelled, listed per token and one click from coming back.
 
 **It cannot set a score, or change a decision a person made in the app.** A review corrects factors with quotes and RedAmon computes the score; a verdict made in the app is out of reach of every token.
 
