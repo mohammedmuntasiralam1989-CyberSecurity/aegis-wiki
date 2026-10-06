@@ -473,7 +473,7 @@ RCE testing across six primitives in one coherent skill: shell-metachar command 
 
 **OOB / Blind RCE Workflow** (gated on `RCE_OOB_CALLBACK_ENABLED`): same interactsh setup pattern; payloads exfiltrate `whoami` / `id` / hostname output as DNS subdomain labels (`$(id | base32 | head -c 30).REGISTERED_DOMAIN`), and the agent polls the interactsh log for `protocol: dns` entries.
 
-**Deserialization Workflow** (gated on `RCE_DESERIALIZATION_ENABLED`): per-language playbook -- ysoserial gadget selection (URLDNS / CommonsCollections1-7 / Spring), .NET BinaryFormatter / TypeNameHandling / LosFormatter, PHP `__wakeup` / `__destruct` chains (manual, since phpggc is not preinstalled), Python pickle, Ruby Marshal, Jackson / FastJSON typing.
+**Deserialization Workflow** (gated on `RCE_DESERIALIZATION_ENABLED`): per-language playbook -- ysoserial gadget selection (URLDNS / CommonsCollections1-7 / Spring), .NET BinaryFormatter / TypeNameHandling / LosFormatter (+ ViewState via `viewgen`), PHP phpggc framework chains plus manual `__wakeup` / `__destruct` app-class gadgets, Python pickle, Ruby Marshal (via `ruby`), Jackson / FastJSON typing.
 
 **Aggressive Mode Block**: `RCE_AGGRESSIVE_PAYLOADS=False` (default) installs an explicit "no destructive payloads, read-only proofs only" notice. `True` swaps in a permissive block that allows file write, web shells, and container escape probes with mandatory cleanup steps.
 
@@ -504,7 +504,7 @@ RCE testing across six primitives in one coherent skill: shell-metachar command 
 **Classification**: `deserialization`
 **Badge**: DESER (amber)
 **Default**: OFF -- an operator enables it per project (gated posture)
-**Tools**: `query_graph`, the traffic tools (search / `fetch_transaction`), `execute_curl`, `execute_code`, `kali_shell` (interactsh-client, ysoserial, phpggc)
+**Tools**: `query_graph`, the traffic tools (search / `fetch_transaction`), `execute_curl`, `execute_code`, `kali_shell` (interactsh-client, ysoserial, phpggc, ruby, viewgen)
 
 Confirms the insecure-deserialization candidates that recon's [Serialized Object Detection](Serialized-Object-Detection) already flagged, and finds new ones where recon could not see. It is the dedicated, committed-angle counterpart to the broader `rce` skill: pick **deserialization** when the request names a deserialization sink, a serializer/format, or a gadget tool (ysoserial / phpggc / pickle / unserialize / ViewState / Marshal); pick **rce** for generic command execution with no committed deserialization angle. Black-box only; recon never deserializes, and the default path never runs code.
 
