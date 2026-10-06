@@ -254,8 +254,11 @@ in the agent container: recon only calls the agent and never sees it.
 ## Jev-only hooks
 
 Five more decisions have **no LLM helper**: they run only on Jev, and they were
-fixed steps before. Each asks Jev and the step uses its answer; a decision Jev
-cannot give falls back to the fixed behaviour.
+fixed steps before. Each asks Jev; a decision Jev cannot give falls back to the
+fixed behaviour. Three steps use the answer (page types, base paths, seed order);
+the tool-health check records its verdict next to the coverage gap, and the
+serialized-object ranking ships in shadow, recording its answers without changing
+the candidates.
 
 | Hook | Setting | What Jev is asked | What the answer changes |
 | --- | --- | --- | --- |

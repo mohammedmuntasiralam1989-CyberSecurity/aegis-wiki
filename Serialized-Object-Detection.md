@@ -11,10 +11,11 @@ is split into two halves that work as one loop:
   reads what the pipeline already holds (response headers, `Set-Cookie`, the
   parameters resource enumeration discovered, and the hidden and visible fields of
   the forms it crawled) and flags serialized-object signatures
-  across every major family. Each family a value carries becomes one **`info`-severity
-  `:Vulnerability` candidate** marked `needs_agent_confirmation`: a base64 Java cookie
-  matches as `rO0AB` text and again once decoded, and is still one candidate. Recon
-  sends no extra traffic and **never deserializes anything**.
+  across every major family. Each sink becomes one **`info`-severity `:Vulnerability`
+  candidate** per format, marked `needs_agent_confirmation`: a base64 Java cookie matches
+  as `rO0AB` text and again once decoded, a serialization `Content-Type` is reported both
+  by the probe and in its header list, and each is still one candidate. Recon sends no
+  extra traffic and **never deserializes anything**.
 - **Confirm (agent).** The built-in **Insecure Deserialization** agent skill reads
   those candidates, confirms the one that matters with a **non-destructive out-of-band
   oracle**, and records proof so the candidate is **promoted** on the Priority Board.
@@ -59,12 +60,14 @@ The scan runs every candidate value through a **bomb-safe decode-and-recurse nor
 **Honest ceiling.** Recon flags *serialization present and reachable*, not *exploitable*.
 It misses encrypted blobs, off-HTTP channels, and anything the in-memory slice never
 carried. The biggest blind spot is concrete: the slice holds response headers and
-`Set-Cookie` only for each **probed root URL**. The crawler keeps a deeper endpoint's
-path, parameters and forms, but not its response, so a blob that a page such as
-`/login` returns in a header or a cookie is never seen by recon. Measured on the
-serialized-object lab, a live run flags the families it also exposes in a link or a
-form, and none of the ten it serves only in deeper responses. Those are the agent's to
-find, from captured traffic. Confirmation is the agent's job.
+`Set-Cookie` only for the URLs httpx **probed**: each base URL's root (after any
+redirect), plus the paths listed in `httpxPaths`, which is empty by default. The crawler
+keeps a deeper endpoint's path, parameters and forms, but not its response, so a blob
+that a page such as `/login` returns in a header or a cookie is missed unless that path
+is probed. Measured on the serialized-object lab with the defaults, a live run flags the
+families it also exposes in a link or a form, and none of the ten it serves only in
+deeper responses. Those are the agent's to find, from captured traffic. Confirmation is
+the agent's job.
 
 ### Safety
 
@@ -83,8 +86,11 @@ find, from captured traffic. Confirmation is the agent's job.
 1. Recon writes a `:Vulnerability {source:'serialized_scan', needs_agent_confirmation:true,
    severity:'info'}` candidate, linked to the affected `Endpoint`/`BaseURL` via
    `HAS_VULNERABILITY`, carrying `deser_language`, `deser_format`, `deser_transport`
-   (cookie / param / header), `deser_location`, `deser_encoding_layers`, `deser_magic`
-   and `evidence_snippet`.
+   (cookie / param / header), `deser_location` (the cookie's, parameter's or header's
+   own name), `deser_encoding_layers` (the layers peeled to reach the match, which a
+   payload must be wrapped in again), `deser_magic` (the marker that matched) and
+   `evidence_snippet`. The candidate's id is its sink and format, so a later run that
+   sees the same sink matched by another marker updates it rather than adding a twin.
 2. On the [Priority Board](Priority-Board) the `info` severity pins it to **T4 "Track"** —
    the bottom of the list. It is a quiet lead, not noise at the top.
 3. The agent's **Insecure Deserialization** skill reads pending candidates (read-only
@@ -157,14 +163,17 @@ leaves it off.
 
 With **AI in Pipeline** on, the scan can ask [TypeSafe Jev](TypeSafe-Jev#serialized-object-ranking) two
 questions about each distinct blob it flagged: which serialization format it is (one of the scanner's 13
-formats, or `none`), and how likely it is to be an attacker-reachable deserialization sink. Jev is never
-told which format the signatures matched, so its answer is an independent second opinion.
+formats, or `none`), and how likely it is to be an attacker-reachable deserialization sink. Jev gets the
+blob's evidence only: its snippet, where it was seen and how it is encoded. It is never told the format
+the signatures matched, nor the marker label that names it, so its format answer is its own reading
+rather than the signatures' verdict read back.
 
 It **ships in shadow**: Jev is asked on every scan and its answers are recorded next to the signatures'
 format in the recon output (`jev_shadow.serialized_assess`) and as `jev-shadow serialized_assess` lines
 in the recon drawer, while the candidates stay exactly as the signatures produced them. It never drops a
-candidate and never rewrites the matched format, which is part of the candidate's graph id. Over MCP,
-`preflight_scope_check` reports it as the `serialized_assess` hook.
+candidate and never rewrites the matched format, which is part of the candidate's graph id. It needs the
+scan itself on, and its control appears in the card once the scan is. Over MCP,
+`preflight_scope_check` reports it as the `serialized_assess` hook, `off` while the scan is off.
 
 ---
 
