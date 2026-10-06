@@ -514,8 +514,8 @@ Confirms the insecure-deserialization candidates that recon's [Serialized Object
 2. **Pull the original request** with the traffic tools (search by endpoint / method, or `fetch_transaction`) rather than re-crawling; if there are no candidates, probe from scratch using the family signatures
 3. **Non-destructive out-of-band oracle** (the DEFAULT, no code run) -- a Java URLDNS blob, a Python `__reduce__`-DNS pickle, or the per-language equivalent that only performs a DNS / HTTP callback; a hit confirms the sink deserializes attacker bytes with zero impact
 4. **Per-language track** (adapted from the shipped insecure_deserialization community skill) -- Java / PHP / Python / .NET / Ruby gadget selection
-5. **Report** with `finding_type='vulnerability_confirmed'` and the EXACT captured candidate id, so the orchestration lands `(:ChainFinding)-[:CONFIRMS]->(candidate)` and the [Priority Board](Priority-Board) promotes the candidate to T1 (a plain `custom` finding type lands the edge but never promotes)
-6. **Verify** the edge landed -- re-query the candidate; a wrong / cross-tenant id matches nothing silently, so re-report if absent
+5. **Record** the confirmation as a `chain_findings` entry in `output_analysis`, in the same response that reads the proof (there is no report tool or action), with `finding_type='vulnerability_confirmed'` and the EXACT captured candidate id, so the orchestration lands `(:ChainFinding)-[:CONFIRMS]->(candidate)` and the [Priority Board](Priority-Board) promotes the candidate to T1 (a plain `custom` finding type lands the edge but never promotes)
+6. **Verify** the edge landed -- re-query the candidate; a wrong / cross-tenant id matches nothing silently, so if it is absent put the entry in the current response's `output_analysis` rather than re-running the query
 7. **Escalate to an exec gadget** -- gated on `DESERIALIZATION_EXEC_GADGETS_ENABLED` (default OFF); the default path stops at the non-destructive oracle
 
 #### Project Settings

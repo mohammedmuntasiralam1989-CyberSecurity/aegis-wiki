@@ -94,8 +94,9 @@ the agent's job.
 2. On the [Priority Board](Priority-Board) the `info` severity pins it to **T4 "Track"** —
    the bottom of the list. It is a quiet lead, not noise at the top.
 3. The agent's **Insecure Deserialization** skill reads pending candidates (read-only
-   `query_graph`), confirms with a non-destructive out-of-band oracle, and reports the
-   finding with `finding_type='vulnerability_confirmed'` plus the candidate's id.
+   `query_graph`), confirms with a non-destructive out-of-band oracle, and records the
+   confirmation as a `chain_findings` entry in its output analysis, with
+   `finding_type='vulnerability_confirmed'` plus the candidate's id.
 4. That lands a proof-typed `(:ChainFinding)-[:CONFIRMS]->(candidate)` edge, which flows
    through the proof gate and **promotes the candidate to T1 "Act now"**.
 
@@ -121,11 +122,19 @@ for the full write-up. In short, it:
    scratch using the same signatures.
 3. **Confirms with a non-destructive out-of-band oracle** (for example a Java URLDNS or a
    Python `__reduce__`-DNS blob that only performs a callback — no code runs).
-4. **Reports** `finding_type='vulnerability_confirmed'` with the candidate id, then
+4. **Records the confirmation** by filling `chain_findings` in its `output_analysis`,
+   in the same response that reads the proof, with
+   `finding_type='vulnerability_confirmed'` and the candidate id. There is no report
+   tool or action: the field is the only way a confirmation reaches the graph. It then
    **re-queries to verify** the `CONFIRMS` edge landed (a wrong/cross-tenant id matches
-   nothing silently).
+   nothing silently); if the edge is missing, the entry goes into the next response.
 5. **Escalation to a code-execution gadget is gated off by default** — the operator opts
    in per project. The default path is the non-destructive oracle only.
+
+> **Model note.** Recording depends on the model filling a structured field. In the
+> end-to-end test against the lab, `deepseek-chat` confirmed the sink but kept writing
+> "emit chain_findings" as a next step and never filled it, so no edge landed;
+> `deepseek-v4-pro` filled it and the candidate was proven on the first try.
 
 ---
 
