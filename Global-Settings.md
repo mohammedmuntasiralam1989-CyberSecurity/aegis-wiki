@@ -26,7 +26,7 @@ Click **Add Provider** to register a new provider. Choose the type (OpenAI, Anth
 
 > For full details on supported providers, model discovery, and setup guides, see [AI Model Providers](AI-Model-Providers).
 
-Below the providers list, the **TypeSafe AI (Jev)** section holds one token for [TypeSafe Jev](TypeSafe-Jev), a decision model that four recon AI hooks (FFuf extensions, Nuclei tags, WAF classification, takeover disambiguation) can use instead of the LLM, and that four Jev-only recon hooks run on (page-type labels, FFuf base-path ranking, Hakrawler seed order, tool health). It is not a chat provider: it never appears in a model picker and does not count as a provider for any gate. **Add token** opens the key input with the model pinned to `jev-1.13.0`; one token per account.
+Below the providers list, the **TypeSafe AI (Jev)** section holds one token for [TypeSafe Jev](TypeSafe-Jev), a decision model that four recon AI hooks (FFuf extensions, Nuclei tags, WAF classification, takeover disambiguation) can use instead of the LLM, and that five Jev-only recon hooks run on (page-type labels, FFuf base-path ranking, Hakrawler seed order, tool health, serialized-object ranking). It is not a chat provider: it never appears in a model picker and does not count as a provider for any gate. **Add token** opens the key input with the model pinned to `jev-1.13.0`; one token per account.
 
 ![The TypeSafe AI (Jev) section with the Add form open: API key field, the model pinned to jev-1.13.0, Test Connection and Save Provider](images/typesafe-jev-settings-section.png)
 

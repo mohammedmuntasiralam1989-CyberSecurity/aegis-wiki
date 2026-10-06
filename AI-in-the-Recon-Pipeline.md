@@ -253,7 +253,7 @@ in the agent container: recon only calls the agent and never sees it.
 
 ## Jev-only hooks
 
-Four more decisions have **no LLM helper**: they run only on Jev, and they were
+Five more decisions have **no LLM helper**: they run only on Jev, and they were
 fixed steps before. Each asks Jev and the step uses its answer; a decision Jev
 cannot give falls back to the fixed behaviour.
 
@@ -263,6 +263,7 @@ cannot give falls back to the fixed behaviour.
 | FFuf base-path ranking | `ffufJevBasePaths` | Per discovered directory, "likely to hold sensitive, administrative or application content?" | Which directories fill the smart-fuzz cap: FFuf fuzzes the ones Jev ranks highest (same number either way) |
 | Hakrawler seed order | `hakrawlerJevSeedOrder` | Per probed host, "likely to have a rich web application surface?" | The order Hakrawler crawls hosts in under its URL cap: the promising ones first (no seed dropped) |
 | Tool health | `resourceEnumJevToolHealth` | Per empty collector result with unexplained error output, "a transient failure?" | Jev's verdict is recorded next to the coverage gap; no tool is re-run |
+| Serialized-object ranking | `serializedScanJevRank` | Per distinct blob the [serialized-object scan](Serialized-Object-Detection) flagged, "which format?" (one of 14) and "an attacker-reachable deserialization sink?" | Ships in shadow: Jev's answer is recorded next to the signature's format; the candidates are unchanged. Needs `serializedScanEnabled` too |
 
 Each takes **two** settings: `aiInPipeline` and its own flag, which the master
 switch never sets or resets. Switching one on needs a Jev token on the project
@@ -287,7 +288,7 @@ decisions in the live recon drawer:
 - `[*][WAF-AI]` / `[!][WAF-AI]`
 - `[*][Takeover-AI]` / `[!][Takeover-AI]`
 - `[*][FFuf-Jev]`, `[*][Nuclei-Jev]`, `[*][WAF-Jev]`, `[*][Takeover-Jev]` (and their `[!]` forms) when a hook runs on Jev
-- `[*][PageType-Jev]`, `[*][FFuf-BasePaths-Jev]`, `[*][CrawlOrder-Jev]`, `[*][ToolHealth-Jev]` and `jev-shadow ...` lines for the Jev-only hooks
+- `[*][PageType-Jev]`, `[*][FFuf-BasePaths-Jev]`, `[*][CrawlOrder-Jev]`, `[*][ToolHealth-Jev]`, `[*][Serialized-Jev]` and `jev-shadow ...` lines for the Jev-only hooks
 - `[!][ToolHealth]` when an empty collector result looks like a failure (always on)
 
 `[*]` marks a decision the LLM (or Jev) made; `[!]` marks a fallback to the static value.
@@ -303,6 +304,6 @@ tell you which steps ran without AI.
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow) — where each step sits in the pipeline.
 - [Running Reconnaissance](Running-Reconnaissance) — running the full pipeline end to end.
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection) — the scanner the takeover classifier disambiguates for.
-- [TypeSafe Jev](TypeSafe-Jev) — the second engine for four of the helpers, and the four Jev-only hooks, in full.
+- [TypeSafe Jev](TypeSafe-Jev) — the second engine for four of the helpers, and the five Jev-only hooks, in full.
 - [AI Model Providers](AI-Model-Providers) — where the API keys the helpers call live, including the TypeSafe AI (Jev) token.
 - [Recon Presets](Recon-Presets) — AI-generated presets can set these toggles for you.

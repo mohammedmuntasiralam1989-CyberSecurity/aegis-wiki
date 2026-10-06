@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **727** parameters. 660 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **728** parameters. 661 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -75,7 +75,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Resource enum AI hints](#resource-enum-ai-hints) (6)
 - [Rules of Engagement](#rules-of-engagement) (40)
 - [Security checks](#security-checks) (37)
-- [Serialized object scan](#serialized-object-scan) (1)
+- [Serialized object scan](#serialized-object-scan) (2)
 - [Server-side request forgery](#server-side-request-forgery) (11)
 - [Shodan](#shodan) (6)
 - [SQL injection](#sql-injection) (3)
@@ -1046,6 +1046,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `serializedScanEnabled` | true / false | `false` | settable | Whether the serialized-object scan runs. It is passive and in-memory: it scans the response headers, Set-Cookie and enumerated parameters the pipeline already holds for serialized-object signatures (Java, PHP, Python, .NET, Ruby, Hessian, polymorphic JSON/XML/YAML), never deserializes, and writes info-severity :Vulnerability candidates for the agent's deserialization skill to confirm out of band. |
+| `serializedScanJevRank` | true / false | `false` | settable | Assesses the serialized-object candidates with TypeSafe AI Jev (model jev-1.13.0): false leaves them as the deterministic signatures flagged them, true asks Jev, per distinct blob, which serialization format it is and how likely it is to be an attacker-reachable sink, to rank the candidates for the agent's confirmation. Annotates and ranks only: it never drops a candidate and never changes the format the signatures matched. Takes effect only when aiInPipeline is true, and aiInPipeline does not reset it. Needs a Jev token on the project owner's account; without one the deterministic order stands. Ships in shadow mode: Jev is asked and its agreement recorded in the recon output, while the candidates stay as the signatures produced them. No traffic to the target: at most 200 distinct blobs per scan, within 60 seconds. |
 
 ### Server-side request forgery
 

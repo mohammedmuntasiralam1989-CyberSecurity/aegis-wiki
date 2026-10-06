@@ -401,13 +401,13 @@ Four concrete benefits drive most projects to enable it:
 
 **AI in Pipeline** is a master switch in the project's **Target & Modules** tab that unlocks per-tool AI hooks. When the master is OFF, the recon container makes no LLM or Jev calls and every per-tool AI flag is forced OFF (defense-in-depth -- the cascade prevents drift between the master and the individual flags).
 
-<!-- Screenshot: ai-in-pipeline-target-tab.png -- The "AI in Pipeline" panel inside the Target & Modules tab of the Project Settings form, showing: the master "Enable AI in Pipeline" toggle ON; the AI Model picker and, beside it, the "Jev engine" column with the TypeSafe AI (Jev) token panel ("Not added", API key input, Test Connection, Save token); then the scrollable list of hook cards, scrolled to its end: the takeover card's ENGINE row (LLM | Jev), and the four Jev-only cards, each with a JEV ONLY row (Off | Jev) -->
-![AI in Pipeline -- Target & Modules tab: the AI model and the TypeSafe Jev token side by side, then the hook cards, scrolled to the four Jev-only hooks, each with an Off | Jev row](images/ai-in-pipeline-target-tab.png)
+<!-- Screenshot: ai-in-pipeline-target-tab.png -- The "AI in Pipeline" panel inside the Target & Modules tab of the Project Settings form, showing: the master "Enable AI in Pipeline" toggle ON; the AI Model picker and, beside it, the "Jev engine" column with the TypeSafe AI (Jev) token panel ("Not added", API key input, Test Connection, Save token); then the full list of hook cards (its height cap lifted for the shot): the five LLM hooks with their ENGINE rows (LLM | Jev; LLM only for the false-positive filter), and the five Jev-only cards, each with a JEV ONLY row (Off | Jev) -->
+![AI in Pipeline -- Target & Modules tab: the AI model and the TypeSafe Jev token side by side, then every hook card: the five LLM hooks with their engine rows, and the five Jev-only hooks, each with an Off | Jev row](images/ai-in-pipeline-target-tab.png)
 
 ### How the master toggle works
 
 - **Master OFF (default).** Every per-tool AI flag is forced OFF and disabled in the UI. The recon pipeline runs entirely on static configuration. Zero LLM or Jev calls, zero per-user API key usage.
-- **Master ON.** At scan start the master forces **every** per-tool AI flag ON, so all five hooks run whatever their individual toggles show. What you choose per hook is the **engine**: each card's **Engine** row picks **LLM** or **Jev** for the four hooks [TypeSafe Jev](TypeSafe-Jev) can answer. The Nuclei false-positive filter reads **LLM only**. The four Jev-only hooks below follow, each with an **Off | Jev** row; the master switch unlocks them but never sets or resets them.
+- **Master ON.** At scan start the master forces **every** per-tool AI flag ON, so all five hooks run whatever their individual toggles show. What you choose per hook is the **engine**: each card's **Engine** row picks **LLM** or **Jev** for the four hooks [TypeSafe Jev](TypeSafe-Jev) can answer. The Nuclei false-positive filter reads **LLM only**. The five Jev-only hooks below follow, each with an **Off | Jev** row; the master switch unlocks them but never sets or resets them.
 - **AI Model.** Pick the model used by every AI hook on the LLM engine. This is independent of the agent's own model selection -- pick a cheaper model here if cost matters more than peak quality.
 - **Jev engine.** Next to the AI Model, the **TypeSafe AI (Jev)** panel shows whether your account has a Jev token. With none it offers the same key input as Global Settings (saved to your account, not to the project); with one it confirms it is included, with a **Manage** link.
 
@@ -490,7 +490,7 @@ The classifier runs as an **enrichment pass** between CNAME validation and dedup
 
 #### Jev-only hooks
 
-Four decisions run only on [TypeSafe Jev](TypeSafe-Jev#hook-by-hook), with no LLM version. Each needs `aiInPipeline` and its own setting. Each decision is logged next to the deterministic answer (`jev-shadow ...` lines, at most 50 per hook plus a summary) and kept in the recon output under `jev_shadow.<hook>`. See [Decision records](TypeSafe-Jev#decision-records).
+Five decisions run only on [TypeSafe Jev](TypeSafe-Jev#hook-by-hook), with no LLM version. Each needs `aiInPipeline` and its own setting. Each decision is logged next to the deterministic answer (`jev-shadow ...` lines, at most 50 per hook plus a summary) and kept in the recon output under `jev_shadow.<hook>`. See [Decision records](TypeSafe-Jev#decision-records).
 
 - **Page-type labels**, in HTTP probing (full scan and partial Httpx): five yes/no questions per distinct page (login wall, parked, default install page, placeholder, error page); `app` unless one clears 0.70, and a deterministic pre-filter supplies the label for any page Jev gives no answer for. At most 300 distinct pages per scan, within 60 seconds.
   - Jev engine: `POST /jev/page-type`, setting `HTTPX_JEV_PAGE_TYPE` (camelCase: `httpxJevPageType`). The label is written onto the Endpoint in the graph (`page_class`); it sends nothing to the target and changes nothing about what is scanned.
@@ -500,6 +500,8 @@ Four decisions run only on [TypeSafe Jev](TypeSafe-Jev#hook-by-hook), with no LL
   - Jev engine: `POST /jev/crawl-seed-order`, setting `HAKRAWLER_JEV_SEED_ORDER` (camelCase: `hakrawlerJevSeedOrder`). Reorders the seeds host by host so the promising hosts are crawled first; no seed is dropped, and Katana is not affected.
 - **Tool health**, after the crawlers and collectors: every empty result is classified from its exit code and error output, with or without Jev, and one that looks like a failure is recorded as a coverage gap (and a failed Katana or Hakrawler keeps last run's jsluice secrets out of the prune). Jev is asked only about error output the check cannot place, at most 20 times per run.
   - Jev engine: `POST /jev/tool-health`, setting `RESOURCE_ENUM_JEV_TOOL_HEALTH` (camelCase: `resourceEnumJevToolHealth`). Records Jev's transient-or-permanent verdict next to the coverage gap; no tool is re-run.
+- **Serialized-object ranking**, in the [serialized-object scan](Serialized-Object-Detection) (full scan and its partial recon), when that scan flagged candidates: per distinct blob, one pick-one "which format?" (one of 14) and one yes/no "an attacker-reachable deserialization sink?".
+  - Jev engine: `POST /jev/serialized-classify`, setting `SERIALIZED_SCAN_JEV_RANK` (camelCase: `serializedScanJevRank`). Ships in shadow: Jev's answer is recorded next to the signature's format under `jev_shadow.serialized_assess`; no candidate is changed or dropped.
 
 ### Operational notes
 

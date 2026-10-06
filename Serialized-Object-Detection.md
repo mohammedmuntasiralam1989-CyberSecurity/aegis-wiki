@@ -8,11 +8,13 @@ Serialized Object Detection is RedAmon's **insecure-deserialization** capability
 is split into two halves that work as one loop:
 
 - **Detect (recon).** A passive, in-memory recon module — **Serialized Object Scan** —
-  reads what the pipeline already holds (response headers, `Set-Cookie`, and the
-  parameters resource enumeration discovered) and flags serialized-object signatures
-  across every major family. Each hit becomes an **`info`-severity `:Vulnerability`
-  candidate** marked `needs_agent_confirmation`. Recon sends no extra traffic and
-  **never deserializes anything**.
+  reads what the pipeline already holds (response headers, `Set-Cookie`, the
+  parameters resource enumeration discovered, and the hidden and visible fields of
+  the forms it crawled) and flags serialized-object signatures
+  across every major family. Each family a value carries becomes one **`info`-severity
+  `:Vulnerability` candidate** marked `needs_agent_confirmation`: a base64 Java cookie
+  matches as `rO0AB` text and again once decoded, and is still one candidate. Recon
+  sends no extra traffic and **never deserializes anything**.
 - **Confirm (agent).** The built-in **Insecure Deserialization** agent skill reads
   those candidates, confirms the one that matters with a **non-destructive out-of-band
   oracle**, and records proof so the candidate is **promoted** on the Priority Board.
@@ -56,7 +58,13 @@ The scan runs every candidate value through a **bomb-safe decode-and-recurse nor
 
 **Honest ceiling.** Recon flags *serialization present and reachable*, not *exploitable*.
 It misses encrypted blobs, off-HTTP channels, and anything the in-memory slice never
-carried. Confirmation is the agent's job.
+carried. The biggest blind spot is concrete: the slice holds response headers and
+`Set-Cookie` only for each **probed root URL**. The crawler keeps a deeper endpoint's
+path, parameters and forms, but not its response, so a blob that a page such as
+`/login` returns in a header or a cookie is never seen by recon. Measured on the
+serialized-object lab, a live run flags the families it also exposes in a link or a
+form, and none of the ten it serves only in deeper responses. Those are the agent's to
+find, from captured traffic. Confirmation is the agent's job.
 
 ### Safety
 
@@ -121,7 +129,8 @@ Both halves default **off** — a gated posture. An operator opts in per project
 
 | Setting | Where | Default | What it does |
 | --- | --- | --- | --- |
-| **Serialized Object Scan** (`serializedScanEnabled`) | Project form → Scan Modules (passive) | off | Runs the passive detection module. |
+| **Serialized Object Scan** (`serializedScanEnabled`) | Project form → Recon Pipeline → JS Recon tab | off | Runs the passive detection module. |
+| **Rank candidates with Jev** (`serializedScanJevRank`) | Serialized Object Scan card, or Target & Modules → AI in Pipeline | off | Optional [TypeSafe Jev](TypeSafe-Jev#serialized-object-ranking) assessment of each flagged blob (format + reachability). Needs AI in Pipeline and a Jev token on the owner's account. Ships in shadow. |
 | **Insecure Deserialization** (`deserialization` built-in skill) | Project form → AI Agent → [Agent Skills](Agent-Skills) | off | Lets the agent confirm candidates. |
 | OOB callback (`DESERIALIZATION_OOB_CALLBACK_ENABLED`) | agent | on | The non-destructive interactsh oracle. |
 | Exec gadgets (`DESERIALIZATION_EXEC_GADGETS_ENABLED`) | agent | **off** | Code-execution gadget delivery. Off until an operator enables it. |
@@ -132,7 +141,7 @@ pointing you to **AI Agent → Attack Skills** so the detect→confirm loop is n
 half-wired. A second note recommends enabling **[TrafficMind](TrafficMind)** so the agent
 has captured traffic to confirm against.
 
-<!-- Screenshot: serialized-object-scan-settings.png -- the Serialized Object Scan settings card with the "enable the Insecure Deserialization agent skill" alert. Route: project form -> Scan Modules -> Serialized Object Scan; toggle the scan ON while the deserialization skill is OFF so the alert renders (client-side state, no save needed). Tight crop on the card so no target/scope data is shown. -->
+![The Serialized Object Scan card in the JS Recon tab: the scan switched on, the Rank candidates with Jev control (Off | Jev), the alert that the Insecure Deserialization skill is off, and the TrafficMind note](images/serialized-object-scan-settings.png)
 
 
 ### Presets
@@ -141,6 +150,21 @@ Serialized Object Scan is pre-enabled in the web/API/active-focused [presets](Re
 **API Security Audit, Web App Pentester, Bug Bounty - Deep Dive, Parameter & Injection
 Surface, Full Pipeline - Active Only,** and **Full Pipeline - Maximum**. Every other preset
 leaves it off.
+
+---
+
+### Optional Jev ranking
+
+With **AI in Pipeline** on, the scan can ask [TypeSafe Jev](TypeSafe-Jev#serialized-object-ranking) two
+questions about each distinct blob it flagged: which serialization format it is (one of the scanner's 13
+formats, or `none`), and how likely it is to be an attacker-reachable deserialization sink. Jev is never
+told which format the signatures matched, so its answer is an independent second opinion.
+
+It **ships in shadow**: Jev is asked on every scan and its answers are recorded next to the signatures'
+format in the recon output (`jev_shadow.serialized_assess`) and as `jev-shadow serialized_assess` lines
+in the recon drawer, while the candidates stay exactly as the signatures produced them. It never drops a
+candidate and never rewrites the matched format, which is part of the candidate's graph id. Over MCP,
+`preflight_scope_check` reports it as the `serialized_assess` hook.
 
 ---
 
@@ -153,8 +177,12 @@ corpus it reads is populated), and it runs even when active scans are skipped. I
 Objects** node (passive badge) in the JS-Recon group, consuming `BaseURL` + `Endpoint`
 and producing `Vulnerability` candidates.
 
-It is also available as a single-phase **partial recon** run from the workflow graph
-(reads BaseURLs + Endpoints from the existing graph, plus any custom URLs you paste).
+It is also available as a single-phase **partial recon** run from the workflow graph. A
+partial run works from what the graph keeps, which is far less than a full run's in-memory
+corpus: each BaseURL's content type and the endpoint paths, with no response headers,
+cookies, parameter values or form fields. It can only flag a serialization content type on
+a probed base URL, and a URL you paste in its modal is scanned with no response data. Run
+the full pipeline for coverage.
 
 ---
 
