@@ -52,7 +52,7 @@ Represent security findings and successful attacks:
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **Vulnerability** | id, name, severity (lowercase), source (nuclei/gvm/security_check/nmap_nse/graphql/subdomain_takeover/vhost_sni/cache_poisoning), curl_command | Scanner finding with evidence. Cache-poisoning findings add `confidence_tier`, `cache_header`, `cache_impact`, `cache_buster`, `poc_link` |
+| **Vulnerability** | id, name, severity (lowercase), source (nuclei/gvm/security_check/nmap_nse/graphql/subdomain_takeover/vhost_sni/cache_poisoning/serialized_scan), curl_command | Scanner finding with evidence. Cache-poisoning findings add `confidence_tier`, `cache_header`, `cache_impact`, `cache_buster`, `poc_link`. [Serialized Object Detection](Serialized-Object-Detection) candidates (`source='serialized_scan'`) add `needs_agent_confirmation` (an `info` lead until the agent confirms it) plus `deser_language`, `deser_format`, `deser_transport`, `deser_location`, `deser_encoding_layers`, `deser_magic`, `evidence_snippet` |
 | **CVE** | id, cvss, severity (uppercase), description, published | Known vulnerability from NVD |
 | **MitreData** | cve_id, cwe_id, cwe_name, abstraction | CWE weakness mapping |
 | **Capec** | capec_id, name, likelihood, severity, execution_flow | Common attack pattern |

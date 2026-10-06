@@ -37,6 +37,7 @@
 - [VHost & SNI Enumeration](VHost-and-SNI-Enumeration)
 - [TLS Certificate Grab](TLS-Certificate-Grab)
 - [Web Cache Poisoning](Web-Cache-Poisoning)
+- [Serialized Object Detection](Serialized-Object-Detection)
 - [Origin Discovery](Origin-Discovery)
 - [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning)
 - [GitHub Secret Hunting](GitHub-Secret-Hunting)

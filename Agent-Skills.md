@@ -23,6 +23,7 @@ RedAmon uses **agent skills** to guide the AI agent through specific exploitatio
    - [Cross-Site Scripting (XSS)](#cross-site-scripting-xss)
    - [Server-Side Request Forgery (SSRF)](#server-side-request-forgery-ssrf)
    - [Remote Code Execution (RCE)](#remote-code-execution-rce)
+   - [Insecure Deserialization](#insecure-deserialization)
    - [Path Traversal / LFI / RFI](#path-traversal-lfi-rfi)
    - [Hydra Credential Testing](#hydra-credential-testing)
    - [Social Engineering Simulation](#social-engineering-simulation)
@@ -49,7 +50,7 @@ The agent supports two types of agent skills:
 
 | Type | Skills | Description |
 |------|--------|-------------|
-| **Built-in** | CVE (MSF), SQL Injection, Cross-Site Scripting, SSRF, RCE, Path Traversal / LFI / RFI, Broken Access Control, HTTP Request Smuggling / Desync, XXE, Cryptographic Attacks, Credential Testing, Social Engineering Simulation, Availability Testing | Ship with RedAmon. The agent has built-in knowledge of these workflows -- no `.md` file is needed. |
+| **Built-in** | CVE (MSF), SQL Injection, Cross-Site Scripting, SSRF, RCE, Insecure Deserialization, Path Traversal / LFI / RFI, Broken Access Control, HTTP Request Smuggling / Desync, XXE, Cryptographic Attacks, Credential Testing, Social Engineering Simulation, Availability Testing | Ship with RedAmon. The agent has built-in knowledge of these workflows -- no `.md` file is needed. |
 | **User** | Any custom skill you upload | Custom `.md` files that define reconnaissance, exploitation, and post-exploitation steps for any technique (XXE, mass assignment, IDOR, subdomain takeover, etc.). |
 
 | # | Skill | Badge | Classification Key | Type |
@@ -59,16 +60,17 @@ The agent supports two types of agent skills:
 | 3 | **Cross-Site Scripting** | XSS (green) | `xss` | Built-in |
 | 4 | **Server-Side Request Forgery** | SSRF (orange) | `ssrf` | Built-in |
 | 5 | **Remote Code Execution** | RCE (rose) | `rce` | Built-in |
-| 6 | **Path Traversal / LFI / RFI** | PATH (teal) | `path_traversal` | Built-in |
-| 7 | **Broken Access Control** | AUTHZ (indigo) | `access_control` | Built-in |
-| 8 | **HTTP Request Smuggling / Desync** | DESYNC (lime) | `http_request_smuggling` | Built-in (default OFF) |
-| 9 | **XML External Entity (XXE)** | XXE (teal) | `xxe` | Built-in |
-| 10 | **Cryptographic Attacks** | CRYPT (violet) | `crypto_attack` | Built-in |
-| 11 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
-| 12 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in |
-| 13 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in |
-| 14 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
-| 15 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
+| 6 | **Insecure Deserialization** | DESER (amber) | `deserialization` | Built-in (default OFF) |
+| 7 | **Path Traversal / LFI / RFI** | PATH (teal) | `path_traversal` | Built-in |
+| 8 | **Broken Access Control** | AUTHZ (indigo) | `access_control` | Built-in |
+| 9 | **HTTP Request Smuggling / Desync** | DESYNC (lime) | `http_request_smuggling` | Built-in (default OFF) |
+| 10 | **XML External Entity (XXE)** | XXE (teal) | `xxe` | Built-in |
+| 11 | **Cryptographic Attacks** | CRYPT (violet) | `crypto_attack` | Built-in |
+| 12 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
+| 13 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in |
+| 14 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in |
+| 15 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
+| 16 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
 
 Each skill provides **workflow prompts** that guide the agent step by step. The unclassified fallback is used when no skill matches — the agent uses all available tools generically.
 
@@ -494,6 +496,36 @@ RCE testing across six primitives in one coherent skill: shell-metachar command 
 5. **Step 5 (Stage 2)**: `{{ ''.__class__.__mro__[1].__subclasses__() }}` enumerates available classes
 6. **Step 6 (Stage 3)**: Reads `/etc/passwd` and AWS credentials via `subprocess.Popen`
 7. **Reports**: Engine, payload, captured `cat /etc/passwd`, severity Critical
+
+---
+
+### Insecure Deserialization
+
+**Classification**: `deserialization`
+**Badge**: DESER (amber)
+**Default**: OFF -- an operator enables it per project (gated posture)
+**Tools**: `query_graph`, the traffic tools (search / `fetch_transaction`), `execute_curl`, `execute_code`, `kali_shell` (interactsh-client, ysoserial, phpggc)
+
+Confirms the insecure-deserialization candidates that recon's [Serialized Object Detection](Serialized-Object-Detection) already flagged, and finds new ones where recon could not see. It is the dedicated, committed-angle counterpart to the broader `rce` skill: pick **deserialization** when the request names a deserialization sink, a serializer/format, or a gadget tool (ysoserial / phpggc / pickle / unserialize / ViewState / Marshal); pick **rce** for generic command execution with no committed deserialization angle. Black-box only; recon never deserializes, and the default path never runs code.
+
+**Workflow:**
+
+1. **Reuse recon FIRST** -- `query_graph` for pending candidates (`:Vulnerability {source:'serialized_scan', needs_agent_confirmation:true}` with no incoming `CONFIRMS` edge), as a deterministic read (`ORDER BY v.id` + an explicit `LIMIT`, paging by `id > $last`), capturing each id and its `deser_*` metadata
+2. **Pull the original request** with the traffic tools (search by endpoint / method, or `fetch_transaction`) rather than re-crawling; if there are no candidates, probe from scratch using the family signatures
+3. **Non-destructive out-of-band oracle** (the DEFAULT, no code run) -- a Java URLDNS blob, a Python `__reduce__`-DNS pickle, or the per-language equivalent that only performs a DNS / HTTP callback; a hit confirms the sink deserializes attacker bytes with zero impact
+4. **Per-language track** (adapted from the shipped insecure_deserialization community skill) -- Java / PHP / Python / .NET / Ruby gadget selection
+5. **Report** with `finding_type='vulnerability_confirmed'` and the EXACT captured candidate id, so the orchestration lands `(:ChainFinding)-[:CONFIRMS]->(candidate)` and the [Priority Board](Priority-Board) promotes the candidate to T1 (a plain `custom` finding type lands the edge but never promotes)
+6. **Verify** the edge landed -- re-query the candidate; a wrong / cross-tenant id matches nothing silently, so re-report if absent
+7. **Escalate to an exec gadget** -- gated on `DESERIALIZATION_EXEC_GADGETS_ENABLED` (default OFF); the default path stops at the non-destructive oracle
+
+#### Project Settings
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| OOB callback enabled (`DESERIALIZATION_OOB_CALLBACK_ENABLED`) | true | The non-destructive interactsh oracle that confirms a sink deserializes attacker bytes |
+| Exec gadgets enabled (`DESERIALIZATION_EXEC_GADGETS_ENABLED`) | false | Deliver a code-execution gadget chain (Step 7). Off until an operator enables it |
+
+> The recon half that feeds this skill is **[Serialized Object Detection](Serialized-Object-Detection)**. Enable BOTH the recon module (`serializedScanEnabled`) and this skill for the full detect&rarr;confirm cycle; the Serialized Object Scan settings card alerts you when one is on without the other.
 
 ---
 
