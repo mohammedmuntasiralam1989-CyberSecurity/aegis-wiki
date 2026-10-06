@@ -196,11 +196,11 @@ Objects** node (passive badge) in the JS-Recon group, consuming `BaseURL` + `End
 and producing `Vulnerability` candidates.
 
 It is also available as a single-phase **partial recon** run from the workflow graph. A
-partial run works from what the graph keeps, which is far less than a full run's in-memory
-corpus: each BaseURL's content type and the endpoint paths, with no response headers,
-cookies, parameter values or form fields. It can only flag a serialization content type on
-a probed base URL, and a URL you paste in its modal is scanned with no response data. Run
-the full pipeline for coverage.
+partial run works from what the graph keeps: every stored response header, `Set-Cookie`
+included, keyed by the URL that returned it; each endpoint's parameter names with up to
+five sample values; and the names of crawled form fields. Form field values are not in
+the graph, so a blob that rides only inside a hidden field's value is a full run's to
+find, and a URL you paste in the modal is scanned with no response data.
 
 ---
 
