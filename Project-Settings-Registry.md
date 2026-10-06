@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **726** parameters. 659 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **727** parameters. 660 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -75,6 +75,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Resource enum AI hints](#resource-enum-ai-hints) (6)
 - [Rules of Engagement](#rules-of-engagement) (40)
 - [Security checks](#security-checks) (37)
+- [Serialized object scan](#serialized-object-scan) (1)
 - [Server-side request forgery](#server-side-request-forgery) (11)
 - [Shodan](#shodan) (6)
 - [SQL injection](#sql-injection) (3)
@@ -1037,6 +1038,14 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `securityCheckTlsWildcardOverbroad` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckWafBypass` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
 | `securityCheckZoneTransfer` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. In stealth mode this is forced to `false`. |
+
+### Serialized object scan
+
+*phase `js_recon` · passive traffic*
+
+| Field | Accepts | Default | MCP | Meaning |
+| --- | --- | --- | --- | --- |
+| `serializedScanEnabled` | true / false | `false` | settable | Whether the serialized-object scan runs. It is passive and in-memory: it scans the response headers, Set-Cookie and enumerated parameters the pipeline already holds for serialized-object signatures (Java, PHP, Python, .NET, Ruby, Hessian, polymorphic JSON/XML/YAML), never deserializes, and writes info-severity :Vulnerability candidates for the agent's deserialization skill to confirm out of band. |
 
 ### Server-side request forgery
 
