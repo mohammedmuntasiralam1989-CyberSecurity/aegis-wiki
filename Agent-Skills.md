@@ -512,18 +512,27 @@ Confirms the insecure-deserialization candidates that recon's [Serialized Object
 
 1. **Reuse recon FIRST** -- `query_graph` for pending candidates (`:Vulnerability {source:'serialized_scan', needs_agent_confirmation:true}` with no incoming `CONFIRMS` edge), most reachable first by TypeSafe Jev's `deser_jev_exploitability` when the project ranks them, then by `v.id` (an explicit `LIMIT`, paging with `SKIP`), capturing each id, its `deser_*` metadata and Jev's own format reading
 2. **Pull the original request** with the traffic tools (search by endpoint / method, or `fetch_transaction`) rather than re-crawling; if there are no candidates, probe from scratch using the family signatures
-3. **Non-destructive out-of-band oracle** (the DEFAULT, no code run) -- a Java URLDNS blob, a Python `__reduce__`-DNS pickle, or the per-language equivalent that only performs a DNS / HTTP callback; a hit confirms the sink deserializes attacker bytes with zero impact
-4. **Per-language track** (adapted from the shipped insecure_deserialization community skill) -- Java / PHP / Python / .NET / Ruby gadget selection
+3. **Confirm the sink non-destructively** through the channels the operator left enabled, in order: an **out-of-band oracle** (a Java URLDNS blob, a Python `__reduce__`-DNS pickle, or the per-language equivalent that only performs a DNS / HTTP callback; a hit is positive proof even for a blind sink), then **timing** (point the oracle at an unroutable host and compare response time), then the **error differential** (always available: a deserialization-specific exception on tampered bytes). No signal on any enabled channel is INCONCLUSIVE, never "safe"
+4. **Per-language track** -- only the runtimes the operator selected ship their oracle block (Java, Java JSON/XML/YAML, Python, PHP, Node, Ruby, .NET); a candidate in an excluded runtime gets the error channel only
 5. **Record** the confirmation as a `chain_findings` entry in `output_analysis`, in the same response that reads the proof (there is no report tool or action), with `finding_type='vulnerability_confirmed'` and the EXACT captured candidate id, so the orchestration lands `(:ChainFinding)-[:CONFIRMS]->(candidate)` and the [Priority Board](Priority-Board) promotes the candidate to T1 (a plain `custom` finding type lands the edge but never promotes)
 6. **Verify** the edge landed -- re-query the candidate; a wrong / cross-tenant id matches nothing silently, so if it is absent put the entry in the current response's `output_analysis` rather than re-running the query
-7. **Escalate to an exec gadget** -- gated on `DESERIALIZATION_EXEC_GADGETS_ENABLED` (default OFF); the default path stops at the non-destructive oracle
+7. **Escalate to an exec gadget** -- gated on `DESERIALIZATION_EXEC_GADGETS_ENABLED` (default OFF) and only when the OOB callback is on (the proof exfils a minimal `id`/hostname fingerprint over OOB); the default path stops at the non-destructive oracle
 
 #### Project Settings
 
+Configured under **AI Agent &rarr; Agent Skills &rarr; Insecure Deserialization**. Each
+switch adds or removes a whole block of the agent prompt, and the main prompt always
+prints the resulting posture so the agent knows which channels it may use.
+
 | Setting | Default | Description |
 |---------|---------|-------------|
-| OOB callback enabled (`DESERIALIZATION_OOB_CALLBACK_ENABLED`) | true | The non-destructive interactsh oracle that confirms a sink deserializes attacker bytes |
-| Exec gadgets enabled (`DESERIALIZATION_EXEC_GADGETS_ENABLED`) | false | Deliver a code-execution gadget chain (Step 7). Off until an operator enables it |
+| OOB callback workflow (`deserializationOobCallbackEnabled`) | on | Registers an interactsh domain and confirms a sink with a non-destructive DNS/HTTP callback. Off = the OOB block is dropped and the agent confirms through the timing and error channels only, never through external callback infrastructure |
+| OOB provider (`deserializationOobProvider`) | oast.fun | interactsh server the oracle registers its callback domain on; set a self-hosted instance when oast.fun is blocked. Only used when the OOB callback is on |
+| Timing channel (`deserializationTimingEnabled`) | on | Allow confirmation by response timing (holds a request open on the target until a delay or timeout). Disable on fragile targets or where RoE forbids tying up a worker |
+| Find sinks beyond recon candidates (`deserializationFindSinksEnabled`) | on | Sweep every cookie, header, parameter and body for serialized blobs recon never flagged (PART B), plus the format reference. Off = confirm only the candidates recon flagged |
+| Runtimes to cover (`deserializationRuntimes`) | all seven | Which per-runtime oracle blocks ship: `java, java_typed, python, php, node, ruby, dotnet`. Narrow it only when the stack is known; a candidate in an excluded runtime gets the error channel only |
+| Exec gadget step (`deserializationExecGadgetsEnabled`) | **off** | After a sink is confirmed, deliver ONE code-execution gadget (Step 7) that exfils an `id`/hostname fingerprint over the OOB callback. Needs the OOB callback on. Enable only with explicit RoE permission |
+| PHAR polyglot upload (`deserializationPharEnabled`) | **off** | Allow PHP PHAR polyglots, which UPLOAD a file to the target. Only used when `php` is among the runtimes. Enable only with explicit RoE permission |
 
 > The recon half that feeds this skill is **[Serialized Object Detection](Serialized-Object-Detection)**. Enable BOTH the recon module (`serializedScanEnabled`) and this skill for the full detect&rarr;confirm cycle; the Serialized Object Scan settings card alerts you when one is on without the other.
 

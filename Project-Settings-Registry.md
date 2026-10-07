@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **728** parameters. 661 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **735** parameters. 668 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -50,6 +50,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [HTTP probe AI hints](#http-probe-ai-hints) (5)
 - [httpx](#httpx) (32)
 - [Hydra](#hydra) (8)
+- [Insecure deserialization](#insecure-deserialization) (7)
 - [JS recon](#js-recon) (30)
 - [jsluice](#jsluice) (14)
 - [Katana](#katana) (13)
@@ -582,6 +583,20 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `hydraThreads` | 1–64 threads | `16` | settable | How many hydra operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `hydraVerbose` | true / false | `true` | settable | Show each login attempt in output for progress tracking. |
 | `hydraWaitBetweenConnections` | 0–300 threads | `0` | settable | How many hydra operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
+
+### Insecure deserialization
+
+*standalone · active traffic at the target*
+
+| Field | Accepts | Default | MCP | Meaning |
+| --- | --- | --- | --- | --- |
+| `deserializationExecGadgetsEnabled` | true / false | `false` | settable | Whether the Insecure Deserialization skill may escalate a confirmed sink to one code-execution gadget (Step 7). Off by default. Its proof travels over the out-of-band callback, so it also needs the OOB callback on; without it the Step 7 block is left out of the prompt and the agent stops at the confirmed sink. |
+| `deserializationFindSinksEnabled` | true / false | `true` | settable | Whether the Insecure Deserialization skill may sweep the target's inputs for sinks recon never flagged. When off, the agent only confirms the candidates the serialized-object scan wrote to the graph. |
+| `deserializationOobCallbackEnabled` | true / false | `true` | settable | Whether the Insecure Deserialization skill may confirm a sink with the out-of-band interactsh oracle, which makes the target look up a domain registered on the OOB provider. When off, the setup block is left out of the prompt and the agent confirms through the error and timing channels only, never through external callback infrastructure. |
+| `deserializationOobProvider` | `hostname` | `oast.fun` | settable | interactsh server the deserialization oracle registers its callback domain on. Use a self-hosted instance if oast.fun is blocked or a third-party callback service is not allowed. Empty means oast.fun. Only used when the OOB callback is on. |
+| `deserializationPharEnabled` | true / false | `false` | settable | Whether the Insecure Deserialization skill may use PHP PHAR polyglots, which means uploading a crafted file to the target. Off by default. Only used when php is among the runtimes. |
+| `deserializationRuntimes` | `free_text` | `java,java_typed,python,php,node,ruby,dotnet` | settable | Comma-separated runtimes whose oracle blocks ship in the Insecure Deserialization prompt: java, java_typed, python, php, node, ruby, dotnet. Unknown names are ignored; an empty list ships every runtime. |
+| `deserializationTimingEnabled` | true / false | `true` | settable | Whether the Insecure Deserialization skill may confirm a sink through response timing, which holds a request open on the target until a delay or timeout ends. Turn it off on fragile targets or when the rules of engagement forbid anything that ties up a server worker. |
 
 ### JS recon
 

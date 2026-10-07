@@ -96,7 +96,8 @@ the agent's job.
 2. On the [Priority Board](Priority-Board) the `info` severity pins it to **T4 "Track"** —
    the bottom of the list. It is a quiet lead, not noise at the top.
 3. The agent's **Insecure Deserialization** skill reads pending candidates (read-only
-   `query_graph`), confirms with a non-destructive out-of-band oracle, and records the
+   `query_graph`), confirms with a non-destructive oracle (out-of-band callback, timing or
+   error differential, as the project's switches allow), and records the
    confirmation as a `chain_findings` entry in its output analysis, with
    `finding_type='vulnerability_confirmed'` plus the candidate's id.
 4. That lands a proof-typed `(:ChainFinding)-[:CONFIRMS]->(candidate)` edge, which flows
@@ -122,8 +123,10 @@ for the full write-up. In short, it:
 2. **Pulls the original request** with its traffic tools (search by endpoint/method, or
    `fetch_transaction`) rather than re-crawling; if there are no candidates it probes from
    scratch using the same signatures.
-3. **Confirms with a non-destructive out-of-band oracle** (for example a Java URLDNS or a
-   Python `__reduce__`-DNS blob that only performs a callback — no code runs).
+3. **Confirms with a non-destructive oracle** through the channels the project enables: an
+   out-of-band callback (for example a Java URLDNS or a Python `__reduce__`-DNS blob that
+   only performs a lookup), response timing, or the error differential. See the
+   [skill's switches](Agent-Skills#insecure-deserialization).
 4. **Records the confirmation** by filling `chain_findings` in its `output_analysis`,
    in the same response that reads the proof, with
    `finding_type='vulnerability_confirmed'` and the candidate id. There is no report
@@ -149,8 +152,16 @@ Both halves default **off** — a gated posture. An operator opts in per project
 | **Serialized Object Scan** (`serializedScanEnabled`) | Project form → Recon Pipeline → JS Recon tab | off | Runs the passive detection module. |
 | **Rank candidates with Jev** (`serializedScanJevRank`) | Serialized Object Scan card, or Target & Modules → AI in Pipeline | off | Optional [TypeSafe Jev](TypeSafe-Jev#serialized-object-ranking) assessment of each flagged blob (format + reachability). Writes Jev's reading onto each candidate and orders them for the agent. Needs AI in Pipeline and a Jev token on the owner's account. |
 | **Insecure Deserialization** (`deserialization` built-in skill) | Project form → AI Agent → [Agent Skills](Agent-Skills) | off | Lets the agent confirm candidates. |
-| OOB callback (`DESERIALIZATION_OOB_CALLBACK_ENABLED`) | agent | on | The non-destructive interactsh oracle. |
-| Exec gadgets (`DESERIALIZATION_EXEC_GADGETS_ENABLED`) | agent | **off** | Code-execution gadget delivery. Off until an operator enables it. |
+| OOB callback workflow (`deserializationOobCallbackEnabled`) | Agent Skills → Insecure Deserialization | on | The non-destructive interactsh oracle. Off = confirm via the timing and error channels only. |
+| OOB provider (`deserializationOobProvider`) | same card | oast.fun | interactsh server the oracle registers on. |
+| Timing channel (`deserializationTimingEnabled`) | same card | on | Confirm by response timing; disable on fragile targets. |
+| Find sinks beyond recon candidates (`deserializationFindSinksEnabled`) | same card | on | Sweep inputs for sinks recon never flagged. Off = confirm only recon's candidates. |
+| Runtimes to cover (`deserializationRuntimes`) | same card | all seven | Which per-runtime oracle blocks ship (java, java_typed, python, php, node, ruby, dotnet). |
+| Exec gadget step (`deserializationExecGadgetsEnabled`) | same card | **off** | Code-execution gadget delivery (Step 7). Needs the OOB callback on; off until an operator enables it. |
+| PHAR polyglot upload (`deserializationPharEnabled`) | same card | **off** | PHP PHAR polyglots, which upload a file to the target. |
+
+The full per-switch reference, with how each one changes the agent prompt, is on
+**[Agent Skills → Insecure Deserialization](Agent-Skills#insecure-deserialization)**.
 
 Because the module only flags candidates, the Serialized Object Scan settings card shows an
 alert when the scan is on but the **Insecure Deserialization** agent skill is off —
