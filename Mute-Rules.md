@@ -186,7 +186,7 @@ Exemptions are counted per graph label, not per kind. Every Vulnerability kind t
 | | Subdomain takeover | Manual review only |
 | | VHost and SNI | Size-only anomalies |
 | | Web cache poisoning | Reflected only, below Confirmed |
-| | Insecure deserialization | Languages or formats out of scope |
+| | Insecure deserialization | Languages or formats out of scope · Jev reads it as not a serialized object |
 | | GraphQL | Informational GraphQL behaviour |
 | | AI surface (MCP) | Annotation mismatches |
 | | Passive CVEs (Shodan, Netlas, CriminalIP) | Old CVEs with no public exploit |

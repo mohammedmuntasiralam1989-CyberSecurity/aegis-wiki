@@ -89,8 +89,10 @@ the agent's job.
    (cookie / param / header), `deser_location` (the cookie's, parameter's or header's
    own name), `deser_encoding_layers` (the layers peeled to reach the match, which a
    payload must be wrapped in again), `deser_magic` (the marker that matched) and
-   `evidence_snippet`. The candidate's id is its sink and format, so a later run that
-   sees the same sink matched by another marker updates it rather than adding a twin.
+   `evidence_snippet`, plus Jev's `deser_jev_*` reading when the project
+   [ranks them with Jev](#optional-jev-ranking). The candidate's id is its sink and format,
+   so a later run that sees the same sink matched by another marker updates it rather
+   than adding a twin.
 2. On the [Priority Board](Priority-Board) the `info` severity pins it to **T4 "Track"** —
    the bottom of the list. It is a quiet lead, not noise at the top.
 3. The agent's **Insecure Deserialization** skill reads pending candidates (read-only
@@ -115,8 +117,8 @@ key `deserialization`) owns confirmation. See [Agent Skills](Agent-Skills#insecu
 for the full write-up. In short, it:
 
 1. **Reuses recon first** — `query_graph` for pending `serialized_scan` candidates
-   (deterministic read: `ORDER BY v.id` + an explicit `LIMIT`), capturing each id and its
-   `deser_*` metadata.
+   (most reachable first when [Jev ranks them](#optional-jev-ranking), then by id, with an
+   explicit `LIMIT`), capturing each id and its `deser_*` metadata.
 2. **Pulls the original request** with its traffic tools (search by endpoint/method, or
    `fetch_transaction`) rather than re-crawling; if there are no candidates it probes from
    scratch using the same signatures.
@@ -145,7 +147,7 @@ Both halves default **off** — a gated posture. An operator opts in per project
 | Setting | Where | Default | What it does |
 | --- | --- | --- | --- |
 | **Serialized Object Scan** (`serializedScanEnabled`) | Project form → Recon Pipeline → JS Recon tab | off | Runs the passive detection module. |
-| **Rank candidates with Jev** (`serializedScanJevRank`) | Serialized Object Scan card, or Target & Modules → AI in Pipeline | off | Optional [TypeSafe Jev](TypeSafe-Jev#serialized-object-ranking) assessment of each flagged blob (format + reachability). Needs AI in Pipeline and a Jev token on the owner's account. Ships in shadow. |
+| **Rank candidates with Jev** (`serializedScanJevRank`) | Serialized Object Scan card, or Target & Modules → AI in Pipeline | off | Optional [TypeSafe Jev](TypeSafe-Jev#serialized-object-ranking) assessment of each flagged blob (format + reachability). Writes Jev's reading onto each candidate and orders them for the agent. Needs AI in Pipeline and a Jev token on the owner's account. |
 | **Insecure Deserialization** (`deserialization` built-in skill) | Project form → AI Agent → [Agent Skills](Agent-Skills) | off | Lets the agent confirm candidates. |
 | OOB callback (`DESERIALIZATION_OOB_CALLBACK_ENABLED`) | agent | on | The non-destructive interactsh oracle. |
 | Exec gadgets (`DESERIALIZATION_EXEC_GADGETS_ENABLED`) | agent | **off** | Code-execution gadget delivery. Off until an operator enables it. |
@@ -177,10 +179,14 @@ blob's evidence only: its snippet, where it was seen and how it is encoded. It i
 the signatures matched, nor the marker label that names it, so its format answer is its own reading
 rather than the signatures' verdict read back.
 
-It **ships in shadow**: Jev is asked on every scan and its answers are recorded next to the signatures'
-format in the recon output (`jev_shadow.serialized_assess`) and as `jev-shadow serialized_assess` lines
-in the recon drawer, while the candidates stay exactly as the signatures produced them. It never drops a
-candidate and never rewrites the matched format, which is part of the candidate's graph id. It needs the
+Both answers are written onto the candidate: `deser_jev_format` (with `deser_jev_format_confidence`)
+and `deser_jev_exploitability`, 0 to 100. The Insecure Deserialization skill reads the pending candidates
+most reachable first, a `none` answer last, and when Jev's format disagrees with the signatures' it lets
+the evidence decide which oracle to build. A blob Jev could not answer keeps no `deser_jev_*` field and
+follows the answered ones, so without a token, out of credit or with Jev down, the scan is exactly the
+deterministic one, and a later run without Jev clears the fields. Each decision is also recorded in the
+recon output (`jev_shadow.serialized_assess`) and as `jev-shadow serialized_assess` drawer lines. It never
+drops a candidate and never rewrites the matched format, which is part of the candidate's graph id. It needs the
 scan itself on, and its control appears in the card once the scan is. Over MCP,
 `preflight_scope_check` reports it as the `serialized_assess` hook, `off` while the scan is off.
 

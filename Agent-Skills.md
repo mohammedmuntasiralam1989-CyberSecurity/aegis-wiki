@@ -510,7 +510,7 @@ Confirms the insecure-deserialization candidates that recon's [Serialized Object
 
 **Workflow:**
 
-1. **Reuse recon FIRST** -- `query_graph` for pending candidates (`:Vulnerability {source:'serialized_scan', needs_agent_confirmation:true}` with no incoming `CONFIRMS` edge), as a deterministic read (`ORDER BY v.id` + an explicit `LIMIT`, paging by `id > $last`), capturing each id and its `deser_*` metadata
+1. **Reuse recon FIRST** -- `query_graph` for pending candidates (`:Vulnerability {source:'serialized_scan', needs_agent_confirmation:true}` with no incoming `CONFIRMS` edge), most reachable first by TypeSafe Jev's `deser_jev_exploitability` when the project ranks them, then by `v.id` (an explicit `LIMIT`, paging with `SKIP`), capturing each id, its `deser_*` metadata and Jev's own format reading
 2. **Pull the original request** with the traffic tools (search by endpoint / method, or `fetch_transaction`) rather than re-crawling; if there are no candidates, probe from scratch using the family signatures
 3. **Non-destructive out-of-band oracle** (the DEFAULT, no code run) -- a Java URLDNS blob, a Python `__reduce__`-DNS pickle, or the per-language equivalent that only performs a DNS / HTTP callback; a hit confirms the sink deserializes attacker bytes with zero impact
 4. **Per-language track** (adapted from the shipped insecure_deserialization community skill) -- Java / PHP / Python / .NET / Ruby gadget selection

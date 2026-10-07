@@ -501,7 +501,7 @@ Five decisions run only on [TypeSafe Jev](TypeSafe-Jev#hook-by-hook), with no LL
 - **Tool health**, after the crawlers and collectors: every empty result is classified from its exit code and error output, with or without Jev, and one that looks like a failure is recorded as a coverage gap (and a failed Katana or Hakrawler keeps last run's jsluice secrets out of the prune). Jev is asked only about error output the check cannot place, at most 20 times per run.
   - Jev engine: `POST /jev/tool-health`, setting `RESOURCE_ENUM_JEV_TOOL_HEALTH` (camelCase: `resourceEnumJevToolHealth`). Records Jev's transient-or-permanent verdict next to the coverage gap; no tool is re-run.
 - **Serialized-object ranking**, in the [serialized-object scan](Serialized-Object-Detection) (full scan and its partial recon), when that scan flagged candidates: per distinct blob, one pick-one "which format?" (one of 14) and one yes/no "an attacker-reachable deserialization sink?".
-  - Jev engine: `POST /jev/serialized-classify`, setting `SERIALIZED_SCAN_JEV_RANK` (camelCase: `serializedScanJevRank`). Ships in shadow: Jev's answer is recorded next to the signature's format under `jev_shadow.serialized_assess`; no candidate is changed or dropped.
+  - Jev engine: `POST /jev/serialized-classify`, setting `SERIALIZED_SCAN_JEV_RANK` (camelCase: `serializedScanJevRank`). Jev's format and reachability are written onto each candidate (`deser_jev_format`, `deser_jev_exploitability`) and the deserialization skill confirms the most reachable first; no candidate is dropped and the matched format is never rewritten. Each decision is also recorded under `jev_shadow.serialized_assess`.
 
 ### Operational notes
 

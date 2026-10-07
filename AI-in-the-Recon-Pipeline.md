@@ -255,10 +255,9 @@ in the agent container: recon only calls the agent and never sees it.
 
 Five more decisions have **no LLM helper**: they run only on Jev, and they were
 fixed steps before. Each asks Jev; a decision Jev cannot give falls back to the
-fixed behaviour. Three steps use the answer (page types, base paths, seed order);
-the tool-health check records its verdict next to the coverage gap, and the
-serialized-object ranking ships in shadow, recording its answers without changing
-the candidates.
+fixed behaviour. Four steps use the answer (page types, base paths, seed order,
+the serialized-object ranking); the tool-health check records its verdict next to
+the coverage gap.
 
 | Hook | Setting | What Jev is asked | What the answer changes |
 | --- | --- | --- | --- |
@@ -266,7 +265,7 @@ the candidates.
 | FFuf base-path ranking | `ffufJevBasePaths` | Per discovered directory, "likely to hold sensitive, administrative or application content?" | Which directories fill the smart-fuzz cap: FFuf fuzzes the ones Jev ranks highest (same number either way) |
 | Hakrawler seed order | `hakrawlerJevSeedOrder` | Per probed host, "likely to have a rich web application surface?" | The order Hakrawler crawls hosts in under its URL cap: the promising ones first (no seed dropped) |
 | Tool health | `resourceEnumJevToolHealth` | Per empty collector result with unexplained error output, "a transient failure?" | Jev's verdict is recorded next to the coverage gap; no tool is re-run |
-| Serialized-object ranking | `serializedScanJevRank` | Per distinct blob the [serialized-object scan](Serialized-Object-Detection) flagged, "which format?" (one of 14) and "an attacker-reachable deserialization sink?" | Ships in shadow: Jev's answer is recorded next to the signature's format; the candidates are unchanged. Needs `serializedScanEnabled` too |
+| Serialized-object ranking | `serializedScanJevRank` | Per distinct blob the [serialized-object scan](Serialized-Object-Detection) flagged, "which format?" (one of 14) and "an attacker-reachable deserialization sink?" | Jev's format and reachability land on each candidate (`deser_jev_*`), and the deserialization skill confirms the most reachable first; never drops a candidate. Needs `serializedScanEnabled` too |
 
 Each takes **two** settings: `aiInPipeline` and its own flag, which the master
 switch never sets or resets. Switching one on needs a Jev token on the project
