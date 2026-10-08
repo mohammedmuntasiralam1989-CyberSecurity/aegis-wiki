@@ -404,17 +404,3 @@ The number of injected names is capped, and the whole path **fails closed** when
 TLS Certificate Grab can be run on its own from the workflow graph, with the play button on its node or the **Run partial recon** button in its settings panel. It reads IPs and their open ports from the existing graph, optionally merged with IPs and ports you type in, grabs the certificates, and merges the results back through the same code path the full pipeline uses.
 
 This is the quickest way to refresh certificate data after a re-issue, or to grab certificates on a host you added by hand, without re-running a whole scan.
-
----
-
-## Verifying it end to end
-
-The repository ships a purpose-built target that exercises every branch of this module against real TLS handshakes rather than fixtures:
-
-```bash
-cd testing/guinea_pigs/tls_target && docker compose up -d --build
-```
-
-It serves four certificates on four non-HTTP ports: a self-signed multi-SAN certificate including one deliberately out-of-scope name, an expired one, one served over TLS 1.0 only, and an overbroad wildcard naming 23 hosts. Point an IP-mode project at `192.88.98.10` with ports `993,636,995,465` and you should see four certificates, four services with their hints, and eight findings.
-
-The target's `README.md` documents what each port proves and why. It serves no HTTP at all on purpose, so every certificate in the graph after a run demonstrably came from this module.
