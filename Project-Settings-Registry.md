@@ -1278,7 +1278,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `vhostSniBaselineSizeTolerance` | 0–10000 bytes | `50` | settable | Body size deltas within this many bytes are not flagged (suppresses Set-Cookie / timestamp jitter). Default 50. |
 | `vhostSniConcurrency` | 1–100 threads | `20` | settable | How many Vhost / SNI enumeration operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
-| `vhostSniCustomWordlist` | `project_file` | (empty) | settable | Optional newline-separated custom prefixes/hostnames (per-project file/text). Bare prefixes expand as {prefix}.{target_apex}; full hostnames are used as-is. Default "". |
+| `vhostSniCustomWordlist` | `hostname_list` | (empty) | settable | Optional custom candidates as inline text, one per line (not a file path); lines starting with # are ignored. Bare prefixes expand as {prefix}.{target_apex}; full hostnames are used as-is. Default "". |
 | `vhostSniEnabled` | true / false | `false` | settable | Whether Vhost / SNI enumeration runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `vhostSniInjectDiscovered` | true / false | `true` | settable | When a hidden vhost is confirmed, create a BaseURL node so a follow-up partial recon (Katana, Nuclei) can scan it. Default true. |
 | `vhostSniMaxCandidatesPerIp` | 10–50000 count | `2000` | settable | Hard cap on candidates per IP to bound run time. Default 2000. |
