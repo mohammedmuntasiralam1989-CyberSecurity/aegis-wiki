@@ -57,6 +57,8 @@ With no provider yet, the section shows *Add an LLM provider above to choose mod
 | **Command whisperer** | Turns a plain-English request into a shell command in session terminals | A small model is enough | When you send a request from a session terminal |
 | **Tradecraft section picker** | Picks which page of a Tradecraft resource the agent reads | The smallest model is enough: it answers with one number. Not set: pages are picked by text match | Never while the agent runs. Saving a Tradecraft resource offers to pick one |
 
+**Plugins.** When the plugin platform is turned on (it is off by default), each installed plugin that may call a model gets a tile of its own after the features above, with the plugin's name, a **plugin** badge and the plugin's description. It works like the others: **Not set** until you choose, saved for your account, used in all your projects, and the first time the plugin needs a model it asks with **Choose a model for &lt;plugin&gt;**. A plugin's calls run on your providers through RedAmon (the plugin never sees a key) and count towards that plugin's own daily limit. A plugin's tile disappears when the plugin is disabled or uninstalled.
+
 #### The first time a feature runs
 
 A feature with no model asks for one before it does anything. The dialog **Choose a model for &lt;feature&gt;** lists only the models that feature can use, with the tile's hint. **Save and continue** saves the pick to your account and carries on with what you were doing; **Cancel** stops it. Multi mute asks inside its own dialog, with **Save and run**. Nothing is filled in for you, so each feature asks once, unless you set them all here first.
