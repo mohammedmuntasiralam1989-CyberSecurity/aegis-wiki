@@ -42,7 +42,9 @@ admin can click **Install from file** and give three files: the plugin archive (
 `catalog.json` that lists it, and its signature `catalog.json.sig`. The same checks apply as for
 a download. A catalog signed with a key that is not RedAmon's own is accepted only when the
 server operator added that key to `PLUGINS_EXTRA_TRUSTED_KEYS`, and the page then says it is a
-custom catalog.
+custom catalog. The three files together may be up to 10 MiB; a larger plugin installs from the
+catalog. An archive of a plugin that is already installed updates it: the dialog says so, marks
+the permissions it adds and warns when its data moves to a new format.
 
 ## Disabling, enabling, updating
 
