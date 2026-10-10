@@ -163,3 +163,4 @@ For full implementation details, see:
 - **[AI Agent Guide](AI-Agent-Guide)** — learn how to use the agent that builds these chains
 - **[Attack Surface Graph](Attack-Surface-Graph)** — understand the recon graph that EvoGraph bridges to
 - **[Red Zone](Red-Zone)** — explore the graph visualization
+- **[Anatomy of a Think Step](Anatomy-of-a-Think-Step)** — how the agent writes to the chain: `output_analysis.chain_findings` per step, and how the Attack Chain Progress history is fed back into every prompt

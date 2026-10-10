@@ -429,3 +429,4 @@ RedAmon has three types of skills. This table compares all three across every di
 - **[Agent Skills](Agent-Skills)** -- full guide to built-in and user attack workflows
 - **[AI Agent Guide](AI-Agent-Guide)** -- the AI agent chat interface, phases, and tools
 - **[Global Settings](Global-Settings)** -- configure LLM providers, API keys, and skills
+- **[Anatomy of a Think Step](Anatomy-of-a-Think-Step)** -- the full anatomy of the agent's system prompt (where injected reference content lands) and the decision JSON it returns

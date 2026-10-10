@@ -758,3 +758,4 @@ belong to a plugin installation.
 - **[AI Agent Guide](AI-Agent-Guide)** — full guide to the AI agent chat interface, phases, and tools
 - **[Project Settings Reference](Project-Settings-Reference)** — configure Hydra, phishing SMTP, and tool phase restrictions
 - **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — how attack chains and findings are tracked across sessions
+- **[Anatomy of a Think Step](Anatomy-of-a-Think-Step)** — where a skill's workflow and the skill-selection menu are injected into the agent's system prompt, and how `switch_skill` rebinds the active class

@@ -1162,4 +1162,5 @@ Key settings that control agent behavior (configured in project settings > Agent
 - **[Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)** — fan out the agent into N specialist sub-agents on independent angles, with per-member tool approvals and every project parameter explained
 - **[Attack Surface Graph](Attack-Surface-Graph)** — understand the graph schema the agent queries
 - **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — how the agent's actions are tracked as persistent, evolutionary attack chains
+- **[Anatomy of a Think Step](Anatomy-of-a-Think-Step)** — the exact prompt the agent receives and the exact decision JSON it returns: every system-prompt section explained, the human message, and every field of the `LLMDecision` schema, with one full worked step
 - **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md)** — full architectural reference: SG-ReAct pattern, agent state machine, guardrails, fireteam fan-out, WebSocket protocol, comparative benchmark

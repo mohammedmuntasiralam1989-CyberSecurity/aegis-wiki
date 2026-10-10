@@ -232,4 +232,5 @@ Every safety mechanism that applies to the root agent **also applies to every fi
 - **[Rules of Engagement (RoE)](Rules-of-Engagement)** — the contract framework that every fireteam member inherits from the parent.
 - **[Agent Skills](Agent-Skills)** — built-in and user attack skills that drive the per-member missions when a wave is deployed.
 - **[Project Settings Reference](Project-Settings-Reference)** — full reference for every project parameter, including the `FIRETEAM_*` group.
+- **[Anatomy of a Think Step](Anatomy-of-a-Think-Step)** — the prompt and decision JSON for a single think step; every fireteam member runs this same step, with a `deploy_fireteam` action and a `tools`-scoped toolbox.
 - **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md#fireteam--parallel-specialist-sub-agents)** — the architectural deep dive: SG-ReAct pattern, 5-node member subgraph, per-member confirmation registry, wave-completion merge logic, comparison against other ai pentesting repos.

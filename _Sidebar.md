@@ -19,6 +19,7 @@
 - [Running Reconnaissance](Running-Reconnaissance)
 - [Scan Timeline](Scan-Timeline)
 - [AI Agent Guide](AI-Agent-Guide)
+  - [Anatomy of a Think Step](Anatomy-of-a-Think-Step)
 - [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)
 - [Exploit-Path Search (LATS)](Exploit-Path-Search-LATS)
 - [Agent Workspace](Agent-Workspace)

@@ -300,3 +300,4 @@ Path validation is **server-enforced**, not a frontend convenience. Even a direc
 - **[Red Zone](Red-Zone#graph-toolbar)** — the toolbar where the folder icon lives.
 - **[Pentest Reports](Pentest-Reports)** — agent-drafted reports usually originate as `notes/draft-report.md` before export.
 - **[Project Settings Reference](Project-Settings-Reference)** — every configurable parameter, including the tool-phase matrix that gates which `fs_*` and `job_*` tools are available in each phase.
+- **[Anatomy of a Think Step](Anatomy-of-a-Think-Step)** — where the workspace layout block (and the live `uploads/` listing) sits in the agent's system prompt, section by section.
