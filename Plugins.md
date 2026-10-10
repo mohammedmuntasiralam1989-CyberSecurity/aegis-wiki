@@ -63,7 +63,8 @@ Click **Uninstall** and choose:
 
 - **Keep its data** (the default): the code is removed; the plugin's data and the skill versions
   it produced stay unused, and come back if you install it again (RedAmon asks whether to
-  restore those versions).
+  restore those versions). To delete them later, click **Delete kept data** on the plugin's
+  card: it asks for the same export download and typed id.
 - **Delete all data for every user and project**: first download the export of the plugin's
   data, then type the plugin's id. This cannot be undone.
 
