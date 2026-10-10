@@ -17,7 +17,8 @@ RedAmon uses **agent skills** to guide the AI agent through specific exploitatio
    - [Enabling Skills per Project](#enabling-skills-per-project)
 3. [How Classification Works](#how-classification-works)
    - [Classification Badge](#classification-badge)
-4. [Built-in Skills](#built-in-skills)
+4. [Plugin skill versions](#plugin-skill-versions)
+5. [Built-in Skills](#built-in-skills)
    - [CVE (MSF)](#cve-msf)
    - [SQL Injection](#sql-injection)
    - [Cross-Site Scripting (XSS)](#cross-site-scripting-xss)
@@ -710,6 +711,45 @@ When no skill (built-in or user) matches the request, the classifier generates a
 The agent uses all available tools generically without a mandatory workflow. The ReAct reasoning loop handles these based on the LLM's general knowledge.
 
 > **Tip**: Instead of relying on the unclassified fallback, consider **uploading a user skill** for your technique. A custom `.md` file with specific tool commands and workflow steps will produce significantly better results than the generic fallback.
+
+---
+
+## Plugin skill versions
+
+When the optional [plugin platform](Plugins) is on, an installed plugin that holds the
+`override:skill.text` permission can propose a different wording for a **built-in** skill's
+prompt. Nothing changes until a person approves it, and the factory text keeps running until
+then. This is separate from user skills: it rewords a skill RedAmon already ships, rather than
+adding a new one.
+
+**Where you review a proposal.** A plugin surfaces a proposal in the chat gear menu (its own
+item) or from a project's **Agent Skills** settings, where each built-in skill with a proposal
+shows an **N pending** link. Opening it shows, side by side, the skill's current text and the
+proposed text, one tab per changed part, with the lines that moved data out, named a web
+address, or asked the agent to relax a scope or confirmation flagged for you to read. You
+**Approve**, **Reject**, or close and decide later.
+
+- An approved proposal becomes **version N** of that skill for the scope you chose (your account,
+  or one project). The agent follows it from the next message or resume; a run already going
+  keeps the text it started with.
+- A version applies only while the plugin that made it is installed, enabled and still holds the
+  permission. When it does not, the skill shows "not applied" with the reason and the factory
+  text runs.
+
+**Managing versions.** The **Versions** button on a skill (in Agent Skills settings, or the
+"Skill versions" gear-menu item) lists the factory text and every approved version, with
+**View** (a read-only before/after against the factory), **Reset to factory**, and **Delete**
+for old versions. Version numbers are never reused, so after a deletion or reset the list can
+skip a number. **Reset to factory** on a project makes the project follow your account's version
+of that skill, or the factory text if you have none.
+
+**Who decides.** Only the owner of the scope — you, for your account; the project's owner, for a
+project version — or an administrator acting as them. A RedAmon update that changes a skill's
+factory text marks the affected versions "stale"; the factory text runs until you **Review
+again**, which shows both the factory change and the version's own change.
+
+Plugin skill versions and plugin data are **not** included in a project export or import: they
+belong to a plugin installation.
 
 ---
 
