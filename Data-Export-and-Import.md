@@ -93,6 +93,11 @@ Export an entire project as a ZIP archive for backup or migration:
    - Neo4j graph data (all nodes and relationships)
    - Artifact files (scan results JSON files)
 
+[Plugin](Plugins) data and plugin skill versions are **not** part of a project export: they
+belong to the plugin installation, not to the project. The archive's manifest lists them as
+excluded, and an import never reads plugin data. To keep a plugin's data, use **Export data** in
+the plugin's details on the Plugins page.
+
 ---
 
 ## Project Import

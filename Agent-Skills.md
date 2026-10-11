@@ -746,7 +746,8 @@ of that skill, or the factory text if you have none.
 **Who decides.** Only the owner of the scope — you, for your account; the project's owner, for a
 project version — or an administrator acting as them. A RedAmon update that changes a skill's
 factory text marks the affected versions "stale"; the factory text runs until you **Review
-again**, which shows both the factory change and the version's own change.
+again**, which shows both the factory change and the version's own change. A version that names
+a part RedAmon no longer has is stale too, and can only be deleted.
 
 Plugin skill versions and plugin data are **not** included in a project export or import: they
 belong to a plugin installation.

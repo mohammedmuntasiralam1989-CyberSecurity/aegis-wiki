@@ -49,6 +49,7 @@
 
 - [AI Model Providers](AI-Model-Providers)
 - [MCP Tool Plugins](MCP-Tool-Plugins)
+- [Plugins](Plugins)
 - [MCP Server](MCP-Server)
   - [MCP API Reference](MCP-API-Reference)
 - [Knowledge Base & Web Search](Knowledge-Base-Web-Search)
