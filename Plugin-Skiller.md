@@ -483,8 +483,8 @@ playbook, in layers:
 4. **RedAmon's own validation**, by the agent's validator, when the proposal is stored and again
    when it is approved.
 5. **Your review**, with risky lines flagged and the scope stated in plain words.
-6. **The agent re-checks at every use** and falls back to the factory text for the whole skill
-   on any doubt.
+6. **The agent re-checks at every use** and falls back to the factory text when a check
+   fails.
 
 One known limit: a short, ordinary word that also happened to be a parameter name in the
 session (for example `lang`) is allowed through, because refusing it would refuse ordinary
@@ -504,8 +504,9 @@ time the agent only reads data.
   still holds its permission**. Otherwise the version is shown as "not applied" and the factory
   text runs. It applies again when Skiller does.
 - The agent compares each part with the factory text the version was approved against, and
-  validates the text again. **On any doubt it uses the factory text for the whole skill**: never
-  half old and half new.
+  validates the text again. **When the version is stale or fails a check, it uses the factory
+  text for the whole skill**, so it never mixes two versions. A single part that fails its last
+  check once your project's values are filled in falls back to its own factory text.
 - A version **changes wording only**. The project toggles, the phase rules and the Rules of
   Engagement still decide which parts of a skill are included; a version can never switch a part
   on.

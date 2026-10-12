@@ -18,8 +18,8 @@ Plugins are not the same thing as [MCP Tool Plugins](MCP-Tool-Plugins), which co
 to the agent from Global Settings. This page is about Plugins only.
 
 - [Available plugins](#available-plugins)
-- [The Plugins page](#the-plugins-page)
 - [Requirements and first start](#requirements-and-first-start)
+- [The Plugins page](#the-plugins-page)
 - [Installing a plugin](#installing-a-plugin)
 - [Disabling, enabling, updating](#disabling-enabling-updating)
 - [Uninstalling](#uninstalling)
@@ -39,43 +39,6 @@ Each plugin has its own page with what it does, how to use it and how it works.
 
 Every plugin's source code, releases and changelog are public in
 [samugit83/redamon-plugins](https://github.com/samugit83/redamon-plugins).
-
----
-
-## The Plugins page
-
-Open **Plugins** in the top bar. Every signed-in user sees the page; only admins see the buttons
-that change something.
-
-![The Plugins page: the title with its wiki link, the catalog link, the platform version, the Official catalog badge, and the Skiller card, Ready, with its permissions, Disable, Uninstall and Details](images/plugins/plugins-01-page.png)
-
-**At the top:**
-
-- the link to the catalog repository and the **platform version** this RedAmon runs
-  (plugins declare which platform versions they work with);
-- the **catalog badge**: **Official catalog** when the catalog is signed by RedAmon's own key,
-  **Custom catalog** when it is signed by a key the server operator added (see [Install from
-  file](#install-from-file)), or **Catalog unreachable** when the server cannot download it
-  (installed plugins keep working; new installs wait);
-- a banner when the plugin runner is down (plugin actions are unavailable until it is back).
-
-**One card per plugin**, with its icon, its name and the **plugin** badge, its status, a book
-icon that opens the plugin's documentation, its description, the installed version, the
-permissions it holds, and the buttons its state allows:
-
-| Status | Meaning | Buttons (admins) |
-|---|---|---|
-| **Not installed** | Listed in the catalog, not on this host. | Install; Delete kept data, when an earlier uninstall kept its data |
-| **Ready** | Installed, enabled and running. | Disable, Uninstall, Details |
-| **Disabled** | Installed, stopped by an admin. Code and data stay. | Enable, Uninstall, Details |
-| **Failed** | Installed, but its code did not start. The card shows the reason. | Retry, Uninstall, Details |
-| **Updating…** / **Uninstalling…** | An operation is running. The old version keeps serving during an update. | none until it ends |
-| **Incompatible** | This RedAmon is outside the platform range the installed release supports. | Update, Uninstall, Details |
-| **Revoked** | The catalog withdrew the installed version, with the reason shown. | Update to a release that is not revoked, Uninstall, Details |
-
-On any installed plugin, **Update to *x.y.z*** appears when the catalog offers a newer release
-that works with this RedAmon. A plugin that has screens of its own also shows an **Open** entry, which leads to its pages under
-`/plugins/<plugin id>`.
 
 ---
 
@@ -141,6 +104,60 @@ first time it starts. Export each plugin's data first (the plugin's **Details** 
 
 ---
 
+## The Plugins page
+
+Open **Plugins** in the top bar. Every signed-in user sees the page; only admins see the buttons
+that change something.
+
+![The Plugins page: the title with its wiki link, the catalog link, the platform version, the Official catalog badge, and the Skiller card, Ready, with its permissions, Disable, Uninstall and Details](images/plugins/plugins-01-page.png)
+
+**At the top:**
+
+- the link to the catalog repository and the **platform version** this RedAmon runs
+  (plugins declare which platform versions they work with);
+- the **catalog badge**, about the catalog this server downloads (below);
+- a banner when the plugin runner is down, not configured, or out of date for this RedAmon (then
+  `./redamon.sh up` rebuilds it). Plugin actions are unavailable until it is back; approved
+  skill versions keep applying;
+- a **Plugin pages** list, when an installed plugin has screens of its own, with an **Open**
+  button for each. Every user sees it, and an entry shows only while its plugin is enabled and
+  running.
+
+| Catalog badge | Meaning |
+|---|---|
+| **Official catalog** | Signed by RedAmon's own key. |
+| **Custom catalog** | Signed by a key the server operator added in `PLUGINS_EXTRA_TRUSTED_KEYS`. |
+| **Catalog unreachable** | The server could not download it. |
+| **Catalog invalid** | Its signature or its content did not pass the checks. |
+| **Catalog not trusted** | Signed by a key this RedAmon does not trust. |
+
+When the catalog cannot be used, installed plugins keep working, the catalog's other plugins are
+not listed, and an admin can still use [Install from file](#install-from-file).
+
+**One card per plugin**, with its icon, its name and the **plugin** badge, its status, a book
+icon that opens the plugin's documentation, its description, the installed version, the
+permissions it holds, and the buttons its state allows:
+
+| Status | Meaning | Buttons (admins) | Its skill versions apply? |
+|---|---|---|---|
+| **Not installed** | Listed in the catalog, not on this host. | Install; **Delete kept data** when an earlier uninstall kept its data | No |
+| **Installing…** / **Uninstalling…** | An operation is running. | none until it ends | No |
+| **Ready** | Installed, enabled and running. | Disable, Uninstall, Details | Yes |
+| **Updating…** | An update or a rollback is running. Its actions are paused; its menu items stay. | none until it ends | Yes |
+| **Disabled** | Installed, stopped by an admin. Code and data stay. | Enable, Uninstall, Details | No |
+| **Failed** | Installed, but its code did not start. The card shows the reason. RedAmon retries it on its own about every five minutes. | Retry, Uninstall, Details | No |
+| **Incompatible** | This RedAmon is outside the platform range the installed release supports. | Uninstall, Details | No |
+| **Revoked** | The catalog withdrew the installed version; the reason is shown to everyone. | Uninstall, Details | No |
+
+On any installed plugin, **Update to *x.y.z*** appears when the catalog offers a newer release
+that works with this RedAmon: that is how an Incompatible or Revoked plugin comes back.
+
+Users who are not admins see the same cards without buttons, with plainer status words:
+**Installed** for Ready, **Unavailable** for Failed, **Needs an update** for Incompatible. They
+do not see failure reasons.
+
+---
+
 ## Installing a plugin
 
 1. Open **Plugins** and find the plugin's card. The page shows whether the catalog is the
@@ -149,7 +166,7 @@ first time it starts. Export each plugin's data first (the plugin's **Details** 
    and where its code runs. Read it: you grant these permissions once, for every user of this
    RedAmon.
 3. Tick **I have read what this plugin may do, and I allow it for every user of this RedAmon**,
-   then click **Install**.
+   then click **Install *x.y.z*** (the button names the version).
 4. The card shows **Ready** when the plugin runs, or **Failed** with the reason.
 
 ![The consent prompt for Skiller 1.0.0: Read chat sessions, Use a language model and Propose agent instructions, each with what it allows, the note that the code runs isolated in the plugin runner, and the consent checkbox](images/plugins/plugins-02-install-consent.png)
@@ -159,16 +176,17 @@ The permissions a plugin can ask for:
 | Permission | What it allows |
 |---|---|
 | **Read chat sessions** | The plugin reads the agent chat sessions it is run on, **including their target data**: hostnames, addresses, findings, tool output and the messages you wrote. RedAmon masks credential-shaped values (keys, tokens, cookies, private keys) first. |
-| **Use a language model** | The plugin sends prompts to a language model through RedAmon, on the model each user picks for it in [Models by feature](Global-Settings#models-by-feature) and that user's provider account. The plugin never sees an API key. Its calls count against its own daily limit. |
+| **Use a language model** | The plugin sends prompts to a language model through RedAmon, on the model each user picks for it in [Models by feature](Global-Settings#models-by-feature) and that user's provider account. The plugin never sees an API key. Its calls count against its own daily limit. With **Read chat sessions** too, what it sends can include target data from those sessions. |
 | **Propose agent instructions** | The plugin proposes new text for the agent's built-in skills. A proposal changes nothing until a person reviews the difference and approves it, and approved text can be reset to the factory version at any time. See [Agent Skills → Plugin skill versions](Agent-Skills#plugin-skill-versions). |
 
 Every plugin may also keep **its own data**, which needs no permission: it cannot see any other
 plugin's data or any RedAmon table.
 
-RedAmon installs the newest release of the plugin that works with its own version. The archive
-is checked before anything is written: the catalog's signature, the archive's checksum, and
-what the archive contains. A refused install changes nothing except the reason shown on the
-card. The checks are described in [The signed catalog](#the-signed-catalog-how-redamon-knows-a-plugin-is-genuine).
+RedAmon installs the newest release of the plugin that works with its own version and that the
+catalog has not revoked. The archive is checked before any file is written: the catalog's
+signature, the archive's checksum, and what the archive contains. A refused install changes
+nothing except the reason shown on the card. The checks are described in [The signed
+catalog](#the-signed-catalog-how-redamon-knows-a-plugin-is-genuine).
 
 ### Install from file
 
@@ -184,10 +202,11 @@ The same checks apply as for a download, so a file install is as safe as one fro
 Once the archive and the catalog are chosen, the dialog shows which plugin and version they are
 and the permissions it asks for, for your consent. A catalog signed with a key that is not
 RedAmon's own is accepted only when the server operator added that key to
-`PLUGINS_EXTRA_TRUSTED_KEYS`, and the page then shows **Custom catalog**. The three files
-together may be up to 10 MiB; a larger plugin installs from the catalog. An archive of a plugin
-that is already installed updates it: the dialog says so, marks the permissions it adds and
-warns when its data moves to a new format.
+`PLUGINS_EXTRA_TRUSTED_KEYS`. The three files together may be up to 10 MiB; a larger plugin
+installs from the catalog. An archive of a plugin that is already installed updates it: the
+dialog says so, marks the permissions it adds and warns when its data moves to a new format. It
+must be a newer version than the installed one; to go back to an older one, use **Roll back**
+in Details.
 
 ---
 
@@ -197,9 +216,13 @@ warns when its data moves to a new format.
   versions it produced stop applying from the next agent message. Its code and data stay, so
   **Enable** brings everything back. **Retry** on a failed plugin tries to start it again.
 - **Update** appears when a newer release is available. If it asks for new permissions, the
-  prompt marks them and you consent again. The old version keeps working while the update
-  runs. If the update moves the plugin's data to a new format and the new release ships no way
-  back, you will not be able to roll back afterwards; the prompt warns you.
+  prompt marks them and you consent again. While the update runs, the plugin's actions are
+  paused for a moment, its menu items stay and its approved skill versions keep applying. If the
+  update fails, the old version stays active. Updating a disabled plugin leaves it
+  disabled.
+- **When an update moves the plugin's data to a new format**, the prompt warns you that a later
+  rollback works only if the new release ships a way back. After the update, **Details →
+  Rollback** tells you whether a rollback is possible.
 - **Details** (admins) opens a panel with everything RedAmon knows about the installed plugin.
 
 ![The details panel of Skiller: versions on disk (1.0.0 active), granted permissions, data used (0 of 10,000 rows, 0.0 MB of 50.0 MB), approved skill versions (2 applied), rollback, Export data, and the last 200 lines of its log](images/plugins/plugins-04-details.png)
@@ -208,11 +231,11 @@ warns when its data moves to a new format.
 |---|---|
 | **Versions on disk** | The active version, and the previous one when it is kept for a rollback. |
 | **Granted permissions** | What the admin allowed at install or at the last update. |
-| **Data** | How much of its data quota the plugin uses: by default 10,000 rows and 50 MB per plugin, at most 2,000 rows per user or project, and 1 MB per value. |
+| **Data** | The rows and megabytes the plugin stores, against its caps (10,000 rows and 50 MB by default). Two further caps are not shown here: 2,000 rows per user or project, and 1 MB per value. |
 | **Approved skill versions** | How many skill versions this plugin produced that apply now. |
-| **Rollback** | **Roll back** to the previous version, when one is on disk and its data can go back. |
+| **Rollback** | **Roll back** to the previous version, or why it is not possible: no previous version on disk, the previous version was revoked or needs another RedAmon, or the data moved forward and the release ships no way back. |
 | **Export data** | A JSON download of everything the plugin stores, for every user and project. |
-| **Log** | The last 200 lines the plugin's code wrote, with a refresh button. The first place to look when an action fails. |
+| **Log** | The last 200 lines from the plugin and from the runner about it (for example `worker started`), with a refresh button. The first place to look when an action fails. |
 | **Last error** | Shown when the last operation or start failed. |
 
 ---
@@ -224,8 +247,9 @@ Click **Uninstall** and choose:
 - **Keep its data** (the default): the code is removed; the plugin's data and the skill versions
   it produced stay, unused, and come back if you install it again (RedAmon asks whether to
   restore those versions).
-- **Delete all data for every user and project**: everything the plugin stored and every skill
-  version it produced is deleted, for everyone. This cannot be undone.
+- **Delete all data for every user and project**: everything the plugin stored, every skill
+  version it produced, and every user's model choice for it in Models by feature are deleted,
+  for everyone. This cannot be undone.
 
 Whichever you choose, the agent goes back to the factory text of every skill the plugin changed
 from its next message.
@@ -236,7 +260,8 @@ Deleting a plugin's data needs two deliberate steps, and the delete button stays
 **both** are done:
 
 1. **Click "Download the export of its data first"**. Your browser downloads the JSON export,
-   the only copy that survives the deletion.
+   the only copy that survives the deletion. The download counts for one hour: if more time
+   passes before you delete, download it again.
 2. **Type the plugin's id** (for example `skiller`) in the box.
 
 The same two steps apply to **Delete kept data**, the button on the card of a plugin that was
@@ -245,7 +270,8 @@ uninstalled with its data kept.
 ![The Delete the kept data of Skiller dialog: the warning, the Download the export of its data first link, the box to type skiller to confirm, and the Delete kept data button](images/plugins/plugins-05-delete-kept-data.png)
 
 While a plugin is uninstalled with its data kept, **Reset to factory** on its skill versions
-still works: you do not need to reinstall it to clear them.
+still works: you do not need to reinstall it to clear them. Reinstalling an **older** release
+over data a newer release left is refused: export, then delete the kept data, to go back.
 
 ---
 
@@ -255,11 +281,16 @@ still works: you do not need to reinstall it to clear them.
   versions that were already approved keep applying.
 - If the webapp stops in the middle of an install, update or uninstall, RedAmon finishes or
   undoes it on its own, usually within a quarter of an hour.
-- If the catalog revokes the installed version, within about ten minutes the plugin stops, its
-  approved skill versions stop applying, and its card shows the reason. Update it when the card
-  offers a release that is not revoked, or uninstall it.
-- If a plugin action fails, the message comes from the plugin. An admin finds the details in the
-  plugin's log (**Details** on its card).
+- If the catalog revokes the installed version, the plugin stops at the next check after the
+  new catalog reaches this server (about eleven minutes at worst), its approved skill versions
+  stop applying, and its card shows the reason. **Enable** is refused while it is revoked.
+  Update it when the card offers a release that is not revoked, roll it back in Details if the
+  previous version is not revoked too, or uninstall it.
+- If a plugin action fails, the message usually comes from the plugin; messages about the plugin
+  runner come from RedAmon. An admin finds the details in the plugin's log (**Details** on its
+  card).
+- The repairs, retries and catalog checks above run from the recon orchestrator's timer. While
+  the recon orchestrator is stopped, they wait.
 - If a plugin shows **Incompatible** after a RedAmon update, the new RedAmon is outside the
   platform range that release supports. Update the plugin when the catalog offers a compatible
   release.
@@ -302,10 +333,10 @@ flowchart TB
   only that plugin's folder into an archive, records the archive's SHA-256 checksum in the
   catalog, raises the catalog's serial number and signs it. Nothing is published until the
   repository owner approves the release.
-- **Installing downloads one archive**, never the whole repository, into a Docker volume of its
-  own. RedAmon's git checkout, images and database schema do not change, so installing a plugin
-  needs no rebuild and no RedAmon update, and `./redamon.sh update` leaves installed plugins
-  alone.
+- **Installing downloads one archive**, never the whole repository, into the plugin's own folder
+  on a shared Docker volume. RedAmon's git checkout, images and database schema do not change,
+  so installing a plugin needs no rebuild and no RedAmon update, and `./redamon.sh update`
+  leaves installed plugins alone.
 - **A plugin improves without a RedAmon release**: its author publishes a new version, and an
   admin clicks **Update**.
 
@@ -334,9 +365,10 @@ flowchart TB
         PM["Plugin Manager<br/>Plugins page, lifecycle"]
         UI["UI host<br/>draws plugin screens and menus"]
         GW["Gateway<br/>checks every plugin call"]
+        ST["project settings<br/>sent to the agent"]
     end
     VOL[("plugins volume")]
-    PX["plugin-gateway proxy<br/>passes two route prefixes only"]
+    PX["plugin-gateway proxy<br/>passes plugin routes only"]
     subgraph RUN["Plugin Runner · untrusted · no internet"]
         SUP["supervisor"]
         WK["one worker process<br/>per plugin version"]
@@ -346,13 +378,14 @@ flowchart TB
     CAT -- "download, verify" --> PM
     PM -- "writes" --> VOL
     VOL -- "read-only" --> WK
-    UI -- "run an action" --> PX
+    UI -- "run an action,<br/>with a fresh call token" --> PX
     PX --> SUP --> WK
     WK -- "SDK calls with a call token" --> PX
     PX --> GW
     GW -- "model calls" --> AG
     GW -- "sessions, plugin data, proposals" --> DB
-    DB -. "approved skill versions,<br/>read as data each turn" .-> AG
+    DB -- "approved skill versions" --> ST
+    ST -. "every turn" .-> AG
 ```
 
 | Part | Where it runs | What it does |
@@ -360,11 +393,11 @@ flowchart TB
 | **Plugin Manager** | the webapp | The Plugins page: reads and verifies the catalog, installs, updates, rolls back and uninstalls, and repairs anything an interrupted operation left. The only writer of the plugins volume. |
 | **Plugins volume** | a Docker volume | The installed code, one folder per plugin version. Read-write for the Manager, read-only for the runner. Never inside RedAmon's git checkout. |
 | **Plugin Runner** | its own container, `plugin-runner` | Runs plugin code: a supervisor and one worker process per plugin version. |
-| **plugin-gateway proxy** | its own small container | The only path between the runner and the webapp. Passes the Gateway's routes and the runner's list of what to run, nothing else. |
+| **plugin-gateway proxy** | its own small container | The only path between the runner and the webapp. From the runner it passes only the Gateway's routes and the list of what to run; from the webapp, only the runner's own control routes. |
 | **Gateway** | webapp routes under `/api/plugin-gateway/v1/` | Serves every call plugin code makes, and checks each one. |
 | **UI host** | the webapp | Draws plugin menu items and screens from their descriptions. |
-| **Agent** | the agent container | Makes model calls on a plugin's behalf with the user's key, and reads approved skill versions as data. It never calls plugin code. |
-| **Plugin tables** | Postgres | Installs, plugin data, skill-version proposals and the platform's own state. Created once with RedAmon; a plugin never adds one. |
+| **Agent** | the agent container | Makes model calls on a plugin's behalf with the user's key, and receives approved skill versions inside the project settings the webapp sends it each turn. It never calls plugin code. |
+| **Plugin tables** | Postgres | Installs, plugin data, skill versions (proposed and approved) and the platform's own state. Created once with RedAmon; a plugin never adds one. |
 
 ### Where plugin code runs: the Plugin Runner
 
@@ -380,12 +413,16 @@ Plugin code is downloaded from another repository and runs inside a security too
 - **No way out.** The runner sits alone on an internal Docker network with no route to the
   internet, no published port and no address on the host. Its only neighbour is the proxy, which
   is not on the network where Postgres, Neo4j, the agent and the Kali sandbox listen.
-- **One process per plugin version.** Each worker runs under its own user id, starts with an
-  empty environment, and has memory, CPU and process limits. A timeout kills the worker, so a
-  hung action really stops. Two versions of one plugin (old and new during an update) are just
-  two workers.
+- **One process per plugin version.** Each worker runs under its own user id, starts with a
+  minimal environment (a path, the locale, the Gateway's address) and none of the runner's
+  variables or secrets, and has its own memory, process-count and file limits at a lower
+  priority. CPU is capped for the runner container as a whole. A timeout kills the worker, so a
+  hung action really stops; other actions running in that worker at that moment (up to four at
+  once) end with it. Two versions of one plugin (old and new during an update) are just two
+  workers.
 - **Only what the plugin brings.** A worker sees Python 3.11's standard library, the platform's
-  SDK and the plugin's own bundled pure-Python libraries, never the runner's own packages.
+  SDK and the plugin's own bundled libraries (pure Python by convention), never the runner's own
+  packages.
 
 ### How plugin code reaches RedAmon: the SDK and the Gateway
 
@@ -394,11 +431,16 @@ HTTP requests to the **Gateway**. All the checks happen in the Gateway, so a plu
 the SDK and sends raw requests gains nothing.
 
 Every time a user runs a plugin action, the webapp creates a short-lived **call token** bound to
-the plugin, its version, the **user**, the **project** and, when the action was started from a
-chat, that one **session**. The token dies with the action (or the background job), and makes at
-most 600 calls by default. On **every** call, the Gateway checks again that the token is valid,
-that the plugin is still enabled, ready and not revoked, that the admin granted the permission
-the call needs, and that the user may access that project and session.
+the plugin, its version, the **user**, the **project** when there is one and, when the action
+was started from a chat, that one **session**. The token dies with the action (or the
+background job), and makes at most 600 calls by default. On **every** call, the Gateway checks
+again that:
+
+- the token is valid and its action or job is still running;
+- the plugin is still enabled, ready, not revoked, and running the token's version (so an update
+  cuts off the old version's tokens);
+- the permission the call needs is both declared by the plugin and granted by the admin;
+- the user still exists, owns the project, and the session belongs to that user and project.
 
 | SDK call | Needs | What the Gateway does |
 |---|---|---|
@@ -414,7 +456,8 @@ Three choices shape these calls:
   target hostnames, addresses and findings stay readable, because a transcript without them is
   useless and automatic anonymisation of free text is not reliable. That is why the consent
   prompt says plainly that the plugin's code sees target data, and why it matters that the code
-  comes only from the signed catalog and has no way to send anything out.
+  comes only from the signed catalog and has no way to send anything out, except, with **Use a
+  language model**, to the model the user picked.
 - **The user picks the model, not the plugin.** Each plugin that uses a model gets its own tile
   in [Models by feature](Global-Settings#models-by-feature). Its calls have their own daily limit
   per user (100 by default, `PLUGIN_LLM_DAILY_CALL_CAP`), so a plugin cannot use up the budget of
@@ -430,18 +473,20 @@ purpose:
 
 | Extension point | What a plugin can add |
 |---|---|
-| Plugin pages (`nav`) | An **Open** entry on its card and its own pages under `/plugins/<plugin id>`. Never a new item in the top bar, which keeps one Plugins button however many plugins you install. |
-| Chat actions (`chat.session.actions`) | Items in the chat's gear menu, in a group named after the plugin with the **plugin** badge. Each item runs an action on that chat session, or opens a RedAmon screen such as the skill versions window. |
+| Plugin pages (`nav`) | An **Open** entry in the Plugin pages list at the top of the Plugins page, and its own pages under `/plugins/<plugin id>`. Never a new item in the top bar, which keeps one Plugins button however many plugins you install. |
+| Chat actions (`chat.session.actions`) | Items in the chat's gear menu, in a group named after the plugin with the **plugin** badge, usable once the chat has started. Each item runs an action on that chat session, or opens the skill versions window (the only RedAmon screen a plugin can open). |
 | Skill rows (`project.skills.row`) | A control next to each built-in skill in a project's Agent Skills settings. |
 | Skill text (`skill.text`) | A new version of a built-in skill's instructions, as a **proposal** a person must approve. The most sensitive point, because it changes what the agent reads. |
 
 **The skill-text point, in short.** A proposal is validated by the agent's own rules before it is
 stored and again at approval: placeholders intact, size limits, no invisible characters, nothing
 that imitates the scope guardrail or the Rules of Engagement. It applies only after the owner of
-the scope (you for your account, the project owner for one project) or an admin approves it.
-The agent reads approved versions as data at the start of every turn, re-checks them, and falls
-back to the factory text for the whole skill on any doubt, or when the plugin that made the
-version is disabled, uninstalled or revoked. A version can change wording, never switch a part
+the scope (you for your account, the project owner for one project), or an admin acting as that
+owner, approves it. The agent receives approved versions with its settings at the start of every
+turn and re-checks them. When a version is stale or fails a check, or when the plugin that made
+it is disabled, uninstalled or revoked, the agent uses the factory text for the whole skill. A
+single part that fails its last check once the project's values are filled in falls back to its
+own factory text. A version can change wording, never switch a part
 of a skill on that the project's settings leave out. The review window, the versions window and
 **Reset to factory** are RedAmon's own screens, so they work even when the plugin is gone.
 Details: [Agent Skills → Plugin skill versions](Agent-Skills#plugin-skill-versions).
@@ -458,12 +503,15 @@ empty state. Plugin content is drawn defensively:
 - links to outside sites open through a confirmation page that shows the full address;
 - icons come from a fixed list, and every plugin contribution carries the **plugin** badge, so a
   plugin button cannot pass itself off as a RedAmon button;
-- plugin pages run under a strict Content Security Policy, and plugin routes refuse cross-site
-  requests.
+- plugin pages under `/plugins` run under a Content Security Policy that keeps scripts, images,
+  connections and forms on RedAmon's own address; elsewhere (the chat's gear menu, project
+  settings) escaping and the image-free Markdown view protect you; plugin routes refuse
+  cross-site requests.
 
 ### What a plugin can and cannot change
 
-A plugin reaches RedAmon through four channels only, and all four are data:
+A plugin can **change** things through four channels only, and all four are data (reading a
+session, with its permission, changes nothing):
 
 | Channel | What it changes | Bound by |
 |---|---|---|
@@ -485,7 +533,7 @@ RedAmon created four plugin tables once, when the platform shipped. No plugin ev
 |---|---|
 | Plugin installs | One row per plugin on this RedAmon: whether an admin enabled it, its status, its active and previous versions, the permissions granted, a copy of its manifest, and the catalog entry it was installed from. The source of truth that everything else follows. |
 | Plugin data | Everything plugins store, as JSON rows owned by a user or a project, with a quota per plugin. When a user or a project is deleted, its rows go with it. |
-| Plugin overrides | Skill-text proposals and versions, with their approval state and the checksum of the factory text they were made against. |
+| Plugin overrides | Skill versions, proposed and approved, with their approval state and the checksum of the factory text they were made against. |
 | Platform state | The highest catalog serial accepted, version counters that never go down, and the lock the repair job uses. |
 
 A plugin is installed **once for the whole RedAmon**, at one active version, and any admin
@@ -512,30 +560,33 @@ flowchart LR
   release environment (plus an offline backup); RedAmon holds only public keys, which can verify
   but never sign. Even a fully compromised RedAmon server cannot sign a catalog other
   installations accept.
-- **The keys are built into RedAmon.** The trusted public keys are code in the webapp image, not
-  a setting, so nobody who can edit the database or `.env` can make RedAmon trust their own
-  catalog. Trusting a new key is the same decision as trusting the RedAmon release that ships it.
-  The only exception is `PLUGINS_EXTRA_TRUSTED_KEYS`, an explicit opt-in by the server operator
-  that the page flags as **Custom catalog**.
+- **The keys are built into RedAmon.** The official public keys are code in the webapp image,
+  not a setting, so nobody who can edit the database can make RedAmon trust their own catalog.
+  Trusting a new official key is the same decision as trusting the RedAmon release that ships
+  it. The one way to add a key is `PLUGINS_EXTRA_TRUSTED_KEYS` in `.env`, a deliberate choice
+  of the server operator; while a catalog signed with such a key is in use, the page shows
+  **Custom catalog**.
 - **Checked byte for byte.** RedAmon verifies the signature over the catalog's exact bytes
   before reading anything in it, then checks every archive against the checksum the catalog
   pins. No transport needs to be trusted: not GitHub, a CDN, a proxy or DNS.
 - **No going back.** Every catalog carries a serial number that only grows. RedAmon remembers the
-  highest one it accepted and never uses an older catalog, so nobody can replay an old catalog
-  to hide a revocation.
-- **Revocation.** The plugin repository can revoke a released version. Within about ten minutes
-  of the new catalog, every RedAmon that runs it stops it, stops applying its skill versions and
-  shows the reason on the card.
+  highest one it accepted and never goes back to an older catalog once it has seen a newer one,
+  so nobody can replay an old catalog to hide a revocation. Catalogs do not expire: a RedAmon
+  that cannot fetch the new catalog keeps the last one it accepted, and does not learn of a
+  revocation until it can.
+- **Revocation.** The plugin repository can revoke a released version. Every RedAmon that runs
+  it stops it at its next check after the new catalog reaches it (about eleven minutes at
+  worst), stops applying its skill versions and shows the reason on the card.
 - **Safe downloads.** Archives are fetched only over HTTPS from an allowlist of hosts (GitHub's
   release storage by default), checked again on every redirect, only from public addresses, with
   size and time limits. A catalog entry can never make RedAmon fetch an internal address.
 
-**Before anything is written**, every archive passes six checks in memory: its checksum matches
-the signed catalog; it unpacks safely (no absolute paths, no `..`, no links, under the size
-limit); the `plugin.json` inside matches the catalog entry, permissions included, so the
-archive cannot ask for more than you consented to; the manifest and every screen description
-are valid; the release supports this platform version; and every extension point and building
-block it uses exists here.
+**Before any file reaches the plugins volume**, every archive passes six checks in memory: its
+checksum matches the signed catalog; it unpacks safely (no absolute paths, no `..`, no links,
+under the size limit); the `plugin.json` inside matches the catalog entry, permissions included,
+so the archive cannot ask for more than you consented to; the manifest and every screen
+description are valid; the release supports this platform version; and every extension point and
+building block it uses exists here.
 
 ### The lifecycle under the hood
 
@@ -544,18 +595,21 @@ disabled) apart from what it **observed** (ready, failed, incompatible, updating
 status change is a compare-and-swap in the database, so two admins clicking at once get one
 operation and one "plugin busy".
 
-**Install** downloads the archive, runs the checks, moves the files into place with one atomic
-rename on the volume, and then writes the database row. That database write is the moment the
-install happens: until then, nothing in RedAmon sees the new files. The worker is started last;
-if it cannot start, the plugin is installed but **Failed**, with the reason.
+**Install** first marks the plugin as installing in the database, with a ten-minute lock, then
+downloads the archive, runs the checks, moves the files into place with one atomic rename on the
+volume, and commits the install in the database. That commit is the moment the install
+happens: until then, nothing in RedAmon uses the new files, and a refused archive leaves only
+its reason on the card. The worker is started last; if it cannot start, the plugin is installed
+but **Failed**, with the reason.
 
-**Update** installs side by side, never in place: the old version keeps working until the new
-one is ready. When a release changes the shape of the plugin's data, RedAmon pauses the plugin,
-has the new version migrate a **copy** of the data, and swaps the copy in with the version
-switch in one database transaction. If anything fails, the copy is thrown away and the old
-version stays: data is never half migrated. Only the active and the previous version are kept
-on disk, for **Roll back**. A rollback over migrated data runs the plugin's own way back first;
-when a release ships none, rollback is refused and the update prompt warns you beforehand.
+**Update** installs side by side, never in place. During any update the plugin's actions are
+paused, while its menu items stay and its approved skill versions keep applying. When a release
+changes the shape of the plugin's data, the new version migrates a **copy** of the data, and
+RedAmon swaps the copy in with the version switch in one database transaction. If anything
+fails, the copy is thrown away and the old version stays: data is never half migrated. Only the
+active and the previous version are kept on disk, for **Roll back**. A rollback over migrated
+data runs the plugin's own way back first; when a release ships none, rollback is refused, and
+so it is when the previous version was revoked or needs another RedAmon.
 
 **Uninstall** stops the workers and deletes the code. What happens to the rest depends on your
 choice:
@@ -566,6 +620,7 @@ choice:
 | Its install row | kept, as not installed | deleted |
 | Its data, for every user and project | kept, unread | deleted |
 | Its skill versions | kept, not applied | deleted |
+| Every user's model choice for it | kept | deleted |
 | Its menu items and screens | gone | gone |
 | The agent | factory text from its next turn | factory text from its next turn |
 
@@ -574,13 +629,22 @@ whose data was kept finds that data, migrates it if needed, and asks whether to 
 skill versions; a version whose factory text changed meanwhile comes back for review, not
 active.
 
-**Self-repair.** Every five minutes RedAmon reconciles what should be with what is. An install,
-update or uninstall interrupted by a crash is rolled back or finished once its ten-minute lock
-expires, as the admin chose; leftover folders are removed; a plugin whose files were lost is
-downloaded again from the archive the catalog pins; a plugin outside the platform range becomes
-**Incompatible**, and comes back when it is in range again; a revoked version stops; a skill
-version whose factory text changed with a RedAmon update is marked stale and waits for a person
-to review it again.
+**Self-repair.** Every five minutes (driven by the recon orchestrator, so only while it runs)
+RedAmon reconciles what should be with what is:
+
+- an operation interrupted by a crash is taken over once its ten-minute lock expires: an
+  interrupted install is undone; an interrupted update or rollback is finished when the target
+  version is on disk and moves no data, and undone otherwise; an interrupted uninstall is
+  finished, with the admin's keep or delete choice;
+- folders no install references are removed, after a 15-minute grace period;
+- a plugin whose files were lost is downloaded again from the archive the catalog pins;
+- a **Failed** plugin is retried;
+- a plugin outside the platform range becomes **Incompatible**, and comes back when it is in
+  range again;
+- a revoked version stops;
+- a skill version whose factory text changed with a RedAmon update, or that changed a part
+  RedAmon no longer has, is marked stale;
+- expired data rows are deleted, and background jobs past their deadline fail with a timeout.
 
 ### Versions and compatibility
 
@@ -594,8 +658,9 @@ Three version numbers move independently:
 
 Adding something to the platform is a minor version and keeps every plugin working. Changing or
 removing something is a major version: plugins that do not support it become **Incompatible**
-until they publish a compatible release. RedAmon always installs the newest release whose range
-includes its own platform version.
+until they publish a compatible release. RedAmon always installs the newest release that the
+catalog has not revoked, whose range includes its own platform version, and whose permissions
+this RedAmon knows.
 
 ### Known limits
 
@@ -604,8 +669,11 @@ includes its own platform version.
   with no change for plugin authors.
 - A plugin with **Read chat sessions** sees the target data in the sessions it is run on. Its
   containment relies on the signed catalog and on having no way out, not on anonymisation.
-- Plugins cannot use compiled or system libraries that the runner image does not provide;
-  adding one is a RedAmon release.
+- Plugin code sees only the Python standard library, the SDK and its own bundled pure-Python
+  packages. Anything that needs a compiled or system library needs a new runner image, which is
+  a RedAmon release.
+- Self-repair, revocation and stale checks run from the recon orchestrator's timer: while it is
+  stopped, they wait.
 
 ---
 
