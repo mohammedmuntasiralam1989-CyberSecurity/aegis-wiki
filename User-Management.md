@@ -55,6 +55,7 @@ Admins have full control over the platform:
 - **Delete users** -- remove any user except themselves. Deleting a user also deletes all their projects, conversations, and settings.
 - **Change roles** -- promote a standard user to admin or demote an admin to standard.
 - **Access the Users page** -- the "Users" link in the header navigation is visible only to admins.
+- **Install and manage plugins** -- on the **[Plugins](Plugins)** page, install, update, enable, disable, roll back and uninstall plugins, read their logs and export their data. These actions are instance-wide (they affect every user), and RedAmon re-reads your role from the database on each one, so an admin who is demoted loses them immediately even though their login lasts up to seven days.
 
 ### Standard
 
@@ -63,6 +64,7 @@ Standard users have limited permissions:
 - **Log in** -- only if the admin has set a password for them.
 - **Use the app** -- create projects, run scans, interact with the AI agent, and view reports within their own scope.
 - **Change their own password** -- via the user dropdown > "Change Password". Requires entering the current password.
+- **Use installed plugins** -- run a plugin's actions where it appears (for example the chat's gear menu), follow their own plugin jobs, and approve, reject or reset the skill versions a plugin proposes for their own scope. Installing or removing a plugin is for admins.
 - **Cannot switch users** -- the user dropdown shows only their own name and a logout button.
 - **Cannot access user management** -- the Users page is not visible or accessible.
 

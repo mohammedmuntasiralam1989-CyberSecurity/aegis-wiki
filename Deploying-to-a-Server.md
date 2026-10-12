@@ -39,7 +39,7 @@ You need three things.
 
 ### 1. A server
 
-A **fresh Ubuntu 22.04 or 24.04** box with a public IP. You install nothing on it manually - `deploy.sh` detects and installs every prerequisite for you (Docker, nginx, certbot, the firewall, swap, and so on), and it's safe to re-run.
+A **fresh Ubuntu 22.04 or 24.04** box with a public IP. You install nothing on it manually - `deploy.sh` detects and installs every prerequisite for you (Docker Engine 28.0.0 or newer, nginx, certbot, the firewall, swap, and so on), and it's safe to re-run.
 
 RedAmon is heavy. Pick a size:
 
@@ -146,7 +146,7 @@ Still in `tooling/deploy/single-host`, run:
 
 The tool asks you to type `INIT` to confirm. This is a from-scratch build, and the wipe is **total**: it erases *every* Docker container, image, volume, and network on the server - **not just RedAmon's**. On a fresh, dedicated box that's exactly what you want; do **not** point `init` at a server that already runs other Docker workloads you care about. Once confirmed, it works through:
 
-1. **Host bootstrap** - installs Docker, nginx, certbot, the firewall, swap, and so on.
+1. **Host bootstrap** - installs Docker (upgrading an Engine older than 28.0.0), nginx, certbot, the firewall, swap, and so on.
 2. **Hardening** - locks down SSH and the host firewall.
 3. **Clone & build** - pulls the code onto the server and builds all the images. **This is the slow part: 30-60 minutes** the first time, because of the large Kali and agent images. Grab a coffee.
 4. **First admin** - creates the login account from your `.env`.
@@ -321,7 +321,7 @@ All of these run from your laptop, from the same `tooling/deploy/single-host` di
 
 > **Managing more than one instance?** Keep separate config files like `.env.prod` and `.env.staging`, and select one with `--env`, e.g. `./deploy.sh status --env staging`.
 
-> **One rule that matters:** never SSH into the server and run `docker compose up` by hand. That reloads the wrong configuration and would republish the internal ports on the public interface. Always go through `./deploy.sh`. (The same applies to `redamon.sh up dev` on the host - it hardcodes its own compose files and defeats the production overlay.)
+> **One rule that matters:** never SSH into the server and run `docker compose up` by hand. That reloads the wrong configuration and would republish the internal ports on the public interface, and it starts the webapp without its plugin network, so every plugin action fails. Always go through `./deploy.sh`. (The same applies to `redamon.sh up dev` on the host - it hardcodes its own compose files and defeats the production overlay.)
 
 ---
 
@@ -330,6 +330,8 @@ All of these run from your laptop, from the same `tooling/deploy/single-host` di
 **`./deploy.sh update` is the routine you'll use most.** It pulls the latest commit of your `REPO_BRANCH`, then rebuilds only the images that actually changed. It is **non-destructive**: all your engagement data - Postgres, Neo4j, reports, GVM feeds, embedding models - lives in named Docker volumes that survive the update untouched. Database passwords are preserved too, because RedAmon detects the existing volumes by the stable `COMPOSE_PROJECT_NAME` (which is why you must never change `APP_DIR` between runs).
 
 **What update does under the hood:** the deploy applies three small code changes to the checkout on the server at deploy time (they aren't committed to the app source): the baked single-origin WebSocket URL, a WebSocket-origin fix for CypherFix, and the Secure-cookie flip for HTTPS. Before pulling, `update` restores those files so the tree fast-forwards cleanly, runs the pull + selective rebuild, then re-applies the patches **and** rebuilds the webapp image so the single-origin URL and Secure-cookie behavior survive. Finally it re-renders the nginx config.
+
+**Docker Engine 28.0.0 or newer.** RedAmon refuses to build or start on an older engine. `./deploy.sh update` brings Docker Engine and Compose up to date itself, before the pull (the same step `init` and `harden` run, and a no-op on a current server), so a server set up on an older Docker needs nothing extra.
 
 **Rollback is manual.** There is no one-command rollback. To go back to a previous version, SSH to the server, `git reset --hard <previous-commit>` inside the `~/<APP_DIR>` checkout, then run `./deploy.sh update` from your laptop to rebuild against that commit. Because your data is in volumes, a code rollback doesn't lose engagement data - but a schema change that already migrated your database may not cleanly roll back, so treat major-version downgrades with care.
 
@@ -343,7 +345,7 @@ You don't need this to deploy, but it demystifies what the one command is doing.
 
 **`deploy.sh` is a thin remote driver around RedAmon's own `redamon.sh`.** It doesn't reimplement RedAmon - it prepares a bare host, gets the repo onto it, and drives `redamon.sh install`/`update` over SSH, then wraps the result in the internet-facing security layer (nginx + TLS + firewall + hardening) that `redamon.sh` deliberately omits because RedAmon is designed to run local-only. It never edits `redamon.sh`; it steers it through four channels: the subcommand, CLI flags on `install`, exported environment variables, and keys appended to the server-side application `.env`.
 
-**The host is bootstrapped dynamically.** On `init` (and `harden`), the deploy runs a detect-and-install matrix - each item is probed and installed only if missing or too old, idempotently: base packages (git, openssl, curl, jq, expect…), **Docker Engine + Compose v2 from Docker's official repo** (purging any old `docker.io`/v1 compose first), the docker service and group membership, nginx, certbot (only when Let's Encrypt is used), ufw, fail2ban, unattended-upgrades, a swapfile sized at `SWAP_PCT` of RAM (any host size), optional Docker DNS, and raised inotify limits. Nothing is assumed to be pre-installed, which is why you can point it at a stock Ubuntu image.
+**The host is bootstrapped dynamically.** On `init` (and `harden`; `update` runs only its Docker step, before the pull), the deploy runs a detect-and-install matrix - each item is probed and installed only if missing or too old, idempotently: base packages (git, openssl, curl, jq, expect…), **Docker Engine + Compose v2 from Docker's official repo** (installed or upgraded when the Engine is older than 28.0.0 or Compose older than 2.24, purging any old `docker.io`/v1 compose first; the bootstrap stops if either is still too old afterwards, because RedAmon's plugin networks need Engine 28.0.0 and the prod overlay needs Compose 2.24), the docker service and group membership, nginx, certbot (only when Let's Encrypt is used), ufw, fail2ban, unattended-upgrades, a swapfile sized at `SWAP_PCT` of RAM (any host size), optional Docker DNS, and raised inotify limits. Nothing is assumed to be pre-installed, which is why you can point it at a stock Ubuntu image.
 
 **nginx runs on the host, not in a container, and only at the edge.** It listens on 80/443 and reverse-proxies to two loopback backends: the **webapp** (`127.0.0.1:3000`, serving `/` and `/api/*`) and the **agent** (`127.0.0.1:8090`, serving *only* the four `/ws/*` WebSocket paths - never any agent REST route). It is **not** a middlebox between containers: all internal service-to-service traffic (webapp ↔ agent ↔ orchestrator ↔ databases ↔ Kali) flows directly over the Docker bridge networks and never passes through nginx. That's the whole reason only port 443 needs to be public - the browser reaches the agent's WebSockets at `wss://<domain>/ws/…` on 443, and nginx forwards them to `127.0.0.1:8090` internally.
 
@@ -377,7 +379,7 @@ You don't need to understand the internals, but it helps to know why the "open o
 - **A logged-in-session requirement** on the agent's live connections, on top of a signed-ticket check in the app itself.
 - **A hardened edge** - modern TLS only, strict security headers, brute-force rate-limiting on the login endpoint, and stripping of any headers a client might use to fake its identity.
 - **A hardened host** - firewall, fail2ban, automatic security updates, and key-only SSH.
-- **A secrets check** that refuses to build if any password or key is left at a default or weak value.
+- **A secrets check** that fails the deploy if any password or key, the two plugin platform secrets (`PLUGIN_RUNNER_KEY`, `PLUGIN_CALL_TOKEN_SECRET`) included, is unset, left at a default, or shorter than 24 characters.
 
 The one thing the tool can't do for you is your **cloud provider's firewall**. Docker can sometimes bypass the host firewall, so your Security Group / NSG is the reliable outer boundary. That's why [Step 1](#step-1-open-the-right-ports-on-your-cloud-firewall) matters: open only 443, 80, and 22.
 

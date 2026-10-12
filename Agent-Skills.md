@@ -716,11 +716,11 @@ The agent uses all available tools generically without a mandatory workflow. The
 
 ## Plugin skill versions
 
-When the optional [plugin platform](Plugins) is on, an installed plugin that holds the
-`override:skill.text` permission can propose a different wording for a **built-in** skill's
-prompt. Nothing changes until a person approves it, and the factory text keeps running until
-then. This is separate from user skills: it rewords a skill RedAmon already ships, rather than
-adding a new one.
+An installed [plugin](Plugins) that holds the `override:skill.text` permission can propose a
+different wording for a **built-in** skill's prompt. Nothing changes until a person approves
+it, and the factory text keeps running until then. The first such plugin is [Skiller](Plugin-Skiller), which writes these proposals from
+your finished chat sessions. This is separate from user skills: it rewords a skill RedAmon
+already ships, rather than adding a new one.
 
 **Where you review a proposal.** A plugin surfaces a proposal in the chat gear menu (its own
 item) or from a project's **Agent Skills** settings, where each built-in skill with a proposal

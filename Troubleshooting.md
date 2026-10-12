@@ -10,7 +10,15 @@ Common issues and their solutions when running RedAmon.
 
 ## Operating System Compatibility
 
-RedAmon is fully Dockerized and runs on **any OS** that supports Docker and Docker Compose v2+. Below are common OS-specific issues and their fixes.
+RedAmon is fully Dockerized and runs on **any OS** that supports **Docker Engine 28.0.0 or newer** and Docker Compose v2+. Check the engine with `docker version --format '{{.Server.Version}}'`. Below are common issues and their fixes.
+
+### Every OS
+
+| Problem | Cause | Fix |
+|---------|-------|-----|
+| `RedAmon needs Docker Engine 28.0.0 or newer; this host runs <version>.` | The Docker Engine is older than 28.0.0. The plugin platform's isolated networks need a feature that older engines do not have, so `./redamon.sh install`, `update` and `up` stop before building anything | [Upgrade Docker Engine](https://docs.docker.com/engine/install/) (on macOS and Windows, update Docker Desktop), then run the command again. If `update` stopped after its pull, running `./redamon.sh update` again finishes it; until then `./redamon.sh up` warns that some images may be older than the code |
+| `Could not read the Docker Engine version. Is the Docker daemon running?` | The Docker daemon is not running or not reachable | Start Docker (`sudo systemctl start docker`, or open Docker Desktop), then check with `docker version` |
+| `The plugin platform cannot run on this host: <reason>.` | A check that runs before any RedAmon service is started or recreated failed. The reason names it: a weak or missing secret (`INTERNAL_API_KEY`, `PLUGIN_RUNNER_KEY`, `PLUGIN_CALL_TOKEN_SECRET`), an old Docker Engine, a plugin runner image that does not build, or Docker refusing the plugin networks, volume or containers | For a secret, delete its line from `.env` and run the command again: `./redamon.sh` generates a new value. For an old engine, upgrade Docker. For the runner image or the plugin networks, run the command the reason names. See [Plugins → Requirements and first start](Plugins#requirements-and-first-start) |
 
 ### Linux
 

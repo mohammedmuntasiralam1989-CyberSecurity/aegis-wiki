@@ -14,6 +14,8 @@ For installation instructions, environment setup, build commands, and first laun
 
 RedAmon is fully Dockerized and runs on Linux, macOS, and Windows. A few platform-specific notes before you install:
 
+**Every platform needs Docker Engine 28.0.0 or newer and Docker Compose v2.** Check with `docker version --format '{{.Server.Version}}'` and `docker compose version`. On an older engine, `./redamon.sh install`, `update` and `up` stop before building anything, with `RedAmon needs Docker Engine 28.0.0 or newer; this host runs <version>.`: the networks of RedAmon's [plugin platform](Plugins#requirements-and-first-start) use a Docker feature that older engines do not have. On macOS and Windows the engine comes with Docker Desktop: if the check shows an older one, update Docker Desktop.
+
 ### Linux
 
 The reference platform. Native Docker Engine is supported and recommended. Make sure your user is in the `docker` group (`sudo usermod -aG docker $USER`, then log out and back in).

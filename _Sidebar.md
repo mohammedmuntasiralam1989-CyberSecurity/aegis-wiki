@@ -49,7 +49,6 @@
 
 - [AI Model Providers](AI-Model-Providers)
 - [MCP Tool Plugins](MCP-Tool-Plugins)
-- [Plugins](Plugins)
 - [MCP Server](MCP-Server)
   - [MCP API Reference](MCP-API-Reference)
 - [Knowledge Base & Web Search](Knowledge-Base-Web-Search)
@@ -64,6 +63,11 @@
   - [Muted Nodes](Muted-Nodes)
   - [Multi mute](Muted-Nodes#multi-mute)
 - [Rules of Engagement (RoE)](Rules-of-Engagement)
+
+**Plugins**
+
+- [Plugin Platform](Plugins)
+- [Skiller](Plugin-Skiller)
 
 **HackLab**
 

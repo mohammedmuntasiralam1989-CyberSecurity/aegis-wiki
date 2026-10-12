@@ -6,7 +6,7 @@
 
 The **MCP Tool Plugins** section in Global Settings lets you plug any Model-Context-Protocol (MCP) server into RedAmon's agent — Shodan, GitHub, Burp, your own internal tools — without editing code, rebuilding containers, or running database migrations. Each MCP server you add becomes a *tool plugin* that extends the agent's tool arsenal. Add one in two clicks via Quick Add presets or a manual form. The tools the plugin exposes are auto-injected into the agent's system prompt and become available in every project's Tool Matrix.
 
-> **Not the same as [Plugins](Plugins)**: RedAmon Plugins are optional features installed from the signed plugin catalog on the **Plugins** page (off by default). MCP Tool Plugins, on this page, are MCP servers you connect to the agent from Global Settings.
+> **Not the same as [Plugins](Plugins)**: RedAmon Plugins are optional features an admin installs from the signed plugin catalog on the **Plugins** page. MCP Tool Plugins, on this page, are MCP servers you connect to the agent from Global Settings.
 
 > **Naming**: a *tool plugin* is, technically, a Model-Context-Protocol server that the agent connects to. The product term **MCP Tool Plugin** disambiguates these from the **5 baseline system MCP servers** that ship inside the kali-sandbox container (`network_recon`, `nmap`, `nuclei`, `metasploit`, `playwright`) and back the agent's built-in pentest toolset.
 

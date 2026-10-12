@@ -75,7 +75,6 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 |------|-------------------|
 | [AI Model Providers](AI-Model-Providers) | Setting up OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, AWS Bedrock, OpenAI-Compatible (Ollama, vLLM, …), plus the [TypeSafe Jev](TypeSafe-Jev) token for the recon AI hooks |
 | [MCP Tool Plugins](MCP-Tool-Plugins) | Plug any Model-Context-Protocol server into the agent as a tool plugin — 39 prefilled presets (Shodan, GitHub, Hugging Face, Censys, mitmproxy, …), Test/Discover button, phase-aware Tool Matrix integration |
-| [Plugins](Plugins) | Optional features an admin installs from the signed RedAmon plugin catalog (off by default; not the same as MCP Tool Plugins): turning the platform on, installing and updating, and Skiller, which proposes a better version of a built-in skill from a finished chat for you to approve |
 | [MCP Server](MCP-Server) | RedAmon as an MCP server: let YOUR AI agent connect in and drive recon as you (the opposite direction from Tool Plugins). Start and stop scans, query the attack-surface graph in natural language or raw Cypher, tune recon. Read-only by default, scoped to your own projects, editable and revocable at any time |
 | [MCP API Reference](MCP-API-Reference) | Every tool the MCP server exposes, generated from the server itself: arguments, types and limits, the permission each one needs, whether it is read-only or destructive, an example call and the JSON Schema |
 | [Knowledge Base & Web Search](Knowledge-Base-Web-Search) | Offline, RAG-enhanced search for the agent — a local FAISS + Neo4j index of curated security data that `web_search()` queries first, skipping or merging with Tavily by confidence |
@@ -87,6 +86,15 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
 | [Priority Board](Priority-Board) | Deterministic ranking of every finding by exploitability and exposure, and muting so noise is hidden from the graph, reports and the AI agent; [Multi mute](Muted-Nodes#multi-mute) finds the findings like the one you mute and groups them for you to confirm |
 | [Rules of Engagement (RoE)](Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
+
+### Plugins
+
+Optional features an admin installs from the signed [RedAmon plugin catalog](https://github.com/samugit83/redamon-plugins). Each plugin has its own page.
+
+| Page | What You'll Learn |
+|------|-------------------|
+| [Plugin Platform](Plugins) | Optional features an admin installs from the signed RedAmon plugin catalog (not the same as MCP Tool Plugins): what the server needs (Docker Engine 28.0.0+) and why a start can refuse, installing, updating, disabling and uninstalling |
+| [Skiller](Plugin-Skiller) | The first plugin: reads a finished chat session and proposes a better, session-agnostic version of the built-in skill the agent used, for you to review and approve. How it works, step by step |
 
 ### HackLab
 
