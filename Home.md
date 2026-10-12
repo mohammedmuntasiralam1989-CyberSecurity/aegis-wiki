@@ -95,6 +95,7 @@ Optional features an admin installs from the signed [RedAmon plugin catalog](htt
 |------|-------------------|
 | [Plugin Platform](Plugins) | Optional features an admin installs from the signed RedAmon plugin catalog (not the same as MCP Tool Plugins): what the server needs (Docker Engine 28.0.0+) and why a start can refuse, installing, updating, disabling and uninstalling |
 | [Skiller](Plugin-Skiller) | The first plugin: reads a finished chat session and proposes a better, session-agnostic version of the built-in skill the agent used, for you to review and approve. How it works, step by step |
+| [Building a Plugin](Building-a-Plugin) | Build your own plugin and propose it without write access: fork, build and test, open a pull request, then an administrator reviews, merges and releases it to every RedAmon |
 
 ### HackLab
 

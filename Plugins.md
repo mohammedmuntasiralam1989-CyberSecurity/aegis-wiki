@@ -679,8 +679,13 @@ this RedAmon knows.
 
 ## For plugin authors
 
+- **Building a plugin without write access:** [Building a Plugin](Building-a-Plugin). Fork the
+  plugin repository, open a pull request, and wait for an administrator to review and merge it;
+  the release is theirs too.
 - **The plugin repository:** [samugit83/redamon-plugins](https://github.com/samugit83/redamon-plugins),
-  with how to add a plugin and how releases work in its README.
+  with the contributor procedure in its
+  [CONTRIBUTING.md](https://github.com/samugit83/redamon-plugins/blob/master/CONTRIBUTING.md) and
+  the administrators' procedures (adding a plugin, merging a contribution, releases) in its README.
 - **The plugin author's contract** (manifest, actions, SDK calls, screen descriptions, data,
   migrations, errors, local development):
   [README.PLUGIN_SDK.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.PLUGIN_SDK.md).

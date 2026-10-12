@@ -68,6 +68,7 @@
 
 - [Plugin Platform](Plugins)
 - [Skiller](Plugin-Skiller)
+- [Building a Plugin](Building-a-Plugin)
 
 **HackLab**
 
