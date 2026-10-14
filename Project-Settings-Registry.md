@@ -108,19 +108,19 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `agentActivatePostExplPhase` | true / false | `true` | settable | Whether the post-exploitation phase is available to the agent at all. |
-| `agentBindPortOnTarget` | 1–65535 count | — | settable | Leave empty if unsure (agent will ask) |
+| `agentActivatePostExplPhase` | true / false | `true` | settable | Whether the post-exploitation phase is available to the agent at all. A Rules of Engagement document may only set it to `false`. |
+| `agentBindPortOnTarget` | 1–65535 count | — | settable | Leave empty if unsure (agent will ask) A Rules of Engagement document may never set this. |
 | `agentBruteForceMaxWordlistAttempts` | 0–1000 count | `3` | settable | The attempt ceiling for one credential attack, which is what keeps it from running a whole wordlist against a live account. |
 | `agentBruteforceSpeed` | 0–10 count | `5` | settable | How aggressively the agent's credential attacks run, which trades attempts per second against lockout risk. |
-| `agentChiselTunnelEnabled` | true / false | `false` | settable | Whether the agent may stand up a chisel tunnel, which gives it network reach beyond its own container. |
+| `agentChiselTunnelEnabled` | true / false | `false` | settable | Whether the agent may stand up a chisel tunnel, which gives it network reach beyond its own container. A Rules of Engagement document may only set it to `false`. |
 | `agentCreateGraphImageOnInit` | true / false | `false` | settable | Renders a picture of the graph when a session starts, so the agent begins with a view of the estate. |
 | `agentCypherMaxRetries` | 0–10 count | `3` | settable | How many times agent retries a failed request before giving up on it. |
 | `agentExecutionTraceMemorySteps` | 1–10000 count | `100` | settable | Past steps kept in context |
-| `agentExplSystemPrompt` | `free_text` | (empty) | settable | Injected during the exploitation phase. Leave empty for default. |
-| `agentGuardrailEnabled` | true / false | `true` | settable | The agent's own scope guardrail, which refuses a tool call aimed outside the project's targets. |
-| `agentInformationalSystemPrompt` | `free_text` | (empty) | settable | Injected during the informational phase. Leave empty for default. |
-| `agentKaliInstallAllowedPackages` | `free_text` | (empty) | settable | Comma-separated whitelist. If non-empty, ONLY these packages can be installed. |
-| `agentKaliInstallEnabled` | true / false | `false` | settable | Whether the agent may install additional packages inside its Kali sandbox. |
+| `agentExplSystemPrompt` | `free_text` | (empty) | settable | Injected during the exploitation phase. Leave empty for default. A Rules of Engagement document may never set this. |
+| `agentGuardrailEnabled` | true / false | `true` | settable | The agent's own scope guardrail, which refuses a tool call aimed outside the project's targets. A Rules of Engagement document may only set it to `true`. |
+| `agentInformationalSystemPrompt` | `free_text` | (empty) | settable | Injected during the informational phase. Leave empty for default. A Rules of Engagement document may never set this. |
+| `agentKaliInstallAllowedPackages` | `free_text` | (empty) | settable | Comma-separated whitelist. If non-empty, ONLY these packages can be installed. A Rules of Engagement document may never set this. |
+| `agentKaliInstallEnabled` | true / false | `false` | settable | Whether the agent may install additional packages inside its Kali sandbox. A Rules of Engagement document may only set it to `false`. |
 | `agentKaliInstallForbiddenPackages` | `free_text` | (empty) | settable | Comma-separated blacklist. These packages must NEVER be installed. |
 | `agentLatsBranching` | 2–10 count | `6` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
 | `agentLatsEnabled` | true / false | `false` | settable | Whether agent runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
@@ -133,24 +133,24 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `agentLatsPruneFloor` | 0–1 ratio | `0.15` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
 | `agentLatsShadowMode` | true / false | `false` | settable | Runs the LATS search without acting on its choices, so its behaviour can be observed before it is trusted. |
 | `agentLatsUctC` | 0–10 ratio | `1.4` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
-| `agentLhost` | `free_text` | (empty) | settable | Your host machine&apos;s LAN IP that the target can reach (not the container&apos;s 172.x address). Leave empty for bind mode. |
+| `agentLhost` | `free_text` | (empty) | settable | Your host machine&apos;s LAN IP that the target can reach (not the container&apos;s 172.x address). Leave empty for bind mode. A Rules of Engagement document may never set this. |
 | `agentLlmParseMaxRetries` | 0–20 count | `3` | settable | How many times agent retries a failed request before giving up on it. |
 | `agentLogBackupCount` | 0–100 count | `5` | settable | Rotated backups to keep |
 | `agentLogMaxMb` | 1–1024 count | `10` | settable | The size at which the agent's log file rolls, in megabytes. |
-| `agentLport` | 1–65535 port | — | settable | Leave empty for bind mode |
+| `agentLport` | 1–65535 port | — | settable | Leave empty for bind mode A Rules of Engagement document may never set this. |
 | `agentMaxIterations` | 1–1000 count | `100` | settable | LLM reasoning iterations limit |
-| `agentNgrokTunnelEnabled` | true / false | `false` | settable | Whether the agent may expose a local listener through ngrok, which makes it reachable from the public internet. |
-| `agentOpenaiModel` | `free_text` | `claude-opus-4-6` | settable | Model used by the agent. Configure providers in Global Settings. |
-| `agentPayloadUseHttps` | true / false | `false` | settable | Whether a generated payload calls back over HTTPS rather than plain HTTP. |
+| `agentNgrokTunnelEnabled` | true / false | `false` | settable | Whether the agent may expose a local listener through ngrok, which makes it reachable from the public internet. A Rules of Engagement document may only set it to `false`. |
+| `agentOpenaiModel` | `free_text` | `claude-opus-4-6` | settable | Model used by the agent. Configure providers in Global Settings. A Rules of Engagement document may never set this. |
+| `agentPayloadUseHttps` | true / false | `false` | settable | Whether a generated payload calls back over HTTPS rather than plain HTTP. A Rules of Engagement document may never set this. |
 | `agentPlanMaxParallelTools` | 1–50 count | `10` | settable | Concurrent tools per plan wave (root + fireteam); extras queue |
 | `agentPostExplPhaseType` | `free_text` | `statefull` | settable | Stateful keeps Meterpreter/shell sessions between turns |
-| `agentPostExplSystemPrompt` | `free_text` | (empty) | settable | Injected during the post-exploitation phase. Leave empty for default. |
-| `agentRequireApprovalForExploitation` | true / false | `true` | settable | Whether the agent must be approved before it moves from reconnaissance into exploitation. |
-| `agentRequireApprovalForPostExploitation` | true / false | `true` | settable | Whether the agent must be approved before it acts on a host it has already compromised. |
-| `agentRequireToolConfirmation` | true / false | `true` | settable | Whether every agent tool call waits for a human to approve it. |
+| `agentPostExplSystemPrompt` | `free_text` | (empty) | settable | Injected during the post-exploitation phase. Leave empty for default. A Rules of Engagement document may never set this. |
+| `agentRequireApprovalForExploitation` | true / false | `true` | settable | Whether the agent must be approved before it moves from reconnaissance into exploitation. A Rules of Engagement document may only set it to `true`. |
+| `agentRequireApprovalForPostExploitation` | true / false | `true` | settable | Whether the agent must be approved before it acts on a host it has already compromised. A Rules of Engagement document may only set it to `true`. |
+| `agentRequireToolConfirmation` | true / false | `true` | settable | Whether every agent tool call waits for a human to approve it. A Rules of Engagement document may only set it to `true`. |
 | `agentToolOutputMaxChars` | 1000–100000 count | `40000` | settable | Truncation limit for tool output |
-| `agentToolPhaseMap` | `json_object` | `{"query_graph":["informational","exploitation","post_exploitation"],"proxy_brain` | settable | Per-project overrides for which engagement phase each agent tool belongs to. |
-| `attackSkillConfig` | `attack_skill_config` | `{"builtIn":{"cve_exploit":true,"brute_force_credential_guess":true,"phishing_soc` | settable | Per-project enable state of the attack skills: `builtIn` maps each built-in skill id to on or off, `user` maps the project owner's own uploaded skills by id. A user skill is on only when set to true (missing is off); at most 20 of the owner's skills may be on, ids the owner does not have are dropped, and a quarantined skill cannot be turned on. Rewritten across every project when a user deletes one of their own skills. |
+| `agentToolPhaseMap` | `json_object` | `{"query_graph":["informational","exploitation","post_exploitation"],"proxy_brain` | settable | Per-project overrides for which engagement phase each agent tool belongs to. A Rules of Engagement document may never set this. |
+| `attackSkillConfig` | `attack_skill_config` | `{"builtIn":{"cve_exploit":true,"brute_force_credential_guess":true,"phishing_soc` | settable | Per-project enable state of the attack skills: `builtIn` maps each built-in skill id to on or off, `user` maps the project owner's own uploaded skills by id. A user skill is on only when set to true (missing is off); at most 20 of the owner's skills may be on, ids the owner does not have are dropped, and a quarantined skill cannot be turned on. Rewritten across every project when a user deletes one of their own skills. A Rules of Engagement document may never set this. |
 | `triageReviewBudget` | 0–1000 count | `150` | settable | How many findings one triage run may have its evidence reviewed by the configured model before it stops and ranks the rest on the rules alone. 0 means no review and needs no model. A run never reviews more than 1000, whatever is stored. |
 
 ### AI attack-surface recon
@@ -226,7 +226,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `baddnsDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `redamon-baddns:latest` | settable | The container image spawned for baddns. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `baddnsEnabled` | true / false | `false` | settable | Whether baddns runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `baddnsModules` | `free_text` | `["cname","ns","mx","txt","spf"]` | settable | Subset of BadDNS modules to run. Valid: cname, ns, mx, txt, spf, dmarc, wildcard, nsec, references, zonetransfer. (MTA-STS exists in baddns 2.1.0 but is not CLI-addressable due to an upstream validator regex bug -- omit.) Default: ["cname","ns","mx","txt","spf"] |
-| `baddnsNameservers` | `free_text` | (empty) | settable | Optional custom DNS resolvers (e.g. ["1.1.1.1","8.8.8.8"]). Empty = system resolvers. |
+| `baddnsNameservers` | `free_text` | (empty) | settable | Optional custom DNS resolvers (e.g. ["1.1.1.1","8.8.8.8"]). Empty = system resolvers. A Rules of Engagement document may never set this. |
 | `baddnsRunTimeout` | 1–86400 seconds | `1800` | settable | How long baddns may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 
 ### Banner grab
@@ -292,11 +292,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `cypherfixBranchPrefix` | `free_text` | `cypherfix/` | settable | Prefix for fix branch names (e.g., cypherfix/rem-abc123). |
-| `cypherfixDefaultBranch` | `free_text` | `main` | settable | Base branch for creating fix branches (default: main). |
-| `cypherfixDefaultRepo` | `free_text` | (empty) | settable | GitHub repository to fix (owner/repo format). Can be overridden per remediation. |
+| `cypherfixBranchPrefix` | `free_text` | `cypherfix/` | settable | Prefix for fix branch names (e.g., cypherfix/rem-abc123). A Rules of Engagement document may never set this. |
+| `cypherfixDefaultBranch` | `free_text` | `main` | settable | Base branch for creating fix branches (default: main). A Rules of Engagement document may never set this. |
+| `cypherfixDefaultRepo` | `free_text` | (empty) | settable | GitHub repository to fix (owner/repo format). Can be overridden per remediation. A Rules of Engagement document may never set this. |
 | `cypherfixGithubToken` | `free_text` | (empty) | closed | Personal access token with Withheld from every read on the MCP surface. |
-| `cypherfixLlmModel` | `free_text` | (empty) | settable | No longer used. The Triage review and CodeFix models are chosen per user, for all of that user's projects, in Global Settings > LLM Providers > Models by feature. Kept only so older exports and presets still load. |
+| `cypherfixLlmModel` | `free_text` | (empty) | settable | No longer used. The Triage review and CodeFix models are chosen per user, for all of that user's projects, in Global Settings > LLM Providers > Models by feature. Kept only so older exports and presets still load. A Rules of Engagement document may never set this. |
 | `cypherfixRequireApproval` | true / false | `true` | settable | Whether a CypherFix patch must be approved by a human before it is pushed. |
 
 ### Denial of service
@@ -373,7 +373,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `fireteamAllowedPhases` | `free_text` | `["informational","exploitation","post_exploitation"]` | settable | Engagement phases in which the fireteam may operate. |
+| `fireteamAllowedPhases` | `free_text` | `["informational","exploitation","post_exploitation"]` | settable | Engagement phases in which the fireteam may operate. A Rules of Engagement document may never set this. |
 | `fireteamConfirmationTimeoutSec` | 0–86400 count | `600` | settable | How long a fireteam member waits for confirmation before giving up on a step. |
 | `fireteamEnabled` | true / false | `true` | settable | Whether the agent may split work across a fireteam of sub-agents. |
 | `fireteamMaxConcurrent` | 1–8 count | `5` | settable | 1-8. Upper limit on members in-flight at once. |
@@ -464,12 +464,12 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `graphqlAuthHeader` | `free_text` | (empty) | settable | Header name when graphqlAuthType = "custom" |
+| `graphqlAuthHeader` | `free_text` | (empty) | settable | Header name when graphqlAuthType = "custom" A Rules of Engagement document may never set this. |
 | `graphqlAuthType` | `free_text` | (empty) | settable | "", "bearer", "basic", "cookie", "custom" |
-| `graphqlAuthValue` | `free_text` | (empty) | settable | Auth credential (token / user:pass / cookie string) Withheld from every read on the MCP surface. |
+| `graphqlAuthValue` | `free_text` | (empty) | settable | Auth credential (token / user:pass / cookie string) A Rules of Engagement document may never set this. Withheld from every read on the MCP surface. |
 | `graphqlConcurrency` | 1–20 threads | `5` | settable | How many graphql operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `graphqlDepthLimit` | 1–50 depth | `10` | settable | Max introspection query nesting depth (default 10) |
-| `graphqlEndpoints` | `free_text` | (empty) | settable | Comma-separated custom GraphQL endpoints (empty = auto-discover) |
+| `graphqlEndpoints` | `free_text` | (empty) | settable | Comma-separated custom GraphQL endpoints (empty = auto-discover) A Rules of Engagement document may never set this. |
 | `graphqlIntrospectionTest` | true / false | `true` | settable | Probe __schema to detect exposed introspection (default true) In stealth mode this is forced to `true`. |
 | `graphqlRateLimit` | 0–100 rps | `10` | settable | Requests per second graphql sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
 | `graphqlRetryBackoff` | 0–60 ratio | `2` | settable | Exponential backoff base seconds between retries (default 2.0) |
@@ -593,7 +593,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `deserializationExecGadgetsEnabled` | true / false | `false` | settable | Whether the Insecure Deserialization skill may escalate a confirmed sink to one code-execution gadget (Step 7). Off by default. Its proof travels over the out-of-band callback, so it also needs the OOB callback on; without it the Step 7 block is left out of the prompt and the agent stops at the confirmed sink. |
 | `deserializationFindSinksEnabled` | true / false | `true` | settable | Whether the Insecure Deserialization skill may sweep the target's inputs for sinks recon never flagged. When off, the agent only confirms the candidates the serialized-object scan wrote to the graph. |
 | `deserializationOobCallbackEnabled` | true / false | `true` | settable | Whether the Insecure Deserialization skill may confirm a sink with the out-of-band interactsh oracle, which makes the target look up a domain registered on the OOB provider. When off, the setup block is left out of the prompt and the agent confirms through the error and timing channels only, never through external callback infrastructure. |
-| `deserializationOobProvider` | `hostname` | `oast.fun` | settable | interactsh server the deserialization oracle registers its callback domain on. Use a self-hosted instance if oast.fun is blocked or a third-party callback service is not allowed. Empty means oast.fun. Only used when the OOB callback is on. |
+| `deserializationOobProvider` | `hostname` | `oast.fun` | settable | interactsh server the deserialization oracle registers its callback domain on. Use a self-hosted instance if oast.fun is blocked or a third-party callback service is not allowed. Empty means oast.fun. Only used when the OOB callback is on. A Rules of Engagement document may never set this. |
 | `deserializationPharEnabled` | true / false | `false` | settable | Whether the Insecure Deserialization skill may use PHP PHAR polyglots, which means uploading a crafted file to the target. Off by default. Only used when php is among the runtimes. |
 | `deserializationRuntimes` | `free_text` | `java,java_typed,python,php,node,ruby,dotnet` | settable | Comma-separated runtimes whose oracle blocks ship in the Insecure Deserialization prompt: java, java_typed, python, php, node, ruby, dotnet. Unknown names are ignored; an empty list ships every runtime. |
 | `deserializationTimingEnabled` | true / false | `true` | settable | Whether the Insecure Deserialization skill may confirm a sink through response timing, which holds a request open on the target until a delay or timeout ends. Turn it off on fragile targets or when the rules of engagement forbid anything that ties up a server worker. |
@@ -606,11 +606,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `jsReconAiSdkDetectionEnabled` | true / false | `true` | settable | Whether JS recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `jsReconConcurrency` | 1–30 threads | `10` | settable | How many JS recon operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
-| `jsReconCustomEndpointKeywords` | `free_text` | (empty) | closed | The uploaded custom endpoint-keyword list. Written only by the custom-files endpoint. |
-| `jsReconCustomFrameworks` | `free_text` | (empty) | closed | The uploaded custom framework-signature list. Written only by the custom-files endpoint. |
-| `jsReconCustomPackages` | `free_text` | (empty) | closed | The uploaded custom package list. Written only by the custom-files endpoint. |
-| `jsReconCustomPatterns` | `free_text` | (empty) | closed | The uploaded custom secret-pattern file. Written only by the custom-files endpoint, which also places it on disk. |
-| `jsReconCustomSourcemapPaths` | `free_text` | (empty) | closed | The uploaded custom source-map path list. Written only by the custom-files endpoint. |
+| `jsReconCustomEndpointKeywords` | `free_text` | (empty) | closed | The uploaded custom endpoint-keyword list. Written only by the custom-files endpoint. Written only by /api/js-recon/[projectId]/custom-files. |
+| `jsReconCustomFrameworks` | `free_text` | (empty) | closed | The uploaded custom framework-signature list. Written only by the custom-files endpoint. Written only by /api/js-recon/[projectId]/custom-files. |
+| `jsReconCustomPackages` | `free_text` | (empty) | closed | The uploaded custom package list. Written only by the custom-files endpoint. Written only by /api/js-recon/[projectId]/custom-files. |
+| `jsReconCustomPatterns` | `free_text` | (empty) | closed | The uploaded custom secret-pattern file. Written only by the custom-files endpoint, which also places it on disk. Written only by /api/js-recon/[projectId]/custom-files. |
+| `jsReconCustomSourcemapPaths` | `free_text` | (empty) | closed | The uploaded custom source-map path list. Written only by the custom-files endpoint. Written only by /api/js-recon/[projectId]/custom-files. |
 | `jsReconDependencyCheck` | true / false | `true` | settable | Checks the packages a bundle names against known-vulnerable versions. |
 | `jsReconDevComments` | true / false | `true` | settable | Extract developer comments |
 | `jsReconDomSinks` | true / false | `true` | settable | Detect DOM XSS sinks |
@@ -630,7 +630,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `jsReconStandaloneCrawlDepth` | 0–50 depth | `3` | settable | How many links deep a standalone JS recon run crawls from its seed. |
 | `jsReconStandaloneCrawlScope` | `free_text` | `subdomain` | settable | How far a standalone JS recon run may crawl from its seed: same host, same domain, or anywhere. |
 | `jsReconTimeout` | 60–86400 seconds | `900` | settable | How long JS recon may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
-| `jsReconUploadedFiles` | `free_text` | (empty) | closed | JavaScript files uploaded for analysis rather than fetched from the target. Written only by the upload endpoint, which also places each file on disk. |
+| `jsReconUploadedFiles` | `free_text` | (empty) | closed | JavaScript files uploaded for analysis rather than fetched from the target. Written only by the upload endpoint, which also places each file on disk. Written only by /api/js-recon/[projectId]/upload. |
 | `jsReconValidateEndpoints` | true / false | `false` | settable | Probe extracted endpoints and drop confirmed-dead ones before graph ingestion (default off) |
 | `jsReconValidateKeys` | true / false | `true` | settable | Validate discovered API keys In stealth mode this is forced to `false`. |
 | `jsReconValidationTimeout` | 1–30 seconds | `5` | settable | How long JS recon may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
@@ -673,7 +673,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `katanaParallelism` | 1–50 threads | `8` | settable | How many katana operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `katanaParamsOnly` | true / false | `false` | settable | Only extract parameterized URLs |
 | `katanaRateLimit` | 1–100000 rps | `50` | settable | Requests per second katana sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
-| `katanaScope` | `free_text` | `dn` | settable | Scope filter: "dn" (domain), "rdn" (root domain), etc. |
+| `katanaScope` | `free_text` | `dn` | settable | Scope filter: "dn" (domain), "rdn" (root domain), etc. A Rules of Engagement document may never set this. |
 | `katanaTimeout` | 60–86400 seconds | `3600` | settable | How long katana may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 
 ### Kiterunner
@@ -865,7 +865,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `pathTraversalArchiveExtractionEnabled` | true / false | `false` | settable | Whether Path traversal runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `pathTraversalOobCallbackEnabled` | true / false | `true` | settable | Whether Path traversal runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `pathTraversalOobProvider` | `free_text` | `oast.fun` | settable | interactsh-client server. Use a self-hosted instance if oast.fun is blocked. Only used when the OOB callback workflow is enabled. |
+| `pathTraversalOobProvider` | `free_text` | `oast.fun` | settable | interactsh-client server. Use a self-hosted instance if oast.fun is blocked. Only used when the OOB callback workflow is enabled. A Rules of Engagement document may never set this. |
 | `pathTraversalPayloadReferenceEnabled` | true / false | `true` | settable | Whether Path traversal runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `pathTraversalPhpWrappersEnabled` | true / false | `true` | settable | Whether Path traversal runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `pathTraversalRequestTimeout` | 1–120 seconds | `10` | settable | How long Path traversal may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
@@ -876,7 +876,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `phishingSmtpConfig` | `free_text` | (empty) | settable | Free-text SMTP settings injected into the agent prompt for social engineering email delivery. The agent reads this as-is when the social engineering simulation skill is active. Withheld from every read on the MCP surface. |
+| `phishingSmtpConfig` | `free_text` | (empty) | settable | Free-text SMTP settings injected into the agent prompt for social engineering email delivery. The agent reads this as-is when the social engineering simulation skill is active. A Rules of Engagement document may never set this. Withheld from every read on the MCP surface. |
 
 ### Pipeline
 
@@ -896,7 +896,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `aiInPipeline` | true / false | `false` | settable | Master toggle that enables AI-powered enhancements across all recon modules that support them. Cascades on/off to per-tool AI flags (ffufAiExtensions, nucleiAiTags, wafAiClassifier, nucleiAiResponseFilter, takeoverAiClassifier). |
-| `aiPipelineModel` | `free_text` | `claude-opus-4-6` | settable | Model identifier for the AI hooks in recon (e.g. "claude-opus-4-6", "claude-haiku-4-5-20251001"). Independent of agentOpenaiModel. |
+| `aiPipelineModel` | `free_text` | `claude-opus-4-6` | settable | Model identifier for the AI hooks in recon (e.g. "claude-opus-4-6", "claude-haiku-4-5-20251001"). Independent of agentOpenaiModel. A Rules of Engagement document may never set this. |
 
 ### Port scan AI catalog
 
@@ -917,11 +917,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `activationVersionId` | `free_text` | — | closed | The scan version currently being activated. Written by the activation state machine. |
 | `createdAt` | `free_text` | `null` | closed | When the project row was created. Written by the database. |
 | `createdById` | `free_text` | — | closed | The user who created the project. Populated going forward only; may be null on older rows. |
-| `description` | `free_text` | — | settable | Free-text notes about the engagement, shown beside the project name. |
+| `description` | `free_text` | — | settable | Free-text notes about the engagement, shown beside the project name. A Rules of Engagement document may never set this. |
 | `id` | `free_text` | `null` | closed | The project's primary key. Row identity, not configuration. |
 | `loadedPreset` | — | — | closed | The name of the preset last loaded into this project and a fingerprint of the settings it produced. The UI shows the preset as applied only while the saved settings still match the fingerprint. Written by the load path, not configured directly. |
 | `mcpKaliExecEnabled` | true / false | `true` | closed | Whether MCP tokens on this project may run shell commands in the Kali sandbox. It decides what a credential can do rather than how the pipeline scans, so it is closed on the MCP surface: a token that could set it would be granting itself shell access. |
-| `name` | `free_text` | — | settable | The project's display name. Ordinary metadata, shown in every list and header. |
+| `name` | `free_text` | — | settable | The project's display name. Ordinary metadata, shown in every list and header. A Rules of Engagement document may never set this. |
 | `reconPresetId` | `free_text` | — | closed | The preset last applied to this project, recorded so the UI can show which one it came from. Written by the apply path, not configured directly. |
 | `updatedAt` | `free_text` | — | closed | When the project row last changed. Written by the database on every update. |
 | `updatedById` | `free_text` | — | closed | The user who last updated the project. Populated going forward only; may be null on older rows. |
@@ -982,9 +982,9 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `roeComplianceFrameworks` | `PCI-DSS`, `HIPAA`, `SOC2`, `GDPR`, `ISO27001` | (empty) | closed | Compliance frameworks the engagement is conducted under, recorded for the report. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. |
 | `roeCriticalFindingNotify` | true / false | `true` | closed | Whether a critical finding triggers an immediate notification rather than waiting for the report. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. |
 | `roeDataRetentionDays` | 0–3650 count | `90` | closed | How many days findings and captured data may be kept after the engagement ends. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. |
-| `roeDocumentData` | `free_text` | — | closed | The uploaded Rules of Engagement document itself, stored so the engagement carries its own authority. A Bytes column written only by the project create and import endpoints, which receive the file. The MCP surface records the document's SHA-256 through attach_engagement_authorization instead; it never carries the bytes. Withheld from every read on the MCP surface. |
-| `roeDocumentMimeType` | `free_text` | (empty) | closed | The media type of the uploaded Rules of Engagement document. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. |
-| `roeDocumentName` | `free_text` | (empty) | closed | The filename of the uploaded Rules of Engagement document. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. Withheld from every read on the MCP surface. |
+| `roeDocumentData` | `free_text` | — | closed | The uploaded Rules of Engagement document itself, stored so the engagement carries its own authority. A Bytes column written only by the project create and import endpoints, which receive the file. The MCP surface records the document's SHA-256 through attach_engagement_authorization instead; it never carries the bytes. Written only by POST /api/projects, POST and DELETE /api/projects/[id]/roe. Withheld from every read on the MCP surface. |
+| `roeDocumentMimeType` | `free_text` | (empty) | closed | The media type of the uploaded Rules of Engagement document. Written only by POST /api/projects, POST and DELETE /api/projects/[id]/roe. Withheld from every read on the MCP surface. |
+| `roeDocumentName` | `free_text` | (empty) | closed | The filename of the uploaded Rules of Engagement document. Written only by POST /api/projects, POST and DELETE /api/projects/[id]/roe. Withheld from every read on the MCP surface. |
 | `roeEmergencyContact` | `free_text` | (empty) | closed | Who to reach out of hours if a scan causes an incident. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. Withheld from every read on the MCP surface. |
 | `roeEnabled` | true / false | `false` | closed | DERIVED, never written. Engagement limits apply when there is a limit to apply: a non-zero roeGlobalMaxRps, OR a non-empty roeExcludedHosts, OR roeTimeWindowEnabled. The column is kept so old rows and old exports still load, and every service computes the value through recon_settings.engagement.derive_roe_enabled instead of reading it. A writable master switch would be a bypass shipped as a checkbox: one write of false and the ceiling, the exclusions and the window all stop applying at once while every other field still shows its configured value. An engagement LIMIT: enforced at scan start whatever tuning says. DERIVED, never written. |
 | `roeEngagementEndDate` | `free_text` | (empty) | closed | The last date the engagement authorises any activity. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. |
@@ -998,8 +998,8 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `roeIncidentProcedure` | `free_text` | (empty) | closed | What to do if the engagement causes an outage or a security incident. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. |
 | `roeMaxSeverityPhase` | `informational`, `exploitation`, `post_exploitation` | `post_exploitation` | settable | The most severe phase the engagement permits, which bounds how far an attack chain may be taken: informational, exploitation or post_exploitation. An engagement LIMIT: enforced at scan start whatever tuning says. |
 | `roeNotes` | `free_text` | (empty) | closed | Free-text engagement notes that did not fit another field. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. |
-| `roeParsedJson` | `json_object` | — | closed | The structured form extracted from the uploaded document, which populated the fields above. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. Withheld from every read on the MCP surface. |
-| `roeRawText` | `free_text` | (empty) | closed | The Rules of Engagement document as plain text, kept so the report can quote it. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. Withheld from every read on the MCP surface. |
+| `roeParsedJson` | `json_object` | — | closed | The structured form extracted from the uploaded document, which populated the fields above. Written only by POST /api/projects, POST and DELETE /api/projects/[id]/roe. Withheld from every read on the MCP surface. |
+| `roeRawText` | `free_text` | (empty) | closed | The Rules of Engagement document as plain text, kept so the report can quote it. Written only by POST /api/projects, POST and DELETE /api/projects/[id]/roe. Withheld from every read on the MCP surface. |
 | `roeRequireDataEncryption` | true / false | `true` | closed | Whether engagement data must be encrypted at rest. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. |
 | `roeSensitiveDataHandling` | `no_access`, `prove_access_only`, `limited_collection`, `full_access` | `no_access` | closed | The agreed handling rule for sensitive data encountered during the engagement. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. |
 | `roeStatusUpdateFrequency` | `daily`, `weekly`, `on_finding`, `none` | `daily` | closed | How often the client expects a progress update during the engagement. Part of the engagement RECORD. A person writes it, a model reads it, nothing enforces it; the MCP surface never touches it. |
@@ -1071,12 +1071,12 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `ssrfCloudMetadataEnabled` | true / false | `true` | settable | Whether ssrf runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `ssrfCloudProviders` | `free_text` | `aws,gcp,azure,digitalocean,alibaba` | settable | Comma-separated cloud providers to include in the metadata-pivots section. Filters which provider endpoint tables ship in the prompt. Ignored when cloud metadata is disabled. |
-| `ssrfCustomInternalTargets` | `free_text` | (empty) | settable | One hostname or IP[:port] per line. Injected into the prompt so the agent prioritizes these alongside the generic loopback / RFC1918 sweep. |
+| `ssrfCustomInternalTargets` | `free_text` | (empty) | settable | One hostname or IP[:port] per line. Injected into the prompt so the agent prioritizes these alongside the generic loopback / RFC1918 sweep. A Rules of Engagement document may never set this. |
 | `ssrfDnsRebindingEnabled` | true / false | `true` | settable | Whether ssrf runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `ssrfGopherEnabled` | true / false | `true` | settable | Whether ssrf runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `ssrfInternalRanges` | `free_text` | `127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16` | settable | Comma-separated CIDR blocks the agent treats as internal. Adjust for orgs using non-standard internal addressing (e.g., 100.64.0.0/10 carrier-grade NAT). |
+| `ssrfInternalRanges` | `free_text` | `127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16` | settable | Comma-separated CIDR blocks the agent treats as internal. Adjust for orgs using non-standard internal addressing (e.g., 100.64.0.0/10 carrier-grade NAT). A Rules of Engagement document may never set this. |
 | `ssrfOobCallbackEnabled` | true / false | `true` | settable | Whether ssrf runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `ssrfOobProvider` | `free_text` | `oast.fun` | settable | interactsh-client server. Use a self-hosted instance if oast.fun is blocked. |
+| `ssrfOobProvider` | `free_text` | `oast.fun` | settable | interactsh-client server. Use a self-hosted instance if oast.fun is blocked. A Rules of Engagement document may never set this. |
 | `ssrfPayloadReferenceEnabled` | true / false | `true` | settable | Whether ssrf runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `ssrfPortScanPorts` | `free_text` | `22,80,443,2375,3306,5432,6379,8080,8500,9200,27017` | settable | Comma-separated ports to probe via SSRF. Trim for quieter scans, extend for thorough coverage. |
 | `ssrfRequestTimeout` | 1–120 seconds | `10` | settable | How long ssrf may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
@@ -1182,7 +1182,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `supplyChainRepoRef` | `free_text` | (empty) | create-only | The git ref checked out in the scanned repository. Changed together with the repository it belongs to. Fixed at project creation; refused on an existing project. |
 | `supplyChainRepoScope` | `free_text` | (empty) | create-only | Which parts of the repository the scan reads. Changed together with the repository it belongs to. Fixed at project creation; refused on an existing project. |
 | `supplyChainRepoUrl` | `free_text` | (empty) | create-only | The repository the supply-chain scan clones. It becomes a git clone argument against a third party's infrastructure, so like the scope it is changed after creation only by the project form or by update_project_scope. Fixed at project creation; refused on an existing project. |
-| `supplyChainSbomFile` | `free_text` | (empty) | closed | The uploaded SBOM this project analyses. Written only by the upload endpoint, which also places the file on disk; a second writer could name a file the project never uploaded. |
+| `supplyChainSbomFile` | `free_text` | (empty) | closed | The uploaded SBOM this project analyses. Written only by the upload endpoint, which also places the file on disk; a second writer could name a file the project never uploaded. Written only by /api/supply-chain/[projectId]/upload. |
 | `supplyChainTyposquatEnabled` | true / false | `false` | settable | Whether Supply chain scan runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 
 ### Targeting and scope
@@ -1316,7 +1316,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `wappalyzerCacheTtlHours` | 1–8760 count | `24` | settable | How long to cache tech database (0 = always fresh) |
 | `wappalyzerEnabled` | true / false | `true` | settable | Whether wappalyzer runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `wappalyzerMinConfidence` | 0–100 percent | `50` | settable | The confidence percentage below which a Wappalyzer technology match is discarded. |
-| `wappalyzerNpmVersion` | `free_text` | `6.10.56` | settable | The npm version of Wappalyzer the scan container installs at run time. It is fetched from the public registry during the scan, so it decides what code runs inside the container. |
+| `wappalyzerNpmVersion` | `free_text` | `6.10.56` | settable | The npm version of Wappalyzer the scan container installs at run time. It is fetched from the public registry during the scan, so it decides what code runs inside the container. A Rules of Engagement document may never set this. |
 | `wappalyzerRequireHtml` | true / false | `true` | settable | Whether a technology match requires an HTML response, which suppresses matches on JSON and binary endpoints. |
 
 ### Web cache poisoning
