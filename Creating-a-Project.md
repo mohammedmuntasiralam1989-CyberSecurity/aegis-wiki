@@ -39,13 +39,15 @@ Toggle between them using the icons at the left edge of the Recon Pipeline group
 
 ### Tab 1: Engagement Record (Scope)
 
-The engagement's **contract**: who the client is, who to call, the dates, the data-handling and communication terms, the compliance frameworks, and the uploaded document itself. Written when the project is created and read-only afterwards, because it records what was agreed rather than how the scan runs.
+The engagement's **contract**: who the client is, who to call, the dates, the data-handling and communication terms, the compliance frameworks, and the uploaded document itself. You type it while creating the project, or let a document fill it. Afterwards the fields are read-only, because they record what was agreed rather than how the scan runs: only replacing or removing the document changes them.
 
-Upload a Rules of Engagement document here (`.pdf`, `.txt`, `.md`, `.docx`) and the LLM turns what it says into a **proposed** set of changes across the whole form: this record, the engagement's limits in Target & Modules, the agent's denylists in Agent Behaviour, and any tool the document constrains. You see a diff of what it would change before anything is applied.
+Upload a Rules of Engagement document here (`.pdf`, `.txt`, `.md`, `.docx`, up to 9 MB) and the LLM turns what it says into a **proposed** set of changes across the whole form: this record, the engagement's limits in Target & Modules, the agent's denylists in Agent Behaviour, and any tool the document constrains. You see a diff of what it would change before anything is applied. While creating a project, applying the diff fills the form and nothing is saved until you create it.
 
-> **The limits are NOT here, and they are not fixed at creation.** A rate ceiling, a never-touch host list and a scanning window are ordinary settings in **Target & Modules**, and the agent's forbidden tools and categories are in **Agent Behaviour**. Both stay editable for the life of the project and are reachable over the API in exactly the same way. Only the record is creation-time.
+The upload stays available after the project exists, here and on the **RoE** tab of the graph dashboard. On an existing project the tab shows the current document with **Download**, **History** and **Remove RoE**, and the upload button becomes **Replace RoE**. A new document replaces the old one rather than merging with it, a removal undoes what the document changed, and in both cases confirming the review saves at once. A document can never change the target, and some agent settings it may not set at all or only tighten.
 
-> See [Rules of Engagement](Rules-of-Engagement) for the full guide and the reasoning behind the split.
+> **The limits are NOT here, and they are not fixed at creation.** A rate ceiling, a never-touch host list and a scanning window are ordinary settings in **Target & Modules**, and the agent's forbidden tools and categories are in **Agent Behaviour**. Both stay editable for the life of the project and are reachable over the API in exactly the same way. Only the record is tied to the document.
+
+> See [Rules of Engagement](Rules-of-Engagement) for the full guide, the reasoning behind the split, what a document may not change, and when a replaced document takes effect.
 
 ---
 
