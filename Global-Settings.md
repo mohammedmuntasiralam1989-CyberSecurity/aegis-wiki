@@ -267,13 +267,15 @@ A few rules worth knowing:
 
 Upload and manage custom attack workflow skills (`.md` files) that teach the agent exploitation techniques beyond the built-in CVE, brute-force, and phishing workflows.
 
-Each skill card shows the skill **name**, **description**, and **upload date**, with actions to **edit description**, **download**, or **delete**.
+Each skill card shows the skill **name**, **description**, and **upload date**, with actions to **edit** (name and description), **download**, or **delete**. Above the list, a search box filters by name and description, and a counter shows how many skills you have ("N of 1000").
 
-- **Upload Skill (.md)** — select a Markdown file, enter a descriptive name and an optional short description (1-2 sentences used by the Intent Router for classification), then click Upload.
-- **Edit description** — click the pencil icon on any skill to update its description without re-uploading the file.
-- **Delete** — removes the skill and automatically disables it in all project configurations.
+- **Upload Skill (.md)** — select a Markdown file, enter a descriptive name (at most 100 characters, unique among your skills ignoring case and spacing; a taken name is refused with a suggestion) and an optional short description (1-2 sentences used by the Intent Router for classification), then click Upload.
+- **Edit** — click the pencil icon on any skill to rename it or update its description without re-uploading the file.
+- **Delete** — removes the skill, its plugin proposals still waiting for review, and its toggle in all project configurations.
+- **Badges** — a skill saved from a plugin's proposal shows its version and source ("v3 · from My SQLi flow v2"); "N proposals" opens the review of a plugin proposal waiting for you; "Same name as another skill — rename one" marks names shared from before names had to be unique.
+- **Quarantined** — a skill saved from a plugin version the catalog later revoked is turned off everywhere and shows a banner with **Read (download)**, **Release** (only after you have read it; only you can release it) and **Delete**.
 
-Uploaded skills appear as toggles in every project's settings, so each project can independently choose which skills to enable.
+Uploaded skills appear as toggles in every project's settings, **off** until a project turns them on, so each project independently chooses which skills to enable (at most 20 per project).
 
 > For details on writing skill files, classification, and built-in skills, see [Agent Skills](Agent-Skills).
 

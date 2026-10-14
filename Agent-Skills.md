@@ -98,13 +98,15 @@ User agent skills are uploaded from the **Global Settings** page (`/settings`), 
 2. Scroll to the **Agent Skills** section
 3. Click **Upload Skill (.md)** and select your Markdown file
 4. A modal appears — enter a **descriptive name** and an optional **description** (1-2 sentences summarizing what this skill does, used by the LLM to classify requests — e.g., "SQL injection testing against web app parameters using sqlmap")
-5. Click **Upload** — the skill is saved and immediately available for all projects
+5. Click **Upload** — the skill is saved and listed in every project's Agent Skills tab, **off** until you turn it on there
 
-You can delete skills from the same section. Deleting a skill automatically removes it from all project configurations.
+**Limits.** You can keep up to **1,000** skills (the list shows "N of 1000" and has a search over names and descriptions). Names are **unique** among your skills, ignoring case and spacing ("My Flow" and "my  flow" are the same name), and at most 100 characters; a taken name is refused with a suggestion such as "My Flow v2". Skills that already share a name from before this rule are flagged "Same name as another skill — rename one". Each skill's text is at most 50 KB.
 
-### Editing a Skill Description
+You can delete skills from the same section. Deleting a skill automatically removes it from all project configurations, together with any plugin proposals for it still waiting for review.
 
-Each skill in the Global Settings list has a **pencil icon** (edit) button. Click it to update the skill's description — this is the short summary the Intent Router uses to decide when to select this skill. Without a description, the first 500 characters of the markdown content are used as a fallback.
+### Editing a Skill Name or Description
+
+Each skill in the Global Settings list has a **pencil icon** (edit) button. Click it to rename the skill or update its description — the short summary the Intent Router uses to decide when to select this skill. Without a description, the first 500 characters of the markdown content are used as a fallback.
 
 ### Writing a Skill File
 
@@ -215,10 +217,12 @@ Each project can independently enable or disable any combination of built-in and
 ![Project Settings — Agent Skills Tab](images/project-settings-attack-skills.png)
 
 **Behavior:**
-- **All skills are enabled by default** — newly uploaded user skills are automatically available in all projects
+- **A user skill is off until you turn it on** in a project: a new skill starts off everywhere, and the agent, the chat's skills tooltip and this tab always agree on what is on. (When this rule arrived, skills you had never toggled were turned on explicitly in your existing projects, so nothing that ran before stopped.)
+- **At most 20 of your skills can be on in one project** (the tab shows "N of 20 enabled"; the 21st toggle is disabled until you turn one off). Search and an "Enabled only" filter help with a long list.
 - **Toggle OFF** to exclude a skill from classification for that project
 - **If no user skills exist**, a link to Global Settings is shown so you can upload one
 - Disabled skills are excluded from the classification candidates — the agent will never select them
+- **Applying a preset keeps your own skills' toggles**, unless the preset itself names them
 
 ---
 
@@ -751,6 +755,43 @@ a part RedAmon no longer has is stale too, and can only be deleted.
 
 Plugin skill versions and plugin data are **not** included in a project export or import: they
 belong to a plugin installation.
+
+### Plugin proposals for your own skills
+
+A plugin that holds the `override:user_skill.text` permission (Skiller 1.1.0 and later) can
+propose a new version of **one of your own skills** that a chat session used. When you start it
+from the chat's gear menu, a **skill picker** first lists the skills the agent used in that
+session, built-in and yours, with how many turns used each; you pick one.
+
+Saving a proposal for one of your skills **never changes that skill**: **Save as new skill** in
+the review window creates a **new** skill of yours, exactly as if you had uploaded a new `.md`.
+
+- **The name** is filled in as the old name with the next ` vN` (`My SQLi flow` → `My SQLi flow
+  v2` → `My SQLi flow v3`). You can type another one; it is checked as you type.
+- **In a project**, the window offers to **use the new skill there instead of the old one** (on by
+  default). Sessions in that project that used the old skill continue with the new one from their
+  next message or resume. Without a project (opened from Global Settings) nothing is turned on.
+- **Flagged lines** (that send data out, name a host or URL, or drop a guard) must be acknowledged
+  before you can save.
+- **The saved skill is yours**: in Global Settings with a badge such as "v3 · from My SQLi flow
+  v2", in every project's Agent Skills tab and in the chat drawer; you can toggle, download and
+  delete it like any other. It stays if the plugin is disabled or uninstalled.
+- **Saving needs the plugin at the version that made the proposal.** A proposal from a plugin that
+  is now disabled, uninstalled or updated is not saved: run the plugin again, or delete it.
+- **A skill that holds a key or token** in a recognised format (a private key, a JWT, a cloud or
+  API token), in its name, description or text, is never given to a plugin; the picker shows why it cannot be picked. Words such as
+  "Basic authentication" do not count, and neither does a password written in prose: remove one
+  before you pick the skill.
+- **Quarantine.** If the plugin catalog revokes the plugin version that proposed a skill you saved,
+  RedAmon turns that skill off in every project and marks it **Quarantined** in Global Settings.
+  Read it (download it), then **Release** it to use it again, or delete it. Once released it stays
+  released, and no new version can be saved from a skill while it is quarantined. The versions you
+  saved from it since are quarantined with it, whichever plugin version proposed them, because
+  they carry its text on.
+
+Proposals waiting for review show as "N proposals" on the skill's card in Global Settings, and in
+the chat's **Skill versions** window under "Your skills", which also lists the family of saved
+versions and offers **Delete older versions** (keeps the newest and any version on in a project).
 
 ---
 

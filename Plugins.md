@@ -35,7 +35,7 @@ Each plugin has its own page with what it does, how to use it and how it works.
 
 | Plugin | What it does |
 |---|---|
-| [Skiller](Plugin-Skiller) | Learns from a finished chat session and proposes a better version of the built-in attack skill the agent used, for you to approve. |
+| [Skiller](Plugin-Skiller) | Learns from a finished chat session and proposes a better version of a skill the agent used, a built-in attack skill or (1.1.0) one of your own, for you to approve. |
 
 Every plugin's source code, releases and changelog are public in
 [samugit83/redamon-plugins](https://github.com/samugit83/redamon-plugins).
@@ -474,9 +474,10 @@ purpose:
 | Extension point | What a plugin can add |
 |---|---|
 | Plugin pages (`nav`) | An **Open** entry in the Plugin pages list at the top of the Plugins page, and its own pages under `/plugins/<plugin id>`. Never a new item in the top bar, which keeps one Plugins button however many plugins you install. |
-| Chat actions (`chat.session.actions`) | Items in the chat's gear menu, in a group named after the plugin with the **plugin** badge, usable once the chat has started. Each item runs an action on that chat session, or opens the skill versions window (the only RedAmon screen a plugin can open). |
+| Chat actions (`chat.session.actions`) | Items in the chat's gear menu, in a group named after the plugin with the **plugin** badge, usable once the chat has started. Each item runs an action on that chat session, or opens the skill versions window (the only RedAmon screen a plugin can open). Since platform 1.1.0 an item can ask RedAmon to show its **skill picker** first, so you choose which of the session's skills the action works on. |
 | Skill rows (`project.skills.row`) | A control next to each built-in skill in a project's Agent Skills settings. |
 | Skill text (`skill.text`) | A new version of a built-in skill's instructions, as a **proposal** a person must approve. The most sensitive point, because it changes what the agent reads. |
+| Your skills (`user_skill.text`, platform 1.1.0) | A new version of one of your own skills that a session used, as a proposal. Saving it creates a **new** skill of yours; the original never changes. |
 
 **The skill-text point, in short.** A proposal is validated by the agent's own rules before it is
 stored and again at approval: placeholders intact, size limits, no invisible characters, nothing
@@ -490,6 +491,16 @@ own factory text. A version can change wording, never switch a part
 of a skill on that the project's settings leave out. The review window, the versions window and
 **Reset to factory** are RedAmon's own screens, so they work even when the plugin is gone.
 Details: [Agent Skills → Plugin skill versions](Agent-Skills#plugin-skill-versions).
+
+**The your-skills point, in short.** A plugin reads only your own skills that the session it runs
+on used, never another user's and never one holding a key or token (a private key, a JWT, an
+API token); the text
+it proposes is checked by the agent, and its risky lines must be acknowledged. Saving needs the
+plugin still installed, enabled and at the version that made the proposal. The skill you save is
+yours: it stays if the plugin is disabled, uninstalled or purged; if the catalog later revokes the
+plugin version that proposed it, RedAmon turns it off everywhere and quarantines it until you read
+and release it. Details: [Agent Skills → Plugin proposals for your own
+skills](Agent-Skills#plugin-proposals-for-your-own-skills).
 
 **How plugin screens are drawn.** RedAmon's web pages are compiled when its image is built, so a
 plugin cannot ship web-page code, and it should not: plugin JavaScript would run with your
@@ -652,8 +663,8 @@ Three version numbers move independently:
 
 | Version | Example | What it versions |
 |---|---|---|
-| **Platform** | 1.0.0, shown at the top of the Plugins page | What RedAmon offers plugins: the SDK, the extension points, the screen building blocks, the manifest format. |
-| **Plugin** | Skiller 1.0.0 | One plugin's release. Each release declares the platform range it supports, for example `>=1.0.0 <2.0.0`. |
+| **Platform** | 1.1.0, shown at the top of the Plugins page | What RedAmon offers plugins: the SDK, the extension points, the screen building blocks, the manifest format. |
+| **Plugin** | Skiller 1.1.0 | One plugin's release. Each release declares the platform range it supports, for example `>=1.1.0 <2.0.0`; the catalog keeps older releases (Skiller 1.0.0, `>=1.0.0 <2.0.0`) for RedAmons that are not there yet. |
 | **Plugin data** | 1, 2, 3... | The shape of a plugin's stored data, moved by its migrations during an update. |
 
 Adding something to the platform is a minor version and keeps every plugin working. Changing or

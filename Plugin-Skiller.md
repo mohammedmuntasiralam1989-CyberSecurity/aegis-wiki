@@ -10,8 +10,9 @@
 
 **Skiller** is a RedAmon [plugin](Plugins) that learns from your agent's chat sessions. After the
 agent has worked on a target, Skiller reads that finished session, works out what would have made
-the agent's built-in attack skill (SQL injection, SSRF, RCE and so on) reach a correct result
-sooner or avoid a mistake, and proposes a new version of that skill's playbook. You read the
+a skill the agent used reach a correct result sooner or avoid a mistake, and proposes a new
+version of that skill: a built-in attack skill (SQL injection, SSRF, RCE and so on), or, since
+1.1.0, one of [your own skills](Agent-Skills#plugin-proposals-for-your-own-skills). You read the
 proposal side by side with the current text and approve it or reject it. Nothing changes until
 you approve.
 
@@ -22,9 +23,9 @@ You can go back to the factory text at any moment.
 | | |
 |---|---|
 | Plugin id | `skiller` |
-| Current version | 1.0.0 (released 2026-10-11) |
-| Works with | RedAmon plugin platform 1.0.0 or newer, below 2.0.0 |
-| Permissions | read chat sessions, call a model, propose new text for built-in skills |
+| Current version | 1.1.0 (your own skills too, with a skill picker); 1.0.0 for RedAmon plugin platform 1.0.0 |
+| Works with | 1.1.0: RedAmon plugin platform 1.1.0 or newer, below 2.0.0 (1.0.0: platform 1.0.0 or newer) |
+| Permissions | read chat sessions, call a model, propose new text for built-in skills, and (1.1.0) propose new versions of your own skills |
 | Model calls per run | 2 to 4, on the model you choose, counted against Skiller's own daily limit |
 | Run time | a background job of at most 10 minutes |
 | What it keeps | nothing from the session: only the proposal, which RedAmon stores for your review |
@@ -48,8 +49,10 @@ You can go back to the factory text at any moment.
 
 ## What Skiller does, and what it does not
 
-**It improves the built-in skills.** These are the 14 attack playbooks RedAmon ships, which the
-agent's classifier picks at the start of a session (or the agent switches to later):
+**It improves the skills the agent follows**: your own skills (the `.md` workflows of Global
+Settings → Agent Skills; Skiller 1.1.0) and the built-in skills, the 14 attack playbooks RedAmon
+ships, which the agent's classifier picks at the start of a session (or the agent switches to
+later):
 
 | | | |
 |---|---|---|
@@ -59,8 +62,8 @@ agent's classifier picks at the start of a session (or the agent switches to lat
 | Path Traversal / LFI / RFI | Broken Access Control | HTTP Request Smuggling / Desync |
 | XML External Entity | Cryptographic Attacks | |
 
-It does not touch [user skills, Chat Skills or community skills](Agent-Skills): those are your
-own text already, and you edit them directly.
+It does not touch [Chat Skills](Agent-Skills). A community skill you imported is one of your own
+skills, so Skiller 1.1.0 can improve it like any skill you uploaded.
 
 **It edits; it never rewrites.** A proposal is a handful of small changes anchored on sentences
 of the current playbook: a sentence inserted at the step where a lesson applies, or one sentence
@@ -75,8 +78,9 @@ your playbook](#why-a-target-cannot-write-your-playbook).
 **A person decides.** Skiller only *proposes*. It cannot approve its own proposal, and RedAmon
 does not let any plugin write the text the agent runs.
 
-**It works for your account.** An approved version applies to every project you own, and to
-nobody else's projects.
+**It works for your account.** An approved version of a built-in skill applies to every project
+you own, and to nobody else's projects. A version of one of your own skills is saved as a new skill
+of yours, which runs in the projects where you switch it on.
 
 ---
 
@@ -85,13 +89,17 @@ nobody else's projects.
 1. **An admin installed Skiller.** See [Plugins → Installing a
    plugin](Plugins#installing-a-plugin), and [Requirements and first
    start](Plugins#requirements-and-first-start) for what the server needs. At install, the
-   admin accepts Skiller's three permissions:
+   admin accepts Skiller's permissions:
 
    | Permission | What it allows |
    |---|---|
    | Read chat sessions | Read the chat session Skiller is started from, including its target data. |
    | Use a language model | Call the model each user chooses for Skiller, through RedAmon. The plugin never sees an API key. |
    | Propose agent instructions | Submit a new version of a built-in skill's playbook, which a person must approve. |
+   | Propose versions of your own skills (1.1.0) | Read the text of your own skills that the session used, and propose a new version, which saving creates as a new skill; never the original, and never a skill holding a key or token (a private key, a JWT, an API token). |
+
+   Updating Skiller from 1.0.0 to 1.1.0 asks the admin to accept the new permission; until then
+   the instance stays on 1.0.0, which works on built-in skills only.
 
 2. **You chose a model for Skiller.** In [Global Settings → LLM Providers → Models by
    feature](Global-Settings#models-by-feature), the **Skiller** tile starts as **Not set**.
@@ -101,8 +109,8 @@ nobody else's projects.
    A strong reasoning model gives better lessons: the diagnosis is the hard part.
 
 3. **You have a session worth learning from.** Skiller needs a finished chat in which the
-   agent worked under one built-in skill for **at least three turns, with at least one tool
-   call**. Sessions where the agent struggled, repeated itself, needed your correction or
+   agent worked under one skill, built-in or your own, for **at least three turns, with at least
+   one tool call**. Sessions where the agent struggled, repeated itself, needed your correction or
    finally found the right approach teach the most. A clean one-shot success often ends with
    "no improvement", which is a correct answer.
 
@@ -120,14 +128,20 @@ with the plugin badge, under **Agent Skills**:
 
 ![The chat's gear menu with Skiller's group: Improve skill from this session, Skill versions](images/plugins/skiller/skiller-01-chat-menu.png)
 
-Skiller refuses while the agent is still working in that session: wait until it stops. You do
-not pick the skill; Skiller finds the one the agent actually used (see [Step 2 of the deep
-dive](#step-2-pick-the-skill)).
+**Improve skill from this session** first opens RedAmon's **skill picker** (Skiller 1.1.0): the
+skills the agent used in this session, built-in ("Built-in · 9 turns · v3") and your own ("Your
+skill · 14 turns"), the one with the most turns preselected. A skill that cannot be picked says why
+(deleted, holds a key or token, quarantined). Pick one and **Start**.
+
+Skiller refuses while the agent is still working in that session: wait until it stops. (Skiller
+1.0.0 does not show the picker; it finds the built-in skill the agent used, see [Step 2 of the
+deep dive](#step-2-pick-the-skill).)
 
 ### 2. Follow the job
 
 A job window opens. Before any model call it names the **skill** Skiller chose and the **current
-version** the agent runs for you (v1 is the factory text), then moves through three stages:
+version** the agent runs for you (v1 is the factory text; for one of your own skills, "Skill: My
+SQLi flow (your skill)" and its current text), then moves through three stages:
 
 | Stage | What happens |
 |---|---|
@@ -184,6 +198,27 @@ Then choose:
 - **Reject** discards the proposal.
 - **Close** leaves it pending: decide later from the versions window or the project settings.
 
+**For one of your own skills** (Skiller 1.1.0) the review window is **New version of
+"<your skill>"** and approving it is **Save as new skill**: RedAmon saves the proposed text as a
+**new** skill of yours and never changes the one it was built on.
+
+- The diff is against the text the proposal was built on; warnings say when that skill was
+  deleted, renamed or edited since, or when the session ran an older text of it.
+- **Name** is filled in as your skill's name with the next ` vN` (`My SQLi flow v2` → `My SQLi
+  flow v3`); type another one if you like, it is checked as you type.
+- **Description** starts as your skill's; the agent chooses skills by name and description, so if
+  you keep both versions on somewhere, say what this one does differently.
+- Opened from a project (the chat, or project settings), **Use it in project "…" instead of
+  "…"** is on by default: the project switches to the new skill, and sessions that used the old one
+  continue with the new one from their next message or resume. A project uses at most 20 of your
+  skills.
+- Lines flagged as risky must be ticked as read before **Save as new skill** is enabled, and
+  saving needs Skiller enabled at the version that made the proposal.
+
+The new skill then appears in Global Settings ("v3 · from My SQLi flow v2"), in every project's
+Agent Skills tab and in the chat drawer, like any skill you upload. See [Agent Skills → Plugin
+proposals for your own skills](Agent-Skills#plugin-proposals-for-your-own-skills).
+
 ### 4. The agent uses it
 
 The agent follows the approved version **from the next message or resume**, in every project you
@@ -200,12 +235,23 @@ Run Skiller on another session that used the same skill: the next proposal is bu
 version you approved (v3 built on v2, and so on). Each version is a complete snapshot of every
 change made so far, so it never depends on an older version still existing.
 
+For one of your own skills, run it on a session that used the version you saved: the picker lists
+"My SQLi flow v2", and the review offers to save "My SQLi flow v3".
+
 ---
 
 ## Managing versions
 
 Open **Skill versions** from the chat's gear menu, or **Versions** next to a skill in a project's
-Agent Skills settings. The **Skill** selector at the top switches between built-in skills.
+Agent Skills settings. The **Skill** selector at the top switches between built-in skills and,
+under **Your skills** (1.1.0), your own.
+
+For one of **your own skills** the window shows its family instead of a version list: every skill
+saved from it or from its versions, with their number, where each is on, and whether one is
+quarantined; and every proposal made from them, waiting (**Open review**, **Delete**) or what it
+became. **Delete older versions** deletes the family's older skills, keeping the newest one, the
+one the window shows, and any version on in one of your projects. A saved version is a skill of
+its own, so the states below are for built-in skills only.
 
 ![The versions window for Server-Side Request Forgery: v1 factory text, v2 active with the Skiller badge and its note, View and Reset to factory; the This project section below](images/plugins/skiller/skiller-05-versions.png)
 
@@ -259,7 +305,7 @@ produce a proposal never costs you a model call.
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
 flowchart TD
-    A["1 · Read the session<br/>refuse if the agent is still working"] --> B["2 · Pick the skill<br/>the playbook in the prompt for the most turns"]
+    A["1 · Read the session<br/>refuse if the agent is still working"] --> B["2 · Pick the skill<br/>the one you picked, else the most turns"]
     B --> C["3 · Read the current version<br/>stop if 5 proposals already wait"]
     C --> D["4 · Build the digest<br/>facts, computed signals, timeline<br/>fenced as untrusted data"]
     D --> E["5 · Diagnose (model call 1)<br/>general lessons + does the session fit the skill?"]
@@ -299,10 +345,16 @@ never influenced.
 - Turns of [Fireteam](Fireteam-Parallel-Specialists) members never count towards the choice,
   but their work still reaches the digest.
 
-The skill with the **most counted turns** wins; a tie goes to the one used most recently. The
-session must then have at least **three counted turns with at least one tool call**, or Skiller
-refuses (`session_too_short`). A session whose agent used only a user skill, or an unclassified
-request, is refused with `no_builtin_skill`.
+The skill you **picked** wins; without a pick (Skiller run without RedAmon's picker), the skill
+with the **most counted turns**, a tie going to the one used most recently. The session must then
+have at least **three counted turns with at least one tool call**, or Skiller refuses
+(`session_too_short`). A session whose agent used only an unclassified request is refused with
+`no_skill`.
+
+**Your own skills** are counted the same way: since this version the agent records, on every
+turn, which of your skills it followed and a hash of its text. In a session recorded before that,
+Skiller counts your skill's label in every phase (your skill is in the prompt in all three), with
+the same warning; in a later session a label without the record means the skill was off.
 
 ### Step 3. Read the current version
 
@@ -311,9 +363,15 @@ active version if you approved one, each part's kind (template or plain text) an
 and RedAmon's size limits. Edits are always made **on the version the agent runs now**, not on
 the factory text, so v3 carries the changes of v2.
 
+**For one of your own skills** RedAmon gives Skiller its current text as one plain part, `body`
+(no placeholders), only when it is yours, the session used it, it is not quarantined and its name,
+description and text hold no key or token. Skiller proposes a whole new text built on exactly what
+it read: if you edit the skill while Skiller works, RedAmon refuses the proposal and Skiller asks
+you to run it again (`factory_changed`).
+
 If **five proposals** for this skill already wait for a decision, Skiller stops here
 (`too_many_pending`), before any model call. It also notes whether the session ran an older
-version than the active one, so the review can warn you.
+version than the active one (for your own skill, an older text of it), so the review can warn you.
 
 This is the moment the job window shows the skill and the current version.
 
@@ -366,6 +424,9 @@ result sooner, avoided a mistake or avoided wasted steps. The evidence it looks 
 When the playbook already says something the agent ignored, the lesson is to make that
 instruction more prominent or more concrete, not to repeat it.
 
+For one of your own skills the prompt says so: the text is yours, one plain part, followed by the
+agent in all three phases, and the classifier picks it by its name and description.
+
 Each lesson must hold for **any future session against any target**, written as **"When
 \<observable situation\>, do \<action\>, because \<reason\>."**, with a category
 (`tool_usage`, `ordering`, `missed_signal`, `verification`, `wasted_steps`,
@@ -413,8 +474,8 @@ Nothing the model writes is trusted. Each edit is applied in code and checked:
 | Size of one edit | At most 4,000 characters added. |
 | Growth of a part | At most the larger of 1,500 characters or 25 % of the part, over all its edits. |
 | Replacement | Removes at most 600 characters. |
-| RedAmon's limits | Each part and the whole skill stay within RedAmon's own caps, so versions can never grow without bound. |
-| Template parts | Exactly the factory placeholders, none added or removed, no format tricks, literal braces doubled, and the part still renders. |
+| RedAmon's limits | Each part and the whole skill stay within RedAmon's own caps, so versions can never grow without bound (your own skill: 51,200 characters). |
+| Template parts | Built-in skills only: exactly the factory placeholders, none added or removed, no format tricks, literal braces doubled, and the part still renders. |
 | Leak guard | The added text passes every rule of the guard below. |
 
 **The leak guard** checks only the text an edit adds, never the factory wording around it:
@@ -448,6 +509,11 @@ The summary and changelog are cleaned of any session value before they leave Ski
 RedAmon then **validates the proposal again with the agent's own validator** (template rules,
 size limits, reserved headings, invisible characters) and stores it as **pending review** for
 your account. Approving checks everything once more.
+
+For one of your own skills the proposal is the skill's whole new text, and the agent's check is
+the same except that what the source already held stays allowed (it is your text): only a reserved
+marker, heading or hidden character the proposal adds is refused. Saving it as a new skill needs
+Skiller still enabled at the version that made the proposal.
 
 If RedAmon was updated while Skiller worked and the factory text changed, Skiller re-applies
 the same edits to the new text once, without a new model call. If they no longer fit, it asks
@@ -519,6 +585,14 @@ time the agent only reads data.
 Plugin skill versions are **not** part of a project export or import: they belong to the plugin
 installation.
 
+**Your own skills (1.1.0).** What you save from a proposal is an ordinary skill of yours, not a
+version: the agent runs it in the projects where it is on, whether Skiller is installed or not.
+With **Use it in project "…" instead of "…"**, a session that was using the old skill continues
+with the new one from its next message or resume. If the plugin catalog later revokes the Skiller
+version that proposed it, RedAmon quarantines the skill, and every version saved from it since:
+off in every project until you read it and release it (see [Agent Skills → Plugin proposals for
+your own skills](Agent-Skills#plugin-proposals-for-your-own-skills)).
+
 ---
 
 ## What Skiller reads, sends and keeps
@@ -528,7 +602,9 @@ installation.
 - The chat session it is started from, with credential-shaped values masked by RedAmon.
   **Target hosts, addresses and findings stay readable**, because a session without them cannot
   be analysed.
-- The skill's factory text, the version that applies to you, and RedAmon's limits.
+- The skill's factory text, the version that applies to you, and RedAmon's limits; for one of
+  your own skills (1.1.0), its name, description and current text, and only a skill the session
+  used.
 
 **Sends**
 
@@ -560,6 +636,8 @@ installation.
 | Characters removed by one replacement | 600 |
 | Session digest | 120,000 characters |
 | Minimum session | 3 turns with the skill's playbook in the prompt, at least 1 tool call |
+| Your own skill's text | 51,200 characters, the limit of any skill you upload |
+| Your skills on in one project | 20 (RedAmon's limit; saving with "instead of" keeps the count) |
 
 ---
 
@@ -569,7 +647,10 @@ installation.
 |---|---|---|
 | `session_running` | The agent is still working in this session. | Wait until it stops, then run Skiller again. |
 | `session_state_unverified` | RedAmon could not confirm that the agent stopped. | Try again in a moment; check that the agent service is running. |
-| `no_builtin_skill` | The session used no built-in skill (a user skill, or an unclassified request). | Run it on a session where the agent used a built-in skill. |
+| `no_skill` | The session used no skill Skiller can work on (an unclassified request, or a skill whose text was never in the prompt). | Run it on a session where the agent followed a skill. |
+| `skill_not_used` | The skill you picked was not used in this session. | Pick another one. |
+| `skill_not_found` | The skill is no longer one Skiller can read for this session: deleted, quarantined or not yours. | Pick another skill. |
+| `skill_contains_credentials` | Your skill holds a key or token (a private key, a JWT, an API token), so RedAmon does not give it to Skiller. | Remove it from the skill in Global Settings, then run Skiller again. |
 | `session_too_short` | Fewer than three turns, or no tool call, under the skill. | Pick a longer session. |
 | `session_format_unsupported` | The session was recorded in a format Skiller cannot read. | Use a more recent session. |
 | `too_many_pending` | Five proposals already wait for a decision on this skill. | Approve, reject or delete one in **Skill versions**. |
@@ -577,7 +658,7 @@ installation.
 | Your model could not be used | The provider refused or failed the call. | Check the provider, or choose another model; the window offers a retry. |
 | `llm_bad_output` | The model did not answer valid JSON twice in a row. | Run again, or choose a stronger model. |
 | `plugin_llm_cap` | Skiller reached its daily model-call limit for you. | Wait for the next day (UTC), or ask the operator to raise the limit. |
-| `factory_changed` | RedAmon was updated while Skiller worked and its edits no longer fit. | Run Skiller again. |
+| `factory_changed` | The skill's text changed while Skiller worked (a RedAmon update, or you edited your own skill) and its edits no longer fit. | Run Skiller again. |
 | No improvement | Not an error: nothing worth a new version, with the reason. | Try a session where the agent struggled more. |
 
 If Skiller does not appear in the gear menu at all, check that Skiller is installed, enabled and
@@ -629,6 +710,10 @@ the chat, and scores the proposal. Results with DeepSeek `deepseek/deepseek-flas
 
 Every run used one call for the diagnosis and one for the edits, with no repair round. The
 mapping of lessons to mistakes was made by keywords; a person's review of it is still to do.
+
+These runs are of Skiller 1.0.0. Skiller 1.1.0 keeps the built-in prompts byte for byte, so the
+results stand for it, and adds a fourth session on one of your own skills, whose real-model run is
+still to do.
 The full report is
 [`skiller/eval/REPORT.md`](https://github.com/samugit83/redamon-plugins/blob/master/skiller/eval/REPORT.md).
 
@@ -642,8 +727,9 @@ The full report is
 - Tests: `tools/run_tests.sh skiller` from that repository's root. They use the platform SDK's
   fakes and synthetic sessions only.
 - Evaluation: `skiller/eval/`, with the run instructions in its README.
-- The platform surfaces Skiller uses (`session:read`, `llm:invoke`, `override:skill.text`, the
-  chat gear menu, the core review and versions windows) are described in RedAmon's
+- The platform surfaces Skiller uses (`session:read`, `llm:invoke`, `override:skill.text`,
+  `override:user_skill.text` and the `session.skill` pick since 1.1.0, the chat gear menu, the core
+  review and versions windows) are described in RedAmon's
   [README.PLUGINS.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.PLUGINS.md).
 
 **See also:** [Plugins](Plugins) · [Agent Skills](Agent-Skills) · [Global Settings → Models by
