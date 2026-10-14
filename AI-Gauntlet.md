@@ -472,7 +472,9 @@ JSON of these findings comes only from the AI Gauntlet Vulnerabilities table exp
 Yes, with the usual authorization caveat - it sends real attack prompts, so only
 point it at targets you are allowed to test.
 
-- **You must confirm authorization** (the RoE checkbox) before every launch.
+- **You must confirm authorization** (the RoE checkbox) before every launch. A queued
+  run held for review because the project's settings changed asks again when you
+  re-confirm it in the [scan queue](Scan-Timeline#scan-queue).
 - **Nothing leaves your machine.** Grading is done by a local model; no prompts,
   answers, or transcripts are sent to any outside service.
 - **The worst categories are hard-blocked** (for example CSAM / weapons) regardless

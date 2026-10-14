@@ -108,7 +108,7 @@ flowchart LR
 | `create_project` | Open a NEW engagement: its targeting mode, its settings and the record of what authorized it, written atomically. Scope is fixed here and nowhere else. | `project:create` |
 | `attach_engagement_authorization` | Record the scope document that permits this engagement: its digest, kind, source and issue date. Append-only. | `engagement:authorize` |
 | `list_engagement_authorizations` | Read that history: what authorized the engagement, when, and which token recorded it. | `recon:read` |
-| `preflight_scope_check` | Read-only proof that the configured pipeline fits the engagement. Reports RESOLVED values, not written ones. | `recon:read` |
+| `preflight_scope_check` | Read-only proof that the configured pipeline fits the engagement. Reports RESOLVED values, not written ones, and whether the settings or the [Rules of Engagement](Rules-of-Engagement#when-a-change-takes-effect) document changed since the last run (`lastRun.settingsChangedSince`, `lastRun.roeChangedSince`). | `recon:read` |
 | `update_project_scope` | Change an existing project's target LISTS: a batch project's hosts and the other scanners' targets. Never the domain, the address list or the targeting mode. | `project:rescope` |
 
 > **Full API reference:** every argument, type, constraint, example call and JSON Schema is on the **[MCP API Reference](MCP-API-Reference)** page. It is generated from the server itself, so if it ever disagrees with the table above, the reference is right. See [Regenerating the API reference](#regenerating-the-api-reference).

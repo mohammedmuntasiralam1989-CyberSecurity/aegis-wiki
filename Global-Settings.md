@@ -52,7 +52,7 @@ With no provider yet, the section shows *Add an LLM provider above to choose mod
 | **CodeFix** | The coding agent that writes the fix and opens the pull request | Needs a strong model that supports tool calls | When you start the CodeFix agent |
 | **Multi mute** | Finds the findings like the one you mute and groups them | A small or mid-size model is enough | When you press **Multi** next to a Mute button |
 | **Report narratives** | Writes the prose sections of the pentest report | A mid-size model that writes well | When you press **Generate Report** |
-| **RoE parsing** | Reads a Rules of Engagement document and fills the project settings | A strong model with a long context (documents up to 50,000 characters) | When you press **Upload & Parse Document** |
+| **RoE parsing** | Reads a Rules of Engagement document and proposes the project settings it implies | A strong model with a long context (documents up to 50,000 characters) | When you press **Upload RoE** or **Replace RoE** |
 | **Recon preset generator** | Turns a plain description into a recon preset | A mid-size model. AWS Bedrock isn't supported here | When you press **Generate** in the Generate with AI dialog |
 | **Command whisperer** | Turns a plain-English request into a shell command in session terminals | A small model is enough | When you send a request from a session terminal |
 | **Tradecraft section picker** | Picks which page of a Tradecraft resource the agent reads | The smallest model is enough: it answers with one number. Not set: pages are picked by text match | Never while the agent runs. Saving a Tradecraft resource offers to pick one |
@@ -69,7 +69,7 @@ Each feature also shows its model where it is used, with a link that opens the s
 
 | Where | What it shows |
 |---|---|
-| Project settings → **Engagement Record**, next to **Upload & Parse Document** | **Model: X · Change** (RoE parsing) |
+| Project settings → **Engagement Record**, next to **Upload RoE** / **Replace RoE**, and the graph dashboard's **RoE** tab when the project has no document | **Model: X · Change** (RoE parsing) |
 | The **Generate with AI** dialog of the recon presets | **Model: X · Change** (Recon preset generator) |
 | The **Reports** page, next to **Generate Report** | **Narratives model: X · Change** |
 | Session terminals, under the Command Whisperer input | **Model: X · Change** |

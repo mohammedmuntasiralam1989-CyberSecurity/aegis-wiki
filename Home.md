@@ -85,7 +85,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Playwright Browser Automation](Playwright-Browser-Automation) | The agent drives a real headless Chromium (the `execute_playwright` MCP tool) to test SPAs and JS-heavy pages where `curl` only returns empty loader HTML |
 | [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) | Vulnerability triage, remediation dashboard, CodeFix agent, diff review, PR creation |
 | [Priority Board](Priority-Board) | Deterministic ranking of every finding by exploitability and exposure, and muting so noise is hidden from the graph, reports and the AI agent; [Multi mute](Muted-Nodes#multi-mute) finds the findings like the one you mute and groups them for you to confirm |
-| [Rules of Engagement (RoE)](Rules-of-Engagement) | Document upload, LLM parsing, enforcement layers, RoE viewer, settings reference |
+| [Rules of Engagement (RoE)](Rules-of-Engagement) | Document upload, replace and remove, LLM parsing, what a document may not set, enforcement layers, RoE viewer, settings reference |
 
 ### Plugins
 

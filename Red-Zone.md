@@ -69,7 +69,7 @@ The toolbar is organized into **two rows** with action groups. The **Render**, *
 | **Wiki button** | Opens this page |
 | **Target Info** | Displays the current project's target domain and subdomain configuration |
 | **Stealth Indicator** | Shows if stealth mode is active (passive-only scanning) |
-| **RoE badge** | Shown when [Rules of Engagement](Rules-of-Engagement) are configured |
+| **Limits badge** | Shown while the engagement's limits are live: a rate ceiling, an excluded host or a scanning window. See [Rules of Engagement](Rules-of-Engagement#when-limits-are-active) |
 | **Version selector** | `Scan N — <date> UTC`. Switches the graph to a saved [Scan Timeline](Scan-Timeline) version. While a past version is being viewed, every scan's Start is disabled |
 | **PAUSE ALL** | Emergency button (red/yellow) — instantly freezes **all** running pipelines (Recon, GVM, GitHub Hunt) and stops all AI agent conversations. The [Secret Multiscanner](Secret-Multiscanner) and partial recon have no pause, so their live runs are **stopped** instead. Disabled when nothing is running. Shows "PAUSING..." with a spinner while the operation is in progress |
 
@@ -139,7 +139,7 @@ Just below the toolbar, five tabs let you switch views:
 | **Data Table** | (varies) | Dropdown tab exposing 20 presets: 3 base views (Node Inspector, All Nodes, JS Recon) + 17 Red Zone finding tables (incl. AI Surface, AI Risk, Web Cache Poisoning, and Supply-Chain SCA). See [Data Table](#data-table) below. |
 | **Reverse Shell** | Terminal | Manage agent-opened sessions (meterpreter, netcat, reverse/bind shells, listeners — formerly "Remote Shells") |
 | **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to the Kali sandbox container via xterm.js |
-| **RoE** | Shield | Rules of Engagement configuration and status |
+| **RoE** | Shield | The engagement's limits and record, with **Upload RoE**, **Replace RoE**, **Remove** and the document download. See [Rules of Engagement](Rules-of-Engagement#the-engagement-panel) |
 
 When in **Data Table** mode, a header chevron opens the preset picker. Each preset renders its own header row with per-table search, refresh, and three export buttons — **XLSX**, **JSON**, and **MD** (Markdown). See [Data Export & Import](Data-Export-and-Import) for format details.
 

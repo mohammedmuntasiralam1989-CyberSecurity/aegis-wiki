@@ -223,6 +223,8 @@ The review is built against the project as it was when you uploaded. If the proj
 
 **Remove** on the RoE tab, or **Remove RoE** in the project form, is a replace with an empty document. The review shows the record returning to its defaults and every setting the documents changed going back to its earlier value, under the same Kept rule. Confirming clears the stored document and its text; the removed document goes to the history.
 
+![The remove review: the engagement record reset to its defaults, and the limits only the document set restored to their earlier values, each loosening row marked Widens](images/roe-remove-review.png)
+
 ### When a change takes effect
 
 Confirming saves the project. What then picks up the new terms:
@@ -241,6 +243,8 @@ Two places tell you when results predate the current document. `preflight_scope_
 ### Superseded documents
 
 A replaced or removed document is not lost. **History**, next to the current document in the project form, lists the superseded documents, newest first, with when each was applied and why it was superseded, and downloads any of them. The ten newest are kept. They travel with a project export and come back with an import.
+
+![Superseded RoE documents: each earlier document with when it was replaced and when it was applied, and a Download button](images/roe-history.png)
 
 The documents name the client, their contacts and what may be attacked, so they are read like the rest of the project: only its owner, or an admin acting as them, can download the current document or a superseded one, and every download is audited with the admin behind it.
 

@@ -213,6 +213,25 @@ Triage review, CodeFix, Multi mute, report narratives, RoE parsing, the recon pr
 - *The agent failed while handling this request*: an error inside the agent, not a version mismatch. The traceback is in `docker compose logs agent`.
 - *The project owner's model settings could not be loaded* (Triage review, CodeFix): the agent could not read the owner's settings or LLM providers from the webapp, so it did not start. Nothing was changed, and your model is still set: try again. If it keeps happening, `docker compose logs agent | grep "Failed to fetch user providers"` shows why.
 
+### A Rules of Engagement upload fails or is refused
+
+Nothing is written when an upload fails or a change is refused, so you can always try again. What each message means:
+
+| Message | Cause and fix |
+|---|---|
+| *The file is larger than 9 MB* / *The PDF has N pages (max 200)* | The limits for a RoE document. Upload the part that holds the terms, or save a shorter PDF |
+| *No text could be extracted from the document* | A scanned PDF has no text layer. Run it through OCR first |
+| *The document could not be read* | A damaged, encrypted or unusually complex file. Save it again as PDF |
+| *The model call failed. Try again in a moment.* | The provider refused the call for a reason other than the key or model, for example an exhausted balance or a rate limit. The provider's own error is in `docker compose logs agent \| grep roe_parse`, with keys redacted |
+| *The model took too long, try again* | The model did not answer within 270 seconds. A long document on a slow model can do this; retry, or choose a faster model in [Models by feature](Global-Settings#models-by-feature) |
+| *The agent was built from a different settings registry than this webapp* | The agent and webapp images come from different versions, so they disagree on what a document may set. Rebuild the agent: `docker compose build agent && docker compose up -d agent`, or `./redamon.sh update` |
+| *The model proposed N setting changes from this document* | More than 60 changes is a failed parse, not a demanding document. Upload it again; if it keeps happening, try another model |
+| *Cannot change the Rules of Engagement while …* (a scan of the project is running) | A running scan keeps the settings it started with. Stop it or wait for it; the review re-checks every ten seconds and enables the confirm button when it can |
+| *The project changed while you were reviewing this RoE* | Something saved the project after the review was built. The review is rebuilt against the current project; check it and confirm again |
+| *This change widens a third-party engagement* | Record an authorization for the new document with `attach_engagement_authorization` (`documentKind: roe_document`), then apply it again |
+
+See [Rules of Engagement](Rules-of-Engagement#document-upload-and-parsing) for how uploading, replacing and removing work.
+
 ---
 
 ## Reconnaissance Issues

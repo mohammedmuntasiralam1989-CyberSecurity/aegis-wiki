@@ -141,7 +141,7 @@ Clicking a data node highlights it and all tools connected to it -- both produce
 
 Click the **settings icon** (gear) on any tool node to open a modal with the full settings panel -- identical to what you see in Tab View. Changes are saved to the same form data and reflected immediately in the graph.
 
-Click the **Input** node to open the Target & Modules configuration.
+Click the **Input** node to open the Target & Modules configuration. While creating a project, the dialog opens with a link, **Upload it in RoE**, for when you have a Rules of Engagement document: it takes you to the RoE tab, and the limits the document sets fill this form for you to review. See [Rules of Engagement](Rules-of-Engagement#document-upload-and-parsing).
 
 ---
 

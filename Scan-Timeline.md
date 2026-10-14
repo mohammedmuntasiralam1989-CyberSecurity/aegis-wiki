@@ -236,7 +236,9 @@ Under **Scheduled scans**, fill in the form:
 
 Pausing takes effect even while one of the schedule's runs is starting: the run does not switch it back on.
 
-A schedule you did not disable can also read **Disabled** because an MCP agent added hosts to a batch project's host list: that pauses every enabled schedule of the project, so no unattended run reaches the new hosts before you have looked at them. Check the host list, then resume the schedules. See [MCP Server](MCP-Server#update_project_scope-changing-a-projects-target-lists).
+A schedule you did not disable can also read **Disabled** after a [Rules of Engagement](Rules-of-Engagement#when-a-change-takes-effect) document was replaced or removed. A schedule starts with whatever settings are current, so a change that widens the engagement pauses every enabled schedule, and a narrower window or end date pauses the ones it would make fail. The review lists them before you confirm. Check the new terms, then resume the schedules.
+
+A schedule can also read **Disabled** because an MCP agent added hosts to a batch project's host list: that pauses every enabled schedule of the project, so no unattended run reaches the new hosts before you have looked at them. Check the host list, then resume the schedules. See [MCP Server](MCP-Server#update_project_scope-changing-a-projects-target-lists).
 
 ### Scan queue
 
@@ -256,7 +258,7 @@ Below the table, a line summarises your **other** projects (`N running, M queued
 
 A queued **full recon** also waits while an agent session is running on the project, because it would wipe the graph under the agent; its **Reason** says so, and says when the agent could not be reached to confirm the session.
 
-**needs review.** If the project's scan-relevant settings changed between queueing and dispatch, the job is **not** run with stale settings: it moves to `needs_review` and waits for you to **Re-confirm** it against the current settings, or **Cancel** it.
+**needs review.** If the project's scan-relevant settings changed between queueing and dispatch, the job is **not** run with stale settings: it moves to `needs_review` and waits for you to **Re-confirm** it against the current settings, or **Cancel** it. Re-confirming an [AI Gauntlet](AI-Gauntlet) job asks again that its targets are within the current Rules of Engagement (**Confirm the Rules of Engagement**, then **Confirm and re-queue**): the confirmation it was queued with covered the old settings.
 
 > **After an orchestrator restart.** The queue itself is stored in the database and survives restarts. A scan that was already running when the orchestrator restarted loses its live tracking, and its history row is closed as `canceled` on the next status poll even if the container is still alive.
 
