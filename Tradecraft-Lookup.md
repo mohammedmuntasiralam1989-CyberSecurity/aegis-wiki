@@ -295,11 +295,19 @@ Both the verify endpoint and the at-query-time fetcher run the same URL validati
 |-------|----------|
 | Scheme | Only `http://` and `https://` are accepted |
 | Hostname | Required (no bare IPs without scheme) |
-| Private / loopback / link-local / multicast / reserved | Rejected with `private address blocked` |
-| `localhost`, `*.local`, `*.internal`, `::1` | Rejected with `private address blocked` |
+| Private / loopback / link-local / multicast / reserved / CGNAT (`100.64.0.0/10`) | Rejected with `private address blocked` |
+| `localhost`, `*.local`, `*.internal`, `::1`, `metadata.google.internal` | Rejected with `private address blocked` |
 | DNS NXDOMAIN | Rejected with a separate `DNS resolution failed for <host>` message so users can tell "domain doesn't exist" from "internal IP blocked" |
 
 The verify endpoint runs SSRF validation **before** building the LLM client, so a private-IP probe never wakes the LLM at all.
+
+That first check only looks at the URL as typed. The fetch itself is guarded too (CVE-2026-111323):
+
+- **Every connection is checked when it opens.** The address is resolved, judged and dialled in one step, on the first request and on every redirect hop. A public page that redirects to `169.254.169.254`, or a name that resolves to a public address for the check and an internal one for the fetch (DNS rebinding), is refused with `blocked: ...`.
+- **A refused fetch is final.** It is never retried in the Playwright browser, and verify stops there: no sitemap, no crawl, no summary.
+- **The browser fallback has its own guard.** It aborts any navigation or page resource aimed at an internal address, and refuses to return a page whose redirect chain passed through one. A redirect hop is still requested before that check runs, so the browser can send a blind request to an internal address, but its response is never returned.
+- **The endpoint needs the internal key.** `POST /tradecraft/verify` on the agent answers 401 without `x-internal-key`; the webapp sends it.
+- **The GitHub token goes to GitHub only.** It is sent to `github.com`, `api.github.com` and `raw.githubusercontent.com` over https, and dropped when a redirect leaves that host.
 
 ---
 
