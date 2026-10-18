@@ -801,10 +801,10 @@ Full bash shell access with 70+ Kali tools organized by category:
 
 - **Exploitation:** msfvenom, searchsploit, sqlmap, dalfox (XSS), kxss (per-param XSS reflection), interactsh-client (blind OOB callbacks), sstimap (SSTI: Jinja2/Twig/Freemarker/Velocity/Mako/Tornado/Pebble), tplmap (SSTI complement: Smarty + extra Velocity), ysoserial (Java deserialization gadget chains), phpggc (PHP unserialize/PHAR gadgets)
 - **Password cracking:** hashcat (modes 18200 AS-REP / 13100 Kerberoast / 1000 NTLM / 22 bcrypt), john, hashid (hash identification), cewl (wordlist from target site)
-- **Web/infra scanning:** nikto (web server misconfigs), whatweb (tech fingerprinting), testssl (SSL/TLS audit), commix (command injection)
+- **Web/infra scanning:** nikto (web server misconfigs), whatweb (tech fingerprinting), testssl (SSL/TLS audit), commix (command injection), smuggler (HTTP request-smuggling CL.TE/TE.CL/TE.TE detection), h2csmuggler (HTTP/2 cleartext upgrade smuggling)
 - **DNS / subdomain takeover:** dig, nslookup, host, dnsrecon (zone transfers, SRV, DNSSEC walk), dnsx (fast bulk DNS), subzy (90+ provider takeover signatures)
 - **Windows / Active Directory:** smbclient, sshpass, enum4linux-ng, netexec/nxc (SMB / WinRM / LDAP / MSSQL / RDP, with `--pass-pol` and `--continue-on-success`), kerbrute (pre-auth user enum + spray), bloodhound-python (AD relationship collection), bhgraph (NetworkX path-finder over BloodHound JSON, no Neo4j; `path-to-da` / `kerberoastable` / `asreproastable` / `unconstrained` / `dcsyncers` / `high-value`), certipy-ad (AD-CS ESC1-ESC15), bloodyAD (live AD abuse aligned to BloodHound edges), gMSADumper (ReadGMSAPassword), gpp-decrypt (SYSVOL GPP cpassword), ldapdomaindump, impacket-* (wmiexec, psexec, smbexec, secretsdump, GetNPUsers, GetUserSPNs, ticketer, getST, addcomputer, rbcd, dacledit, ntlmrelayx)
-- **API / GraphQL:** jwt_tool (JWT all-tests / alg-confusion / kid-injection / jku-spoofing), graphql-cop, graphqlmap
+- **API / GraphQL:** jwt_tool (JWT all-tests / alg-confusion / kid-injection / jku-spoofing), graphql-cop, graphqlmap, clairvoyance (GraphQL schema recovery when introspection is disabled)
 - **Secrets / SAST:** betterleaks (git repo secret scanning, gitleaks successor), semgrep (source-aware static analysis: `p/default`, `p/owasp-top-ten`, `p/secrets`, `p/python`, `p/javascript`, `p/typescript`, `p/golang`, `p/java` packs)
 - **Passive recon:** paramspider, gau, amass
 - **Tunneling:** ngrok, chisel
