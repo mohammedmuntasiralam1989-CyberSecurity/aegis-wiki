@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **735** parameters. 668 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 48 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **741** parameters. 673 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -62,6 +62,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Netlas](#netlas) (2)
 - [Nmap](#nmap) (8)
 - [Nuclei](#nuclei) (30)
+- [OpenAPI ingestion](#openapi-ingestion) (6)
 - [Origin discovery](#origin-discovery) (9)
 - [OSINT enrichment](#osint-enrichment) (1)
 - [ParamSpider](#paramspider) (4)
@@ -821,6 +822,19 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `nucleiTakeoversEnabled` | true / false | `true` | settable | Whether nuclei runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `nucleiTemplates` | `free_text` | (empty) | settable | Specific template paths to include |
 | `nucleiTimeout` | 1–86400 seconds | `10` | settable | Per-request timeout, in seconds: how long nuclei waits for one template's HTTP request (nuclei's -timeout), NOT a cap on the whole run. The wall-clock ceiling for a pass is nucleiMaxRuntime. |
+
+### OpenAPI ingestion
+
+*phase `resource_enum` · active traffic at the target*
+
+| Field | Accepts | Default | MCP | Meaning |
+| --- | --- | --- | --- | --- |
+| `openapiAutoDiscover` | true / false | `false` | settable | Discover specifications from crawl results and configured paths on known in-scope base URLs. Opt-in and disabled in stealth mode. In stealth mode this is forced to `false`. |
+| `openapiDiscoveryPaths` | `free_text` | `["/openapi.json","/openapi.yaml","/swagger.json","/swagger.yaml","/v3/api-docs",` | settable | Paths probed for OpenAPI documents during auto-discovery. Empty disables common-path probes. A Rules of Engagement document may never set this. In stealth mode this is forced to `[]`. |
+| `openapiEnabled` | true / false | `true` | settable | Whether to import declared API operations from OpenAPI documents. Fetches specifications but never calls declared operations. In stealth mode this is forced to `false`. |
+| `openapiMaxDocuments` | 1–200 count | `50` | settable | Maximum number of specification documents attempted per target run. In stealth mode this is lowered to at most 1; a quieter value is kept. |
+| `openapiSources` | `json_object` | `[]` | closed | Project-specific specification sources. URLs may contain credentials; excluded from MCP reads and writes and reusable presets. Withheld from every read on the MCP surface. In stealth mode this is forced to `[]`. |
+| `openapiTimeout` | 1–60 seconds | `10` | settable | Per-request timeout in seconds when fetching a specification or same-origin reference. In stealth mode this is lowered to at most 10; a quieter value is kept. |
 
 ### Origin discovery
 
