@@ -698,7 +698,13 @@ the partial recon window shows *Status unknown*.
 
 Every document, redirect and `$ref` must stay on the same origin and inside the
 project scope and the Rules of Engagement exclusions; anything else is refused
-before a request is sent. Hosts you typed (the target domain and its subdomain
+before a request is sent. The project scope is the target IPs and CIDRs in IP
+mode. In domain mode it is every subdomain of the target, or only the listed
+ones when the project has a subdomain list, and the apex only when it is
+included. In a Domain batch it is the hostnames a group lists, or the group's
+whole domain with a `*.domain` entry: `docs.example.com` is outside a batch that
+lists only `www.example.com` and `api.example.com`. The form's *Outside the
+project scope* hint applies the same rules. Hosts you typed (the target domain and its subdomain
 prefixes, Domain-batch hosts, target IPs and CIDRs, configured document URLs,
 custom URLs) are fetched whatever they resolve to. A host recon reached on its
 own is refused when it resolves to loopback, link-local (cloud metadata), an
