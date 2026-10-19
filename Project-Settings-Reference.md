@@ -606,7 +606,8 @@ This matters because write-side methods (POST/PUT/DELETE) are the highest-yield 
 
 ## OpenAPI Import
 
-Imports the endpoints declared in Swagger 2.0 and OpenAPI 3.0/3.1 documents.
+Imports the endpoints declared in Swagger 2.0 and OpenAPI 3.0/3.1 documents,
+JSON or YAML.
 
 **Graph nodes — consumes:** BaseURL | **produces:** Endpoint, BaseURL, Parameter
 
@@ -615,10 +616,10 @@ Imports the endpoints declared in Swagger 2.0 and OpenAPI 3.0/3.1 documents.
 OpenAPI is a Resource Enumeration source. It runs after every other source has
 merged, so no tool in that phase requests a path a specification declared. It
 fetches the documents listed under **Configured documents** and, with
-**Auto-discover** on, looks for more on the live BaseURLs, on crawled URLs whose
-path looks like API documentation, and at the discovery paths on each in-scope
-host. Swagger UI and Redoc pages are followed through their literal links; page
-JavaScript is never executed.
+**Auto-discover** on, looks for more (see the table below). Swagger UI and Redoc
+pages are followed through their literal links (Swagger UI `url`, `urls` and
+`configUrl`, Redoc `spec-url`, a specification embedded as `swaggerDoc` or
+`spec`); page JavaScript is never executed.
 
 **OpenAPI never calls a declared operation. Later scanners request an endpoint
 known only from a specification with GET or HEAD only. Nuclei templates send
@@ -631,38 +632,112 @@ become Parameter nodes. An endpoint a crawler already found keeps everything it
 had and is marked as declared. Only short identifiers reach the graph
 (operationId, tags, security scheme names, the declaring documents), never a
 specification's free text. A declared server on a host discovery has not found
-is listed in the run log, not added.
+is listed in the run log, not added. If the import fails, the run loses its
+declarations, never the endpoints the crawlers found.
 
-**Scope and safety.** Every document, redirect and reference must stay on the
-same host and inside the project scope and Rules of Engagement exclusions. A
-host recon reached on its own is refused when it resolves to loopback,
-link-local (cloud metadata), an unspecified or multicast address, or to nothing;
-hosts you typed are fetched whatever they resolve to. Requests share the
-engagement rate ceiling, go through the capture proxy when traffic capture is
-on, and carry the Authenticated Session's headers to the exact document origin
-only. Stealth mode turns this step off.
+> Not to be confused with **OpenAPI discovery** in [AI Surface Recon](#ai-surface-recon),
+> which reads `/openapi.json` and `ai-plugin.json` on hosts already flagged as AI
+> to characterize them, and writes no declared endpoints.
 
-**Run conditions.** It runs inside Resource Enumeration and follows its toggle
-and conditions: no import without live targets. A **partial run** imports
-documents without a full recon: custom URLs typed in the partial recon window
-are fetched as specification documents even with Auto-discover off. A partial
-run also withdraws what a document it read again no longer declares; a removed
-document's endpoints are cleared at the next full recon.
-
-**Per-document status.** In an existing project, each configured document shows
-the result of its last fetch (Imported, Outside scope, Internal address blocked,
-HTTP code, Invalid document, Host down), or *Not fetched yet* after its URL
-changes. A token in a document URL is stored and exported with the project, like
-the project's other secrets; it never reaches a log, the graph, a preset or MCP.
+### OpenAPI settings
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| Enable OpenAPI | true | Master toggle |
-| Auto-discover | false | Look for documents on live hosts and common paths |
-| Discovery paths | 12 common paths | At most 200 paths starting with `/`, no query or fragment |
-| Fetch timeout | 10 | Seconds per document, 1 to 60 |
-| Maximum documents | 50 | Documents per run, 1 to 200 |
-| Configured documents | none | Document URL, optional server override, enable switch |
+| Enable OpenAPI | true | Master toggle, in the section header. Off: no document is fetched, in full or partial runs. The header's **Run partial recon** button appears only while it is on |
+| Auto-discover | false | Off: only the configured documents are read. On: also looks for documents at three places: the run's live BaseURLs; crawled URLs whose path contains `openapi`, `swagger`, `api-docs` or `/docs`; and every discovery path on each in-scope origin (scheme, host and port) among them. A discovery path that answers 404 is not reported; any other failure is |
+| Discovery paths | 12 common paths | Read only with Auto-discover on. The defaults are `/openapi.json`, `/openapi.yaml`, `/swagger.json`, `/swagger.yaml`, `/v3/api-docs`, `/v2/api-docs`, `/swagger/v1/swagger.json`, `/swagger-ui/index.html`, `/swagger-ui.html`, `/docs`, `/api-docs`, `/api-docs/`; **Restore defaults** puts them back. At most 200 paths. Each must start with `/` (not `//`), with no whitespace, backslash, query or fragment, and at most 2,048 characters. The save and MCP refuse a path that breaks these rules; a scan skips it alone and keeps the others. **Empty** turns off the common-path probes only: discovered links and configured documents still work |
+| Fetch timeout (seconds) | 10 | 1 to 60. The whole fetch of one document: its redirects, the body download, and any wait for the engagement rate ceiling. Each file a `$ref` points to gets its own timeout. A document that runs out reads *Unreachable* |
+| Maximum documents | 50 | 1 to 200. Specification documents **parsed** per run: a 404, an error or a Swagger UI page does not count. It also sets the request budget at ten requests per document, at most 1,000. Every request spends it: discovery probes, redirects and `$ref` files too. Configured documents are fetched first, so discovery cannot starve them. When a cap is hit, what is left reads *Limit reached* and the run log says the inventory is incomplete. In a Domain batch, each group has its own caps |
+| Configured documents | none | The documents to import, one row each. Always fetched when the step runs, with Auto-discover on or off. See [Configured documents](#configured-documents) |
+
+Every setting except **Configured documents** is readable and writable over MCP
+and saved in presets. Presets turn Auto-discover on where API surface matters
+and OpenAPI off where no web traffic is wanted. Stealth mode turns the step off.
+
+### Configured documents
+
+**Add document** adds a row. Each row has:
+
+| Field | Description |
+|-------|-------------|
+| Document URL | The specification itself, or a Swagger UI or Redoc page that loads one. It must be an absolute `http://` or `https://` URL with no `user:password@` and no `#fragment`. A query string is allowed, for example for a token. A URL outside the project scope gets the hint *Outside the project scope: this document will be skipped* as you type. The hint is advisory and does not judge an IPv6 target; recon decides at scan time |
+| Server override (optional) | Replaces every API server the document declares: OpenAPI `servers` at any level, or Swagger 2.0 `schemes`, `host` and `basePath`. Its path becomes the prefix of every operation. For example, with `https://api.example.test/v2` a declared `/users` is written as `/v2/users` under `https://api.example.test`. Use it when a document names `localhost`, a staging host, or only a relative server. Same rules as the document URL, and no query. The override is still checked: outside the scope it is refused, and on a host recon has not discovered it is listed in the run log, not added |
+| Enable switch | Off keeps the row but skips the document; its status reads *Not fetched yet* after the next run. What it declared stays in the graph until the next full recon, because a partial run withdraws only what a document it reads again no longer declares |
+| Delete | Removes the row. The endpoints it declared are cleared at the next full recon |
+
+Rows left blank are dropped on save; a row with an invalid URL makes the save
+fail with an error. Protected documents use the project's
+[Authenticated Session](Authenticated-Session-Recording): its headers go to the
+exact document origin (scheme, host and port) only, and cookies are cleared
+before every request. The list is stored and exported with the project, like the
+project's other secrets. It is never readable or writable over MCP and never
+saved in a preset. A document URL reaches the log, the graph and the status
+without its query string.
+
+**Per-document status.** In an existing project each row shows the result of its
+last fetch. The partial recon window shows the same list.
+
+| Status | Meaning |
+|--------|---------|
+| Imported | Fetched and parsed; its operations were written |
+| Not fetched yet | No run since the URL was entered or changed, or the row is switched off |
+| Outside scope | The URL is outside the project scope or a Rules of Engagement exclusion, or it redirected to another origin, which is never followed |
+| Internal address blocked | Refused by the address guard (see [Scope and safety](#scope-and-safety)); nothing was sent |
+| HTTP *code* | The server answered with this status instead of 200. A 401 or 403 usually means the Authenticated Session is missing or expired |
+| Invalid document | Not UTF-8 text, not a well-formed Swagger or OpenAPI document, or a page with no specification link |
+| Unsupported version | A specification other than Swagger 2.0 or OpenAPI 3.0.x / 3.1.x |
+| Host down | Another phase found the host unreachable this run, so it was not retried |
+| Unreachable | The connection failed, or the fetch timeout ran out |
+| Limit reached | A cap was hit before or while it was read: Maximum documents, the request budget, five redirects, 5 MiB for the document, or 32 MiB for the run |
+
+The status matches a row by a hash of its URL, which the browser computes only
+on HTTPS or `localhost`. On a plain-HTTP address the form shows no status, and
+the partial recon window shows *Status unknown*.
+
+### Scope and safety
+
+Every document, redirect and `$ref` must stay on the same origin and inside the
+project scope and the Rules of Engagement exclusions; anything else is refused
+before a request is sent. Hosts you typed (the target domain and its subdomain
+prefixes, Domain-batch hosts, target IPs and CIDRs, configured document URLs,
+custom URLs) are fetched whatever they resolve to. A host recon reached on its
+own is refused when it resolves to loopback, link-local (cloud metadata), an
+unspecified or multicast address, or to nothing. Requests share the engagement
+rate ceiling, go through the capture proxy when traffic capture is on, and are
+listed in the run log as `[*][OpenAPI] GET <url> session=<yes|no>
+capture=<yes|no> -> <code>`. Other fixed limits per run: 10,000 operations and
+16 MiB of operation data.
+
+### Run conditions
+
+It runs last inside Resource Enumeration and follows its toggle and conditions:
+it needs `resource_enum` in the scan modules and live targets, and it does not
+run when active scans are skipped. In a Domain batch each configured document is
+fetched once, by the first group whose scope contains it. A document no group
+contains is reported once, as *Outside scope*. With Auto-discover off and no
+enabled document, the form says *No documents configured and Auto-discover is
+off* and the workflow view shows OpenAPI as **Idle**.
+
+**Partial run.** **Run partial recon** imports documents without a full recon.
+It fetches every enabled configured document, plus:
+
+- **Custom URLs**, each fetched as a specification document even with
+  Auto-discover off. One outside the project scope is skipped and named in the
+  log. There is no *Associate to* choice, because an endpoint goes under the
+  server its document declares.
+- **Include existing graph targets** (on by default): the graph's live BaseURLs
+  and, with Auto-discover on, its endpoints whose path looks like API
+  documentation, become the discovery seeds. Turn it off and the window asks for
+  at least one custom URL.
+
+A partial run also withdraws what a document it read again no longer declares:
+the document is removed from each operation it dropped. An endpoint no document
+declares any more is deleted when only specifications ever saw it and no finding
+sits on it or its parameters; otherwise it just stops being declared. A failed
+fetch withdraws nothing, and a removed or disabled document's endpoints are
+cleared at the next full recon.
+
+---
 
 ## Web Crawler (Hakrawler)
 
