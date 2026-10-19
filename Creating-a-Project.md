@@ -221,7 +221,7 @@ A hierarchical tree of modules you can enable/disable. Disabling a parent automa
 Domain Discovery (root — always on)
   └── Port Scan
        └── HTTP Probe
-            ├── Resource Enumeration (Katana, GAU, Kiterunner, Arjun)
+            ├── Resource Enumeration (Katana, GAU, Kiterunner, Arjun, OpenAPI)
             └── Vulnerability Scanning (Nuclei)
 ```
 
@@ -276,6 +276,7 @@ Seven tools for discovering web endpoints and hidden parameters:
 - **FFuf** — directory/endpoint fuzzing using wordlists to discover hidden content (admin panels, backup files, configs, undocumented APIs). Supports built-in SecLists wordlists and custom `.txt` wordlist uploads per project
 - **GAU** — passive URL discovery from web archives (disabled by default)
 - **Kiterunner** — API endpoint brute-forcing with REST/GraphQL wordlists
+- **OpenAPI** — imports the endpoints declared in OpenAPI/Swagger documents, without calling them
 - **Arjun** — hidden HTTP parameter discovery testing ~25,000 parameter names against discovered endpoints. Supports multiple methods (GET/POST/JSON/XML) running in parallel (disabled by default)
 
 > See [Project Settings Reference > Resource Enumeration](Project-Settings-Reference#web-crawler-katana) for all parameters.

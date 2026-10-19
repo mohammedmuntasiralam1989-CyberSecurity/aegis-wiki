@@ -35,6 +35,7 @@ The gap between the two numbers is not a restriction on you: it is row identity,
 - [Passive URL Discovery (GAU)](#passive-url-discovery-gau)
 - [ParamSpider Passive Parameter Discovery](#paramspider-passive-parameter-discovery)
 - [API Discovery (Kiterunner)](#api-discovery-kiterunner)
+- [OpenAPI Import](#openapi-import)
 - [Web Crawler (Hakrawler)](#web-crawler-hakrawler)
 - [JavaScript Analysis (jsluice)](#javascript-analysis-jsluice)
 - [JS Reconnaissance](#js-reconnaissance)
@@ -601,6 +602,67 @@ This matters because write-side methods (POST/PUT/DELETE) are the highest-yield 
 | Method Detect Threads | 25 | Concurrent threads |
 
 ---
+
+
+## OpenAPI Import
+
+Imports the endpoints declared in Swagger 2.0 and OpenAPI 3.0/3.1 documents.
+
+**Graph nodes — consumes:** BaseURL | **produces:** Endpoint, BaseURL, Parameter
+
+### How it works
+
+OpenAPI is a Resource Enumeration source. It runs after every other source has
+merged, so no tool in that phase requests a path a specification declared. It
+fetches the documents listed under **Configured documents** and, with
+**Auto-discover** on, looks for more on the live BaseURLs, on crawled URLs whose
+path looks like API documentation, and at the discovery paths on each in-scope
+host. Swagger UI and Redoc pages are followed through their literal links; page
+JavaScript is never executed.
+
+**OpenAPI never calls a declared operation. Later scanners request an endpoint
+known only from a specification with GET or HEAD only. Nuclei templates send
+their own requests to such an endpoint, as to any other target URL.**
+
+Each operation becomes an Endpoint under the BaseURL of the API server it names.
+A path such as `/users/{id}` is stored with an example value (`/users/1`), and
+the pattern is kept on the Endpoint; declared query, body and path parameters
+become Parameter nodes. An endpoint a crawler already found keeps everything it
+had and is marked as declared. Only short identifiers reach the graph
+(operationId, tags, security scheme names, the declaring documents), never a
+specification's free text. A declared server on a host discovery has not found
+is listed in the run log, not added.
+
+**Scope and safety.** Every document, redirect and reference must stay on the
+same host and inside the project scope and Rules of Engagement exclusions. A
+host recon reached on its own is refused when it resolves to loopback,
+link-local (cloud metadata), an unspecified or multicast address, or to nothing;
+hosts you typed are fetched whatever they resolve to. Requests share the
+engagement rate ceiling, go through the capture proxy when traffic capture is
+on, and carry the Authenticated Session's headers to the exact document origin
+only. Stealth mode turns this step off.
+
+**Run conditions.** It runs inside Resource Enumeration and follows its toggle
+and conditions: no import without live targets. A **partial run** imports
+documents without a full recon: custom URLs typed in the partial recon window
+are fetched as specification documents even with Auto-discover off. A partial
+run also withdraws what a document it read again no longer declares; a removed
+document's endpoints are cleared at the next full recon.
+
+**Per-document status.** In an existing project, each configured document shows
+the result of its last fetch (Imported, Outside scope, Internal address blocked,
+HTTP code, Invalid document, Host down), or *Not fetched yet* after its URL
+changes. A token in a document URL is stored and exported with the project, like
+the project's other secrets; it never reaches a log, the graph, a preset or MCP.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enable OpenAPI | true | Master toggle |
+| Auto-discover | false | Look for documents on live hosts and common paths |
+| Discovery paths | 12 common paths | At most 200 paths starting with `/`, no query or fragment |
+| Fetch timeout | 10 | Seconds per document, 1 to 60 |
+| Maximum documents | 50 | Documents per run, 1 to 200 |
+| Configured documents | none | Document URL, optional server override, enable switch |
 
 ## Web Crawler (Hakrawler)
 

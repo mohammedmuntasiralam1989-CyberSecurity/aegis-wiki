@@ -296,7 +296,7 @@ When capture is active for a project, RedAmon adds a proxy setting plus a signed
 attribution tag to each supported tool. The tag identifies the tenant and is
 verified before anything is stored, so a target can never forge or read it.
 
-**Recon tools routed:** katana, nuclei, ffuf, hakrawler, kiterunner, arjun.
+**Recon tools routed:** katana, nuclei, ffuf, hakrawler, kiterunner, arjun, OpenAPI document fetches.
 
 **Agent tools routed:** `execute_curl`, `execute_httpx`, `execute_playwright`,
 `execute_nuclei`, `execute_katana`, `execute_ffuf`, `execute_arjun`,

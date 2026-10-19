@@ -91,7 +91,7 @@ The tools are organized into pipeline stages from left to right:
 | **OSINT** | Shodan, OSINT Enrichment | Passive intelligence gathering from 7+ sources (Censys, FOFA, OTX, Netlas, VirusTotal, ZoomEye, CriminalIP) |
 | **Port Scanning** | Naabu, Masscan, Nmap | Active port discovery and service version detection |
 | **HTTP Probing** | Httpx | Probe discovered hosts for live HTTP/HTTPS services, detect technologies |
-| **Resource Enum** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, GAU, ParamSpider, Kiterunner, Arjun | Crawl, fuzz, and discover endpoints, parameters, and secrets |
+| **Resource Enum** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, GAU, ParamSpider, Kiterunner, Arjun, OpenAPI | Crawl, fuzz, and discover endpoints, parameters, and secrets |
 | **JS Recon** | JS Recon | Deep JavaScript analysis -- secrets, endpoints, frameworks, dependency confusion |
 | **Supply-Chain Recon** | Supply-Chain Recon | GROUP 5.5, after JS Recon. Black-box harvest of the npm packages the target serves (source maps + `http_probe` technologies + retire.js), verdicted **offline** against the local OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. Off by default. See [Supply-Chain Scanning](Supply-Chain-Scanning) |
 | **Vuln Scanning** | Nuclei, GraphQL Scan, Subdomain Takeover, VHost & SNI, Web Cache Poisoning | Template-based vulnerability scanning with 9,000+ checks (Nuclei) + GraphQL introspection/misconfig testing + layered subdomain takeover detection + hidden virtual host discovery via L7/L4 probes + active web cache poisoning/deception detection (WCVS breadth + native 5-phase confirmation). All five run in parallel (GROUP 6 Phase A) |
@@ -190,6 +190,7 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 | GAU | Domain, Subdomain | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
 | ParamSpider | Domain, Subdomain | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
 | Kiterunner | BaseURL | Endpoint, BaseURL | -- |
+| OpenAPI | BaseURL | Endpoint, BaseURL, Parameter | -- |
 | Arjun | BaseURL, Endpoint | Parameter | -- |
 
 ### JS Recon Stage

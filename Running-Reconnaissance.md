@@ -68,7 +68,7 @@ While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds
 - **Threat intelligence** properties populate on IP and Domain nodes -- OTX pulse data, VirusTotal reputation scores, Censys service data, FOFA/ZoomEye/Netlas/CriminalIP host intelligence (GROUP 3b -- 7 tools parallel)
 - **Port** nodes get enriched with product/version/CPE, **Technology** and **Vulnerability** nodes appear from NSE scripts (GROUP 3.5 — Nmap service detection)
 - **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
-- **Endpoint** and **Parameter** nodes branch out (GROUP 5 -- parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + ZAP Ajax Spider + Arjun)
+- **Endpoint** and **Parameter** nodes branch out (GROUP 5 -- parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + ZAP Ajax Spider + Arjun, then OpenAPI)
 - **Secret**, **Endpoint**, and **JsReconFinding** nodes appear from JavaScript analysis (GROUP 5b -- JS Recon: 6 modules parallel)
 - **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 Phase A -- Nuclei || GraphQL Security || Subdomain Takeover || VHost & SNI || Web Cache Poisoning run in parallel; Phase B -- MITRE enrichment)
 - **GraphQL Endpoint** capability flags (`graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, etc.) populate on Endpoint nodes discovered as GraphQL services
@@ -111,6 +111,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | | **Browser Crawling** | ZAP Ajax Spider | Active | Sequential (post-FFuf), per-seed Docker containers in parallel |
 | | **Parameter Discovery** | Arjun | Active / Passive | Methods parallel (GET/POST/JSON/XML) |
 | | **API Discovery** | Kiterunner | Active | Sequential per wordlist |
+| | **API Specification Import** | OpenAPI | Active (documents only) | Sequential, after every other source |
 | **JS Reconnaissance** | **JS Recon** | 90+ secret patterns, source map discovery, dependency confusion, endpoint extraction, DOM sinks, framework detection | Passive | 6 modules parallel (GROUP 5b) |
 | **Vulnerability Scanning** | **Vulnerability Scanning** | Nuclei (9,000+ templates + DAST + custom template upload) | Active | Parallel with GraphQL + Subdomain Takeover + VHost & SNI (GROUP 6 Phase A) |
 | **GraphQL Security** | **GraphQL Security Testing** | Endpoint discovery, introspection test, schema extraction, sensitive-field detection, graphql-cop 12 misconfig checks | Active / Passive | Parallel with Nuclei + Subdomain Takeover + VHost & SNI (GROUP 6 Phase A) |
@@ -309,6 +310,7 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 | **Hakrawler** | Active | DOM-aware web crawler via Docker, discovers links and forms |
 | **GAU** | Passive | Queries Wayback Machine, Common Crawl, AlienVault OTX, URLScan.io for historical URLs |
 | **Kiterunner** | Active | API brute-forcer testing REST/GraphQL route wordlists |
+| **OpenAPI** | Active | Imports the endpoints declared in OpenAPI/Swagger documents; never calls a declared operation |
 | **jsluice** | Active | JavaScript analysis — downloads and extracts URLs, endpoints, and embedded secrets (AWS keys, API tokens, etc.) from .js files discovered by Katana/Hakrawler |
 | **FFuf** | Active | Directory/endpoint fuzzing using wordlists (SecLists + custom uploads) to discover hidden content |
 | **ZAP Ajax Spider** | Active | Browser-driven crawling via OWASP ZAP — runs headless Firefox to execute JavaScript and capture XHR/fetch endpoints, SPA route changes, cascade-revealed routes, and post-auth surface invisible to static crawlers. Off by default; auto-disabled in stealth mode |

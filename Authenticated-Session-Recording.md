@@ -134,7 +134,7 @@ headers or nothing.
 | Module | Tools it authenticates | How the headers arrive |
 |---|---|---|
 | `http_probe` | **httpx** | one `-H` set for the probe |
-| `resource_enum` | **katana**, **hakrawler**, **ffuf**, **ZAP Ajax Spider**, **arjun**, **kiterunner** | prepended to each tool's own custom-header list |
+| `resource_enum` | **katana**, **hakrawler**, **ffuf**, **ZAP Ajax Spider**, **arjun**, **kiterunner**, **OpenAPI** | prepended to each tool's own custom-header list; OpenAPI sends them on its own client to the exact document origin only |
 | `vuln_scan` | **nuclei** | `-H` per header line |
 | `ai_surface_recon` | its own HTTP client | set on the session, **per base URL** |
 | `graphql_scan` | the GraphQL probes | built from the same profile |
@@ -159,6 +159,7 @@ exactly like the full pipeline:
 |---|---|
 | `web_crawling` | katana, hakrawler, ZAP Ajax Spider, ffuf |
 | `parameter_discovery` | kiterunner, arjun |
+| `openapi_recon` | OpenAPI document fetches |
 
 ### In the agent
 

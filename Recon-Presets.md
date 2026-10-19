@@ -49,7 +49,7 @@ The built-in library contains **21 presets** organized as a card grid. Each card
 | 3 | **Full Pipeline - Maximum** | Every tool enabled with every parameter pushed to the limit. The longest, most thorough scan possible |
 | 4 | **Bug Bounty - Quick Wins** | Fast, lightweight scan for low-hanging fruit. Get actionable results in under 15 minutes |
 | 5 | **Bug Bounty - Deep Dive** | Thorough single-target assessment. Deep crawling, JS analysis, all Nuclei severities, balanced to avoid IP bans |
-| 6 | **API Security Audit** | Focused on REST/GraphQL API surface. Kiterunner, Arjun, ffuf with API extensions, Nuclei API tags |
+| 6 | **API Security Audit** | Focused on REST/GraphQL API surface. Kiterunner, OpenAPI auto-discovery, Arjun, ffuf with API extensions, Nuclei API tags |
 | 7 | **Infrastructure Mapper** | Network perimeter mapping. Full port scanning, service detection, banner grabbing, Shodan enrichment, CVE lookup |
 | 8 | **OSINT Investigator** | Maximum passive intelligence from all 10 OSINT providers, archives, and public databases. No active scanning |
 | 9 | **Web App Pentester** | Web application focused. Aggressive crawling, directory fuzzing with recursion, parameter discovery, Nuclei DAST with all severities |
@@ -65,6 +65,18 @@ The built-in library contains **21 presets** organized as a card grid. Each card
 | 19 | **Parameter & Injection Surface** | Maximize parameter discovery for injection testing. Arjun all methods, ParamSpider, GAU, Katana paramsOnly, Nuclei DAST with injection tags |
 | 20 | **DNS & Email Security** | DNS infrastructure and email security audit. Full subdomain enumeration, WHOIS, SPF/DMARC/DNSSEC checks, zone transfer detection, SMTP open relay testing |
 | 21 | **Network Perimeter - Large Scale** | Large-scale network scanning. Masscan at 10k pps, Naabu verification, Nmap service detection, banner grabbing, Shodan + Censys enrichment |
+
+
+**OpenAPI import in the built-in presets.** OpenAPI is on by default with
+Auto-discover off. Six presets turn Auto-discover on, so they also look for
+specification documents on live hosts: Full Pipeline - Maximum, Bug Bounty -
+Deep Dive, API Security Audit, Web App Pentester, Directory & Content Discovery,
+and AI / LLM Surface Recon. Eleven presets turn OpenAPI off because they send no
+traffic to web applications or focus elsewhere: Full Pipeline - Passive Only,
+Stealth Recon, OSINT Investigator, DNS & Email Security, Infrastructure Mapper,
+Network Perimeter - Large Scale, Internal Network & Active Directory, Cloud &
+External Exposure, Subdomain Takeover Hunter, Compliance & Header Audit, and
+Supply Chain Audit. The others keep the defaults.
 
 ---
 
