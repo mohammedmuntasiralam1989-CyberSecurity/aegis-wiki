@@ -87,28 +87,55 @@ Each user skill has an optional **description** field — a short summary (1-2 s
 
 ### Uploading a New Skill
 
-User agent skills are uploaded from the **Global Settings** page (`/settings`), under the **Agent Skills** section.
+User agent skills are uploaded from **Global Settings** (`/settings`) under **Agent Skills**, from a project's **Agent Skills** tab (the *User Agent Skills* section), and from the chat's **Agent Skills** window. All three open the same review dialog.
 
-<!-- Screenshot: global-settings-attack-skills.png — The Global Settings page showing the Agent Skills section with the Upload button, file input, and skill name modal -->
+<!-- Screenshot: global-settings-attack-skills.png — The Global Settings page showing the Agent Skills section with the Upload Skill and Upload Batch buttons -->
 ![Global Settings — Agent Skills Upload](images/global-settings-attack-skills.png)
 
 **Steps:**
 
-1. Navigate to **Global Settings** (gear icon in the top bar, far right)
-2. Scroll to the **Agent Skills** section
-3. Click **Upload Skill (.md)** and select your Markdown file
-4. A modal appears — enter a **descriptive name** and an optional **description** (1-2 sentences summarizing what this skill does, used by the LLM to classify requests — e.g., "SQL injection testing against web app parameters using sqlmap")
-5. Click **Upload** — the skill is saved and listed in every project's Agent Skills tab, **off** until you turn it on there
+1. Navigate to **Global Settings** (gear icon in the top bar, far right) and open **Agent Skills**, or open a project's Agent Skills tab
+2. Click **Upload Skill** to pick one `.md` file, or **Upload Batch** to pick up to **50** at once
+3. The review dialog lists every file with its **Name** and **Description** already filled in when the file declares them (see [Writing a Skill File](#writing-a-skill-file)). When it does not, the field is empty; **Use file name** fills the name with the file name in one click. Every field can be edited
+4. Check the rows: the dialog marks a name you already use, or one used twice in the same upload, and offers a free one such as **Use "My Flow v2"**. Files that cannot be uploaded (not Markdown, empty, larger than 50 KB, past your 1,000-skill limit) are shown with the reason and left out. In a batch you can uncheck or remove a row, **Add files**, or drop files on the dialog
+5. Click **Upload** — the skills are saved and listed in every project's Agent Skills tab, **off** until you turn them on
 
-**Limits.** You can keep up to **1,000** skills (the list shows "N of 1000" and has a search over names and descriptions). Names are **unique** among your skills, ignoring case and spacing ("My Flow" and "my  flow" are the same name), and at most 100 characters; a taken name is refused with a suggestion such as "My Flow v2". Skills that already share a name from before this rule are flagged "Same name as another skill — rename one". Each skill's text is at most 50 KB.
+**All or nothing.** A batch is saved whole or not at all: if any row is refused (for example another tab took one of the names a moment ago), nothing is saved, the refused rows are marked with the reason, and the dialog stays open so you can fix them and upload again.
 
-You can delete skills from the same section. Deleting a skill automatically removes it from all project configurations, together with any plugin proposals for it still waiting for review.
+**Generate with AI.** **Generate missing with AI** (**Generate with AI** for a single file) writes every empty name and description; it never changes a field that already has a value, nor one you type while it runs, and it saves nothing: you review the result and press Upload. It runs on your own **Skill names & descriptions** model ([Models by feature](Global-Settings#models-by-feature)); the first time, it asks you to choose one. A file that contains a key or token (an AWS key, a JWT, a private key...) is **never sent to the model**: its row says so, and you type its name and description yourself.
+
+**Turn them on in this project.** In a project's Agent Skills tab and in the chat's Agent Skills window, the dialog can switch the new skills on for that project (checked by default, it shows how many of the project's 20 slots are free). With a saved project they are switched on **at once**, as part of the upload, up to the 20-skill limit; any left off are named in a warning. A skill turned on reaches a running chat from its next message. In the new-project form they are saved with the project when you create it.
+
+**Limits.** You can keep up to **1,000** skills (the list shows "N of 1000" and has a search over names and descriptions). Names are **unique** among your skills, ignoring case and spacing ("My Flow" and "my  flow" are the same name), and at most 100 characters. Skills that already share a name from before this rule are flagged "Same name as another skill — rename one". Each skill's text is at most 50 KB, and one batch is at most 50 files and 8 MB. A description is at most 500 characters and is stored as one line.
+
+You can delete skills from Global Settings. Deleting a skill automatically removes it from all project configurations, together with any plugin proposals for it still waiting for review.
 
 ### Editing a Skill Name or Description
 
-Each skill in the Global Settings list has a **pencil icon** (edit) button. Click it to rename the skill or update its description — the short summary the Intent Router uses to decide when to select this skill. Without a description, the first 500 characters of the markdown content are used as a fallback.
+Each skill in the Global Settings list has a **pencil icon** (edit) button. Click it to rename the skill or update its description — the short summary the Intent Router uses to decide when to select this skill. Without a description, the first 500 characters of the markdown content are used as a fallback. When the name or the description is empty, **Generate with AI** writes it from the skill's text; it fills only the empty field, and nothing is saved until you press **Save**.
+
+A rename changes only the skill's name in RedAmon: the file's own frontmatter is kept as it was uploaded, and **Download** returns that file unchanged. After the upload, RedAmon's name and description are the ones the agent uses.
 
 ### Writing a Skill File
+
+A skill file can declare its own name and description in a **frontmatter** block at the very top, between `---` lines. The upload dialog reads it and fills the fields:
+
+```markdown
+---
+name: GraphQL Introspection Abuse
+description: >
+  GraphQL API testing: recover the schema with introspection or field suggestions,
+  then probe batching, aliasing and object-level authorization with graphql-cop and curl.
+---
+# GraphQL Introspection Abuse
+
+## When to Classify Here
+...
+```
+
+- **Name:** the frontmatter `name`, else the file's first `#` heading, else empty (Generate with AI or **Use file name** can fill it).
+- **Description:** the frontmatter `description` only, kept to one line. Write it for the Intent Router: the technique, the target surface and the main tools. Without one, the router reads the first 500 characters of the skill.
+- Plain, quoted (`'...'`, `"..."`) and folded (`>`) or literal (`|`) values work; other keys are ignored. The block stays in the stored file: the agent reads it as part of the text.
 
 A skill `.md` file should contain:
 
@@ -172,11 +199,11 @@ Download these ready-to-upload skill files as starting templates:
 - **[SQL Injection Skill](docs/sql-injection-skill.md)** — sqlmap-based workflow covering parameter discovery, automated scanning, database enumeration, and post-exploitation (OS shell, file read)
 - **[Cross-Site Scripting (XSS) Skill](docs/xss-skill.md)** — reflected, stored, and DOM-based XSS testing with WAF bypass techniques and impact demonstration
 
-Upload them directly in **Global Settings > Agent Skills** or use them as templates to write your own.
+Upload them with **Upload Skill** or **Upload Batch** in **Global Settings > Agent Skills** or a project's Agent Skills tab, or use them as templates to write your own.
 
 ### Community Skills
 
-A growing collection of ready-to-use attack skill files contributed by the community. Each one is a battle-tested `.md` workflow you can upload directly via **Global Settings > Agent Skills** and start using immediately.
+A growing collection of ready-to-use attack skill files contributed by the community. Each one is a battle-tested `.md` workflow you can upload directly via **Global Settings > Agent Skills** (or a project's Agent Skills tab), one at a time or in a batch, and start using immediately. **Import from Community** brings in the whole catalog at once.
 
 > Looking for community **Chat Skills** (reference docs, tool guides)? See [Chat Skills > Community Chat Skills](Chat-Skills#community-chat-skills).
 
@@ -199,7 +226,7 @@ A growing collection of ready-to-use attack skill files contributed by the commu
 | **[Subdomain Takeover](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/subdomain_takeover.md)** | [@samugit83](https://github.com/samugit83) | Dangling CNAME / orphaned NS / dangling MX / unverified provider claim across S3, GitHub Pages, Heroku, Vercel, Netlify, Azure, CloudFront, Fastly, Shopify and ~80 more | subzy + nuclei takeover corpus + manual fingerprint table, NS-delegation reclaim, OAuth redirect / cookie-Domain / CSP trust-chain proof, CT log evidence, scoped cache-poisoning chain |
 | **[Insecure File Uploads](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/insecure_file_uploads.md)** | [@samugit83](https://github.com/samugit83) | Web shells, SVG/HTML stored XSS, magic-byte and config-drop bypass, ImageMagick/Ghostscript/ExifTool toolchain abuse, zip slip and zip bombs, presigned-URL tampering, resumable-finalize swaps, AV processing-race | Polyglot crafting via execute_code, .htaccess / .user.ini / web.config drops, S3 POST policy bypass, tus and S3 multipart late-stage swap, EICAR + processor-latency race oracle, header-driven inline render, real-browser playwright XSS proof |
 
-**How to use:** Click any skill above, download the `.md` file, then go to **Global Settings** (`/settings`) and upload it in the **Agent Skills** section. Skills are stored per user -- each user uploads and manages their own set of skills. Once uploaded, the skill becomes available as a toggle in all project settings, and the agent will follow its workflow step by step during pentest sessions.
+**How to use:** Click any skill above, download the `.md` file, then upload it with **Upload Skill** (or several with **Upload Batch**) in **Global Settings** (`/settings`) → **Agent Skills**, or in a project's Agent Skills tab. Skills are stored per user -- each user uploads and manages their own set of skills. Once uploaded, the skill becomes available as a toggle in all project settings, and the agent will follow its workflow step by step during pentest sessions.
 
 #### Share Your Skills with the Community
 

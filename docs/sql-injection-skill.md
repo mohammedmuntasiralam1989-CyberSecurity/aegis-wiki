@@ -1,3 +1,9 @@
+---
+name: SQL Injection Attack Skill
+description: >
+  SQL injection testing of web forms, URL parameters and API endpoints: find the injection
+  surfaces, confirm boolean, time-based or UNION injection with sqlmap, and extract only enough to prove impact.
+---
 # SQL Injection Attack Skill
 
 ## When to Classify Here

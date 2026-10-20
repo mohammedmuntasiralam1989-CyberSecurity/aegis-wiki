@@ -56,6 +56,7 @@ With no provider yet, the section shows *Add an LLM provider above to choose mod
 | **Recon preset generator** | Turns a plain description into a recon preset | A mid-size model. AWS Bedrock isn't supported here | When you press **Generate** in the Generate with AI dialog |
 | **Command whisperer** | Turns a plain-English request into a shell command in session terminals | A small model is enough | When you send a request from a session terminal |
 | **Tradecraft section picker** | Picks which page of a Tradecraft resource the agent reads | The smallest model is enough: it answers with one number. Not set: pages are picked by text match | Never while the agent runs. Saving a Tradecraft resource offers to pick one |
+| **Skill names & descriptions** | Writes the missing name and description of your agent skills, when you upload or edit them | A small or mid-size model is enough: it reads the start of each skill file | When you press **Generate missing with AI** in the upload dialog, or **Generate with AI** in a skill's Edit dialog |
 
 **Plugins.** Each installed [plugin](Plugins) that may call a model gets a tile of its own after the features above, with the plugin's name, a **plugin** badge and the plugin's own line on what it uses the model for (for Skiller: *Reads a chat session and writes the improved skill text*). It works like the others: **Not set** until you choose, saved for your account, used in all your projects, and the first time the plugin needs a model it asks with **Choose a model for &lt;plugin&gt;**. A plugin's calls run on your providers through RedAmon (the plugin never sees a key) and count towards that plugin's own daily limit. A plugin's tile disappears when the plugin is disabled or uninstalled.
 
@@ -75,6 +76,7 @@ Each feature also shows its model where it is used, with a link that opens the s
 | Session terminals, under the Command Whisperer input | **Model: X · Change** |
 | The Multi mute dialog | **Model: X · Change** |
 | Project settings → **CypherFix Settings** | Two pickers, **Triage review model** and **CodeFix model**, marked *Applies to all your projects · also in Global Settings → LLM Providers* |
+| The agent-skill upload dialog (Global Settings → Agent Skills, a project's Agent Skills tab, the chat's Agent Skills window) and a skill's **Edit** dialog in Global Settings | **Model: X · Change** (Skill names & descriptions) |
 
 With no model saved, the line reads *not set* and the link reads **Choose**.
 
@@ -83,6 +85,7 @@ With no model saved, the line reads *not set* and the link reads **Choose**.
 - **Triage review** is needed only when a run reviews findings, that is when **Priority Board: findings the AI reviews** is above 0 in the project's CypherFix settings. With a budget of 0 and no model, triage still ranks every finding and writes the fix list in its standard wording, and asks for nothing. With a model set, the model reviews the findings and also words the fix list. After you switch models, the next run reviews the findings again once, because a review is reused only by the model that made it. See [Which model runs it](Priority-Board#which-model-runs-it).
 - **CodeFix** does not start without its model. There is no per-project CypherFix model any more: a value saved on a project earlier is ignored.
 - **Tradecraft section picker** is optional and has no default: with none set, the page is picked by text match. It never falls back to the agent's model. See [Section picker](Tradecraft-Lookup#section-picker).
+- **Skill names & descriptions** never sends a skill file that contains a key or token (an AWS key, a JWT, a private key...) to the model: that file's row says so, and you type its name and description yourself. What it writes fills only empty fields and is saved only when you press Upload or Save.
 
 #### Whose keys a feature spends
 
@@ -269,13 +272,13 @@ Upload and manage custom attack workflow skills (`.md` files) that teach the age
 
 Each skill card shows the skill **name**, **description**, and **upload date**, with actions to **edit** (name and description), **download**, or **delete**. Above the list, a search box filters by name and description, and a counter shows how many skills you have ("N of 1000").
 
-- **Upload Skill (.md)** — select a Markdown file, enter a descriptive name (at most 100 characters, unique among your skills ignoring case and spacing; a taken name is refused with a suggestion) and an optional short description (1-2 sentences used by the Intent Router for classification), then click Upload.
-- **Edit** — click the pencil icon on any skill to rename it or update its description without re-uploading the file.
+- **Upload Skill** and **Upload Batch** — pick one Markdown file, or up to 50. A review dialog lists every file with its name and description filled in from the file's frontmatter (the name from its first `#` heading otherwise, else empty, with **Use file name** one click away). Names are at most 100 characters and unique among your skills, ignoring case and spacing; a taken name, or one used twice in the same upload, is marked with a free suggestion. **Generate missing with AI** writes the empty names and descriptions on your *Skill names & descriptions* model. **Upload** saves the whole batch, or nothing when a row is refused. See [Uploading a New Skill](Agent-Skills#uploading-a-new-skill).
+- **Edit** — click the pencil icon on any skill to rename it or update its description without re-uploading the file. **Generate with AI** fills an empty name or description from the skill's text; **Save** stores it.
 - **Delete** — removes the skill, its plugin proposals still waiting for review, and its toggle in all project configurations.
 - **Badges** — a skill saved from a plugin's proposal shows its version and source ("v3 · from My SQLi flow v2"); "N proposals" opens the review of a plugin proposal waiting for you; "Same name as another skill — rename one" marks names shared from before names had to be unique.
 - **Quarantined** — a skill saved from a plugin version the catalog later revoked is turned off everywhere and shows a banner with **Read (download)**, **Release** (only after you have read it; only you can release it) and **Delete**.
 
-Uploaded skills appear as toggles in every project's settings, **off** until a project turns them on, so each project independently chooses which skills to enable (at most 20 per project).
+Uploaded skills appear as toggles in every project's settings, **off** until a project turns them on, so each project independently chooses which skills to enable (at most 20 per project). A project's Agent Skills tab and the chat's Agent Skills window have the same two upload buttons, and can turn the new skills on for that project as they are uploaded.
 
 > For details on writing skill files, classification, and built-in skills, see [Agent Skills](Agent-Skills).
 

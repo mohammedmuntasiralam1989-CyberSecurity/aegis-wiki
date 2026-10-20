@@ -1,3 +1,9 @@
+---
+name: Cross-Site Scripting (XSS) Attack Skill
+description: >
+  Cross-site scripting testing of URL parameters, forms and client-side JavaScript: reflected, stored
+  and DOM-based XSS with context-matched payloads, WAF filter bypass and a safe impact demonstration.
+---
 # Cross-Site Scripting (XSS) Attack Skill
 
 ## When to Classify Here

@@ -393,7 +393,7 @@ RedAmon has three types of skills. This table compares all three across every di
 |--------|----------------------|-------------------|-------------|
 | **Count** | 6 fixed (CVE, SQLi, XSS, Brute Force, Phishing, DoS) | Up to 20 per user | Up to 50 per user + 1 default |
 | **Storage** | Python code + prompt templates | Postgres (`UserAttackSkill` table) | Postgres (`UserChatSkill` table) + `.md` files on disk |
-| **Creation** | Developer adds code | User uploads `.md` via Global Settings > Agent Skills | User uploads `.md` via Global Settings > Chat Skills, or imports defaults |
+| **Creation** | Developer adds code | User uploads `.md` (one or a batch) via Global Settings > Agent Skills or a project's Agent Skills | User uploads `.md` via Global Settings > Chat Skills, or imports defaults |
 | **Activation** | Always active (toggled per project) | Toggled per project in Agent Skills tab | On demand via `/skill <name>` or skill picker in chat |
 | **Classification** | Yes -- classifier picks skill as `attack_path_type` | Yes -- classifier picks as `user_skill:<id>` | No -- classifier is unaware |
 | **Phase-aware** | Yes -- different prompts per phase (informational / exploitation / post-exploitation) | Yes -- same pipeline via `_resolve_user_skill()` | No -- full content injected as-is regardless of phase |
@@ -406,7 +406,7 @@ RedAmon has three types of skills. This table compares all three across every di
 | **Injection point** | `get_phase_tools()` in `prompts/__init__.py` -- inside the ReAct system prompt | Same pipeline -- `_resolve_user_skill()` | Guidance queue via WebSocket (`SKILL_INJECT`) or prepended to query text |
 | **Settings key** | `ATTACK_SKILL_CONFIG.builtIn` | `ATTACK_SKILL_CONFIG.user` + `USER_ATTACK_SKILLS` | N/A (user-scoped, on demand) |
 | **Prisma model** | `attack_skill_config` (JSON field on Project) | `UserAttackSkill` table | `UserChatSkill` table |
-| **Where managed** | Project Settings > Agent Skills | Global Settings > Agent Skills | Global Settings > Chat Skills |
+| **Where managed** | Project Settings > Agent Skills | Global Settings > Agent Skills (upload also from a project's Agent Skills) | Global Settings > Chat Skills |
 | **Community folder** | N/A | `agentic/community-skills/` | `agentic/skills/` |
 | **Workflow example** | Phase 1: Identify injection surfaces. Phase 2: Run sqlmap with configured level/risk. Phase 3: Extract data, attempt OS shell. | User-written phases and steps tailored to a specific technique | Here are the ffuf flags, here is the syntax, here are common patterns |
 
