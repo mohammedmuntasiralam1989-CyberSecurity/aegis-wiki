@@ -228,7 +228,7 @@ Holding both `preset:write` and `preset:apply` amounts to *Change recon tuning s
 
 A project's target domain, address list and targeting mode are fixed when it is created. Its other target **lists** are not: the project form has always let you edit a batch project's host list and point the other scanners elsewhere. `update_project_scope` gives an agent exactly those eight fields and nothing else, under its own permission, `project:rescope` (*Change an existing project's target lists*), which no profile ticks for you.
 
-- **Batch hosts.** The new list replaces the old one, and only on a project created in batch mode. The grouping is worked out by the server, and every root goes through the permanent guardrail.
+- **Batch hosts.** The new list replaces the old one, and only on a project created in batch mode. The grouping is worked out by the server, and every listed host and every root goes through the permanent guardrail; a refusal names the host.
 - **Validated like the form.** The GVM strategy is `both`, `ips_only` or `hostnames_only`. GitHub names follow GitHub's rules, and a repository list holds repository names only. A supply-chain repository must be on github.com or a GitHub Enterprise host you registered.
 - **Widening a third-party engagement needs a record of what authorized it.** A new host or root, a wildcard, a new GitHub organisation, more repositories, or a new supply-chain organisation or repository is refused unless the call carries an `authorization`, written in the same transaction. Passing one also needs *Record what authorized an engagement*. Removing targets needs neither.
 - **Refused while anything reads or writes the graph**, and a new root is added to the graph right away so a partial recon can target it.
