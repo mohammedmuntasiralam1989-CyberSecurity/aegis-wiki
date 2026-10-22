@@ -148,7 +148,7 @@ computed groups in a preview before you save.
 | **Project Name** | A descriptive name for your assessment |
 | **Hostnames** | The list of hostnames to scan, one per line (or comma/space separated). Up to 500 hostnames across 50 domains. An entry may be a wildcard - see below |
 
-![Domain batch: the hostname list and its group preview](images/target-domain-batch-wildcard.png)
+![Domain batch: ten hostnames grouped into four scope groups across two registrable domains, each row with its scan root, domain (org), mode, hosts (a seeded host, a nested wildcard covered by a broader one) and Root box, and a refused *.co.uk line with its reason](images/target-domain-batch-wildcard.png)
 
 The preview above is the approval surface: it shows the groups the rule produced,
 with each group's **scan root**, its **domain (org)** (greyed "shared with #n" when
@@ -157,7 +157,11 @@ by" notes on an enumerated row), a **Root** checkbox on enumerated rows and, whe
 ownership verification is on, an **Ownership TXT** column naming both accepted
 records. What you read there is what the pipeline runs.
 
-> The screenshot predates the scan-root and org columns; re-shoot pending.
+![With Verify Domain Ownership on, the preview adds an Ownership TXT column: a scan root below its registrable domain accepts either of two record names](images/target-domain-batch-ownership.png)
+
+With **Verify Domain Ownership** on, each row names the TXT records that pass it:
+a scan root below its registrable domain (`api.example.com` under `example.com`)
+accepts either `_redamon-verify.api.example.com` or `_redamon-verify.example.com`.
 
 **How the list is grouped - by registrable domain.** Each hostname belongs to
 its **registrable domain**, the name a registrant actually owns, read from the
