@@ -330,7 +330,7 @@ A confirmed origin flows into the [pentest report](Pentest-Reports) through the 
 
 - **HTML-similarity relies on a comparable page.** The primary signal is the page body. A fronted host that serves an empty or non-HTML front-end is confirmed only via an exact TLS match; a host with neither comparable HTML nor a matching certificate can be missed.
 - **Needs a prior HTTP probe.** The module unmasks hosts that GROUP 4 already classified as CDN-fronted. A brand-new project with no HTTP-probe data has nothing to work on (partial recon states this explicitly).
-- **Registrable-domain heuristic.** The domain used for SPF/crt.sh/passive-DNS queries is derived with a curated public-suffix list covering the common multi-label ccTLDs (`.co.uk`, `.com.au`, `.co.jp`, …). A very obscure suffix outside that list falls back to a two-label guess.
+- **Registrable domain from the Public Suffix List.** The domain used for SPF/crt.sh/passive-DNS queries is the host's registrable domain, read from the full Public Suffix List (the one recon pins, `publicsuffixlist`), so `www.acme.co.uk` queries `acme.co.uk` and `x.acme.bet.br` queries `acme.bet.br`. An IP literal, or a name that is itself a public suffix, has no registrable domain: only the host-keyed sources (favicon and certificate pivots on the scanner APIs) run for it.
 - **Keyless-only coverage is narrower.** With no scanner or passive-DNS keys, discovery leans on subdomain/SPF/crt.sh; the favicon and cert-search catalogues (the strongest pivots) need keys.
 - **`/24` neighbour expansion is out of scope** for this module (it belongs to a separate ASN/CIDR-expansion feature).
 

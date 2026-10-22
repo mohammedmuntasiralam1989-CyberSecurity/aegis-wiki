@@ -455,24 +455,28 @@ the groups one after another.
 
 ### How the list is grouped
 
-**The domain is the last two labels of a hostname.** So `suba.sub3.domain3.com`
-belongs to `domain3.com` with the prefix `suba.sub3`.
+**A hostname belongs to its registrable domain**, read from the Public Suffix
+List. So `suba.sub3.domain3.com` belongs to `domain3.com`, and
+`foo.example.co.uk` to `example.co.uk` (not `co.uk`).
 
-| You paste | Group | Domain | Hosts |
+| You paste | Group | Scan root | Hosts |
 | --- | --- | --- | --- |
-| `sub1.domain1.com` | 1 | `domain1.com` | `sub1` |
-| `sub2.domain2.it` | 2 | `domain2.it` | `sub2` |
-| `sub3.domain3.com` | 3 | `domain3.com` | `sub3`, `suba.sub3` |
+| `sub1.domain1.com` | 1 | `domain1.com` | `sub1.domain1.com` |
+| `sub2.domain2.it` | 2 | `domain2.it` | `sub2.domain2.it` |
+| `sub3.domain3.com` | 3 | `domain3.com` | `sub3.domain3.com`, `suba.sub3.domain3.com` |
 | `suba.sub3.domain3.com` | | | |
 
-This is the same thing you would do by hand in a single-domain project: the
-domain goes in Target Domain, everything in front of it goes in Subdomain
-Prefixes. A batch therefore scans exactly as a hand-built project would.
+Each group (a **scope group**) is one pass of the pipeline over its **scan
+root**. A group of listed hostnames scans exactly those hosts; a wildcard
+(`*.example.com`) enumerates its domain. The project form shows the computed
+groups, and any line it refuses with the reason, before you save. See
+[Creating a Project - Domain batch](Creating-a-Project#domain-batch-mode) for
+what is refused.
 
-One consequence is worth knowing: `foo.example.co.uk` groups under `co.uk`,
-because the rule counts labels rather than consulting a public-suffix list. The
-project form shows you the computed groups before you save, so you always see
-the grouping before it runs.
+At the start of the run the recon log prints the suffix list's version
+(`[*][PSL]`) and one `[*][Scope]` line per group. A group whose scan root recon's
+own suffix list calls a public suffix is dropped, and a batch with no usable
+group refuses to start rather than scanning nothing.
 
 ### What happens when you run it
 

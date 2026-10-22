@@ -277,6 +277,23 @@ is decrypted by the proxy.
   minus any Rules-of-Engagement exclusions. Most tools send one header set for a
   whole target file, so if **any** host in that file is out of scope the session is
   not attached at all: fail closed, never a cross-origin leak.
+- **What "in scope" means.** With no scope hosts on the profile, the session goes
+  where the project's scope groups point: for an enumerated group (a wildcard, or
+  a single domain with no subdomain prefixes) every subdomain of its scan root
+  (`*.example.com`); for a listed group exactly the listed hosts, never the rest
+  of the domain; and the scan root itself only when it is a target (**Include
+  Root Domain**, or **Root** on a batch row). Recon, the agent's replay and curl,
+  and a recording's default scope all apply this one rule, a Domain batch
+  included.
+- **Scope hosts on the profile only narrow it.** They are intersected with the
+  project's scope, never used in its place: `*.example.com` on a project listing
+  only `www.example.com` sends the session to `www.example.com`, and a host the
+  project does not cover gets nothing. A suffix wildcard (`*.co.uk`) or a
+  guardrail-blocked name is refused when the profile is saved.
+- **Agent curl** attaches the session only to a command with exactly one URL and
+  none of the flags that move a request elsewhere (`--resolve`, `--connect-to`,
+  a proxy, a config file, `-L` and the like). Otherwise the command runs without
+  the session, and the tool output says so.
 - Recorded values are **sanitized**: a target-controlled cookie carrying line
   breaks or delimiter characters is rejected, so it cannot inject headers or spoof
   the proxy's internal tag.

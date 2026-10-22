@@ -102,7 +102,7 @@ Optional feature to prove you own the target domain before scanning:
 |-------|---------|-------------|
 | **Verify Domain Ownership** | false | Require a DNS TXT record proof before scanning starts |
 | **Ownership Token** | (auto) | A unique token to place in a TXT record |
-| **TXT Record Prefix** | `_redamon` | The DNS record name prefix (e.g., `_redamon.example.com`) |
+| **TXT Record Prefix** | `_redamon-verify` | The DNS record name prefix (e.g., `_redamon-verify.example.com`) |
 
 #### IP/CIDR Mode
 
@@ -148,24 +148,44 @@ The preview above is the approval surface: it shows the groups the rule produced
 badges the ones that will be **fully enumerated**, and offers a **Root** checkbox
 on those rows. What you read there is what the pipeline runs.
 
-**How the list is grouped - the last two labels are the domain.** So
-`suba.sub3.domain3.com` belongs to `domain3.com` with the prefix `suba.sub3`. This
-is exactly what you would do by hand in Single Domain mode (the domain goes in
-Target Domain, everything in front goes in Subdomain Prefixes), so a batch and a
-hand-built project scan identically. One consequence worth knowing:
-`foo.example.co.uk` groups under `co.uk`, because the rule counts labels rather
-than consulting a public-suffix list. The preview always shows the grouping
-before you save, so it is never a surprise.
+**How the list is grouped - by registrable domain.** Each hostname belongs to
+its **registrable domain**, the name a registrant actually owns, read from the
+[Public Suffix List](https://publicsuffix.org/) (its private section included).
+So `suba.sub3.domain3.com` belongs to `domain3.com`, `www.acme.co.uk` to
+`acme.co.uk` (not `co.uk`), and `foo.example.co.uk` to `example.co.uk`. The list
+is split into **scope groups**, one pass of the pipeline each. The preview shows
+each group's **scan root** (the name the pipeline runs on) and its **domain
+(org)**; in this release a scan root is always its registrable domain. A group of
+listed hostnames is **EXACT** and scans exactly those hosts; a wildcard makes a
+**FULL ENUMERATION** group (see below).
 
-| You enter | Group | Domain | Hosts |
-|-----------|-------|--------|-------|
-| `sub1.domain1.com` | 1 | `domain1.com` | `sub1` |
-| `sub2.domain2.it` | 2 | `domain2.it` | `sub2` |
-| `sub3.domain3.com` | 3 | `domain3.com` | `sub3`, `suba.sub3` |
-| `suba.sub3.domain3.com` | | | |
+| You enter | Group | Scan root | Mode | Hosts |
+|-----------|-------|-----------|------|-------|
+| `sub1.domain1.com` | 1 | `domain1.com` | exact | `sub1.domain1.com` |
+| `sub2.domain2.it` | 2 | `domain2.it` | exact | `sub2.domain2.it` |
+| `sub3.domain3.com` | 3 | `domain3.com` | exact | `sub3.domain3.com`, `suba.sub3.domain3.com` |
+| `suba.sub3.domain3.com` | | | | |
+| `www.acme.co.uk` | 4 | `acme.co.uk` | exact | `www.acme.co.uk` |
 
-A group that is just a bare root domain (e.g. `example.com` with no prefix) is
+A group that is just a bare registrable domain (e.g. `example.com` on its own) is
 valid and scans only that one host.
+
+**What the list refuses.** Each refused line is shown in the preview with its
+reason and is never saved:
+- a public suffix itself (`co.uk`, `github.io`), where anyone can register names;
+- a wildcard on a public suffix (`*.co.uk`, `*.github.io`, `*.com.vn`), which would
+  enumerate everyone registered under it;
+- an IP address (use IP mode);
+- in this release, a wildcard below its registrable domain (`*.api.example.com`):
+  write `*.example.com` instead.
+
+> **Upgrading from 7.1.0.** Older releases grouped by the last two labels, so a
+> saved `foo.example.co.uk` sat in a `co.uk` group; it now groups under
+> `example.co.uk`. The project's graph still holds the old `co.uk` domain, so
+> partial recon refuses to run on it ("run a full recon first") until the next
+> full recon rebuilds the graph. A saved list that the current rules refuse
+> (a `*.co.uk` line, say) is never scanned: a scheduled scan of it is refused,
+> the schedule is paused, and the Scans tab names the lines to fix.
 
 **What happens when you run a Domain batch:**
 - It is **one scan**, not many. The batch takes a single row in the scan queue,
@@ -179,9 +199,10 @@ valid and scans only that one host.
 - **Wildcards.** Write `*.example.com` (or `*example.com`) to enumerate that
   domain: it runs the same subdomain discovery a Single Domain project runs
   (crt.sh, Subfinder, Amass, Knockpy, puredns), and everything found is scanned.
-  Every other line in the same list stays literal. A wildcard must name a
-  registrable domain - not `*.sub.example.com`, and not a public suffix like
-  `*.co.uk`.
+  Every other line in the same list stays literal; a plain hostname under a
+  wildcard is **seeded** into the wildcard's group instead of forming its own. A
+  wildcard must name a registrable domain - not `*.sub.example.com` (not yet
+  supported), and not a public suffix like `*.co.uk` or `*.github.io`.
   - Tick **Root** on that row in the preview to scan the domain itself as well
     as its subdomains. Listing the bare domain by hand does the same thing.
   - A wildcard discovers hosts the list never names, so the hostname and domain
@@ -191,10 +212,16 @@ valid and scans only that one host.
     group as a success.
 - **Editing the list after creation.** The hostname list stays editable from the
   project form, and the next scan rebuilds the graph against it. Adding a domain
-  re-runs both guardrails, and the edit is refused while a scan is running. On
-  the MCP surface scope is still fixed at creation, so an automated agent - or a
-  parsed Rules of Engagement document - can never re-point an existing
-  engagement.
+  re-runs both guardrails, and the edit is refused while a scan is running. Over
+  MCP, `update_project_scope` edits the list only with the `project:rescope`
+  scope, which no token profile ticks; every listed host runs the permanent
+  guardrail, and widening a third-party engagement needs an authorization record.
+  A parsed Rules of Engagement document never re-points an existing engagement.
+- **Recon re-checks the groups.** The recon container reads the groups the
+  webapp derived and checks each scan root against its own copy of the Public
+  Suffix List: a root that is a public suffix is dropped, and a batch left with no
+  usable group refuses to run rather than scanning nothing. The recon log prints
+  the list's version (`[*][PSL]`) and one `[*][Scope]` line per group.
 - A **failing domain does not stop the batch**; the remaining groups still run and
   the failures are listed at the end. The run only fails outright if every group
   failed.
