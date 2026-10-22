@@ -89,20 +89,23 @@ Each user skill has an optional **description** field — a short summary (1-2 s
 
 User agent skills are uploaded from **Global Settings** (`/settings`) under **Agent Skills**, from a project's **Agent Skills** tab (the *User Agent Skills* section), and from the chat's **Agent Skills** window. All three open the same review dialog.
 
-<!-- Screenshot: global-settings-attack-skills.png — The Global Settings page showing the Agent Skills section with the Upload Skill and Upload Batch buttons -->
-![Global Settings — Agent Skills Upload](images/global-settings-attack-skills.png)
+<!-- Screenshot: global-settings-attack-skills.png — The Global Settings Agent Skills section: Import from Community, Upload Batch and Upload Skill, the search box with the "N of 1000" counter, and the first skills -->
+![Global Settings — Agent Skills, with Upload Skill, Upload Batch, search and the N of 1000 counter](images/global-settings-attack-skills.png)
 
 **Steps:**
 
 1. Navigate to **Global Settings** (gear icon in the top bar, far right) and open **Agent Skills**, or open a project's Agent Skills tab
 2. Click **Upload Skill** to pick one `.md` file, or **Upload Batch** to pick up to **50** at once
 3. The review dialog lists every file with its **Name** and **Description** already filled in when the file declares them (see [Writing a Skill File](#writing-a-skill-file)). When it does not, the field is empty; **Use file name** fills the name with the file name in one click. Every field can be edited
-4. Check the rows: the dialog marks a name you already use, or one used twice in the same upload, and offers a free one such as **Use "My Flow v2"**. Files that cannot be uploaded (not Markdown, empty, larger than 50 KB, past your 1,000-skill limit) are shown with the reason and left out. In a batch you can uncheck or remove a row, **Add files**, or drop files on the dialog
+4. Check the rows: the dialog marks a name you already use, or one used twice in the same upload, and offers a free one such as **Use "My Flow v2"**. Files that cannot be uploaded (not Markdown, empty, larger than 50 KB, past your 1,000-skill limit) are shown with the reason and left out. In a batch you can uncheck or remove a row, **Add files**, or drop more files on the file list (a file dropped anywhere else on the dialog is ignored, so a stray drop never leaves the page)
 5. Click **Upload** — the skills are saved and listed in every project's Agent Skills tab, **off** until you turn them on
 
-**All or nothing.** A batch is saved whole or not at all: if any row is refused (for example another tab took one of the names a moment ago), nothing is saved, the refused rows are marked with the reason, and the dialog stays open so you can fix them and upload again.
+<!-- Screenshot: agent-skills-upload-review.png — The review dialog for six files: names read from frontmatter and from a heading, a name used twice in the upload and one already taken (each with a free suggestion), a file that needs a name, and a .txt file that cannot be uploaded -->
+![The upload review dialog: each file's name and description with their source, a name used twice and one already taken with a free suggestion, Generate missing with AI and its model line](images/agent-skills-upload-review.png)
 
-**Generate with AI.** **Generate missing with AI** (**Generate with AI** for a single file) writes every empty name and description; it never changes a field that already has a value, nor one you type while it runs, and it saves nothing: you review the result and press Upload. It runs on your own **Skill names & descriptions** model ([Models by feature](Global-Settings#models-by-feature)); the first time, it asks you to choose one. A file that contains a key or token (an AWS key, a JWT, a private key...) is **never sent to the model**: its row says so, and you type its name and description yourself.
+**All or nothing.** A batch is saved whole or not at all: if any row is refused (for example another tab took one of the names a moment ago, or a file holds bytes that are not valid text: "The file is not text."), nothing is saved, the refused rows are marked with the reason, and the dialog stays open so you can fix them and upload again.
+
+**Generate with AI.** **Generate missing with AI** (**Generate with AI** for a single file) writes every empty name and description; it never changes a field that already has a value, nor one you type while it runs, and a row you uncheck while it runs is not sent. It saves nothing: you review the result and press Upload. It runs on your own **Skill names & descriptions** model ([Models by feature](Global-Settings#models-by-feature)); the first time, it asks you to choose one. A file that contains a key or token (an AWS key, a JWT, a private key...) is **never sent to the model**: its row says so, and you type its name and description yourself. The model is also shown the batch's other names, so it does not reuse them; a name that looks like a key or token is left out of that list too.
 
 **Turn them on in this project.** In a project's Agent Skills tab and in the chat's Agent Skills window, the dialog can switch the new skills on for that project (checked by default, it shows how many of the project's 20 slots are free). With a saved project they are switched on **at once**, as part of the upload, up to the 20-skill limit; any left off are named in a warning. A skill turned on reaches a running chat from its next message. In the new-project form they are saved with the project when you create it.
 
@@ -112,7 +115,7 @@ You can delete skills from Global Settings. Deleting a skill automatically remov
 
 ### Editing a Skill Name or Description
 
-Each skill in the Global Settings list has a **pencil icon** (edit) button. Click it to rename the skill or update its description — the short summary the Intent Router uses to decide when to select this skill. Without a description, the first 500 characters of the markdown content are used as a fallback. When the name or the description is empty, **Generate with AI** writes it from the skill's text; it fills only the empty field, and nothing is saved until you press **Save**.
+Each skill in the Global Settings list has a **pencil icon** (edit) button. Click it to rename the skill or update its description — the short summary the Intent Router uses to decide when to select this skill. Without a description, the first 500 characters of the markdown content are used as a fallback. When the name or the description is empty, **Generate with AI** writes it from the skill's text; it fills only the empty field, and nothing is saved until you press **Save**. If you close the dialog while it runs, its answer is discarded. A skill named before the 100-character limit can still generate its description; the dialog then marks the name as too long, and **Save** needs it shortened.
 
 A rename changes only the skill's name in RedAmon: the file's own frontmatter is kept as it was uploaded, and **Download** returns that file unchanged. After the upload, RedAmon's name and description are the ones the agent uses.
 
@@ -133,7 +136,7 @@ description: >
 ...
 ```
 
-- **Name:** the frontmatter `name`, else the file's first `#` heading, else empty (Generate with AI or **Use file name** can fill it).
+- **Name:** the frontmatter `name` (an empty value, `~` or `null` counts as none), else the file's first `#` heading, else empty (Generate with AI or **Use file name** can fill it).
 - **Description:** the frontmatter `description` only, kept to one line. Write it for the Intent Router: the technique, the target surface and the main tools. Without one, the router reads the first 500 characters of the skill.
 - Plain, quoted (`'...'`, `"..."`) and folded (`>`) or literal (`|`) values work; other keys are ignored. The block stays in the stored file: the agent reads it as part of the text.
 
@@ -245,10 +248,11 @@ Every contribution helps the community tackle new attack surfaces faster. Whethe
 
 Each project can independently enable or disable any combination of built-in and user skills. This is configured in the project's **Agent Skills** tab (Tab 13 in the project form).
 
-<!-- Screenshot: project-settings-attack-skills.png — The Agent Skills tab in project settings showing built-in skill toggles (CVE, Credential Testing, Social Engineering Simulation) and user skill toggles -->
-![Project Settings — Agent Skills Tab](images/project-settings-attack-skills.png)
+<!-- Screenshot: project-settings-attack-skills.png — The User Agent Skills section of a project's Agent Skills tab: Upload Skill, Upload Batch and Import from Community, the search box, the "Enabled only" filter, the "N of 20 enabled" counter and the skill toggles -->
+![Project Settings — Agent Skills tab, User Agent Skills section with its upload buttons, search, Enabled only and the N of 20 enabled counter](images/project-settings-attack-skills.png)
 
 **Behavior:**
+- **Upload Skill**, **Upload Batch** and **Import from Community** in the section header add skills from here, and can turn the new ones on for this project in the same step (see [Uploading a New Skill](#uploading-a-new-skill))
 - **A user skill is off until you turn it on** in a project: a new skill starts off everywhere, and the agent, the chat's skills tooltip and this tab always agree on what is on. (When this rule arrived, skills you had never toggled were turned on explicitly in your existing projects, so nothing that ran before stopped.)
 - **At most 20 of your skills can be on in one project** (the tab shows "N of 20 enabled"; the 21st toggle is disabled until you turn one off). Search and an "Enabled only" filter help with a long list.
 - **Toggle OFF** to exclude a skill from classification for that project

@@ -85,7 +85,7 @@ With no model saved, the line reads *not set* and the link reads **Choose**.
 - **Triage review** is needed only when a run reviews findings, that is when **Priority Board: findings the AI reviews** is above 0 in the project's CypherFix settings. With a budget of 0 and no model, triage still ranks every finding and writes the fix list in its standard wording, and asks for nothing. With a model set, the model reviews the findings and also words the fix list. After you switch models, the next run reviews the findings again once, because a review is reused only by the model that made it. See [Which model runs it](Priority-Board#which-model-runs-it).
 - **CodeFix** does not start without its model. There is no per-project CypherFix model any more: a value saved on a project earlier is ignored.
 - **Tradecraft section picker** is optional and has no default: with none set, the page is picked by text match. It never falls back to the agent's model. See [Section picker](Tradecraft-Lookup#section-picker).
-- **Skill names & descriptions** never sends a skill file that contains a key or token (an AWS key, a JWT, a private key...) to the model: that file's row says so, and you type its name and description yourself. What it writes fills only empty fields and is saved only when you press Upload or Save.
+- **Skill names & descriptions** never sends a skill file that contains a key or token (an AWS key, a JWT, a private key...) to the model: that file's row says so, and you type its name and description yourself. The batch's other names, which it is shown so it does not reuse them, leave out any that looks like a key or token. What it writes fills only empty fields and is saved only when you press Upload or Save.
 
 #### Whose keys a feature spends
 

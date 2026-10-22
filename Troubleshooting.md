@@ -211,6 +211,7 @@ Triage review, CodeFix, Multi mute, report narratives, RoE parsing, the recon pr
 - *Your model X could not be used*: the provider refused that model or key, or the provider was deleted. Choose another model in the picker that opens, or fix the provider. The provider's own error is in `docker compose logs agent`, with keys redacted.
 - *The agent is older than the webapp: rebuild it*: the agent and webapp images come from different versions. Rebuild both (`./redamon.sh update`).
 - *The agent failed while handling this request*: an error inside the agent, not a version mismatch. The traceback is in `docker compose logs agent`.
+- *The model took too long, try again*: the model did not answer within the feature's time limit. Try again, or choose a faster model. For skill names & descriptions, every Generate request leaves one line in `docker compose logs agent | grep skill_metadata` with the model, the number of files, how many were written and how many failed, and the time taken; a request that ran out of time ends in `timeout`.
 - *The project owner's model settings could not be loaded* (Triage review, CodeFix): the agent could not read the owner's settings or LLM providers from the webapp, so it did not start. Nothing was changed, and your model is still set: try again. If it keeps happening, `docker compose logs agent | grep "Failed to fetch user providers"` shows why.
 
 ### A Rules of Engagement upload fails or is refused
