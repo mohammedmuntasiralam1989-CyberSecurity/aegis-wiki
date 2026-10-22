@@ -174,6 +174,8 @@ Every tool below is listed by `tools/list` whatever permissions the token holds,
 
 List the RedAmon projects this token can reach. The token belongs to one user and only ever sees that user's own projects. Start here to discover a projectId; every other tool needs one. This does not report scan state - use get_recon_status for that.
 
+Each project carries `scopeSummary`, its scope in one line, and `enumerateGroupCount`, how many of its scope groups are fully enumerated: that is the difference between a five-host scan and a multi-hour one.
+
 #### Arguments
 
 None.
@@ -3417,6 +3419,8 @@ engagementKind is the decision that matters. "internal" is your own estate. "thi
 
 Only a DIGEST of the scope document is stored, never the document. Pass documentSha256, or pass documentText and it is digested here.
 
+The permanent guardrail checks every host and root and cannot be switched off. The target guardrail (a model judging whether the target looks like one nobody may test) runs as well, unless settings.targetGuardrailEnabled is false; it is refused as `target_blocked`.
+
 Pass idempotencyKey, derived from the authorization digest and the program handle. A second call with the same key returns the FIRST project instead of creating another, which is what makes a retried run safe.
 
 Call preflight_scope_check before start_recon, and report what it says.
@@ -3428,10 +3432,10 @@ Call preflight_scope_check before start_recon, and report what it says.
 | `name` | `string` | yes | What to call the engagement. 1 to 200 characters. |
 | `description` | `string` | no | At most 2000 characters. |
 | `engagementKind` | `"internal"` or `"third_party"` | yes | Whose estate the target is. third_party requires a ceiling and an authorization. |
-| `targetDomain` | `string` | no | Single-domain mode. Mutually exclusive with the other two. At most 253 characters. |
+| `targetDomain` | `string` | no | Single-domain mode. Mutually exclusive with the other two. A domain or a subdomain at any depth ("api.example.com"), stored lower-cased and with a leading "*." dropped; a public suffix ("co.uk") or an IP address is refused. At most 253 characters. |
 | `targetIps` | `array` | no | IP / CIDR mode. Mutually exclusive with the other two. |
 | `domainBatchHosts` | `array` | no | Domain-batch mode: the raw host list. The server derives the grouping. An entry may be a wildcard - "*.example.com" or "*example.com" - which makes that one domain be fully enumerated (subdomain discovery, as single-domain mode runs it) instead of scanned as listed; every other entry stays literal. A wildcard must name a registrable domain, not a deeper name and not a public suffix. Listing the BARE domain alongside a wildcard ("example.com" next to "*.example.com") also puts the apex itself in scope; a wildcard on its own scans only what enumeration discovers beneath it. That is the same control the project form calls "Root" - there is no separate flag, the list is the whole interface. The project form can edit the list later, and so can update_project_scope, which needs its own permission. |
-| `subdomainList` | `array` | no | Hosts seeded in addition to whatever discovery finds. |
+| `subdomainList` | `array` | no | Single-domain mode only. Empty: the domain is fully enumerated. Otherwise prefixes ("www.", "eu.api.") naming the ONLY hosts scanned, with no discovery; "." puts the domain itself in scope as well. |
 | `engagementIdentityHeader` | `string` | no | "Name: value", sent with every request so the target can attribute it to you. At most 400 characters. |
 | `settings` | `object` | no | Recon tuning AND the engagement limits (roeGlobalMaxRps, roeExcludedHosts, the time window, the agent denylists), so the first scan runs configured. The limits stay writable afterwards through update_recon_settings. See describe_recon_settings. |
 | `authorization` | `object` | no |   |
@@ -3449,7 +3453,7 @@ Call preflight_scope_check before start_recon, and report what it says.
     "arguments": {
       "name": "YOUR_NAME",
       "engagementKind": "third_party",
-      "targetDomain": "YOUR_TARGET_DOMAIN",
+      "targetDomain": "example.com",
       "settings": {
         "roeGlobalMaxRps": 3
       },
@@ -3492,7 +3496,7 @@ Call preflight_scope_check before start_recon, and report what it says.
       "description": "Whose estate the target is. third_party requires a ceiling and an authorization."
     },
     "targetDomain": {
-      "description": "Single-domain mode. Mutually exclusive with the other two.",
+      "description": "Single-domain mode. Mutually exclusive with the other two. A domain or a subdomain at any depth (\"api.example.com\"), stored lower-cased and with a leading \"*.\" dropped; a public suffix (\"co.uk\") or an IP address is refused.",
       "type": "string",
       "maxLength": 253
     },
@@ -3515,7 +3519,7 @@ Call preflight_scope_check before start_recon, and report what it says.
       }
     },
     "subdomainList": {
-      "description": "Hosts seeded in addition to whatever discovery finds.",
+      "description": "Single-domain mode only. Empty: the domain is fully enumerated. Otherwise prefixes (\"www.\", \"eu.api.\") naming the ONLY hosts scanned, with no discovery; \".\" puts the domain itself in scope as well.",
       "maxItems": 5000,
       "type": "array",
       "items": {
@@ -3716,11 +3720,11 @@ The record carries the id of the token that wrote it, so a revoked credential is
 
 Change the target LISTS of a project that already exists - the ones the project form also lets a person edit: domainBatchHosts, githubTargetOrg, githubTargetRepos, gvmScanTargets, supplyChainOrgName, supplyChainRepoRef, supplyChainRepoScope, supplyChainRepoUrl. Nothing else. The target domain, the address list, the targeting mode, ownership verification and the target guardrail stay fixed whatever the token holds; a different target is a different project (create_project).
 
-domainBatchHosts replaces a domain-batch project's host list (only on a project created in batch mode); the grouping is re-derived here, and every root goes through the permanent guardrail. gvmScanTargets is both, ips_only or hostnames_only. GitHub names and the supply-chain repository are validated as the form validates them.
+domainBatchHosts replaces a domain-batch project's host list (only on a project created in batch mode); the grouping is re-derived here, every host and root goes through the permanent guardrail, and the new list through the target guardrail unless the project switched it off. An active login recording is re-pointed at the new list. gvmScanTargets is both, ips_only or hostnames_only. GitHub names and the supply-chain repository are validated as the form validates them.
 
 On a THIRD-PARTY engagement a widening - a new batch host or root, a new GitHub organisation, more repositories, a new supply-chain organisation or repository - is refused unless `authorization` records what authorized the wider scope, in the same transaction. Passing `authorization` needs the engagement:authorize permission too. Removals and narrowing need neither.
 
-A batch that gains hosts also PAUSES the project's scan schedules in the same transaction, so no unattended run reaches the new hosts first; the result lists them in `pausedSchedules`, and only a person re-enables them, in the Scans tab.
+A batch that admits a host it did not before also PAUSES the project's scan schedules in the same transaction, so no unattended run reaches the new hosts first; the result lists them in `pausedSchedules`, and only a person re-enables them, in the Scans tab.
 
 Refused while anything reads or writes this project's graph. A compare-and-swap on the project's updatedAt. Applies to the NEXT scan: call preflight_scope_check afterwards and report what it says.
 
@@ -3905,7 +3909,9 @@ It also names every enabled tool whose PHASE is not in scanModules. Those are th
 
 `aiHooks` gives, for each recon hook that can run on Jev, its kind, the engine the row asks for and the one that will run. An `engine` hook asks for llm or jev; an `enable` hook (Jev-only) asks for off or jev. Every hook is off when aiInPipeline is off, and a hook on Jev reads as its static fallback when the project owner has no Jev token.
 
-`startable` is false when a third-party engagement is missing its ceiling or its authorization record, which is exactly what start_recon will refuse on.
+`scope.scopeGroups` is the scope the scan runs, derived from the saved targets: one group per scan root, `enumerate` (subdomain discovery) or `exact` (only the listed hosts), and whether the root itself is a target. `scope.invalidEntries` lists saved entries the current rules refuse.
+
+`startable` is false when a third-party engagement is missing its ceiling or its authorization record, or the saved scope holds a refused entry, which is exactly what start_recon will refuse on.
 
 #### Arguments
 
