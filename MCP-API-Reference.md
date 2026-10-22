@@ -1662,6 +1662,8 @@ A saved view is a question its author already vetted, so running one is usually 
 
 The query text itself is deliberately not shown. Note a view saved in the app can still be refused here: this surface proves a query is tenant-scoped and read-only by stricter rules than the app applies.
 
+`mayNeedUpdate` is true when a view names a Domain the graph no longer has: Domain nodes carry the registrable domain, so a view written for `api.example.com` as a Domain now returns nothing. Its rows would read as a clean target; tell the person instead.
+
 #### Arguments
 
 | Name | Type | Required | Description |
