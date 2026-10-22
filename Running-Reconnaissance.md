@@ -133,7 +133,7 @@ The groups below describe the **Single Domain** pipeline (the default). The othe
 | | Single Domain | IP / CIDR | Domain batch |
 |---|---|---|---|
 | **GROUP 1** | Subdomain discovery (5 tools in parallel) + DNS (20 workers) + WHOIS + URLScan | CIDR expansion → Reverse DNS (PTR) per IP → IP WHOIS | Filtered DNS + WHOIS on the group's listed hostnames only (no discovery) |
-| **Graph root** | Real Domain node | Mock Domain node (`ip-targets.{project_id}`) | One real Domain node per group |
+| **Graph root** | Domain node of the target's registrable domain | Mock Domain node (`ip-targets.{project_id}`) | One Domain node per registrable domain (groups of one domain share it) |
 | **GROUPs 3-6** | Unchanged | Unchanged | Unchanged, run per group |
 
 In IP mode, each target IP is resolved via PTR to discover its hostname. When no PTR record exists, a mock hostname is generated (e.g., `192-168-1-1`). The remaining groups (port scan through MITRE enrichment) run identically.
@@ -468,7 +468,9 @@ List. So `suba.sub3.domain3.com` belongs to `domain3.com`, and
 
 Each group (a **scope group**) is one pass of the pipeline over its **scan
 root**. A group of listed hostnames scans exactly those hosts; a wildcard
-(`*.example.com`) enumerates its domain. The project form shows the computed
+enumerates under its own name, at any depth: `*.example.com` enumerates
+`example.com`, `*.api.example.com` only `api.example.com` (its registrable
+domain is still `example.com`). A wildcard under another one is covered by it. The project form shows the computed
 groups, and any line it refuses with the reason, before you save. See
 [Creating a Project - Domain batch](Creating-a-Project#domain-batch-mode) for
 what is refused.
@@ -487,7 +489,21 @@ group refuses to start rather than scanning nothing.
   before the next one begins, so every group accumulates into one graph.
 - **You get one new version** covering all the domains, exactly as a
   single-domain scan produces one version. Run it again for a second version.
-- **Only your hostnames are scanned.** Subdomain discovery is off for a batch.
+- **Only your hostnames are scanned.** Subdomain discovery runs only for a
+  wildcard group. A listed group never scans a sibling that a certificate, a
+  JavaScript file or uncover reveals, and a scan root is scanned itself only
+  when it is a target (listed, or **Root** ticked on its wildcard row).
+- **Domain-level checks run once per registrable domain.** WHOIS, the DNS email
+  checks (SPF, DMARC, DNSSEC) and the threat-intel domain reports (Shodan DNS,
+  OTX, VirusTotal, Criminal IP, FOFA) are asked once per scan for each
+  registrable domain, by its first group that passed the Rules of Engagement and
+  ownership; its other groups reuse the answer (`answered earlier this run,
+  reused` in the log). Origin-IP discovery searches the registrable domain only
+  when it is itself in scope, otherwise just the scan root.
+- **One Domain node per registrable domain.** Hosts of `*.api.example.com` and
+  `www.example.com` both hang off `Domain(example.com)`; a deeper scan root that
+  is a target is a `Subdomain` marked `is_scan_root`. The run's coverage record
+  sits on that Domain, merged across its groups.
 - **A failing domain does not stop the rest.** Failures are listed at the end.
 
 The recon drawer shows `Group 2/3` alongside the usual phase progress, since the

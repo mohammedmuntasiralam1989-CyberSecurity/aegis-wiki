@@ -72,13 +72,13 @@ The gap between the two numbers is not a restriction on you: it is row identity,
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Targeting Mode | Single Domain | One of three modes: **Single Domain**, **IP / CIDR**, or **Domain batch**. **Locked after project creation.** Each mode shows its own target fields |
-| Target Domain | - | The root domain to assess (required in Single Domain mode; empty in IP and Domain batch modes) |
-| Domain Batch Hostnames | - | Domain batch mode only: the list of hostnames to scan (up to 500 across 50 domains), grouped by domain and scanned sequentially in one run |
+| Target Domain | - | The domain to assess, at any depth (`api.example.com` works; its registrable domain `example.com` is the graph's Domain). Required in Single Domain mode; empty in IP and Domain batch modes. A public suffix (`co.uk`) is refused |
+| Domain Batch Hostnames | - | Domain batch mode only: the list of hostnames and wildcards to scan (up to 500 across 50 scope groups), grouped into scope groups by registrable domain (a wildcard is its own group, at any depth) and scanned sequentially in one run |
 | Target IPs / CIDRs | [] | IP addresses and CIDR ranges to scan (IP mode only). Accepts IPv4, IPv6, and CIDR notation up to /24 (256 hosts) |
 | Subdomain List | [] | Specific subdomain prefixes to scan (empty = discover all). Domain mode only |
 | Verify Domain Ownership | false | Require DNS TXT record proof before scanning. Domain mode only |
 | Ownership Token | (auto) | Unique token for TXT record verification |
-| Ownership TXT Prefix | `_redamon` | DNS record name prefix |
+| Ownership TXT Prefix | `_redamon-verify` | DNS record name prefix. The record is accepted at `<prefix>.<scan root>` or `<prefix>.<registrable domain>` |
 | Stealth Mode | false | Forces passive-only techniques — disables active scanning, brute force, and GVM |
 | Use Bruteforce | true | Enable Knockpy active subdomain bruteforcing. Domain mode only |
 

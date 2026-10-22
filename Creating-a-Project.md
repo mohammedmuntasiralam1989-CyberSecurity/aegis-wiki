@@ -104,6 +104,12 @@ Optional feature to prove you own the target domain before scanning:
 | **Ownership Token** | (auto) | A unique token to place in a TXT record |
 | **TXT Record Prefix** | `_redamon-verify` | The DNS record name prefix (e.g., `_redamon-verify.example.com`) |
 
+The record may sit on the target itself or on its registrable domain: for a
+target `api.example.com`, either `_redamon-verify.api.example.com` or
+`_redamon-verify.example.com` holding the token passes. Each name is asked once
+per scan; if the resolver cannot answer, the scan stops with the resolver's error
+rather than asking you to add a record.
+
 #### IP/CIDR Mode
 
 When **"Start from IP"** is enabled, domain-specific fields are hidden and replaced with:
@@ -145,8 +151,13 @@ computed groups in a preview before you save.
 ![Domain batch: the hostname list and its group preview](images/target-domain-batch-wildcard.png)
 
 The preview above is the approval surface: it shows the groups the rule produced,
-badges the ones that will be **fully enumerated**, and offers a **Root** checkbox
-on those rows. What you read there is what the pipeline runs.
+with each group's **scan root**, its **domain (org)** (greyed "shared with #n" when
+another group already has that org), its **mode**, its hosts (seeds and "covered
+by" notes on an enumerated row), a **Root** checkbox on enumerated rows and, when
+ownership verification is on, an **Ownership TXT** column naming both accepted
+records. What you read there is what the pipeline runs.
+
+> The screenshot predates the scan-root and org columns; re-shoot pending.
 
 **How the list is grouped - by registrable domain.** Each hostname belongs to
 its **registrable domain**, the name a registrant actually owns, read from the
@@ -155,9 +166,11 @@ So `suba.sub3.domain3.com` belongs to `domain3.com`, `www.acme.co.uk` to
 `acme.co.uk` (not `co.uk`), and `foo.example.co.uk` to `example.co.uk`. The list
 is split into **scope groups**, one pass of the pipeline each. The preview shows
 each group's **scan root** (the name the pipeline runs on) and its **domain
-(org)**; in this release a scan root is always its registrable domain. A group of
-listed hostnames is **EXACT** and scans exactly those hosts; a wildcard makes a
-**FULL ENUMERATION** group (see below).
+(org)**. A group of listed hostnames is **EXACT**: its scan root is their
+registrable domain, and it scans exactly those hosts. A wildcard makes a **FULL
+ENUMERATION** group whose scan root is the wildcard's own name, at any depth:
+`*.api.example.com` enumerates under `api.example.com`, and its org is
+`example.com` (see below). One org can therefore have several groups.
 
 | You enter | Group | Scan root | Mode | Hosts |
 |-----------|-------|-----------|------|-------|
@@ -176,8 +189,7 @@ reason and is never saved:
 - a wildcard on a public suffix (`*.co.uk`, `*.github.io`, `*.com.vn`), which would
   enumerate everyone registered under it;
 - an IP address (use IP mode);
-- in this release, a wildcard below its registrable domain (`*.api.example.com`):
-  write `*.example.com` instead.
+- a malformed wildcard (`a*.example.com`) or a line that is not a hostname.
 
 > **Upgrading from 7.1.0.** Older releases grouped by the last two labels, so a
 > saved `foo.example.co.uk` sat in a `co.uk` group; it now groups under
@@ -186,6 +198,13 @@ reason and is never saved:
 > full recon rebuilds the graph. A saved list that the current rules refuse
 > (a `*.co.uk` line, say) is never scanned: a scheduled scan of it is refused,
 > the schedule is paused, and the Scans tab names the lines to fix.
+>
+> The graph now has one domain node per registrable domain, so a single-domain
+> project on `api.example.com` gets `example.com` with `api.example.com` under
+> it. Until the next full recon, partial recon, GVM and AI attack-surface scans
+> refuse a graph whose domain nodes are named the old way, and a saved graph
+> view that names an old domain is flagged in the views list with the name to
+> use instead.
 
 **What happens when you run a Domain batch:**
 - It is **one scan**, not many. The batch takes a single row in the scan queue,
@@ -201,8 +220,11 @@ reason and is never saved:
   (crt.sh, Subfinder, Amass, Knockpy, puredns), and everything found is scanned.
   Every other line in the same list stays literal; a plain hostname under a
   wildcard is **seeded** into the wildcard's group instead of forming its own. A
-  wildcard must name a registrable domain - not `*.sub.example.com` (not yet
-  supported), and not a public suffix like `*.co.uk` or `*.github.io`.
+  wildcard may sit below its registrable domain (`*.api.example.com` enumerates
+  only under `api.example.com`); a wildcard under another one
+  (`*.v1.api.example.com` beside `*.api.example.com`) is **covered by** the
+  broader one and noted on its row. It may never be a public suffix like
+  `*.co.uk` or `*.github.io`.
   - Tick **Root** on that row in the preview to scan the domain itself as well
     as its subdomains. Listing the bare domain by hand does the same thing.
   - A wildcard discovers hosts the list never names, so the hostname and domain
@@ -212,7 +234,11 @@ reason and is never saved:
     group as a success.
 - **Editing the list after creation.** The hostname list stays editable from the
   project form, and the next scan rebuilds the graph against it. Adding a domain
-  re-runs both guardrails, and the edit is refused while a scan is running. Over
+  re-runs both guardrails, and the edit is refused while a scan is running. When
+  a save widens the scope (it admits a host the saved list did not) and the
+  project has enabled schedules, the form warns "N scheduled scans will run the
+  wider scope"; it never pauses them, so pause a schedule in the Scans tab if
+  that is not intended. Narrowing or regrouping is not a widening. Over
   MCP, `update_project_scope` edits the list only with the `project:rescope`
   scope, which no token profile ticks; every listed host runs the permanent
   guardrail, and widening a third-party engagement needs an authorization record.
@@ -227,9 +253,19 @@ reason and is never saved:
   failed.
 - The recon drawer shows **Group 2/3** alongside the usual phase progress, because
   the six phases restart for each group.
-- A host that one group's scan finds under **another** domain of the batch (a
-  certificate name, a reverse-DNS record, an archived URL) is added to that
-  domain in the graph, not recorded as an external domain.
+- A host that one group's scan finds under **another** group's scan root (a
+  certificate name, a reverse-DNS record, an archived URL) is added to the graph
+  under that group's domain, not recorded as an external domain. A host under no
+  scan root is an external domain, even when it shares a registrable domain with
+  a group.
+- **The graph has one domain node per registrable domain.** `*.api.example.com`
+  and `www.example.com` both hang off `example.com`; a deeper scan root that is
+  a target is a subdomain of it, marked as a scan root. Registrar data, DNS
+  email checks (SPF, DMARC, DNSSEC) and threat-intel domain reports are fetched
+  once per registrable domain per scan.
+- **Only the listed hosts, and the root only with Root.** An exact group never
+  scans a sibling that a certificate or a JavaScript file reveals, and an
+  enumerated group without **Root** never scans its own name.
 - **Partial recon covers every domain of the batch** in one run, with each group
   keeping its own scope (literal or wildcard). See
   [Partial Recon - Domain-batch projects](Recon-Pipeline-Workflow#domain-batch-projects-several-roots).

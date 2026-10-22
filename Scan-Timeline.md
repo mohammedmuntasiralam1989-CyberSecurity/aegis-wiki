@@ -147,6 +147,12 @@ The **Recon Delta** tab diffs any two comparable versions and tells you exactly 
 
 Pick the two versions with the **From** and **To** dropdowns (an arrow sits between them). Only versions that are current or have a stored snapshot are comparable. If a project has fewer than two comparable versions, you will see: *"Recon Delta needs at least two versions to compare."* Run another scan with **Create a new version** selected, or save the current graph as a version first.
 
+> **Across the registrable-domain upgrade.** A version scanned before the graph
+> moved to one Domain per registrable domain names its Domain nodes after the old
+> scan roots, so comparing it with a newer version shows those Domains as
+> removed and the registrable domains as added, once. The hosts under them are
+> compared as usual.
+
 Once loaded, a **totals bar** summarizes the diff: `{n} added`, `{n} removed`, `{n} changed`, `{n} unchanged`, and `{fromNodes} → {toNodes} nodes`. Above the tabs, **scorecard chips** break the change down per node type (for example `Port +2 ~1`). The **JSON** button exports the whole diff as `recon-delta-{from}-to-{to}.json`.
 
 <!-- Screenshot placeholder: scan-timeline-recon-delta-tabs.png -- The Recon Delta view. Ideally a montage (or one wide shot) showing the From/To selectors + totals bar, the tab strip (New, Removed, Changed, Relationships, Security, Graph overlay), and one representative tab body: e.g. the Changed table (Type / Asset / Field / Before / After) and, inset, the Graph overlay with the "Show unchanged" checkbox and colored nodes. -->

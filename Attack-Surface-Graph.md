@@ -18,7 +18,7 @@ Represent the network topology:
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **Domain** | name, registrar, creation_date, expiration_date, WHOIS data | Root domain with full WHOIS information |
+| **Domain** | name, registrar, creation_date, expiration_date, WHOIS data, recon coverage record | The registrable (organisation) domain, with its WHOIS information; one per registrable domain, however many scan roots sit under it. A deeper scan root that is a target is a `Subdomain` with `is_scan_root: true` |
 | **Subdomain** | name, has_dns_records, status, status_codes, http_live_url_count, `ai_service_hint` | Discovered hostname with HTTP liveness (status: "resolved", "no_http", or HTTP code like "200", "404"). `ai_service_hint` is set when TXT/NS records reveal an AI provider tenancy -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
 | **IP** | address, version, is_cdn, cdn_name, asn | Resolved IP address with CDN/ASN metadata |
 | **Port** | number, protocol, state | Open port on an IP |
@@ -191,6 +191,21 @@ MATCH (d:Domain {user_id: $userId, project_id: $projectId})
 -[:HAS_PORT]->(p:Port)
 RETURN d, s, ip, p
 ```
+
+To start from a target name, match its **registrable** domain and filter the
+subdomains: a project scoped to `*.api.example.com` has `Domain {name: 'example.com'}`,
+and `MATCH (d:Domain {name: 'api.example.com'})` finds nothing.
+
+```cypher
+MATCH (d:Domain {user_id: $userId, project_id: $projectId, name: 'example.com'})
+      -[:HAS_SUBDOMAIN]->(s:Subdomain)
+WHERE s.name = 'api.example.com' OR s.name ENDS WITH '.api.example.com'
+RETURN s
+```
+
+A saved graph view whose query names a Domain the current scope no longer has
+(for example a view written before the graph moved to registrable domains) is
+flagged in the views list, with the name it should use now.
 
 ---
 

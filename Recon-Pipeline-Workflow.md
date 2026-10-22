@@ -258,16 +258,19 @@ Results are **merged** back into the existing graph using Neo4j `MERGE` operatio
 
 ### Domain-Batch Projects (Several Roots)
 
-A project in **Domain batch** mode has several root domains. Partial recon covers **every root** in one run:
+A project in **Domain batch** mode has several **scan roots** (one per scope
+group: a wildcard's own name, or the registrable domain of a group of listed
+hosts). Partial recon covers **every scan root** in one run:
 
-- **The modal lists the roots it will scan.** Past three roots, the list collapses to a count.
-- **Graph counts cover every current root.** A Domain node left over from a root you removed from the batch is listed as *not in this project any more* and is not scanned; the next full recon removes it. A root with no recon data yet is marked *no recon data yet*.
-- **Custom inputs may name any root.** A subdomain or URL under any of the project's roots is accepted, and each host is attached to its own root in the graph.
-- **Each group keeps its scope.** A **wildcard** group (`*`) is scanned in full. A **literal** group is scanned exactly as uploaded: only its listed hostnames, and its apex only if you listed `.`.
-- **Subdomain Discovery enumerates wildcard roots only.** The modal shows a checklist of the roots allowed to enumerate. A literal group is skipped, because it is scanned exactly as uploaded.
-- **URLScan, Uncover, Shodan, OSINT Enrichment and Subdomain Discovery run once per root**, one root after another. If one root fails or is rate-limited, the others still run, and a rate-limited root is retried once.
+- **The modal lists the scan roots it will scan.** Past three, the list collapses to a count.
+- **Graph counts cover every current scan root.** The graph has one domain node per registrable domain, and the counts keep only hosts a current group admits (the longest scan root a host sits under decides). Hosts of a scan root you removed from the batch are not counted or scanned; the next full recon removes them. A scan root with no recon data yet is marked *no recon data yet*.
+- **Custom inputs must be in scope.** A typed subdomain or URL host is accepted only if a group admits it: strictly under an enumerated scan root, or one of a listed group's hosts, and a scan root itself only with **Root** on. IPs and CIDRs are limited to /24 (IPv4) and /120 (IPv6). The modal checks this, and the orchestrator and the recon container check it again; anything refused is dropped with a log line, and a run whose typed targets were all refused (and that reads no graph targets) is refused.
+- **Each group keeps its scope.** A **wildcard** group is scanned in full under its scan root. A **listed** group is scanned exactly as uploaded: only its listed hostnames, and its scan root only if you listed it (or ticked **Root**). A single-domain project with a subdomain prefix list is a listed group too.
+- **Subdomain Discovery enumerates wildcard scan roots only.** The modal shows a checklist of the scan roots allowed to enumerate. A listed group is skipped, because it is scanned exactly as uploaded.
+- **URLScan, Uncover, Shodan, OSINT Enrichment and Subdomain Discovery run once per scan root**, one after another. If one fails or is rate-limited, the others still run, and a rate-limited one is retried once.
+- **An older graph is refused.** A graph built before the current scope model (a domain node named after an old scan root that still holds data) makes partial recon refuse with *run a full recon first*, and the modal shows the same banner with Run disabled.
 
-The orchestrator derives the roots from the saved project, never from the request, and the container checks each root again before scanning. A root is **refused** if the Rules of Engagement exclude it or, when ownership verification is on, if its ownership is not verified. The run's log ends with a report: the roots scanned, then every other root with its reason (`refused-roe`, `refused-ownership`, `no_results`, `rate_limited`, `failed`, or not scanned). The run is marked as failed only when **no** root ran.
+The orchestrator derives the scan roots from the saved project, never from the request, and the container checks each one again before scanning. A scan root is **refused** if the Rules of Engagement exclude it or, when ownership verification is on, if neither `<prefix>.<scan root>` nor `<prefix>.<registrable domain>` holds the token (a resolver failure refuses it too, with the resolver's error). The run's log ends with a report: the scan roots scanned, then every other one with its reason (`refused-roe`, `refused-ownership`, `no_results`, `rate_limited`, `failed`, or not scanned). The run is marked as failed only when **no** scan root ran.
 
 Deleting a project also stops its running partial recons.
 

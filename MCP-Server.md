@@ -90,7 +90,7 @@ flowchart LR
 | `get_attack_surface_overview` | One picture of what the project exposes, from hosts to findings by severity. | `recon:read` |
 | `list_exploit_paths` | Vulnerable technology paired with CVE, ranked by observed exploit then CVSS. | `recon:read` |
 | `get_blast_radius` | Which single technology touches the most of the surface. The highest-leverage fix. | `recon:read` |
-| `list_graph_views` | The graph queries a person already saved, by name. | `recon:read` |
+| `list_graph_views` | The graph queries a person already saved, by name; `mayNeedUpdate` marks a view whose query names a domain the current scope no longer has (never the query itself). | `recon:read` |
 | `run_graph_view` | Run one of them. No AI call, no budget spent, same answer every time. | `recon:read` + `graph:cypher` |
 | `queue_recon` | Queue a full recon for when the host is free, instead of being refused. | `recon:queue` |
 | `cancel_queued_scan` | Cancel a job it queued, before it starts. | `recon:queue` |
@@ -231,7 +231,7 @@ A project's target domain, address list and targeting mode are fixed when it is 
 - **Batch hosts.** The new list replaces the old one, and only on a project created in batch mode. The server works out the scope groups (by registrable domain, from the Public Suffix List), and every listed host, every scan root and every registrable domain goes through the permanent guardrail; a refusal names the host. A list that admits a host the old one did not is a widening; regrouping or narrowing the same hosts is not.
 - **Validated like the form.** The GVM strategy is `both`, `ips_only` or `hostnames_only`. GitHub names follow GitHub's rules, and a repository list holds repository names only. A supply-chain repository must be on github.com or a GitHub Enterprise host you registered.
 - **Widening a third-party engagement needs a record of what authorized it.** A new host or root, a wildcard, a new GitHub organisation, more repositories, or a new supply-chain organisation or repository is refused unless the call carries an `authorization`, written in the same transaction. Passing one also needs *Record what authorized an engagement*. Removing targets needs neither.
-- **Refused while anything reads or writes the graph**, and a new root is added to the graph right away so a partial recon can target it.
+- **Refused while anything reads or writes the graph**, and a new registrable domain is added to the graph right away so a partial recon can target it. On a graph built before the current scope model (domain nodes named after old scan roots) nothing is seeded and the result reports `legacyGraph`; a full recon rebuilds it.
 - **A batch that gains hosts pauses the project's scheduled scans**, in the same write. A scheduled scan is a full recon of the whole batch that nobody watches start, so it must not be the first thing to reach a host an agent added. The answer lists them in `pausedSchedules`; turn them back on in the **Scans** tab once you have looked at the new scope. Removing hosts and changing the other scanners' targets pause nothing.
 
 A token holding both *Change an existing project's target lists* and *Record what authorized an engagement* can record an authorization for any document and widen with it. That claim carries the token's id, so it is attributable, but nothing can verify it. Give both only to an agent you would trust to widen an engagement.
