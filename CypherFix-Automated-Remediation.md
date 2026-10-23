@@ -143,7 +143,7 @@ One run. Only the last step writes findings.
 |---|---|---|
 | **Authorizing** | Checks the project is yours, that no version activation is in progress, and that no other run is already going. Nothing is read until this passes | no |
 | **Scoring** | Reads the project's facts once (which hosts are live, which ports an active scan found, which packages are actually served, what the agent proved), then one row per finding, and scores each out of 100 | no |
-| **Grouping** | Findings that share a fix become one group: one CVE on three hosts, or every advisory on one package | no |
+| **Grouping** | Findings that share a fix become one group: one CVE on three hosts, or every advisory on one package. A leaked secret groups by its value: one key found in three places is one rotation, two different keys on one site are two | no |
 | **Reviewing (n/N)** | The model reads the evidence behind each finding it can judge that has no still-valid review, and corrects the four factors. Every quote it gives is checked | yes |
 | **Writing fix items (n/N)** | One item per group, in the same order as the board. The fields are computed; only the wording comes from the model | yes |
 | **Publishing** | The ranking is written to the graph and the fix list is upserted, both at once | no |
@@ -173,6 +173,19 @@ finding's score, but its text never reaches a fix item, and so never reaches the
 CodeFix agent. And an agent's **false positive** keeps its finding in the fix
 group: only your own False positive, or the built-in review's, takes a finding out
 of its fix item.
+
+**A fix item follows its findings when the grouping changes.** A run can produce a
+group key no fix item carries yet: after a change to how findings are grouped
+(secrets now split per key), a project import or a scan-version restore. Before
+creating a new item, the run looks for an existing one that no group of this run
+claims and that shares at least half of the new group's findings, and moves it to
+the new group instead. The largest overlap wins; on a tie, an item somebody is
+working on, then the most recently updated. Each item moves at most once per run.
+A moved item keeps everything it had: a **dismissed** item stays dismissed, and an
+item a CodeFix session, branch or pull request owns keeps its session, branch, PR
+and wording, with only its rank and findings refreshed. So a dismissed or
+in-progress fix is never split from a fresh duplicate. A run's result reports how
+many items moved (`repointed`), next to how many were created, updated and deleted.
 
 ### What You See During Triage
 

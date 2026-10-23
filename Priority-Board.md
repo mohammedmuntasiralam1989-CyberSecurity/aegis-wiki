@@ -27,6 +27,7 @@ still get a correct, complete ranking.
   - [The four sections](#the-four-sections)
   - [Where the proof comes from](#where-the-proof-comes-from)
   - [Three layers, one result](#three-layers-one-result)
+  - [What the client report and Insights count](#what-the-client-report-and-insights-count)
   - [The board learns from your Real and False positive clicks](#the-board-learns-from-your-real-and-false-positive-clicks)
 - [What the AI actually does](#what-the-ai-actually-does)
 - [What "muted" actually means](#what-muted-actually-means)
@@ -91,7 +92,7 @@ CVE intelligence cache, which is not project data.)
 | --- | --- | --- |
 | **1. Score** | Every open finding is read out of the graph with the project's facts (which hosts are live, which ports an active scan found, which packages are actually served, what the agent proved) and scored 0-100. This is the **rules** layer. | No |
 | **2. Read what is already decided** | The reviews and your decisions already on each finding. A review whose evidence has not changed is kept, not paid for again. | No |
-| **3. Group** | Findings that share one fix become one group: the same CVE on three hosts, or every advisory on one package. | No |
+| **3. Group** | Findings that share one fix become one group: the same CVE on three hosts, or every advisory on one package. A leaked secret is grouped by its value, so the same key found in three places is one rotation and two different keys on one site are two. | No |
 | **4. Review** | Findings with **no still-valid review** whose evidence can be judged are sent to the model in batches, with the request, the response, the file path and the validation result. It corrects the **factors**; it never produces a score. | Yes |
 | **5. Combine** | Rules, review and your decision become the final score. The groups are then scored again from the result, so a false positive found in this run no longer lifts its group. | No |
 | **6. Fix items** | One remediation per group, in the board's order, written into [CypherFix](CypherFix-Automated-Remediation). | Partly |
@@ -164,7 +165,7 @@ something real:
 | State | What it means |
 | --- | --- |
 | Fixed | The scanner confirmed it is patched, or a completed scan no longer reports it |
-| Gone | The host has no live endpoint and no open port left |
+| Gone | The host has no live endpoint, no open port, and nothing in DNS still points at it. A host the last scan could not re-check (a tripped circuit breaker) is never gone |
 | Inactive | A credential that was tested and does not work |
 
 They keep all their facts and come back to the ranked list if a later scan finds
@@ -182,6 +183,12 @@ RedAmon reads its own agent's results back out of the graph: the exploit modules
 GVM executed, the attack-chain outcomes the agent recorded, validated
 credentials, and malicious packages OSV confirmed. A proven finding is always
 Act now, and the AI cannot talk it down.
+
+An attack-chain confirmation counts as proof only when the agent rated it at
+**70% confidence or more**. One recorded without a rating counts at the agent's
+default of 80%. A confirmation the agent itself called a guess (for example one
+read off a status code alone) leaves the finding ranked by its rules, where a
+review can still question it.
 
 ### Three layers, one result
 
@@ -211,6 +218,28 @@ fingerprinted, so a rescan that only moves the time keeps the review, and a resc
 that changes what the target said makes it **out of date**: it stays on the finding,
 marked so, and stops counting.
 
+### What the client report and Insights count
+
+The [client report](Pentest-Reports), the [Insights dashboard](Insights-Dashboard)
+and the [MCP](MCP-Server) analytics tools count findings the way the board judged
+them, not by raw scanner severity:
+
+| What the board says | In the severity counts? | Where it is shown instead |
+| --- | --- | --- |
+| You marked it **False positive** | No | "Judged false positive by a person: N" |
+| **Resolved**: fixed, gone or inactive | No | "Resolved (fixed, gone, inactive): N" |
+| Only an **AI review** called it a false positive | **Yes** | "Flagged as likely false positive by AI review, still counted: N" |
+| Muted | No | The existing "Suppressed" lines, never counted twice |
+
+An AI review alone never removes a finding from a deliverable. The reviewer reads
+text the target controls (a JavaScript file, a response body), so a page could
+plant a sentence that talks the model into "false positive" and hide its own
+finding. A review can re-rank a finding on the board; only you, or a rule that
+saw it resolved, can take it out of the client's numbers.
+
+A False positive is still not a mute: the finding stays on the board, in its own
+section, and keeps protecting itself from [Mute Rules](Mute-Rules).
+
 ### The board learns from your Real and False positive clicks
 
 A detector that is right everywhere is still wrong on somebody's estate. The
@@ -234,7 +263,9 @@ The detector is the rule that fired, not the finding: a nuclei template, a
 TruffleHog detector, a GVM test. So marking one `tech-detect` row false teaches
 it about the next `tech-detect` row and about nothing else. Advisories are the
 exception and deliberately learn per source rather than per CVE, because a
-verdict on one CVE says nothing about another.
+verdict on one CVE says nothing about another. A JavaScript secret's detector is
+its pattern (`js_recon:aws-access-key-id`), not its category (`cloud`), so a
+Google browser key and an AWS key never teach each other.
 
 Four things it will not do:
 
@@ -286,6 +317,11 @@ Everything it says is checked in code before it counts:
   than asking again, even a run with no model at all. Switch the Triage review
   model, or ship a new review prompt, and it reviews its own reviews again, once.
   It never reviews over a still-valid review an external agent wrote.
+
+For a leaked secret it sees the value cut to its first four and last two
+characters, and the source text around the match with the value masked out. It
+is told that a login page, a redirect to login, a 401/403 auth wall, or the page
+the server returns for any random path is the protection working, not a finding.
 
 Findings it cannot usefully judge never reach it at all: a missing security
 header is a fact, and a dependency advisory's evidence is the advisory text

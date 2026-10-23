@@ -315,6 +315,8 @@ Shows which IP addresses host the most services/subdomains, revealing infrastruc
 
 Aggregates all vulnerability data from GVM scanning, CVE correlation, and other sources.
 
+Every finding chart on this page (here, in the Risk Score, the Security Posture radar and the Red Zone tables) counts findings the way the [Priority Board](Priority-Board#what-the-client-report-and-insights-count) judged them, as the client report does: a finding you marked **False positive**, and one the board resolved (fixed, gone, inactive), is left out. A finding only an AI review called a false positive stays in, because the reviewer reads text the target controls.
+
 ### Row 1 — Severity & Sources (4 charts)
 
 #### Vulnerability Severity (Donut)
@@ -332,6 +334,10 @@ Histogram of CVSS scores across all CVEs, showing the score distribution in bins
 #### Vulnerability Sources (Donut)
 
 Breakdown of where vulnerabilities were found — GVM scanner, AI agent findings, reconnaissance, etc.
+
+#### What the board set aside (note under the row)
+
+A short note under the row says how many findings of every kind the board set aside: "N judged false positive by a person: not counted above", "N resolved (fixed, gone, inactive): not counted above", and "N flagged as likely false positive by AI review: still counted above". A line whose count is zero is not shown, and nothing is shown when the board's state could not be read, so a missing note never means zero. On a narrow screen the lines stack.
 
 ### Row 2 — Findings Detail (4 charts)
 

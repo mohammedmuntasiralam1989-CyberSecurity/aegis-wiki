@@ -87,7 +87,7 @@ flowchart LR
 | `update_recon_preset` | Rename one of your presets or change its values. Built-in presets cannot be changed. | `preset:write` |
 | `delete_recon_preset` | Delete one of your presets. | `preset:write` |
 | `apply_recon_preset` | Load a preset into a project, exactly as the form's **Load preset** does: it replaces the configuration. Has a dry run. | `preset:apply` |
-| `get_attack_surface_overview` | One picture of what the project exposes, from hosts to findings by severity. | `recon:read` |
+| `get_attack_surface_overview` | One picture of what the project exposes, from hosts to findings by severity. Finding counts leave out what a person judged a false positive and what the Priority Board resolved, as the client report does, and count those apart. | `recon:read` |
 | `list_exploit_paths` | Vulnerable technology paired with CVE, ranked by observed exploit then CVSS. | `recon:read` |
 | `get_blast_radius` | Which single technology touches the most of the surface. The highest-leverage fix. | `recon:read` |
 | `list_graph_views` | The graph queries a person already saved, by name; `mayNeedUpdate` marks a view whose query names a domain the current scope no longer has (never the query itself). | `recon:read` |
@@ -144,6 +144,10 @@ If an agent asks "list malicious dependencies" and gets nothing back, two very d
 When the state is not `stable`, the answer carries a warning telling the agent to check again later. Counts are **counts only**, never sample values, and they skip findings you have muted and findings a later scan no longer reports.
 
 The answer also carries `hiddenFromCounts.stale`: how many findings were left out because a later scan stopped reporting them. That number is what reconciles a `graph_summary` count with a `query_graph` count, which includes stale findings by default. If the figure cannot be read the **key is absent**, never `0`, because a fabricated zero would be the same false negative one field down. Muted findings have no equivalent count here; `list_muted_findings` is where that number lives.
+
+### The analytics views count findings as the client report does
+
+`get_attack_surface_overview`, `list_exploit_paths` and `get_blast_radius` apply the [Priority Board's verdict](Priority-Board#what-the-client-report-and-insights-count) the way the client report and Insights do. A finding a person marked **False positive**, and one the board resolved (fixed, gone, inactive), is left out of every finding count, and an exploit record in either state no longer marks a CVE as exploited. For vulnerabilities the overview counts them apart, as `judgedFalsePositiveVulnerabilities` and `resolvedVulnerabilities`. A finding only an AI review called a false positive is **still counted**, and `aiFlaggedVulnerabilities` says how many: a reviewer reads text the target controls, so its verdict alone never hides a finding. `graph_summary` counts nodes per label and applies none of this.
 
 ### `query_graph`: a question or raw Cypher
 
