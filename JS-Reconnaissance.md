@@ -47,6 +47,8 @@ Scans every JS file against 90+ hardcoded regex patterns organized into seven ca
 
 Each finding includes a confidence level (high/medium/low), severity, redacted value, line number, and surrounding code context. A minimum confidence filter (`JS_RECON_MIN_CONFIDENCE`) controls which findings are kept.
 
+**Embedded binary data.** A match sitting inside a long base64 run (an embedded image or font) or right next to a font marker (`@font-face`, `fontFamily`, `base64,`, `.woff`) is dropped as noise. Only the text around the match counts: a match is inside a base64 run only when the run reaches well past it, so a long JWT, a `Bearer` header or a 1Password service-account token is kept; and on a line over 1,000 characters only the 300 characters either side of the match are checked for font markers, so one `fontFamily` near the top of a minified bundle no longer hides every secret on that line.
+
 **Custom patterns:** Upload a JSON or TXT file with additional regex patterns via the project settings UI.
 
 ---
@@ -71,7 +73,7 @@ When `JS_RECON_VALIDATE_KEYS` is enabled, discovered secrets are tested against 
 | Mailchimp | /3.0/ping |
 | HubSpot | /crm/v3/objects/contacts |
 | Heroku | /account |
-| Firebase | identitytoolkit |
+| Firebase | Realtime Database URL: one anonymous `/.json?shallow=true` read. `200` (publicly readable) is `validated`; `401` or `403` (the database rules refuse the read) is `invalid` |
 | DigitalOcean | /v2/account |
 | Telegram | /getMe |
 | Discord | /users/@me |
@@ -86,7 +88,7 @@ Each validation returns one of the following statuses, plus scope/permissions in
 | Status | Badge | Meaning |
 |--------|-------|---------|
 | `validated` | **LIVE** (red) | API call confirmed the key is active and working. The scope/permissions field shows what access the key grants (e.g., `user=admin`, `3 scopes`, `database publicly readable`). This is a confirmed, exploitable finding. |
-| `invalid` | **invalid** (green) | API call confirmed the key is dead, revoked, or expired. The key was real at some point but no longer works. Low priority but worth noting -- the key format reveals what service was integrated. |
+| `invalid` | **invalid** (green) | API call confirmed the key is dead, revoked, or expired. The key was real at some point but no longer works. Low priority but worth noting -- the key format reveals what service was integrated. A Firebase database whose rules refuse an anonymous read is `invalid` too ("Database locked"): the protection works, so the Priority Board never treats it as proof. |
 | `unvalidated` | **n/a** (grey) | No automated validator exists for this secret type, or the pattern did not include a `validator_ref`. The key may or may not be live -- manual verification is needed. Most generic regex matches (e.g., `Generic API Key`) fall into this category. |
 | `incomplete` | **incomplete** | A validator exists but requires additional context that was not found alongside the key. For example, AWS validation needs both the Access Key ID and Secret Key; Twilio needs both the Account SID and Auth Token. Only one half was discovered. |
 | `skipped` | **skipped** | Validation was not attempted. This happens when: (1) the `Validate Keys` setting is disabled in project settings, or (2) the finding has low confidence and was excluded from validation to avoid false API calls. |
@@ -148,6 +150,8 @@ Deep pattern-based parsing extracts multiple endpoint types:
 | **Admin/Debug** | Admin panels, debug endpoints, internal tools (classified as HIGH severity) |
 
 Endpoints are categorized (api, admin_debug, authentication, file_upload, etc.) and deduplicated by signature. Query parameters are extracted from URL patterns.
+
+An endpoint's HTTP method comes from its own call: the verb the call names (`axios.post(...)`, `client.put(...)`, `xhr.open('PATCH', ...)`), then a `method:` or `type:` key in that call's own options; a call that names neither is `GET`. Other code on the same line, such as a `postMessage` in a minified bundle, never changes it.
 
 **Custom keywords:** Upload a TXT file with additional endpoint search keywords.
 
@@ -238,6 +242,12 @@ JS Recon collects files from two sources:
 - Max file size: 10 MB per file
 - Download concurrency: 10 threads (configurable)
 - Lines longer than 500k characters are skipped to prevent regex DoS
+
+**What a run could not re-check is kept.** At the end of a run, js_recon findings it did not report again are removed, except where the run could not look:
+- no JS file came from the pipeline although the target had live URLs (Resource Enumeration off or failed, a crawl that found nothing usable), or JS Recon crashed: every earlier js_recon finding is kept;
+- the `JS_RECON_MAX_FILES` cap cut the file list, or an analyzer failed or timed out: the findings on the hosts of the files it did not analyze are kept, and the hosts it did analyze are cleaned up as usual.
+
+A run with no live target at all keeps nothing back. What was cut is listed in the report's Coverage Limitations.
 
 ### JS File Sources (toggles)
 

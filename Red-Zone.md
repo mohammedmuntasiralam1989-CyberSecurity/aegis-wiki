@@ -522,7 +522,7 @@ Every `Vulnerability{source='takeover_scan'}` with verdict (confirmed / likely /
 
 #### 7. Secrets & Credentials <sub>(Key icon)</sub>
 
-Every `:Secret` node whether attached via `BaseURL-[:HAS_SECRET]->` (resource_enum) or `JsReconFinding{js_file}-[:HAS_SECRET]->` (js_recon). Columns: secret type, key category, redacted sample, entropy, validation status (validated / format_validated / unvalidated), detection method, source URL, subdomain. Sorted validated > format_validated > unvalidated, then by type priority. Empty until js_recon or resource_enum has discovered credentials.
+Every `:Secret` node whether attached via `BaseURL-[:HAS_SECRET]->` (resource_enum) or `JsReconFinding{js_file}-[:HAS_SECRET]->` (js_recon). Columns: secret type, key category, redacted sample, entropy, validation status (validated / format_validated / unvalidated), detection method, source URL, subdomain. Sorted validated > format_validated > unvalidated, then by type priority. A Firebase database whose rules refuse an anonymous read is `invalid`, not `validated`, so it is not listed as a live credential. Empty until js_recon or resource_enum has discovered credentials.
 
 #### 8. Net Initial-Access <sub>(Server icon)</sub>
 
