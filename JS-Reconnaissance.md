@@ -153,6 +153,8 @@ Endpoints are categorized (api, admin_debug, authentication, file_upload, etc.) 
 
 An endpoint's HTTP method comes from its own call: the verb the call names (`axios.post(...)`, `client.put(...)`, `xhr.open('PATCH', ...)`), then a `method:` or `type:` key in that call's own options; a call that names neither is `GET`. Other code on the same line, such as a `postMessage` in a minified bundle, never changes it.
 
+**Endpoint validation** (`Validate Endpoints`, off by default): each extracted endpoint on an in-scope host is probed once, with GET for a GET endpoint and HEAD or OPTIONS for any other method, so nothing is changed. An accepted status makes it `hittable`, but a server that answers every path alike (a single-page app returning its index page) would make every endpoint hittable. So a hittable endpoint is checked against a **control**: the same host is asked, the same way, for a made-up path next to it. When the made-up path gets the same answer the endpoint is `catch_all` and, like a `not_hittable` one, gets no Endpoint node. A control that cannot be sent or read keeps the endpoint `hittable`.
+
 **Custom keywords:** Upload a TXT file with additional endpoint search keywords.
 
 ---
