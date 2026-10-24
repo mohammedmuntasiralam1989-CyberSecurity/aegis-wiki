@@ -167,6 +167,10 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 - **Domain DNS** — subdomain enumeration via Shodan's DNS records (paid plan required)
 - **Passive CVEs** — extract known CVEs from host data without active scanning
 
+> **Passive CVEs are checked against the port scan, and pruned.** Shodan's data comes from its own scans, sometimes weeks old. Each Shodan CVE records `port_confirmed`: `true` when this run's port scan found its port open, `false` when the scan looked at that IP and port and did not find it open, and no value when the scan did not look (a port outside the scanned list, a top-100/1000 list, no port scan, a UDP service). A CVE whose port was found closed moves to the Priority Board's resolved section. No extra traffic is sent: the check reads the port scan's own results. A partial Shodan run has no port scan, so it can only confirm a port that an earlier scan found open.
+>
+> Like every scanner's findings, passive CVEs (Shodan, InternetDB, Netlas, CriminalIP) are now removed at the end of a full scan when the provider no longer reports them, for example after DNS stopped pointing at the IP. Muted and human-judged ones are kept and marked resolved. A provider you switched off, or one without an API key, is removed the same way. A lookup that could not ask about some IPs keeps those IPs' CVEs; one that could ask about nothing (a refused key, an error) keeps all of its CVEs, and the run's coverage notes say so.
+
 **URLScan.io enrichment** (runs in GROUP 1 alongside discovery):
 - Queries historical scan data from URLScan.io's Search API
 - Discovers subdomains, IP addresses, URL paths, TLS metadata, server technologies, and domain age
@@ -254,6 +258,8 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 > **Key rotation:** FOFA, OTX, Netlas, VirusTotal, ZoomEye, and CriminalIP support automatic round-robin key rotation. Configure additional keys in Global Settings to multiply effective rate limits.
 
 **Output:** Threat intelligence properties added to existing IP and Domain nodes in Neo4j. Data from each tool is stored as properties on the relevant node (no new node types). Results are also included in the `recon_domain.json` output file under per-tool keys.
+
+> **Netlas and CriminalIP CVEs** are one finding per CVE and IP (Netlas: per IP and port), linked to the IP and to the CVE node. Netlas's domain search returns its whole history for the name: a row for an IP the domain no longer resolves to is kept in `recon_domain.json` as `attribution: historical` and is not written to the graph, and a CDN or shared-edge IP gets its ports but no CVE. A port a passive provider reports never takes over a port the port scan found (`Port.source` is set by the first tool only).
 
 ---
 

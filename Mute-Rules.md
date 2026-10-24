@@ -189,13 +189,15 @@ Exemptions are counted per graph label, not per kind. Every Vulnerability kind t
 | | Insecure deserialization | Languages or formats out of scope · Jev reads it as not a serialized object |
 | | GraphQL | Informational GraphQL behaviour |
 | | AI surface (MCP) | Annotation mismatches |
-| | Passive CVEs (Shodan, Netlas, CriminalIP) | Old CVEs with no public exploit |
+| | Passive CVEs (Shodan, Netlas, CriminalIP) | Old CVEs with no public exploit · Shodan CVEs on a port the scan found closed |
 | | Vulnerable packages (OSV) | Ungraded advisories |
 | Other findings | JS Recon findings | Emails and external domains · Low-confidence developer comments |
 | | Secrets | Keys that failed validation |
 | | Malicious packages | GuardDog analysis errors |
 
-**Passive CVEs, Vulnerable packages (OSV) and Malicious packages are reached only by applying to the current graph.** Rules active on new scans run at the end of a recon and only over the findings recon's own scanners wrote. OSV advisories and malicious packages come from the supply-chain scanner, and passive CVEs come from Shodan, Netlas and CriminalIP, which that end-of-scan pass does not cover.
+**Vulnerable packages (OSV) and Malicious packages are reached only by applying to the current graph.** Rules active on new scans run at the end of a recon and only over the findings recon's own scanners wrote; OSV advisories and malicious packages come from the supply-chain scanner, which that end-of-scan pass does not cover. Passive CVEs from Shodan, Netlas and CriminalIP are recon findings, so the end-of-scan pass reaches them.
+
+**Port open on this scan (Shodan)** (`port_confirmed`) on the Passive CVEs kind says what this run's port scan found on the CVE's port: *is true* the port was found open, *is false* the scan looked at that IP and port and did not find it open, *is missing* the scan did not look (a top-100/1000 port list, another port list, no port scan, a UDP service, or a CVE recorded before the check). A rule on *is false* therefore never mutes a CVE nobody re-checked.
 
 Each kind panel ends with notes on its quirks, for example that a DNS or port-exposure security check is one finding per project, so a rule on its host or URL never matches it.
 

@@ -127,6 +127,13 @@ For every open finding, RedAmon estimates four things, each between 0 and 1:
 | **Impact** | How bad would that be? | The CVSS impact metrics, else the severity, else what kind of thing it is |
 | **Reach** | How does an attacker get to it? | A live endpoint, an open port an active scan found, a package actually served, a login wall, a local-only vector |
 
+Reach reads a finding's own port when it names one. A Shodan CVE on port 22 is
+judged by what is known about port 22, not by port 443 being open on the same
+IP: found open by an active scan is 1.0, seen only by a passive provider is 0.7,
+and a passive CVE whose port no scan found open is 0.7 at most, never the 0.8
+the board gives when it knows nothing. A port the port scan found counts as
+actively found even when a passive provider reported it first.
+
 Those four are **multiplied**, not added:
 
 ```
@@ -166,7 +173,7 @@ something real:
 | --- | --- |
 | Fixed | The scanner confirmed it is patched, or a completed scan no longer reports it |
 | Gone | The host has no live endpoint, no open port, and nothing in DNS still points at it. A host the last scan could not re-check (a tripped circuit breaker) is never gone |
-| Inactive | A credential that was tested and does not work |
+| Inactive | A credential that was tested and does not work, or a passive CVE (Shodan, InternetDB, Netlas, CriminalIP) whose port this scan's port scan looked at and found closed ("the port scan found the port closed") |
 
 They keep all their facts and come back to the ranked list if a later scan finds
 them again.
@@ -311,6 +318,11 @@ Everything it says is checked in code before it counts:
   finding somewhere the facts do not support.
 - **A proven finding cannot be talked down.** Proof came from an exploit that
   ran; a sentence in a response body does not outweigh it.
+- **A passive CVE cannot be talked up.** A "real" verdict normally lifts the
+  Real factor to 95%. For a Shodan, InternetDB, Netlas or CriminalIP CVE the
+  only evidence is the provider's own banner, so "real" lifts it to 60% at
+  most, the same as Shodan's own verification, unless this scan's port scan
+  found the CVE's port open. Without proof such a CVE stays below Act soon.
 - **Your own decisions are never touched,** and a finding you decided is never
   sent for review.
 - **Its review lasts until the evidence changes.** The next run keeps it rather

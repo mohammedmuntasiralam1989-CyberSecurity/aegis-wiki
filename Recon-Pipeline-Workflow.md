@@ -164,6 +164,8 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 | Shodan | IP | Port, Service, Subdomain, ExternalDomain, DNSRecord, Vulnerability, CVE | IP |
 | OSINT Enrichment | IP, Domain | Subdomain, Port, Service, ExternalDomain, DNSRecord, Certificate, Vulnerability, CVE | IP, Domain |
 
+The passive CVEs these produce (Shodan, InternetDB, Netlas, CriminalIP) are checked against the port scan's results and pruned at the end of a full scan when the provider no longer reports them; IPs a provider could not be asked about keep theirs. A Port only Shodan reported carries `passive_only: true` until the port scan finds it. See [Running Reconnaissance](Running-Reconnaissance).
+
 ### Port Scanning Stage
 
 | Tool | Consumes | Produces | Enriches |
@@ -371,6 +373,8 @@ Partial recon never duplicates data. Every graph update uses `MERGE` statements:
 - Relationships are similarly merged -- running the same tool twice produces the same graph, not a doubled graph
 
 When you provide custom inputs, the system creates a **UserInput** node in the graph linked to the results via `PRODUCED` relationships. This lets you trace which findings came from manual input vs. automated discovery. Orphan UserInput nodes (with no produced results) are automatically cleaned up.
+
+Partial recon never removes findings: only a full scan prunes what it stopped reporting. A partial Shodan run marks a CVE's port as confirmed when the graph already holds that port as found by a port scan, and otherwise leaves the CVE's earlier verdict as it was.
 
 ### Empty Graph Warnings
 
