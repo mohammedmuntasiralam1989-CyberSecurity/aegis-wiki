@@ -15,7 +15,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - **Accepts** is the ENFORCED bound, not a suggestion. A value outside it is refused by name rather than clamped, and one bad key refuses a whole batch.
 - **Written vs resolved.** Several values are corrected at scan start rather than refused: a rate above the engagement ceiling comes down to the ceiling, a container image outside the shipped set is pinned back to the default, and a wordlist path outside the project directory is dropped. Each is logged with a `[guardrail]` line.
 - **Zero is not always the slowest value.** Several rate fields treat `0` as UNLIMITED, which makes it the most aggressive setting available. Those say so.
-- **Two levels.** `scanModules` decides which PHASES run; a per-tool `*Enabled` flag decides which tools run inside a phase. Setting one without the other is a silent no-op.
+- **Two levels.** `scanModules` decides which PHASES run; a per-tool `*Enabled` flag decides which tools run inside a phase. Setting one without the other is a silent no-op. JS recon is the exception: it is no phase, `jsReconEnabled` alone switches it on, and it analyzes the JS files `resource_enum` and `http_probe` found, so it needs one of those. jsluice runs inside `resource_enum`.
 - **One capability surface.** Every settable field has an input in the project form and is writable through `update_recon_settings`; neither door reaches something the other cannot. The exception is the engagement RECORD, which is deliberately UI-only.
 
 ## Contents
@@ -605,7 +605,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `jsReconAiSdkDetectionEnabled` | true / false | `true` | settable | Whether JS recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `jsReconAiSdkDetectionEnabled` | true / false | `true` | settable | Whether JS recon looks for AI SDKs in the JS it analyzes: LLM and vector database SDK imports, hard-coded provider keys, browser-mode opt-ins and AI front-end markers. Sends no extra traffic. Does nothing while jsReconEnabled is off. |
 | `jsReconConcurrency` | 1–30 threads | `10` | settable | How many JS recon operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `jsReconCustomEndpointKeywords` | `free_text` | (empty) | closed | The uploaded custom endpoint-keyword list. Written only by the custom-files endpoint. Written only by /api/js-recon/[projectId]/custom-files. |
 | `jsReconCustomFrameworks` | `free_text` | (empty) | closed | The uploaded custom framework-signature list. Written only by the custom-files endpoint. Written only by /api/js-recon/[projectId]/custom-files. |
@@ -615,7 +615,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `jsReconDependencyCheck` | true / false | `true` | settable | Checks the packages a bundle names against known-vulnerable versions. |
 | `jsReconDevComments` | true / false | `true` | settable | Extract developer comments |
 | `jsReconDomSinks` | true / false | `true` | settable | Detect DOM XSS sinks |
-| `jsReconEnabled` | true / false | `false` | settable | Whether JS recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `jsReconEnabled` | true / false | `false` | settable | Whether JS recon runs. This flag alone switches it on: JS recon is not a scanModules phase. It runs after resource enumeration and analyzes the JS files the crawlers and HTTP probing found (and any uploaded files), so with neither resource_enum nor http_probe in scanModules it has nothing to read. |
 | `jsReconEndpointAcceptStatus` | `status_codes` | `[200,201,204,301,302,307,308,401,403,405]` | settable | HTTP status codes treated as live during endpoint verification An empty value is replaced by the default rather than honoured. |
 | `jsReconEndpointConcurrency` | 1–20 threads | `10` | settable | How many JS recon operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `jsReconEndpointCustomHeaders` | `http_header` | (empty) | settable | Header lines used when verifying extracted endpoints |
@@ -624,7 +624,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `jsReconIncludeArchivedJs` | true / false | `true` | settable | Includes JavaScript recovered from web archives, which can reveal endpoints the live site no longer exposes. |
 | `jsReconIncludeChunks` | true / false | `true` | settable | Includes lazily-loaded chunks, which multiplies the file count on a modern bundler's output. In stealth mode this is forced to `false`. |
 | `jsReconIncludeFrameworkJs` | true / false | `true` | settable | Includes framework bundles, which are large, mostly third-party, and occasionally where a key is embedded. In stealth mode this is forced to `false`. |
-| `jsReconMaxFiles` | 10–10000 count | `10000` | settable | The most results JS recon accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. In stealth mode this is forced to `50`. |
+| `jsReconMaxFiles` | 10–10000 count | `10000` | settable | The most JS files JS recon downloads and analyzes in one run, shared round-robin between hosts; files over the cap are recorded as a coverage gap. The memory governor budgets it against available RAM, so the effective value can be below what is written here. In stealth mode this is forced to `50`. |
 | `jsReconMinConfidence` | `free_text` | `low` | settable | "low", "medium", "high" |
 | `jsReconRegexPatterns` | true / false | `true` | settable | Additional regular expressions applied to retrieved JavaScript, on top of the shipped set. |
 | `jsReconSourceMaps` | true / false | `true` | settable | Retrieves source maps when they are published, which recovers the original source rather than the bundle. |
@@ -643,7 +643,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `jsluiceConcurrency` | 1–20 threads | `5` | settable | How many jsluice operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
-| `jsluiceEnabled` | true / false | `true` | settable | Whether jsluice runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `jsluiceEnabled` | true / false | `true` | settable | Whether jsluice runs. It runs inside resource enumeration, on the JS files the crawlers found, so it is a silent no-op unless resource_enum is in scanModules. |
 | `jsluiceExcludePatterns` | `free_text` | (empty) | settable | Deny-list patterns. Extensions like ".js" match the path suffix only; everything else is a substring match against the URL path and query. An empty value is replaced by the default rather than honoured. |
 | `jsluiceExtractSecrets` | true / false | `true` | settable | Whether jsluice reports secret-shaped strings it finds in JavaScript. A feature toggle, not a credential: it decides what the tool looks for, and any secret found belongs to the target. |
 | `jsluiceExtractUrls` | true / false | `true` | settable | Extracts URLs jsluice finds in JavaScript. |
@@ -898,7 +898,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `scanModules` | `domain_discovery`, `port_scan`, `http_probe`, `resource_enum`, `vuln_scan`, `js_recon` | `["domain_discovery","port_scan","http_probe","resource_enum","vuln_scan"]` | settable | Pipeline phases to run. Values: "domain_discovery", "port_scan", "http_probe", "resource_enum", "vuln_scan", "js_recon" |
+| `scanModules` | `domain_discovery`, `port_scan`, `http_probe`, `resource_enum`, `vuln_scan`, `js_recon` | `["domain_discovery","port_scan","http_probe","resource_enum","vuln_scan"]` | settable | Pipeline phases to run. Values: "domain_discovery", "port_scan", "http_probe", "resource_enum", "vuln_scan". "js_recon" is still accepted so older projects and presets load, but it does nothing: JS recon runs on jsReconEnabled alone. |
 | `stealthMode` | true / false | `false` | settable | The engagement's PASSIVE switch. On, every recon tool is forced to its passive, low-noise profile and the noisiest ones are switched off outright (apply_stealth_overrides in recon/project_settings.py, driven by the registry's own stealth profile). This is the setting a rule of engagement means by "passive only", "no active scanning", "observation only" or "do not send probes to the target": it is one switch rather than the dozens of per-tool flags such a rule would otherwise have to name. |
 | `updateGraphDb` | true / false | `true` | closed | Whether results are stored in the graph database. Off, the scan still runs and still reaches the target, and writes nothing, so every later read reports "nothing found" where the truth is "nothing was written". That is the scanned-and-clean versus never-scanned confusion, so it is a debug switch rather than a pipeline parameter. |
 | `useBruteforceForSubdomains` | true / false | `false` | settable | Enable DNS brute-force for subdomain discovery In stealth mode this is forced to `false`. |

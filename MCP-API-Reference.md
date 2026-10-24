@@ -3911,7 +3911,7 @@ Read-only proof that the configured pipeline fits the engagement. Call it before
 
 It reports RESOLVED values, not written ones, and that distinction is why it exists. get_recon_settings echoes what you wrote; this reports what the scan will actually run with. They differ wherever the runtime corrects a value: a rate above the engagement ceiling comes down to the ceiling, a container image outside the shipped set is pinned back to the default, a wordlist path outside this project's directory is dropped. An agent that only read the first would believe a rejected value was accepted.
 
-It also names every enabled tool whose PHASE is not in scanModules. Those are the silent no-ops: the scan succeeds, that tool never runs, and no result field says why.
+It also names every enabled tool whose PHASE is not in scanModules. Those are the silent no-ops: the scan succeeds, that tool never runs, and no result field says why. JS recon is no phase: it is named when jsReconEnabled is on with neither resource_enum nor http_probe to feed it, and its options when jsReconEnabled is off.
 
 `aiHooks` gives, for each recon hook that can run on Jev, its kind, the engine the row asks for and the one that will run. An `engine` hook asks for llm or jev; an `enable` hook (Jev-only) asks for off or jev. Every hook is off when aiInPipeline is off, and a hook on Jev reads as its static fallback when the project owner has no Jev token.
 
