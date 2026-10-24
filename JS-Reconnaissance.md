@@ -47,6 +47,36 @@ Scans every JS file against 90+ hardcoded regex patterns organized into seven ca
 
 Each finding includes a confidence level (high/medium/low), severity, redacted value, line number, and surrounding code context. A minimum confidence filter (`JS_RECON_MIN_CONFIDENCE`) controls which findings are kept.
 
+**Confidence.** `high` is kept for a value with a provider-specific shape (`AKIA…`, `ghp_…`, `xoxb-…`, `sk_live_…`). A pattern that finds a generic run of characters only because a keyword sits nearby says `medium`: AWS Secret Key, Azure AD Client Secret, Azure Connection String, Plaid Secret Key, GoCardless API Token, Notion API Token, Harness API Key and Basic Auth Header. The [Priority Board](Priority-Board) reads `high` as enough confidence for "Act soon", so an unvalidated keyword-anchored hit now stays in "Plan" at most. Raising `JS_RECON_MIN_CONFIDENCE` to `high` therefore also drops these patterns.
+
+**Keyword-anchored patterns are bounded.** About 70 patterns look for a value near a keyword (`etsy … "<24 characters>"`). The keyword and the value may be at most 120 characters apart, and the nearest value is taken. On a minified bundle, one line used to let a match run from the keyword to the last candidate anywhere on the line. The Azure AD client secret also needs the value to be **assigned** to the client-secret key (`clientSecret: "…"`, `client_secret = "…"`), with `azure`, `msal` or `aad` within those 120 characters: "azure" anywhere on the line plus any long quoted string later (MSAL's empty `clientSecret: ""` default did it) is no longer a hit.
+
+**Context around each secret.** Each Secret stores up to 400 characters of the code around the match, as `context`: on a line over 1,000 characters (minified code) about 150 characters either side of the match, otherwise the line itself with the nearest 150 characters of the lines above and below. Every secret-shaped value in that text, the match itself and any other key on the same line, is shown in its redacted form (`AKIAQ7...B3V6`), whole even where the edge of the window cuts it. Emails, private IPs, UUIDs and bucket URLs stay readable. The Priority Board's reviewer reads it as evidence.
+
+**Keys that are public by design.** A browser key, a publishable key, a DSN or a write-only analytics key ships to every browser that loads the page. These are written at severity **info** and flagged `public_client_key`, not dropped (an unrestricted Google key can still be billed against a paid API):
+
+| Family | Pattern names |
+|--------|---------------|
+| Google / Firebase | GCP API Key (`AIza…`), Firebase API Key |
+| Analytics and monitoring | Segment Write Key, Amplitude API Key, New Relic Browser API Token (`NRJS-…`), Sentry DSN |
+| Payments and maps | Stripe Publishable Key (`pk_live_…`), Google reCAPTCHA Key, Mapbox Token (`pk.…`), Flutterwave Public Key |
+| Search, chat, realtime | Algolia App ID, Algolia Search Key, Intercom App ID, Pusher Key |
+| Auth and mail | Clerk Publishable Key, Mailgun Public Key (`pubkey-…`) |
+| Supabase | Supabase anon key, Supabase Publishable Key (`sb_publishable_…`) |
+
+An Algolia key is the public search-only key only when its label says so (`searchKey`, `search_only_api_key`, …); the admin key has the same format, so an unlabelled one stays a high **Algolia API Key**. The [Priority Board](Priority-Board) ranks public keys in **Track**, the [client report](Pentest-Reports) lists them on an "Expected-public client keys" line instead of counting them, the [Red Zone](Red-Zone) secrets table shows them at info with a **public key** chip, and [Mute Rules](Mute-Rules) can select them with **Public by design**. A node written by an earlier release has no flag and keeps its old severity until JS Recon runs again; every reader also treats its pattern name as public meanwhile.
+
+**Keys that look public but are not.** Some values have a public twin:
+
+| Finding | Severity | How it is told apart |
+|---------|----------|----------------------|
+| Supabase service_role key | critical (high confidence) | A Supabase key is a JWT. Its payload is base64url-decoded (never verified, at most 4 KB; anything unreadable leaves the finding as it was) and its `role` claim read: `service_role` bypasses row-level security, `anon` is the public key above. A Supabase key matched both by the Supabase pattern and the JWT pattern is one finding. |
+| Supabase Secret Key (`sb_secret_…`) | critical | The new key format; `sb_publishable_…` is its public twin |
+| Signed URL in client code | medium, low once expired | A presigned S3 URL (`X-Amz-Signature` with its `X-Amz-Credential`) or a GCS signed URL (`X-Goog-Signature`): whoever holds it reads or writes the object until it expires. `X-Amz-Date` / `X-Goog-Date` plus `-Expires` in the past makes it low. |
+| Zapier Webhook, Make Webhook | high | `hooks.zapier.com/hooks/catch/…` and `hook.<region>.make.com/…`: a POST runs the owner's automation, like a Slack or Discord webhook |
+
+**CSS-module class names.** A CSS-modules build names a form field's class after the field: `password: "LoginForm_password__3xYz9"`. A value shaped like a CSS-module class (`<Component>_<class>__<hash>`, or css-loader's `___` and `--` forms) is noise, like a route, a selector or an i18n key.
+
 **Embedded binary data.** A match sitting inside a long base64 run (an embedded image or font) or right next to a font marker (`@font-face`, `fontFamily`, `base64,`, `.woff`) is dropped as noise. Only the text around the match counts: a match is inside a base64 run only when the run reaches well past it, so a long JWT, a `Bearer` header or a 1Password service-account token is kept; and on a line over 1,000 characters only the 300 characters either side of the match are checked for font markers, so one `fontFamily` near the top of a minified bundle no longer hides every secret on that line.
 
 **Custom patterns:** Upload a JSON or TXT file with additional regex patterns via the project settings UI.
@@ -73,7 +103,7 @@ When `JS_RECON_VALIDATE_KEYS` is enabled, discovered secrets are tested against 
 | Mailchimp | /3.0/ping |
 | HubSpot | /crm/v3/objects/contacts |
 | Heroku | /account |
-| Firebase | Realtime Database URL: one anonymous `/.json?shallow=true` read. `200` (publicly readable) is `validated`; `401` or `403` (the database rules refuse the read) is `invalid` |
+| Firebase | Realtime Database URL: one anonymous `/.json?shallow=true` read. `200` (publicly readable) is `validated`; `401` (the database rules refuse the read) is `rejected`; `403` is `unknown` |
 | DigitalOcean | /v2/account |
 | Telegram | /getMe |
 | Discord | /users/@me |
@@ -83,15 +113,20 @@ When `JS_RECON_VALIDATE_KEYS` is enabled, discovered secrets are tested against 
 | Cloudflare | /client/v4/user |
 | OpenAI | /v1/models |
 
-Each validation returns one of the following statuses, plus scope/permissions info when available:
+Each validation returns one of the following statuses, plus scope/permissions info when available. What the provider said and what it could not tell are kept apart: only `rejected` means the key is dead.
 
 | Status | Badge | Meaning |
 |--------|-------|---------|
 | `validated` | **LIVE** (red) | API call confirmed the key is active and working. The scope/permissions field shows what access the key grants (e.g., `user=admin`, `3 scopes`, `database publicly readable`). This is a confirmed, exploitable finding. |
-| `invalid` | **invalid** (green) | API call confirmed the key is dead, revoked, or expired. The key was real at some point but no longer works. Low priority but worth noting -- the key format reveals what service was integrated. A Firebase database whose rules refuse an anonymous read is `invalid` too ("Database locked"): the protection works, so the Priority Board never treats it as proof. |
-| `unvalidated` | **n/a** (grey) | No automated validator exists for this secret type, or the pattern did not include a `validator_ref`. The key may or may not be live -- manual verification is needed. Most generic regex matches (e.g., `Generic API Key`) fall into this category. |
+| `rejected` | **rejected** | The provider said it does not accept the key: a `401`, or the provider's own answer (Slack `invalid_auth`, `token_revoked`…; Google "The provided API key is invalid"). The key was real at some point but no longer works; the [Priority Board](Priority-Board) moves it out of the ranking (inactive). A Firebase database whose rules refuse an anonymous read (`401`) is `rejected` too ("Database locked"): the protection works, so it is never proof. |
+| `unknown` | **could not check** | No verdict: a timeout, a `429` or `5xx`, a network error, a call the validator's circuit breaker skipped, or a `403` (often a live key missing the scope or SSO grant the check needed). The key may well be live; it stays ranked. |
+| `format_invalid` | **malformed** | The value fails the format check of a validator that makes no call (a Twilio SID or Twitter bearer token with too little entropy). |
+| `format_validated` | **format ok** | The value passes a format-only check; nothing was called. |
+| `unvalidated` | **no validator** | No automated validator exists for this secret type, or the pattern did not include a `validator_ref`. The key may or may not be live -- manual verification is needed. Most generic regex matches (e.g., `Generic API Key`) fall into this category. |
 | `incomplete` | **incomplete** | A validator exists but requires additional context that was not found alongside the key. For example, AWS validation needs both the Access Key ID and Secret Key; Twilio needs both the Account SID and Auth Token. Only one half was discovered. |
-| `skipped` | **skipped** | Validation was not attempted. This happens when: (1) the `Validate Keys` setting is disabled in project settings, or (2) the finding has low confidence and was excluded from validation to avoid false API calls. |
+| `skipped` | **not checked** | Validation was not attempted. This happens when: (1) the `Validate Keys` setting is disabled in project settings, or (2) the finding has low confidence and was excluded from validation to avoid false API calls. |
+
+Findings written by an earlier release hold `invalid`, which mixed rejections with calls that never got an answer, and sometimes `error`. They keep that word until JS Recon runs again; the Priority Board still reads an `invalid` with a `401` as rejected and anything else as open, and a [mute rule](Mute-Rules) on `invalid` also matches `rejected` and `format_invalid`.
 
 ---
 

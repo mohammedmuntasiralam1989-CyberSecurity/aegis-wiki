@@ -89,7 +89,9 @@ The scanner requires a **Personal Access Token (PAT)** for API access. The token
 GitHub Hunt findings are stored in the Neo4j graph:
 
 - **GithubHunt** → **Repository** → **Secret** / **SensitiveFile** nodes
-- Each secret includes: file path, line number, matched pattern name, entropy score, and the matched content
+- Each secret includes: file path, matched pattern name, how many times it matched in that file, and a **redacted sample** of the first match: its first six and last four characters (`AKIAQ7...B3V6`), as JS Recon shows a secret. For a keyword pattern the sample is taken from the whole match (`passwo...Z8w"`), never just the keyword. The graph never holds the full value; the downloadable JSON keeps it, in each finding's `value`, and the scan log prints it as `[REDACTED]`.
+- A secret recorded by an earlier release may still hold the raw match, or for a keyword pattern only the word `password`, until the next hunt rewrites it. The Red Zone shows every sample redacted either way.
+- The hunt shares JS Recon's patterns, including the bounded keyword patterns and the stricter Azure AD client secret ([details](JS-Reconnaissance#1-pattern-scanning-secrets-detection)). A key that is public by design (a publishable or browser key, a DSN) committed to a repo is shown at info in the Red Zone and counted apart in the report and Insights.
 
 The AI agent can access these findings through graph queries and incorporate them into its attack analysis.
 

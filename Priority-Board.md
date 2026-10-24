@@ -173,10 +173,29 @@ something real:
 | --- | --- |
 | Fixed | The scanner confirmed it is patched, or a completed scan no longer reports it |
 | Gone | The host has no live endpoint, no open port, and nothing in DNS still points at it. A host the last scan could not re-check (a tripped circuit breaker) is never gone |
-| Inactive | A credential that was tested and does not work, or a passive CVE (Shodan, InternetDB, Netlas, CriminalIP) whose port this scan's port scan looked at and found closed ("the port scan found the port closed") |
+| Inactive | A credential the provider refused when a validator tested it (`rejected`, from [JS Recon](JS-Reconnaissance#2-secret-validation) or the [Secret Multiscanner](Secret-Multiscanner)), a value that is not a well-formed credential (`format_invalid`), or a passive CVE (Shodan, InternetDB, Netlas, CriminalIP) whose port this scan's port scan looked at and found closed ("the port scan found the port closed") |
 
 They keep all their facts and come back to the ranked list if a later scan finds
 them again.
+
+A check that got **no verdict** never makes a finding inactive: a validator's
+timeout, a `429` or `5xx`, a skipped call or a `403` (often a live key missing a
+scope) is stored as `unknown` and the finding stays ranked. A JS secret recorded
+by an earlier release holds `invalid` instead; the board reads it as rejected
+only when its details show a `401`, as before.
+
+### Keys that are public by design
+
+A browser key, a publishable key, a DSN or a write-only analytics key (the full
+list is in [JS Reconnaissance](JS-Reconnaissance#1-pattern-scanning-secrets-detection))
+ships to every browser that loads the page. The board scores it as a public
+client identifier, with almost no impact, so it lands in **Track**, from JS
+Recon or the GitHub hunt, whatever severity an earlier release stored. A
+validator getting an answer with one proves its normal state, not an exploit, so
+even a validated public key is never "proven". A keyword-anchored secret whose
+value has no provider-specific shape is reported at medium confidence, so an
+unvalidated one stays in **Plan** at most; a Supabase `service_role` key or an
+`sb_secret_` key scores as a credential.
 
 ### The four sections
 

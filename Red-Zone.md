@@ -522,7 +522,26 @@ Every `Vulnerability{source='takeover_scan'}` with verdict (confirmed / likely /
 
 #### 7. Secrets & Credentials <sub>(Key icon)</sub>
 
-Every `:Secret` node whether attached via `BaseURL-[:HAS_SECRET]->` (resource_enum) or `JsReconFinding{js_file}-[:HAS_SECRET]->` (js_recon). Columns: secret type, key category, redacted sample, entropy, validation status (validated / format_validated / unvalidated), detection method, source URL, subdomain. Sorted validated > format_validated > unvalidated, then by type priority. A Firebase database whose rules refuse an anonymous read is `invalid`, not `validated`, so it is not listed as a live credential. Empty until js_recon or resource_enum has discovered credentials.
+Every `:Secret` node whether attached via `BaseURL-[:HAS_SECRET]->` (resource_enum) or `JsReconFinding{js_file}-[:HAS_SECRET]->` (js_recon), plus the Secret Multiscanner, GitHub hunt and agent-recovered credentials. Columns: secret type, key category, redacted sample, entropy, validation status, detection method, source URL, subdomain.
+
+The **Validation** chip says what the check learned, in words:
+
+| Chip | Stored status | Meaning |
+|------|---------------|---------|
+| **LIVE** | `validated` | The provider accepted the credential |
+| **format ok** | `format_validated` | Passes a format-only check; nothing was called |
+| **could not check** | `unknown` | No verdict: a timeout, a 429 or 5xx, a skipped call, a 403. It may be live |
+| **verify error** | `verify_error` | The Secret Multiscanner's verify call failed: no verdict either |
+| **rejected** | `rejected` | The provider refused it. A Secret Multiscanner finding written before this word reads `unvalidated` in the graph and is shown as rejected too |
+| **no validator** | `unvalidated` | A JS secret no validator exists for |
+| **incomplete** | `incomplete` | Half of a credential pair was found |
+| **not checked** | `unverified`, `skipped` | Verification was off, or the finding was not sent to a validator |
+| **invalid** | `invalid` | A JS secret recorded by an earlier release, before rejections and unanswered checks were told apart |
+| **malformed** | `format_invalid` | Fails a validator's format check |
+
+Rows are sorted live first, then **could not check**, then **rejected**, then the ones nobody looked at, then by type priority. A Firebase database whose rules refuse an anonymous read is `rejected`, not `validated`, so it is not listed as a live credential.
+
+A key that is **public by design** (a browser, publishable or analytics key, a DSN; see [JS Reconnaissance](JS-Reconnaissance#1-pattern-scanning-secrets-detection)) is shown at severity **info** with a **public key** chip next to its type, whatever severity an earlier release stored. Empty until js_recon or resource_enum has discovered credentials.
 
 #### 8. Net Initial-Access <sub>(Server icon)</sub>
 
