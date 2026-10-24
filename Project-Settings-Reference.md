@@ -440,7 +440,7 @@ Katana is the primary discovery engine in the resource-enumeration phase. It run
 | Timeout | 3600 | Overall crawl timeout in seconds (default: 60 minutes) |
 | JavaScript Crawling | false | Parse JS files with headless browser (+50-100% time) |
 | Parameters Only | false | Only keep URLs with query parameters for DAST fuzzing |
-| Exclude Patterns | [100+ patterns] | URL patterns to skip — static assets, images, CDN URLs |
+| Exclude Patterns | [100+ patterns] | URL patterns to skip — static assets, images, CDN URLs. JS files they match (`/static/`, `/_next/static`, `.min.js`) are still handed to JS Recon and jsluice; they only stay out of the crawl's URL list and the Endpoints |
 | Custom Headers | [] | Browser-like headers to avoid detection |
 | Parallelism | 5 | Number of target URLs to crawl simultaneously via `-p` flag (1-50) |
 | Concurrency | 10 | Concurrent HTTP fetchers per target URL via `-c` flag (1-50) |
@@ -906,12 +906,12 @@ JS Recon is a deep JavaScript analysis engine that runs after resource enumerati
 
 JS Recon is the deeper companion to jsluice. Where jsluice does fast pattern matching during resource enumeration, JS Recon waits until *all* JavaScript files in the graph have been collected (Katana, Hakrawler, jsluice, GAU/Wayback) and then runs **seven independent analysis passes in parallel** on the unified file set. Each pass is a separate Python module under `recon/helpers/js_recon/`.
 
-**File source aggregation**: at run time, JS Recon walks the in-progress graph and collects every JS-flavored URL from BaseURLs and Endpoints. The Include toggles control which classes are pulled:
+**File source aggregation**: JS Recon takes every in-scope JS URL the crawlers saw (before their exclude list), the crawl's URL list and HTTP probing's URLs; a partial run reads the graph's BaseURLs, Endpoints and the JS files the last run analyzed. It is switched on by **Enable JS Recon** alone, not by a scan module, and needs Resource Enumeration or HTTP Probing to have files to read. The Include toggles control which classes are pulled:
 - **Include Webpack Chunks** — `.chunk.js`, `.bundle.js`, `[hash].js` files that Katana usually deprioritizes (they're hashed and treat as cache-busting noise) but actually contain the bulk of an SPA's logic
 - **Include Framework JS** — Next.js (`/_next/static/chunks/`), Nuxt.js (`/_nuxt/`), Astro (`_astro/`) framework chunks
-- **Include Archived JS** — historical JS URLs from GAU/Wayback that may contain secrets that have since been rotated but are still valid in practice
+- **Include Archived JS** — JS URLs only web archives (GAU, URLScan, ParamSpider) know, which may hold secrets that have since been rotated but are still valid in practice. Off, those are left out; a URL a crawler or HTTP probing also saw is always kept
 
-Files are downloaded via `urllib.request` with `Concurrency` workers, capped at `Max Files` total, and timed-boxed by the global timeout.
+Files are downloaded with `Concurrency` workers, capped at `Max Files` total (shared round-robin between hosts, the app's own bundles before vendor files; a cut is reported in Coverage Limitations), and time-boxed by the global timeout. A source map's first-party sources are analyzed by every module as files of their own.
 
 **The seven analysis modules** (each one its own helper module):
 
@@ -937,13 +937,13 @@ Files are downloaded via `urllib.request` with `Concurrency` workers, capped at 
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| Enable JS Recon | false | Master toggle for JS Reconnaissance (GROUP 5b) |
-| Max Files | 500 | Maximum number of JS files to download and analyze |
+| Enable JS Recon | false | Master toggle for JS Reconnaissance (GROUP 5b). The only switch: JS Recon is not a scan module |
+| Max Files | 10000 | Maximum number of JS files to download and analyze, shared round-robin between hosts (50 in stealth mode) |
 | Concurrency | 10 | Concurrent file download threads |
 | Timeout | 900 | Overall JS Recon timeout in seconds |
 | Include Framework JS | true | Include framework-specific chunks (`/_next/static/`, `/_nuxt/`) |
 | Include Chunks | true | Include `.chunk.js` and `.bundle.js` files |
-| Include Archived JS | true | Include JS URLs from GAU/Wayback archive sources |
+| Include Archived JS | true | Include JS URLs that only web archives (GAU, URLScan, ParamSpider) reported |
 
 **Module Toggles:**
 

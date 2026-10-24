@@ -38,6 +38,7 @@ The built-in library contains **21 presets** organized as a card grid. Each card
 - On an existing project the new settings are **saved immediately** -- there is no need to click Update Settings. On a new project they are saved when you create it
 - An **"Applied"** badge appears on the project form showing which preset is active
 - You can still override any individual setting after applying a preset
+- JS analysis is switched on by a preset's **JS Recon** toggle (`jsReconEnabled`), never by a scan module: no preset lists `js_recon` in its scan modules. A preset or project saved earlier with that entry still loads and saves; the entry simply does nothing
 
 
 ### Built-in Preset Reference

@@ -9,7 +9,7 @@
 
 JS Recon is RedAmon's deep JavaScript reconnaissance engine. It runs as **GROUP 5b** in the recon pipeline -- immediately after resource enumeration -- and analyzes every JavaScript file discovered by crawlers (Katana, Hakrawler, GAU) plus any manually uploaded files. The goal is to extract secrets, endpoints, dependency confusion risks, source map exposures, DOM XSS sinks, and framework fingerprints embedded in client-side code.
 
-> **Pipeline position:** GROUP 5b runs whenever `JS_RECON_ENABLED` is true, independently of resource enumeration. When resource_enum is active, JS Recon analyzes the JS files it discovered. When resource_enum is disabled, JS Recon still runs and analyzes any manually uploaded files. JS Recon feeds discovered subdomains back into the pipeline and updates the Neo4j graph in a background thread.
+> **Pipeline position:** GROUP 5b runs whenever `JS_RECON_ENABLED` (**JS Recon** in the project form) is true. It is **not** a scan module: there is no `js_recon` entry to add to `scanModules`, and an older project or preset that still lists one loads fine but that entry does nothing. JS Recon cannot browse. It analyzes the JS files that resource enumeration's crawlers and HTTP probing found, so keep **Resource Enumeration** (or at least **HTTP Probing**) in the scan modules; with neither, it analyzes only manually uploaded files. JS Recon feeds discovered subdomains back into the pipeline and updates the Neo4j graph in a background thread.
 
 ---
 
@@ -21,7 +21,7 @@ JS Recon runs **seven parallel analysis modules** via `ThreadPoolExecutor(max_wo
 |--------|--------------|----------------|
 | **Pattern Scanning** | 90+ secret patterns (cloud credentials, payment keys, auth tokens, infrastructure URLs, info leaks) | Critical - Info |
 | **Secret Validation** | Live validation of 21 secret types against their APIs (GitHub, Stripe, Slack, AWS, etc.) | Critical - High |
-| **Source Map Discovery** | Exposed `.map` files via comment parsing, HTTP headers, and path probing | Critical - Medium |
+| **Source Map Discovery** | Exposed `.map` files via comment parsing, HTTP headers, and path probing; the map's own sources go through every other module | Low - Info (what the sources hold is reported as its own Secret, Endpoint and DOM-sink findings) |
 | **Dependency Confusion** | Scoped npm packages not registered on public npm (attacker could register them) | Critical - High |
 | **Endpoint Extraction** | REST APIs, GraphQL, WebSocket, router definitions, admin/debug paths, API docs | High - Info |
 | **Framework & Security** | Framework detection (12 built-in), DOM XSS sinks (15 patterns), dev comments with sensitive keywords | Critical - Info |
@@ -140,8 +140,9 @@ Discovers exposed source maps through three methods:
 
 When a source map is accessible, JS Recon:
 - Extracts original source filenames (up to 100)
-- Scans embedded source content for secrets
-- Reports as `source_map_exposure` (accessible) or `source_map_reference` (referenced but not accessible)
+- Hands each of the target's own sources with text (not `node_modules` or the bundler runtime, which are public code full of example keys) to **every** module, as a file of its own named `<map URL>#<source path>` (for example `https://app.example.com/static/js/main.js.map#src/config.ts`). A key in `src/config.ts` becomes a Secret with that `source_url`, under its own JS file node, and goes through validation like any other; a `fetch("/api/v2/orders")` there becomes an Endpoint; DOM sinks and developer comments are found in the readable code. A source over 2 MB, and anything past 50 MB of recovered sources in one run, is not analyzed (the run records it). A framework that every original file imports is reported once per map
+- Reports the map itself as `source_map_exposure`: **low** when it embeds the target's own source text, **info** when it lists only file paths, **low** when every source is a library. `secrets_in_source` counts the Secrets found in its sources. Discovery has at most half of the JS Recon timeout, so the other modules always get their share
+- Reports a map that is referenced but not served as `source_map_reference` (info) only when that says something: an access refusal (401 or 403), or a map on another host it could not or may not reach. A **403 needs corroboration**, because S3 without ListBucket, and CloudFront in front of it, refuse keys that do not exist: a 403 carrying S3 markers (`<Code>AccessDenied</Code>`, `Server: AmazonS3`, an `x-amz-*` header) is not reported, and otherwise one made-up sibling (`<map URL>.<random>`) is requested; if it is refused alike the row is dropped. A sibling check that gets no answer keeps the row, marked `control_check: failed`. No map is fetched from a host the Rules of Engagement exclude
 
 **Custom probe paths:** Upload a TXT file with additional URL templates to test.
 
@@ -176,7 +177,7 @@ Deep pattern-based parsing extracts multiple endpoint types:
 
 | Type | Detection Method |
 |------|-----------------|
-| **REST API** | `fetch()`, `axios`, `$.ajax`, `XMLHttpRequest`, Node `http` clients, `superagent` |
+| **REST API** | `fetch()`, `axios`, `$.ajax`, `XMLHttpRequest`, Node `http` clients, `superagent`, and any receiver's `.get/.post/.put/.patch/.delete/.head/.options` (`this.get("/v1/orders")`, minified `n.get("/users")`), plus a request object passed to a call (`r({url: "/api/export", method: "GET"})`) |
 | **GraphQL** | GraphQL endpoint URLs, introspection queries |
 | **WebSocket** | `new WebSocket()`, `socket.io` connections |
 | **Router definitions** | React Router, Vue Router, Express route patterns |
@@ -185,6 +186,10 @@ Deep pattern-based parsing extracts multiple endpoint types:
 | **Admin/Debug** | Admin panels, debug endpoints, internal tools (classified as HIGH severity) |
 
 Endpoints are categorized (api, admin_debug, authentication, file_upload, etc.) and deduplicated by signature. Query parameters are extracted from URL patterns.
+
+The URL may be a single-, double- or backtick-quoted string, after a base the code adds in front: `fetch(API_BASE + "/v2/items")` yields `/v2/items`. A template literal keeps its literal part: `` axios.get(`/api/users/${id}`) `` is stored as path `/api/users/` with `path_template` `/api/users/${id}` on the Endpoint. A path without a leading slash (`api.get("v1/accounts")`) counts only from a call that is HTTP by name (`fetch`, `axios`, `api`, `http`, `client`); from any other receiver, `map.get("key")`, `params.get("q")` or `headers.get("content-type")` is a lookup, not an endpoint. Express-style `app.get` / `router.get` calls stay route definitions.
+
+**Tool miss:** when 20 or more files were analyzed and not one endpoint came out, the app most likely calls its API in a way the extractor does not read. The run says so in its log, sets `endpoint_extraction_miss` in the JS Recon scan metadata, and records a `js_endpoint_extraction` note in the report's Coverage Limitations, so "no endpoints" is not read as "the app calls nothing".
 
 An endpoint's HTTP method comes from its own call: the verb the call names (`axios.post(...)`, `client.put(...)`, `xhr.open('PATCH', ...)`), then a `method:` or `type:` key in that call's own options; a call that names neither is `GET`. Other code on the same line, such as a `postMessage` in a minified bundle, never changes it.
 
@@ -266,19 +271,24 @@ For the full catalogue rationale, signal channel architecture, and per-vendor ci
 
 JS Recon collects files from two sources:
 
-1. **Pipeline output** -- JS URLs discovered by Katana, Hakrawler, GAU, and jsluice during resource enumeration
+1. **Pipeline output** -- JS URLs discovered by Katana, Hakrawler, GAU, and jsluice during resource enumeration, and URLs HTTP probing found
 2. **Manual uploads** -- files uploaded via the JS Recon Upload API (`/api/js-recon/{projectId}/upload`)
 
+**The crawler's exclude list does not hide JS from JS Recon.** Katana and Hakrawler drop URLs that match `KATANA_EXCLUDE_PATTERNS`, and the shipped list holds `/static/`, `/_next/static`, `.chunk.js`, `.bundle.js`, `/dist/`, `/build/` and `.min.js`: exactly where React, Next.js and webpack apps keep their own code. Every in-scope JS URL a crawler saw is handed to JS Recon (and jsluice) before that filter. The exclude list still keeps those files out of the crawl's URL list and out of the Endpoint nodes. A partial JS Recon run reads the JS files the last run analyzed (its JS file nodes) as well as the graph's Endpoints.
+
 **Filtering rules:**
-- Accepted extensions: `.js`, `.mjs`, `.jsx`, `.ts`, `.tsx`
+- A JS file is one whose name ends in `.js`, `.mjs`, `.jsx`, `.ts` or `.tsx`, also with a cache-busting suffix (`app.js__v_3fa2`, `bundle.mjs~1`, `main.js-1a2b`; the query string is ignored), but not `app.js.map` or `app.js.gz`. An extensionless name under `/js/` or `/javascript/`, or a URL HTTP probing saw answer with a JavaScript `Content-Type`, counts too
+- At download, an HTML page is never analyzed: a single-page app answers a missing `.js` with its HTML shell and a 200. A JavaScript or ECMAScript `Content-Type` is accepted on any URL; otherwise the name must say JS (S3 and CDNs serve bundles as `application/octet-stream`)
 - Skipped: `node_modules/`, CDN libraries, jQuery/Bootstrap minified files
 - Optional: framework chunks (`.chunk.js`, `.bundle.js`), archived URLs from GAU/Wayback
+- A host the Rules of Engagement exclude is dropped, whichever source named it
 
 **Limits:**
-- Max files: 500 (configurable via `JS_RECON_MAX_FILES`)
-- Max file size: 10 MB per file
+- Max files: 10,000 (`JS_RECON_MAX_FILES`; 50 in stealth mode, and the memory governor can lower it). The budget is shared **round-robin between hosts**, so one large site cannot take it all, in a fixed order: within a host, the app's own entry points and page chunks (`main`, `app`, `index`, `_app`, `pages/`, `chunks/`) first, vendor and runtime files last. The JS Recon scan metadata records, per host, how many files there were, how many were taken and how many were cut, and a cut appears in the report's Coverage Limitations as `js_recon_file_cap`
+- Max file size: 5 MB per file
 - Download concurrency: 10 threads (configurable)
 - Lines longer than 500k characters are skipped to prevent regex DoS
+- Volume, measured: a 520-chunk Next.js-style site with a first-party source map per chunk (544 files, 21 MB, plus 1,046 recovered sources) is downloaded in seconds and analyzed in about a minute, at under 300 MB of memory
 
 **What a run could not re-check is kept.** At the end of a run, js_recon findings it did not report again are removed, except where the run could not look:
 - no JS file came from the pipeline although the target had live URLs (Resource Enumeration off or failed, a crawl that found nothing usable), or JS Recon crashed: every earlier js_recon finding is kept;
@@ -294,7 +304,7 @@ Three toggles control which JS files are collected beyond the default crawler ou
 |--------|---------|-------------|
 | **Include Webpack Chunks** | On | Analyze `.chunk.js` and `.bundle.js` files that Katana may exclude. These contain application code with embedded secrets |
 | **Include Framework JS** | On | Fetch Next.js (`/_next/static/chunks/`) and Nuxt.js (`/_nuxt/`) bundles that Katana excludes. Often contain API keys and Firebase configs |
-| **Include Archived JS** | On | Analyze historical JS files from Wayback Machine/GAU. Old builds often contain hardcoded keys removed from production. Requires GAU enabled |
+| **Include Archived JS** | On | Analyze JS files that only web archives know (GAU, URLScan, ParamSpider). Old builds often contain hardcoded keys removed from production. Off, a JS URL that only an archive reported is left out; one a crawler or HTTP probing also saw is always analyzed. Needs GAU (or URLScan) on to have anything to add |
 
 ---
 
@@ -433,7 +443,7 @@ One path template per line:
 
 #### How It Works
 
-For each downloaded JS file, the scanner first checks for a `sourceMappingURL` comment and `SourceMap` HTTP header. If neither is found, it probes each path template by replacing `{url}`, `{base}`, and `{filename}` with actual values and making an HTTP GET request. If a valid source map JSON (with `"version"` and `"sources"` fields) is returned, the scanner parses it, extracts original source filenames, and scans any embedded `sourcesContent` for secrets.
+For each downloaded JS file, the scanner first checks for a `sourceMappingURL` comment and `SourceMap` HTTP header. If neither is found, it probes each path template by replacing `{url}`, `{base}`, and `{filename}` with actual values and making an HTTP GET request. If a valid source map JSON (with `"version"` and `"sources"` fields) is returned, the scanner parses it, extracts original source filenames, and hands each first-party source in `sourcesContent` to every analysis module as a file of its own (see Source Map Discovery above).
 
 ---
 
