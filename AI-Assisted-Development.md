@@ -10,7 +10,7 @@
 
 ## Why This Exists
 
-RedAmon has **8 Docker services**, **3 databases**, **4 MCP servers**, and **190+ settings** wired across Python, TypeScript, Prisma, and Docker Compose files. Missing a single touchpoint — a Prisma default, a phase map entry, a frontend matrix row — means a broken integration that fails at runtime.
+RedAmon has **8 Docker services**, **3 databases**, **4 MCP servers**, and **hundreds of settings** wired across Python, TypeScript, Prisma, and Docker Compose files. Missing a single touchpoint — a Prisma default, a phase map entry, a frontend matrix row — means a broken integration that fails at runtime.
 
 These prompts encode the **complete dependency graph** so that neither you nor the AI forgets a step. By following this workflow, you can integrate **any tool or feature** into RedAmon and customize the platform for your specific use case — whether it's a new scanner, an external API, a recon module, or an entirely new attack skill.
 

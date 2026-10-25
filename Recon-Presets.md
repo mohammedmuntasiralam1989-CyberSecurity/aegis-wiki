@@ -6,7 +6,7 @@
 
 RedAmon has two preset systems that let you skip manual configuration:
 
-1. **Built-in Recon Presets** -- curated recon pipeline configurations covering common scenarios from quick bug bounty scans to full-scale network audits. These configure only recon tool parameters (328+ settings across the Recon Pipeline tabs)
+1. **Built-in Recon Presets** -- curated recon pipeline configurations covering common scenarios from quick bug bounty scans to full-scale network audits. These configure only recon tool parameters (the settings on the Recon Pipeline tabs)
 2. **My Project Presets** -- save your entire project configuration (recon pipeline, agent behavior, tool matrix, agent skills, CypherFix, and all other settings) as a reusable preset, then load it on any future project. Includes AI-generated presets via natural language
 
 ---
@@ -192,7 +192,7 @@ Enter a **name** (required) and optional **description**, then click **"Save Pre
 All AI-generated presets are validated through a strict pipeline:
 
 1. The LLM output is parsed as JSON (markdown fences are stripped automatically)
-2. Every parameter is validated against a **Zod schema** covering all 328+ recon settings
+2. Every parameter is validated against a **Zod schema** covering every recon-pipeline parameter
 3. Unknown keys are stripped to prevent prompt injection
 4. Type coercion handles numbers and booleans from the LLM response
 5. If validation fails, the error details are shown so you can adjust your prompt
@@ -214,5 +214,5 @@ All AI-generated presets are validated through a strict pipeline:
 
 - [Creating a Project](Creating-a-Project) -- full project form walkthrough
 - [Running Reconnaissance](Running-Reconnaissance) -- the parallelized scanning pipeline
-- [Project Settings Reference](Project-Settings-Reference) -- complete list of all 196+ configurable parameters
+- [Project Settings Reference](Project-Settings-Reference) -- the project parameters explained, section by section; the generated [Project Settings Registry](Project-Settings-Registry) lists every one
 - [AI Model Providers](AI-Model-Providers) -- set up LLM providers for AI-generated presets

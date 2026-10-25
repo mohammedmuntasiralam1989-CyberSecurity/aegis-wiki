@@ -88,7 +88,7 @@ Export an entire project as a ZIP archive for backup or migration:
 2. Click on the project card to open its settings
 3. Click the **Export** button
 4. A ZIP file downloads containing:
-   - Project configuration (all 180+ settings)
+   - Project configuration (the whole project row, every setting)
    - Conversation history with all messages
    - Neo4j graph data (all of the project's nodes and relationships, and its links to CVE, CWE and CAPEC records: see below)
    - Artifact files (scan results JSON files)

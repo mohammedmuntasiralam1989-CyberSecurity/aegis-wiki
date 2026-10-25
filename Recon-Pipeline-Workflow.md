@@ -527,6 +527,6 @@ Five decisions run only on [TypeSafe Jev](TypeSafe-Jev#hook-by-hook), with no LL
 - [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline) -- how the five LLM helpers sharpen individual scan steps
 - [TypeSafe Jev](TypeSafe-Jev) -- the typed decision model four of those hooks can run on instead of the LLM
 - [Running Reconnaissance](Running-Reconnaissance) -- start a scan and monitor progress
-- [Project Settings Reference](Project-Settings-Reference) -- complete reference for all 196+ parameters
+- [Project Settings Reference](Project-Settings-Reference) -- the project parameters explained, section by section; the generated [Project Settings Registry](Project-Settings-Registry) lists every one
 - [Recon Presets](Recon-Presets) -- apply pre-built configurations with one click
 - [Attack Surface Graph](Attack-Surface-Graph) -- explore the resulting knowledge graph

@@ -28,7 +28,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Deploying to a Server](Deploying-to-a-Server) | Put a full instance on a public Linux server (EC2, DigitalOcean, Hetzner) over HTTPS with one command |
 | [User Management](User-Management) | Creating users, switching between users, deleting users |
 | [Creating a Project](Creating-a-Project) | Setting up a target (single domain, IP/CIDR, or a Domain batch of many hostnames grouped into scope groups by registrable domain, wildcards at any depth), configuring scan modules, the 16-tab project form |
-| [Recon Presets](Recon-Presets) | Built-in presets, user-saved presets, AI-generated presets -- configure 328+ parameters in one click |
+| [Recon Presets](Recon-Presets) | Built-in presets, user-saved presets, AI-generated presets -- configure the whole recon pipeline in one click |
 | [Global Settings](Global-Settings) | LLM providers, the model each AI feature runs on ([Models by feature](Global-Settings#models-by-feature)), tool API keys (Tavily, Shodan, SerpAPI), agent skill management |
 
 ### Core Workflow
@@ -127,7 +127,7 @@ Optional features an admin installs from the signed [RedAmon plugin catalog](htt
 
 | Page | What You'll Learn |
 |------|-------------------|
-| [Project Settings Reference](Project-Settings-Reference) | Complete reference for all 245+ configurable parameters |
+| [Project Settings Reference](Project-Settings-Reference) | The project parameters explained, section by section; the generated [Project Settings Registry](Project-Settings-Registry) lists every one |
 | [Memory Management](Memory-Management) | The memory governor that watches free RAM and keeps parallel scans from exhausting the single host — what you see in the UI, how many scans you can run, and the knobs to tune it |
 | [XBOW Validation Benchmark](XBOW-Validation-Benchmark) | Evaluation of the RedAmon agent on the 104 XBOW web targets — 101/104 (97.1%) solved fully black-box, every solve backed by an unedited session transcript and a reproducible walkthrough |
 | [Troubleshooting](Troubleshooting) | Common issues, container management, GVM feed sync |
@@ -159,5 +159,5 @@ RedAmon is an open-source, self-hosted AI penetration testing framework that map
 - **Attack Surface Graph** -- Neo4j knowledge graph of the target's attack surface + EvoGraph evolutionary attack chain tracking
 - **Scan Timeline** -- version history for the recon graph: keep each scan as an immutable snapshot, view or activate any past version, diff two scans field-by-field with Recon Delta (new/removed/changed/relationships/security lenses/graph overlay), and schedule scans to run automatically
 - **Recon Presets** -- built-in reconnaissance configurations plus AI-generated custom presets for instant project setup
-- **245+ Project Settings** — fine-grained control over every tool and behavior
+- **Project Settings** — fine-grained control over every tool and behavior
 - **400+ AI Models** — support for 12 providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, Bedrock, OpenAI-Compatible) plus local models via Ollama, and a model of your choice for each AI feature ([Models by feature](Global-Settings#models-by-feature))

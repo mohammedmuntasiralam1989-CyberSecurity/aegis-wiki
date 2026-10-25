@@ -33,7 +33,7 @@ Toggle between them using the icons at the left edge of the Recon Pipeline group
 <!-- Screenshot: 04-project-form-tabs.png -- Close-up of the tab headers grouped as: Recon Pipeline (with view toggle, Recon Preset, Target & Modules, Discovery & OSINT, Port Scanning, HTTP Probing, Resource Enumeration, JS Recon, Vulnerability Scanning, CVE & MITRE, Security Checks), Other Scans, Scope (RoE), AI Agent (Agent Behaviour, Tool Matrix, Agent Skills), Remediation (CypherFix) -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
-> For the complete list of all 196+ parameters, see the [Project Settings Reference](Project-Settings-Reference).
+> For the parameters explained, see the [Project Settings Reference](Project-Settings-Reference); the generated [Project Settings Registry](Project-Settings-Registry) lists every one.
 
 ---
 
