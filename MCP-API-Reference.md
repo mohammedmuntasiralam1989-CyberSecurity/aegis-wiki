@@ -327,9 +327,9 @@ Never returned by any read: stored credentials (a credential you may set, such a
 **Permission:** `recon:read`  
 **Behaviour:** read-only
 
-What this project ACTUALLY contains: a count per node type, the relationships present, the current scan version, and whether the live graph is settled.
+What this project ACTUALLY contains: a count per node type, the relationships present, the current scan version, whether the live graph is settled, and a `coverage` block: per module (js_recon, nuclei), how many web hosts (BaseURL) it analyzed `complete`, `partial`, found `no_input` on or `failed` on, and how many live hosts it never looked at (`not_scanned`). `recorded: false` means the project predates coverage records.
 
-Read this before concluding that something is absent. If a node type is missing entirely, that surface was never scanned - which is a very different answer from "it was scanned and is clean". Counts only, never sample values.
+Read this before concluding that something is absent. A node type missing from the counts means one of three things: never scanned, scanned and clean, or every such finding suppressed (suppressed findings are not counted). Check `coverage` and the suppressed findings before calling anything clean. Counts only, never sample values.
 
 Use graph_summary first, as a general rule: it tells you what this project actually contains.  
 Use query_graph to ask real questions in natural language. This is the default and it handles the schema for you.  
