@@ -127,7 +127,7 @@ The favicon fingerprint is the Shodan/FOFA/ZoomEye standard: **MurmurHash3 over 
 Every candidate IP comes from **untrusted** third-party data (SPF ranges, Shodan/Censys results, passive DNS) or from the target itself, so each is filtered *before* it is ever probed or recorded. This is the module's most important safety control. A candidate is dropped, and counted under `candidates_meta[host].dropped`, if it is:
 
 1. **Non-routable / internal / metadata (the SSRF gate).** `is_non_routable_ip` rejects RFC-1918 private, loopback, link-local, CGNAT (`100.64.0.0/10`), IETF-reserved, multicast and unspecified addresses (including `169.254.169.254` and IPv4-mapped IPv6 forms), and **fails closed** on anything it cannot parse. Without this, the weighted validator (which blindly connects to `https://<ip>`) would be an SSRF pivot into the internal network or cloud metadata.
-2. **A CDN/WAF edge IP.** Checked against a ported list of Cloudflare / Akamai / Fastly / CloudFront / Imperva / Sucuri ranges *and* against the CDN flags already in the recon result: the edge is not the origin.
+2. **A CDN/WAF edge IP.** Checked against the published edge prefixes every recon module shares (`recon/helpers/cdn_ranges.py`: Cloudflare, Fastly, CloudFront, Azure Front Door, Imperva and Sucuri, each list with its source and date) *and* against this run's CDN flags: an IP naabu, httpx or tlsx (from the certificate issuer) tagged with an edge CDN is dropped. A plain cloud-hosting label (`aws`, `azure`, `gcp`) is not an edge, since real origins run there. Akamai has no prefix list: its address space now mixes CDN edges with Akamai's compute cloud, so a prefix cannot tell an edge from a customer's server; an Akamai edge is caught by its response headers and by the default-certificate check below.
 3. **The host's current DNS resolution.** The address the name resolves to today is the edge, not a find.
 4. **On the engagement's excluded-hosts list.** Honoured via the shared exclusion filter.
 
@@ -148,8 +148,24 @@ overall = 0.60 · HTML_similarity
 
 - **HTML similarity** is a `difflib` ratio over the extracted *text* of each page (tags stripped), capped at 64 KB per side to bound cost.
 - The result is clamped to `[0, 1]`, multiplied by 100, and the candidate is **confirmed when the score exceeds `ORIGIN_DISCOVERY_THRESHOLD`** (default 60).
-- A response is discarded before scoring if it is a 5xx or **still carries WAF/CDN response headers** (`cf-ray`, `x-amz-cf-id`, `x-sucuri-id`, a `cloudflare`/`akamai`/… `Server` value, …), which means the request went through the edge, so it is not a bypass.
+- A response is discarded before scoring if it is a 5xx or **still carries WAF/CDN response headers** (`cf-ray`, `x-amz-cf-id`, `x-sucuri-id`, `x-served-by: cache-…` (Fastly), `x-cache` or `via` naming CloudFront, `via: 1.1 varnish`, `via: 1.1 google`, any `x-akamai-*` header, a `cloudflare`/`akamai`/… `Server` value, …), which means the request went through the edge, so it is not a bypass. The signatures live in the shared `recon/helpers/cdn_ranges.py`. A generic header such as `x-cache: HIT` alone does not count: an origin's own cache sets it too.
 - **Empty-body / API fronted hosts:** when the fronted host serves no comparable HTML (a JSON API, a 204, an empty redirect target), the 60% HTML weight is unavailable and the score can never reach the threshold. In that case an **exact TLS match** (cert component ≥ 0.5: a serial match, or matching CN plus all SANs) is treated as a definitive same-server signal and confirms the origin on its own. Without this, origins behind non-HTML front-ends would be silently missed.
+
+### The default-certificate check (shared edge or dedicated origin)
+
+An edge IP outside the known CDN list, asked with the brand's `Host` and SNI, serves the brand's page **and** certificate, so it scores like the origin (HTML ≈ 1 and certificate 1, about 100: High). What it answers a client that names **no** host tells the two apart: a dedicated origin presents its own certificate, a shared edge a generic one or another tenant's.
+
+So each candidate that passes the score gets **one TLS handshake without SNI**, on the matched port when it is a TLS port, else 443:
+
+| The default certificate | Effect |
+|---|---|
+| covers the target's domain (CN or a SAN equal to it or under it, wildcards included) | the score stands; the evidence says "default certificate belongs to the target" |
+| does not | likely a shared edge: the confidence is **capped below 80, so Medium at most**, and the evidence says "default certificate does not belong to the target". The empty-body certificate path is capped the same way |
+| could not be fetched (port closed, timeout, TLS error, host marked unreachable) | **no cap**; the evidence says `default certificate: not checked (<reason>)`. A failed side check is never evidence either way |
+
+No PTR or whois-organisation match is required: real origins on AWS or GCP have generic reverse DNS and an "Amazon" or "Google" whois owner.
+
+The handshake obeys the same limits as the rest of the module: it re-checks the address with the SSRF guard immediately before dialling, skips an RoE-excluded IP, waits on `ORIGIN_DISCOVERY_RATE` (capped by the RoE ceiling, 1 rps in stealth mode), goes through host health, sends no SNI and follows nothing. It runs only when the module's active probing runs.
 
 Origin Discovery's validator (`_score_candidate`) is a **standalone scorer**: it does *not* reuse the security-checks `check_waf_bypass` routine, and it carries **no AI/LLM classifier step** (internally **G4**), so a scan never fires an LLM call per candidate; confirmation is purely the weighted HTML/cert/header score above. It still *converges in the graph* with any `check_waf_bypass` finding for the same exposure; see [Deduplication and tenant isolation](#deduplication-and-tenant-isolation).
 
@@ -344,6 +360,8 @@ The mechanism is a faithful Python re-implementation of **[`unwaf`](https://gith
 
 ## Test coverage
 
+- `recon/tests/test_origin_discovery_fp.py`: false-positive regressions: plain cloud hosting is not fronted, deny walls are not bypasses, severity follows confidence, and the default-certificate check (brand → High kept, generic → Medium, a failed fetch changes nothing, RoE and SSRF guards before the handshake).
+- `recon/tests/test_cdn_edge_list.py`: the shared CDN list: one sample address per provider, edge ASNs (never a generic cloud ASN), every header signature, and a scanner-flagged edge dropped as a candidate.
 - `recon/tests/test_origin_discovery.py`: source parsing, the SSRF/RoE/CDN/current-resolution filter, weighted-scoring confirm/reject, the WAF-header rejection, the empty-reference cert path, IPv6 bracketing, the per-domain cache, budget, never-raise, and the isolated-wrapper no-mutate contract.
 - `recon/tests/test_origin_discovery_settings.py`: the settings cascade, the reused-key delivery gate, and the stealth-mode throttle.
 - `recon/tests/test_partial_recon.py::TestRunOriginDiscovery`: the partial-recon entry, force-enable, graph-fronted injection, and IP-input rejection.

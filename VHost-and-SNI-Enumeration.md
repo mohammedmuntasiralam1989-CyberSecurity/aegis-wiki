@@ -19,7 +19,7 @@ Web routing happens at two different points in the request lifecycle, and the ec
 | **L7 (HTTP Host header)** | The HTTP `Host:` header sent inside the TLS tunnel | Classic Apache/Nginx vhosts that route on the application layer | Modern reverse proxies that decide where to send the connection **before** parsing HTTP |
 | **L4 (TLS SNI)** | The hostname in the TLS ClientHello (`server_name` extension) | k8s ingress controllers, NGINX-ingress, Traefik, Cloudflare, AWS ALB SNI listeners — anything that routes at the TLS handshake | Plain Apache vhosts that only look at `Host:` |
 
-Sending only one of the two leaves whole classes of hidden infrastructure undetected. The module sends both per candidate, so coverage compounds. When the L7 and L4 responses **disagree** on the same hostname, that itself is a high-severity finding (`host_header_bypass`) — a primitive for bypassing edge controls that filter at one layer but not the other.
+Sending only one of the two leaves whole classes of hidden infrastructure undetected. The module sends both per candidate, so coverage compounds. When the L7 and L4 responses **serve different pages** for the same hostname, that itself is a high-severity finding (`host_header_bypass`, "Routing Inconsistency (L7 vs L4)") — a primitive for bypassing edge controls that filter at one layer but not the other. When both layers reach the **same** page, the name is a hidden vhost seen twice: `hidden_vhost`, "Hidden Virtual Host", with `layer: "both"`.
 
 ---
 
@@ -51,15 +51,24 @@ The module assembles a per-IP scan plan from `combined_result`:
 
 For each IP, the module merges hostnames from up to seven sources, lowercases everything, drops duplicates, and filters via `_is_valid_hostname`:
 
-1. **`Subdomain` nodes** that resolve to this IP (via `RESOLVES_TO`)
+1. **`Subdomain` nodes** that resolve to this IP (via `RESOLVES_TO`). In IP mode this includes each address's reverse-DNS (PTR) name, which the pipeline records in the DNS block with its address
 2. **`ExternalDomain` nodes** that resolve to the same IP — out-of-scope subdomains co-resident on the IP, often the highest-signal source
 3. **TLS Subject Alternative Names** captured on every `BaseURL` served from this IP — wildcard `*.acme.com` is stripped to `acme.com`
 4. **CNAME targets** from `DNSRecord` entries
-5. **Reverse-DNS PTR record** stored on the `IP` node
-6. **Default wordlist** (~2,380 curated admin/dev/staging/internal/modern-stack prefixes shipped with the recon image, expanded as `{prefix}.{target_apex}`)
-7. **Custom wordlist** uploaded per-project — bare prefixes are expanded against the apex, full hostnames (containing a dot) are used as-is
+5. **Default wordlist** (~2,380 curated admin/dev/staging/internal/modern-stack prefixes shipped with the recon image, expanded as `{prefix}.{target_apex}`). Not used on a shared CDN edge IP (see [No wordlist on a shared CDN edge](#no-wordlist-on-a-shared-cdn-edge))
+6. **Custom wordlist** uploaded per-project — bare prefixes are expanded against the apex, full hostnames (containing a dot) are used as-is
 
 The combined set is capped at `VHOST_SNI_MAX_CANDIDATES_PER_IP` (default 2,000) per IP. Excess candidates are dropped deterministically (sorted alphabetically) so reruns hit the same set.
+
+### A name public DNS already points at the IP is never "hidden"
+
+A hidden vhost is a site with no public DNS for the IP that serves it. A name this run's DNS already points at the IP is public, so it is **never reported as a Hidden Virtual Host**, however much its page differs from the raw-IP answer. On a shared CDN or proxy IP every customer's site differs from the default page, so before this rule each such name was reported as hidden.
+
+The names counted as DNS-known for an IP are the ones whose current A/AAAA in this run include it: the subdomains and the apex in the run's DNS block, and the names httpx resolved to it (certificate-SAN and JS names join the DNS block without addresses and are resolved by httpx later).
+
+Those names are still probed, because a **routing inconsistency** on one (L7 and L4 serving different pages) is a finding whatever DNS says. Such a finding carries `dns_known: true`, leaves `vhost_hidden: false` on its Subdomain, and is never injected as a new BaseURL. Every other anomaly on a DNS-known name is set aside and counted in the IP's `vhost_sni_suppressed_dns_known`.
+
+Names the IP serves whose DNS points **elsewhere, or nowhere** (certificate SANs, wordlist hits) stay hidden-vhost candidates: they are the interesting cases.
 
 ---
 
@@ -127,8 +136,8 @@ Each anomaly is classified by `_classify_severity` into one of four tiers:
 
 | Severity | Trigger | Vulnerability `type` |
 |----------|---------|----------------------|
-| **`high`** | L7 and L4 disagree on the same hostname (different status codes OR different size). One layer routed to a different backend than the other — a proxy-bypass primitive | `host_header_bypass` |
-| **`medium`** | The discovered hostname matches an internal-keyword pattern (`admin`, `staging`, `internal`, `jenkins`, `vault`, `k8s`, `argocd`, `phpmyadmin`, etc. — see `INTERNAL_KEYWORDS`) | `hidden_vhost` (L7-only) or `hidden_sni_route` (L4-only) |
+| **`high`** | L7 and L4 serve different pages for the same hostname (a different status, or a different page once per-request noise is normalised away). One layer routed to a different backend than the other — a proxy-bypass primitive | `host_header_bypass` ("Routing Inconsistency (L7 vs L4)") |
+| **`medium`** | The discovered hostname matches an internal-keyword pattern (`admin`, `staging`, `internal`, `jenkins`, `vault`, `k8s`, `argocd`, `phpmyadmin`, etc. — see `INTERNAL_KEYWORDS`) | `hidden_vhost` (L7-only, or both layers serving the same page) or `hidden_sni_route` (L4-only) |
 | **`low`** | Different status code than baseline, no internal-keyword match | (same as above) |
 | **`info`** | Same status code, only the body size differs beyond tolerance | (same as above) |
 
@@ -138,7 +147,7 @@ Internal-keyword matching is **deterministic**: when a label matches multiple ke
 
 ## Discovered URLs feed downstream tools
 
-When `VHOST_SNI_INJECT_DISCOVERED` is on (default), each confirmed hidden vhost is added as a fresh entry in `combined_result["http_probe"]["by_url"]` with `discovery_source: "vhost_sni_enum"` and `live: true`. This means:
+When `VHOST_SNI_INJECT_DISCOVERED` is on (default), each confirmed hidden vhost (never a name DNS already points at the IP) is added as a fresh entry in `combined_result["http_probe"]["by_url"]` with `discovery_source: "vhost_sni_enum"` and `live: true`. This means:
 
 - **Subdomain Takeover** (sister tool in the same Phase A group) sees the new alive URLs in its `_collect_alive_urls()` pass, even though they were discovered after Group 4 finished.
 - **Follow-up partial recon** runs (Katana, Nuclei) pick up the new BaseURL nodes from the graph and crawl/scan the discovered surface without rerunning the full pipeline.
@@ -205,6 +214,17 @@ A test pinned at `VHOST_SNI_CONCURRENCY=8` confirms the module never exceeds the
 - ML / AI / blockchain / IoT (`mlflow`, `kubeflow`, `geth`, `ipfs`, ...)
 
 Each prefix is expanded as `{prefix}.{target_apex}` per target IP. Project-specific custom prefixes go into the `Custom Wordlist` textarea on the project form (stored as a `Text` column, no length limit).
+
+### No wordlist on a shared CDN edge
+
+A CDN edge answers almost any name with some customer's site or its own catch-all page, so a wordlist there measures the CDN, not the target, and costs up to `VHOST_SNI_MAX_CANDIDATES_PER_IP` probes per port. The default wordlist is therefore **skipped on shared CDN edge IPs**:
+
+- an IP naabu, httpx or tlsx flagged with an edge-only CDN name (Cloudflare, Fastly, Akamai, CloudFront, Imperva, Sucuri, Azure Front Door, ...), or
+- an IP inside a CDN's published edge prefixes (the shared list in `recon/helpers/cdn_ranges.py`).
+
+Plain cloud hosting (`aws`, `azure`, `gcp` labels) is not an edge, and no other IP changes: a Kubernetes ingress or a shared reverse proxy is exactly where real hidden apps live. On an edge IP the graph candidates and the custom wordlist are still probed, and the control probes still handle catch-all pages.
+
+The skip is recorded as a coverage note (source `vhost_sni_wordlist`, reason "shared CDN edge", the number of IPs), which the report's **Coverage Limitations** block shows. It is not a finding and does not stop the end-of-run prune. The list of skipped IPs is in the recon JSON (`vhost_sni.scan_metadata.wordlist_skipped_edge_ips`).
 
 ---
 
@@ -375,7 +395,7 @@ Nodes that are **not** read: `Service`, `Endpoint`, `Technology`, `Parameter`, `
 | Property | Value |
 |----------|-------|
 | `vhost_tested` | `true` |
-| `vhost_hidden` | `true` (only when confirmed hidden) |
+| `vhost_hidden` | `true` when the name is a confirmed hidden vhost; `false` when DNS points the name at the IP (only a routing inconsistency is reported for it) |
 | `vhost_routing_layer` | `"L7"` / `"L4"` / `"both"` |
 | `vhost_status_code` | observed status code |
 | `vhost_size_delta` | bytes difference vs baseline |
@@ -394,6 +414,7 @@ Nodes that are **not** read: `Service`, `Endpoint`, `Technology`, `Parameter`, `
 | `is_reverse_proxy` | `true` if at least one L4 anomaly fired (SNI routing differs from default → likely k8s ingress / NGINX-ingress / Cloudflare) |
 | `is_permissive_frontend` | `true` if a port answered nearly every candidate with the same one or two responses, so its anomalies were discarded as noise |
 | `vhost_sni_suppressed_by_control` | candidates dropped because they matched a random-hostname control probe |
+| `vhost_sni_suppressed_dns_known` | names DNS points at this IP that served their own site, so were not reported as hidden |
 | `vhost_sni_suppressed_as_noise` | anomalies discarded on permissive-frontend ports (none of them became a finding) |
 | `vhost_sni_suppressed_sample` | up to 20 of those discarded names, as `hostname:port`, sorted |
 | `vhost_sni_tested_at` | ISO timestamp |
@@ -422,7 +443,7 @@ For every finding, the mixin tries three anchor strategies in order:
 | `id` | deterministic `vhost_sni_<host_sanitised>_<ip>_<port>_<layer>` |
 | `user_id`, `project_id` | tenant isolation |
 | `source` | `"vhost_sni_enum"` |
-| `type` | `"hidden_vhost"` (L7-only) / `"hidden_sni_route"` (L4-only) / `"host_header_bypass"` (both layers disagree) |
+| `type` | `"hidden_vhost"` (L7-only, or both layers serving the same page) / `"hidden_sni_route"` (L4-only) / `"host_header_bypass"` (L7 and L4 serve different pages) |
 | `name` | e.g. `"Hidden Virtual Host: admin.example.com"` |
 | `severity` | `high` / `medium` / `low` / `info` |
 | `description` | human summary including the discovered hostname, IP, port, layer, and any internal-keyword match |
@@ -436,6 +457,7 @@ For every finding, the mixin tries three anchor strategies in order:
 | `observed_status`, `observed_size` | the response with the host/SNI lie applied |
 | `size_delta` | signed difference in bytes |
 | `internal_pattern_match` | matched internal-keyword (e.g. `"admin"`, `"jenkins"`) or `null` |
+| `dns_known` | `true` when this run's DNS points the hostname at this IP (then the finding is a routing inconsistency) |
 | `matched_at` | the URL form (`https://admin.example.com[:port]`) |
 | `is_dast_finding` | `false` |
 | `first_seen`, `last_seen` | ISO timestamps |
@@ -547,6 +569,8 @@ The module ships with **282 tests across 11 files** (~4,000 lines, ~282/282 pass
 | `recon/tests/test_vhost_sni_stress.py` | orchestrator | 6 concurrency stress tests (200 candidates, max-inflight cap, no thread leaks) |
 | `recon/tests/test_vhost_sni_regression.py` | both | 28 source-level wiring + settings + pipeline registration tests |
 | `recon/tests/test_vhost_sni_partial.py` | orchestrator | 14 partial-recon orchestration tests |
+| `recon/tests/test_vhost_sni_fp_regression.py` | recon | false-positive regressions through the real probe: shared-edge templates, names DNS already points at the IP, the CDN-edge wordlist skip, the hidden-vhost vs routing-inconsistency naming |
+| `tests/test_vhost_sni_graph_integrity.py` | agent | the mixin's statements without Neo4j: no `RESOLVES_TO`, reachable findings, `vhost_hidden` false for a DNS-known name |
 | `recon/tests/test_vhost_sni_graph.py` | agent | 8 graph-mixin tests against real Neo4j (idempotency, multi-tenancy, defensive node creation) |
 | `webapp/src/lib/recon-presets/vhost-sni.test.ts` | webapp | 34 Zod-schema, RECON_PARAMETER_CATALOG, and per-preset content tests (covers all 22 presets) |
 | `webapp/src/components/projects/ProjectForm/vhostSniWiring.test.ts` | webapp | 16 workflow-definition + nodeMapping + tooltip wiring tests |
