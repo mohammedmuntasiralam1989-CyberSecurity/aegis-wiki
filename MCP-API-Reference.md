@@ -331,6 +331,8 @@ What this project ACTUALLY contains: a count per node type, the relationships pr
 
 Read this before concluding that something is absent. A node type missing from the counts means one of three things: never scanned, scanned and clean, or every such finding suppressed (suppressed findings are not counted). Check `coverage` and the suppressed findings before calling anything clean. Counts only, never sample values.
 
+When the settled graph holds far fewer nodes than a saved version, or none after a completed full scan, `warning` is "graph_data_missing" and `graphDataMissing` says what was expected: the data was lost, so the graph's contents are UNKNOWN, not empty.
+
 Use graph_summary first, as a general rule: it tells you what this project actually contains.  
 Use query_graph to ask real questions in natural language. This is the default and it handles the schema for you.  
 Use graph_schema when you need a deeper understanding of the graph, including what things mean: a natural-language query did not work as expected, or returned nothing or something surprising, and graph_summary was not enough to explain why.
