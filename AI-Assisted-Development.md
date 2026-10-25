@@ -10,7 +10,7 @@
 
 ## Why This Exists
 
-RedAmon has **8 Docker services**, **3 databases**, **4 MCP servers**, and **hundreds of settings** wired across Python, TypeScript, Prisma, and Docker Compose files. Missing a single touchpoint — a Prisma default, a phase map entry, a frontend matrix row — means a broken integration that fails at runtime.
+RedAmon has **dozens of Docker Compose services**, **3 databases**, **several MCP servers**, and **hundreds of settings** wired across Python, TypeScript, Prisma, and Docker Compose files. Missing a single touchpoint — a Prisma default, a phase map entry, a frontend matrix row — means a broken integration that fails at runtime.
 
 These prompts encode the **complete dependency graph** so that neither you nor the AI forgets a step. By following this workflow, you can integrate **any tool or feature** into RedAmon and customize the platform for your specific use case — whether it's a new scanner, an external API, a recon module, or an entirely new attack skill.
 
@@ -65,9 +65,9 @@ RedAmon ships two structured prompts in [`docs/readmes/coding_agent_prompts/`](.
 
 | Pattern | When to use | Reference file |
 |---------|-------------|---------------|
-| **Docker-in-Docker** | Tool has official Docker image | `recon/port_scan.py` (Naabu), `recon/resource_enum.py` (httpx, Katana) |
-| **Direct subprocess** | pip package already in container | `recon/domain_recon.py` (Knockpy) |
-| **API/HTTP calls** | External API or web service | `recon/shodan_enrich.py`, `recon/urlscan_enrich.py` |
+| **Docker-in-Docker** | Tool has official Docker image | `recon/main_recon_modules/port_scan.py` (Naabu), `recon/main_recon_modules/resource_enum.py` (httpx, Katana) |
+| **Direct subprocess** | pip package already in container | `recon/main_recon_modules/domain_recon.py` (Knockpy) |
+| **API/HTTP calls** | External API or web service | `recon/main_recon_modules/shodan_enrich.py`, `recon/main_recon_modules/urlscan_enrich.py` |
 
 **Key details the prompt enforces:**
 - Settings must be added in **all 4 layers** (Prisma → Python defaults → Python fetch mapping → Frontend) or it breaks
