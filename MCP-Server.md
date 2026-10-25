@@ -65,7 +65,7 @@ flowchart LR
 | `list_projects` | Your projects (id, name, targets). The only way it discovers a project id, and it cannot see anyone else's. | `recon:read` |
 | `get_recon_status` | Whether a scan is running, its phase, start and end time, and whether it failed. | `recon:read` |
 | `get_recon_settings` | Every setting it may change, plus the read-only engagement scope and the project's `updatedAt` for safe writes. Credentials are never returned. | `recon:read` |
-| `graph_summary` | A count per node type and per relationship type, plus whether the graph is settled right now. | `recon:read` |
+| `graph_summary` | A count per node type and per relationship type, which web hosts JS Recon and Nuclei actually checked, and whether the graph is settled right now. | `recon:read` |
 | `graph_schema` | What the graph *means*: node types, properties, relationships. Reads no data. | `recon:read` |
 | `query_graph` | "Which subdomains have an open admin panel?" Ask in English; it handles the schema. | `recon:read` (+ `graph:cypher` for raw Cypher) |
 | `kali_toolbox` | What the Kali sandbox carries, by category. A list, not a licence: nothing here runs it. | `recon:read` |
@@ -129,9 +129,9 @@ The tool descriptions teach the agent a working order: **`graph_summary` first**
 
 ### `graph_summary`: telling "clean" apart from "never scanned"
 
-If an agent asks "list malicious dependencies" and gets nothing back, two very different things could be true: the supply-chain scan ran and your project is clean, or it never ran at all. An agent that cannot tell them apart writes "no malicious dependencies found", which is a **false negative in a security tool**.
+If an agent asks "list malicious dependencies" and gets nothing back, three very different things could be true: the supply-chain scan ran and your project is clean, it never ran at all, or you muted every such finding. An agent that cannot tell them apart writes "no malicious dependencies found", which is a **false negative in a security tool**.
 
-`graph_summary` settles it. If the node type is missing entirely, that surface was never scanned. It also reports a `liveGraphState`:
+`graph_summary` is where an agent starts telling them apart. A node type missing from its counts means any of the three, so the agent also reads the `coverage` block below and, with `triage:read`, the muted findings before it calls anything clean. The tool description and the [onboarding pack](#agent-onboarding) teach exactly that order. It also reports a `liveGraphState`:
 
 | State | Meaning |
 |---|---|
@@ -144,6 +144,24 @@ If an agent asks "list malicious dependencies" and gets nothing back, two very d
 When the state is not `stable`, the answer carries a warning telling the agent to check again later. Counts are **counts only**, never sample values, and they skip findings you have muted and findings a later scan no longer reports.
 
 The answer also carries `hiddenFromCounts.stale`: how many findings were left out because a later scan stopped reporting them. That number is what reconciles a `graph_summary` count with a `query_graph` count, which includes stale findings by default. If the figure cannot be read the **key is absent**, never `0`, because a fabricated zero would be the same false negative one field down. Muted findings have no equivalent count here; `list_muted_findings` is where that number lives.
+
+#### Which hosts were actually checked: `coverage`
+
+For each module that records what it did per web host ([coverage stamps](Attack-Surface-Graph#coverage-stamps-on-baseurl)), `coverage` counts the project's web hosts (`BaseURL` nodes) by what that module's last run did on them. Today the modules are JS Recon (`js_recon`) and Nuclei (`nuclei`):
+
+| Field | Meaning |
+|---|---|
+| `complete` | The module checked everything it had for the host. Only these hosts are "checked and clean" for that module. |
+| `partial` | Part was cut: the JS file cap, an unreachable host, an analyzer that timed out, the Nuclei runtime cap, a Nuclei container that stopped early. |
+| `no_input` | A live host with nothing to check: JS Recon found no JavaScript on it. |
+| `failed` | Nothing was checked: every file was lost, or Nuclei could not start (no Docker, no templates). |
+| `not_scanned` | Live hosts (ones `http_probe` got an answer from) the module never looked at. |
+
+A module that stamped no host at all reads `{ "recorded": false }`. The project was scanned before coverage was recorded, or the module never ran: that says nothing either way and is never "not scanned". The block comes from the same call as the counts, so it costs nothing extra; when it cannot be read it is **absent**, never zeros.
+
+#### A lost graph is not an empty project
+
+A reset Neo4j volume or a failed restore leaves a project scanned yesterday with no nodes, which would read as "never scanned". When the state is `stable` and the graph holds less than a tenth of the nodes of the current version (a restored version records its size) or of the newest saved one, or holds nothing although a full scan completed, `warning` is `"graph_data_missing"` and `graphDataMissing` says what was expected: `liveNodes`, `expectedNodes`, the `basis` (`scan_version` or `completed_scan`) and the version number. Treat everything in that project as **unknown** until the data is restored or rescanned. A scope cut by more than nine tenths since the last saved version raises the same warning, which the text says.
 
 ### The analytics views count findings as the client report does
 

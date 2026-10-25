@@ -296,6 +296,8 @@ JS Recon collects files from two sources:
 
 A run with no live target at all keeps nothing back. What was cut is listed in the report's Coverage Limitations.
 
+**What each host got is recorded on it.** Every web host the run looked at (each live one HTTP probing answered, each one it was handed pages on, each one serving a candidate file) gets a [coverage stamp](Attack-Surface-Graph#coverage-stamps-on-baseurl) on its `BaseURL`: `complete` with how many files it read and how many findings came out, `no_input` when the host served no JavaScript, `partial` with the reason (`file cap`, `host unreachable`, `analyzer failed or timed out`), or `failed`. A host the Rules of Engagement exclude gets none, and neither does one that answered only with a 5xx and served no candidate file. A partial JS Recon run stamps the hosts it analyzed even when it found nothing, so "analyzed, nothing found" stays apart from "never analyzed".
+
 ### JS File Sources (toggles)
 
 Three toggles control which JS files are collected beyond the default crawler output:

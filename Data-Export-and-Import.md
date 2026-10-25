@@ -90,7 +90,7 @@ Export an entire project as a ZIP archive for backup or migration:
 4. A ZIP file downloads containing:
    - Project configuration (all 180+ settings)
    - Conversation history with all messages
-   - Neo4j graph data (all nodes and relationships)
+   - Neo4j graph data (all of the project's nodes and relationships, and its links to CVE, CWE and CAPEC records: see below)
    - Artifact files (scan results JSON files)
    - The [Rules of Engagement](Rules-of-Engagement) document and its superseded versions (`engagement/roe-revisions.json`, the ten newest)
 
@@ -118,6 +118,8 @@ Import a previously exported project:
 > **Mutes travel with the graph.** A muted finding stays muted after an import, with who muted it and why. A mute an external agent made over MCP also keeps the **prefix** of the access token that made it (`muted_token`), which is only the first characters of the token, never the token itself. In the imported project those prefixes belong to the exporting account's tokens, so the Token filter in [Muted Nodes](Muted-Nodes) lists them even though no token of yours matches.
 >
 > A [Multi mute](Muted-Nodes#multi-mute) keeps its batch id (`mm-` followed by eight hex characters) in the same `muted_token` field. It is a random label that groups the findings muted from one suggestion, not a credential, so it is harmless in an export. In the imported project it still groups those mutes in Muted Nodes.
+
+> **CVE, CWE and CAPEC links are kept, the records themselves are not.** A CVE, its CWE (`MitreData`) and its CAPEC pattern are one shared record for every project on the install, so an export never carries them, and an import never creates or changes one: a project file could otherwise rewrite the record every other project reads. What travels is each link from your project to one (`neo4j/reference_links.json`, bundle version 1.1.0): the finding or technology, the relationship, and the record's id. The import re-links each one to the record already in the database. A record this install does not have yet is skipped and counted in the import summary (`neo4jReferenceLinksSkipped`); the next scan that finds that CVE recreates it and its link. An archive exported before 1.1.0 imports as it always did, without those links. [Scan Timeline](Scan-Timeline) versions keep the same links, so activating an older version re-links its CVEs too.
 
 > **Jev engine choices are kept.** A recon AI hook set to the [TypeSafe Jev](TypeSafe-Jev) engine in the exported project stays on Jev after the import, even when your account has no Jev token. It then uses its static fallback at scan time, and the project form shows a *No Jev token* badge on it until you add a token or switch the hook back to the LLM. The token itself is never part of an export.
 

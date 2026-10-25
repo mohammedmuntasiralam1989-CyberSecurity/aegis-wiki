@@ -31,9 +31,25 @@ Represent the application layer:
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **BaseURL** | url (scheme://host:port), scheme, host, source | One per HTTP service. Identifies the service location; per-path response data lives on `Endpoint`. |
+| **BaseURL** | url (scheme://host:port), scheme, host, source, coverage stamps (`js_recon_*`, `nuclei_*`) | One per HTTP service. Identifies the service location; per-path response data lives on `Endpoint`. The stamps say what JS Recon and Nuclei did on it ([below](#coverage-stamps-on-baseurl)). |
 | **Endpoint** | path, method, baseurl, status_code, title, server, response_time_ms, resolved_ip, has_parameters, is_form, source, `is_ai_framework_detected`, `ai_framework_name`, `ai_frontend_product_guess` | Discovered URL path with HTTP method + full response metadata. AI-surface annotations live here -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
 | **Parameter** | name, position (query/body/header/path), is_injectable | Input parameter, flagged when vulnerable |
+
+### Coverage stamps on BaseURL
+
+"No Secret on app.example.com" can mean that JS Recon read the host's JavaScript and found nothing, that it was switched off, that the crawler handed it no JavaScript, or that the file cap cut the host. To tell those apart, a module that works per web host stamps every `BaseURL` it looked at in its run with five properties. Today [JS Recon](JS-Reconnaissance) (`js_recon_*`) and Nuclei (`nuclei_*`) do:
+
+| Property | Meaning |
+|---|---|
+| `<module>_status` | `complete`: it checked everything it had. `partial`: part was cut. `no_input`: a live host with nothing to check (no JavaScript, for JS Recon). `failed`: nothing could be checked. |
+| `<module>_reason` | Why the status is not `complete`: `file cap`, `host unreachable`, `analyzer failed or timed out`, `fatal: <error>` for JS Recon; `runtime cap`, `nuclei exited <code>`, `Docker not found`, `nuclei templates unavailable`, `no Nuclei templates selected` for Nuclei. Several are comma-separated. |
+| `<module>_inputs` | What it had for the host: JS files read, or URLs sent to Nuclei. |
+| `<module>_outputs` | The findings it reported for the host. |
+| `<module>_at` | When that run of the module started. |
+
+A `BaseURL` without a module's stamp was **not scanned by it** when other BaseURLs of the project carry that stamp. When no BaseURL carries it at all, the project was scanned before stamps existed or never ran the module, and the honest reading is **coverage not recorded**, never "not scanned". A full recon rebuilds every BaseURL, so the stamps describe the latest full run plus any partial JS Recon or Nuclei run since; the [Recon Delta](Scan-Timeline) ignores them, since every run rewrites them.
+
+In the graph, the [node drawer](#graph-visualization) shows them as a **Coverage** section on any BaseURL, one line per module ("JS analysis: complete, 12 files, 0 findings", "Nuclei: partial (runtime cap), 4 URLs, 1 finding", "not scanned by this module", "coverage not recorded"). [`graph_summary`](MCP-Server#which-hosts-were-actually-checked-coverage) counts them for external agents, the in-app agent reads the same counts, and the [report's JavaScript section](Pentest-Reports#javascript-reconnaissance-conditional) states them.
 
 ### Technology & Security Nodes
 
@@ -232,7 +248,7 @@ The graph is visualized on the [Red Zone](Red-Zone):
 - **Render off** — a persistent per-project switch that stops the graph being fetched or drawn at all, for projects large enough to slow the browser down; the data stays readable in the table views
 - **Color coding** — each node type has a distinct color
 - **Filtering** — use the bottom bar to show/hide specific node types
-- **Node drawer** — click any node to see all properties, copy an LLM-ready context brief, or [start an agent session from it](AI-Agent-Guide#starting-a-session-from-a-graph-node)
+- **Node drawer** — click any node to see all properties, copy an LLM-ready context brief, or [start an agent session from it](AI-Agent-Guide#starting-a-session-from-a-graph-node). On a BaseURL it adds a **Coverage** section: what JS Recon and Nuclei did on that host ([coverage stamps](#coverage-stamps-on-baseurl))
 
 ---
 
