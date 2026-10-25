@@ -380,7 +380,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `fireteamMaxConcurrent` | 1–8 count | `5` | settable | 1-8. Upper limit on members in-flight at once. |
 | `fireteamMaxMembers` | 2–8 count | `5` | settable | 2-8. Hard cap on fireteam size the LLM can request. |
 | `fireteamMemberMaxIterations` | 5–50 count | `10` | settable | 5-50. Each member's ReAct budget before it exits. |
-| `fireteamPropensity` | 0–10 count | `3` | settable | How strongly the agent leans toward deploying a fireteam over single-agent or plan_tools. Injected into the system prompt as a directive the LLM must follow. |
+| `fireteamPropensity` | 1–5 count | `3` | settable | How strongly the agent leans toward deploying a fireteam over single-agent or plan_tools. Injected into the system prompt as a directive the LLM must follow. |
 | `fireteamTimeoutSec` | 60–7200 count | `7200` | settable | 60-7200. Hard wall-clock ceiling for the whole fireteam. |
 
 ### FOFA
