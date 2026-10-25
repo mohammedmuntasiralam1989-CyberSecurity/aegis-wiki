@@ -381,7 +381,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `fireteamMaxMembers` | 2–8 count | `5` | settable | 2-8. Hard cap on fireteam size the LLM can request. |
 | `fireteamMemberMaxIterations` | 5–50 count | `10` | settable | 5-50. Each member's ReAct budget before it exits. |
 | `fireteamPropensity` | 0–10 count | `3` | settable | How strongly the agent leans toward deploying a fireteam over single-agent or plan_tools. Injected into the system prompt as a directive the LLM must follow. |
-| `fireteamTimeoutSec` | 60–7200 count | `3600` | settable | 60-7200. Hard wall-clock ceiling for the whole fireteam. |
+| `fireteamTimeoutSec` | 60–7200 count | `7200` | settable | 60-7200. Hard wall-clock ceiling for the whole fireteam. |
 
 ### FOFA
 
@@ -399,7 +399,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `gauBlacklistExtensions` | `free_text` | (empty) | settable | File extensions to skip, e.g. [".jpg", ".css"] |
+| `gauBlacklistExtensions` | `free_text` | `["png","jpg","jpeg","gif","svg","ico","webp","avif","css","woff","woff2","ttf","` | settable | File extensions to skip, e.g. [".jpg", ".css"] |
 | `gauDetectMethods` | true / false | `true` | settable | Detect allowed HTTP methods |
 | `gauDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `sxcurity/gau:latest` | settable | The container image spawned for gau. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `gauEnabled` | true / false | `false` | settable | Whether gau runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `true`. |
@@ -537,7 +537,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `httpxCustomHeaders` | `http_header` | (empty) | settable | Extra headers sent with every httpx request. Validated: a header may not contain CR or LF, and Host, Authorization, Cookie and Proxy-* are refused, because each would change where the request goes or what it carries rather than annotating it. |
+| `httpxCustomHeaders` | `http_header` | `["User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM` | settable | Extra headers sent with every httpx request. Validated: a header may not contain CR or LF, and Host, Authorization, Cookie and Proxy-* are refused, because each would change where the request goes or what it carries rather than annotating it. |
 | `httpxDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `projectdiscovery/httpx:latest` | settable | The container image spawned for httpx. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `httpxEnabled` | true / false | `true` | settable | Whether httpx runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `httpxFilterCodes` | `status_codes` | (empty) | settable | Hide responses with these status codes |
@@ -644,7 +644,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `jsluiceConcurrency` | 1–20 threads | `5` | settable | How many jsluice operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `jsluiceEnabled` | true / false | `true` | settable | Whether jsluice runs. It runs inside resource enumeration, on the JS files the crawlers found, so it is a silent no-op unless resource_enum is in scanModules. |
-| `jsluiceExcludePatterns` | `free_text` | (empty) | settable | Deny-list patterns. Extensions like ".js" match the path suffix only; everything else is a substring match against the URL path and query. An empty value is replaced by the default rather than honoured. |
+| `jsluiceExcludePatterns` | `free_text` | `["/_next/image","/_next/static","/_next/data","/__nextjs","/_nuxt/","/__nuxt","/` | settable | Deny-list patterns. Extensions like ".js" match the path suffix only; everything else is a substring match against the URL path and query. An empty value is replaced by the default rather than honoured. |
 | `jsluiceExtractSecrets` | true / false | `true` | settable | Whether jsluice reports secret-shaped strings it finds in JavaScript. A feature toggle, not a credential: it decides what the tool looks for, and any secret found belongs to the target. |
 | `jsluiceExtractUrls` | true / false | `true` | settable | Extracts URLs jsluice finds in JavaScript. |
 | `jsluiceMaxFiles` | 1–10000 count | `10000` | settable | The most results jsluice accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. In stealth mode this is forced to `20`. |
@@ -664,11 +664,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `katanaConcurrency` | 1–50 threads | `15` | settable | How many katana operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
-| `katanaCustomHeaders` | `http_header` | (empty) | settable | Custom HTTP headers for crawler |
+| `katanaCustomHeaders` | `http_header` | `["User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM` | settable | Custom HTTP headers for crawler |
 | `katanaDepth` | 1–10 depth | `2` | settable | How many links deep the crawl goes from each seed URL. In stealth mode this is forced to `1`. |
 | `katanaDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `projectdiscovery/katana:latest` | settable | The container image spawned for katana. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `katanaEnabled` | true / false | `true` | settable | Whether katana runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `katanaExcludePatterns` | `free_text` | (empty) | settable | Regex patterns to exclude from crawling |
+| `katanaExcludePatterns` | `free_text` | `["/_next/image","/_next/static","/_next/data","/__nextjs","/_nuxt/","/__nuxt","/` | settable | Regex patterns to exclude from crawling |
 | `katanaJsCrawl` | true / false | `true` | settable | Renders JavaScript with a headless browser, which finds routes a static crawl cannot and costs far more per page. In stealth mode this is forced to `false`. |
 | `katanaMaxUrls` | 1–1000000 count | `300000` | settable | The crawl stops after this many URLs, which is what bounds a crawl on a large site. In stealth mode this is forced to `50`. |
 | `katanaParallelism` | 1–50 threads | `8` | settable | How many katana operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
@@ -720,7 +720,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `masscanAiPortCatalogEnabled` | true / false | `true` | settable | Whether masscan runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `masscanBanners` | true / false | `false` | settable | Whether masscan grabs a service banner as well as recording the open port, which turns a SYN scan into a connecting one. |
 | `masscanCustomPorts` | `free_text` | (empty) | settable | Overrides Top Ports if set. Use ranges: 8080-8090 |
-| `masscanEnabled` | true / false | `true` | settable | Whether masscan runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
+| `masscanEnabled` | true / false | `false` | settable | Whether masscan runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `masscanExcludeTargets` | `free_text` | (empty) | settable | Comma-separated targets to exclude |
 | `masscanRate` | 1–100000 rps | `1000` | settable | Packets per second masscan sends. Masscan is the fastest port scanner here and the one most likely to be noticed; the engagement ceiling caps it at scan start. Capped to the engagement rate ceiling at scan start. |
 | `masscanRetries` | 0–10 count | `1` | settable | How many times masscan retries a failed request before giving up on it. |
