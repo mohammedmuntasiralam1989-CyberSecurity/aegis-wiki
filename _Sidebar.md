@@ -95,6 +95,7 @@
 **Reference & Help**
 
 - [Project Settings Reference](Project-Settings-Reference)
+  - [Project Settings Registry](Project-Settings-Registry)
 - [Memory Management](Memory-Management)
 - [XBOW Validation Benchmark](XBOW-Validation-Benchmark)
 - [Troubleshooting](Troubleshooting)
