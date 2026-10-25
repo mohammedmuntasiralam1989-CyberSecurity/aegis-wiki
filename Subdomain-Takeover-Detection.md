@@ -138,6 +138,8 @@ BadDNS ships 11 modules; 10 are CLI-addressable (MTA-STS is excluded because the
 | `references` | `cname` | HTML links pointing to hijackable domains |
 | `zonetransfer` | `dns` | AXFR zone-transfer attempts (slow) |
 
+> **Wildcard DNS and the names checked here.** BadDNS's `wildcard` module audits the wildcard record itself. The names Subjack, Nuclei and BadDNS check come from recon, where RedAmon's wildcard control has already dropped every name that answers only through its zone's wildcard (see [Running Reconnaissance > GROUP 1](Running-Reconnaissance#group-1-domain-discovery--whois--urlscan-parallel)), so a takeover candidate under a wildcard zone is a name with a record of its own.
+
 Default enabled subset: **cname, ns, mx, txt, spf**. `nsec` and `zonetransfer` are opt-in because they can be slow on large targets. Unknown module strings are silently filtered at command-build time to prevent argparse-level baddns failures.
 
 **Nameservers:** `BADDNS_NAMESERVERS` is an optional comma-separated resolver list passed to baddns via `-n`. Empty = system resolvers.

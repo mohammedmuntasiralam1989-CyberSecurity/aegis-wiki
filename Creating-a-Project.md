@@ -307,7 +307,7 @@ Domain Discovery (root — always on)
 
 Groups all passive and active discovery tools in a single section with three sub-panels:
 
-- **Subdomain Discovery** — passive sources (crt.sh, HackerTarget, Subfinder, Amass, Knockpy Recon) and active discovery (Knockpy Bruteforce Mode, Amass Active/Brute), plus DNS settings (WHOIS/DNS max retries)
+- **Subdomain Discovery** — passive sources (crt.sh, HackerTarget, Subfinder, Amass, Knockpy Recon) and active discovery (Knockpy Bruteforce Mode, Amass Active/Brute), plus DNS settings (WHOIS/DNS max retries) and Puredns wildcard filtering. If Puredns is off, or fails (the report then lists it under Coverage Limitations), RedAmon's own wildcard control still drops names that answer only through wildcard DNS, as long as DNS Resolution is on. See [Running Reconnaissance > GROUP 1](Running-Reconnaissance#group-1-domain-discovery--whois--urlscan-parallel)
 - **Shodan OSINT Enrichment** — passive internet-wide reconnaissance using the Shodan REST API. Four toggles: Host Lookup, Reverse DNS, Domain DNS, and Passive CVEs. Requires a Shodan API key in Global Settings. Falls back to the free InternetDB API when the paid API returns 403
 - **URLScan.io Enrichment** — passive enrichment using URLScan.io historical scan data. Discovers subdomains, IPs, TLS metadata, server technologies, and external domains. Configurable max results (default: 500). Optional API key for higher rate limits
 

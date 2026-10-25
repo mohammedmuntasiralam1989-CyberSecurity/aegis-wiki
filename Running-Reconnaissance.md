@@ -92,7 +92,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | Settings Tab | Phase | Tools | Type | Execution |
 |:-----:|-------|-------|:----:|-----------|
 | **Discovery & OSINT** | **Subdomain Discovery** | crt.sh, HackerTarget, Subfinder, Amass, Knockpy | Passive* | 5 tools parallel |
-| | **Wildcard Filtering** | Puredns | Active | Sequential |
+| | **Wildcard Filtering** | Puredns, then RedAmon's wildcard control | Active | Sequential |
 | | **WHOIS + URLScan** | python-whois, URLScan.io API | Passive | Parallel |
 | | **DNS Resolution** | dnspython | Passive | 20 parallel workers |
 | | **OSINT Enrichment** | Shodan / InternetDB | Passive | Parallel with port scan |
@@ -157,6 +157,15 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 - **DNS Resolution** — A, AAAA, MX, NS, TXT, CNAME, SOA records for every discovered subdomain (20 parallel workers)
 
 **Output:** Domain, Subdomain, IP, and DNSRecord nodes in the graph.
+
+> **Wildcard DNS.** A domain with wildcard DNS (`*.example.com`) answers every name, so a guessed name "exists". Puredns validates the merged list and drops wildcard answers. When it was meant to run and could not (no resolver list, no output, a timeout, an error), the report's **Coverage Limitations** shows a `puredns` line; switched off (or by Stealth Mode), it records nothing. Either way RedAmon's own **wildcard control** runs after DNS resolution:
+> - It resolves up to three random names under each zone: the scan root, and any deeper parent with five or more discovered names. If they resolve, the zone is a wildcard zone.
+> - A name whose addresses are all the wildcard's is dropped: it becomes no Subdomain and is never scanned. A name a passive source saw (a CT log, passive DNS) that has a CNAME of its own is kept: it is a real record behind the same CDN or load balancer. A brute-forced name never gets that exception.
+> - Names added after puredns go through the same check: certificate SANs, tlsx, JS Recon and Uncover. tlsx links no Subdomain to a certificate name the check dropped.
+> - The zone node records the answer: `is_wildcard_zone` and `wildcard_ips` on the Domain, or on the Subdomain of a deeper zone.
+> - Limits: at most 50 zones per run, lookups paced to the RoE rate ceiling, never a zone the RoE excludes. A lookup that fails drops nothing; that, and the zone cap, are a `wildcard_control` line in Coverage Limitations.
+>
+> With **DNS Resolution** off the control cannot run: discovered names are stored with status `unverified` (never counted as resolved), and Coverage Limitations says the names were not checked for wildcard DNS unless puredns checked them.
 
 > If a specific `subdomainList` is configured, the pipeline skips active discovery and only resolves those subdomains (WHOIS + URLScan still run in parallel).
 > In **IP mode**, this group is replaced by reverse DNS lookups and IP WHOIS — see above.
