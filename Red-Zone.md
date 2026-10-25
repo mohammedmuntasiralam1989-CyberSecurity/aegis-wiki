@@ -136,7 +136,7 @@ Just below the toolbar, five tabs let you switch views:
 | Tab | Icon | Description |
 |-----|------|-------------|
 | **Graph Map** | Waypoints | The interactive graph visualization (default) |
-| **Data Table** | (varies) | Dropdown tab exposing 20 presets: 3 base views (Node Inspector, All Nodes, JS Recon) + 17 Red Zone finding tables (incl. AI Surface, AI Risk, Web Cache Poisoning, and Supply-Chain SCA). See [Data Table](#data-table) below. |
+| **Data Table** | (varies) | Dropdown tab listing the base views (Node Inspector, All Nodes, Muted Nodes, JS Recon) and the Red Zone finding tables (incl. AI Surface, AI Risk, Web Cache Poisoning, and Supply-Chain SCA). See [Data Table](#data-table) below. |
 | **Reverse Shell** | Terminal | Manage agent-opened sessions (meterpreter, netcat, reverse/bind shells, listeners — formerly "Remote Shells") |
 | **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to the Kali sandbox container via xterm.js |
 | **RoE** | Shield | The engagement's limits and record, with **Upload RoE**, **Replace RoE**, **Remove** and the document download. See [Rules of Engagement](Rules-of-Engagement#the-engagement-panel) |
@@ -439,7 +439,7 @@ During active reconnaissance, the graph **auto-refreshes every 5 seconds** to sh
 <!-- Screenshot: 08-data-table.png — Data table view showing rows of nodes with columns for type, name, and properties, plus the search bar and export button -->
 ![Data Table](images/08-data-table.png)
 
-The **Data Table** tab opens a dropdown with 20 presets: 3 base views plus 17 Red Zone finding tables. Every preset shares the same shell: per-table search, refresh, and three export buttons (**XLSX**, **JSON**, **MD**) in the header; paginated scroll body. The active search filter applies to exports - only matching rows are written.
+The **Data Table** tab opens a dropdown with the base views (Node Inspector, All Nodes, Muted Nodes, JS Recon) and the Red Zone finding tables. Recon Delta, Scans, Priority Board and Mute Rules are top-level tabs of their own, not dropdown entries. Every node table shares the same shell: per-table search, refresh, and three export buttons (**XLSX**, **JSON**, **MD**) in the header; paginated scroll body. The active search filter applies to exports - only matching rows are written.
 
 > **Default preset:** **Node Inspector** is selected the first time you open the Data Table tab — it's the most common entry point for one-type-at-a-time exploration. You can switch to any other preset from the dropdown; your last-selected preset is not yet persisted across reloads.
 
@@ -451,9 +451,11 @@ The **Data Table** tab opens a dropdown with 20 presets: 3 base views plus 17 Re
 | 2 | **All Nodes** | Table2 | Flat list of every node in the graph. Row-expand shows all node properties. Filtered by node type via the bottom-bar legend. |
 | 3 | **JS Recon** | Code | Full JS reconnaissance dataset with sub-tabs: Secrets, Endpoints, Dependencies, Source Maps, Security, Attack Surface. |
 
+**Muted Nodes** (EyeOff icon), between All Nodes and JS Recon in the menu, lists the findings you muted, with its own columns and export; see [Muted Nodes](Muted-Nodes).
+
 ### Node ID and Mute columns
 
-Every node table — the three base views above and the Red Zone finding tables below — carries two extra columns:
+Every node table — Node Inspector, All Nodes and JS Recon above, and the Red Zone finding tables below — carries two extra columns:
 
 | Column | Where | What it does |
 |---|---|---|
