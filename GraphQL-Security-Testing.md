@@ -322,5 +322,5 @@ See [Recon Pipeline Workflow — Partial Recon](Recon-Pipeline-Workflow#partial-
 
 - [Project Settings Reference — GraphQL Security Testing](Project-Settings-Reference#graphql-security-testing) — full parameter tables
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow) — pipeline diagram showing GraphQL in the Vuln Scanning stage
-- [Running Reconnaissance](Running-Reconnaissance#group-6-phase-a-nuclei--graphql-security-parallel) — execution model
+- [Running Reconnaissance](Running-Reconnaissance#group-6-phase-a-nuclei--graphql-security--subdomain-takeover--vhost--sni--web-cache-poisoning-parallel) — execution model
 - [Rules of Engagement](Rules-of-Engagement) — host exclusion rules applied before probes fire

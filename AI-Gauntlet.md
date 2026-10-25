@@ -68,7 +68,6 @@ third-party API.
 - [Is this safe to run?](#is-this-safe-to-run)
 - [Troubleshooting](#troubleshooting)
 - [See also](#see-also)
-- [Screenshots to capture](#screenshots-to-capture)
 
 ---
 

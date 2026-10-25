@@ -25,7 +25,7 @@ RedAmon uses **agent skills** to guide the AI agent through specific exploitatio
    - [Server-Side Request Forgery (SSRF)](#server-side-request-forgery-ssrf)
    - [Remote Code Execution (RCE)](#remote-code-execution-rce)
    - [Insecure Deserialization](#insecure-deserialization)
-   - [Path Traversal / LFI / RFI](#path-traversal-lfi-rfi)
+   - [Path Traversal / LFI / RFI](#path-traversal--lfi--rfi)
    - [Hydra Credential Testing](#hydra-credential-testing)
    - [Social Engineering Simulation](#social-engineering-simulation)
    - [Availability Testing](#availability-testing)

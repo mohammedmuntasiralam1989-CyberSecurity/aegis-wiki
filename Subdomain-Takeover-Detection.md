@@ -430,6 +430,6 @@ See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-r
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow) -- pipeline diagram
 - [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline) -- the takeover AI classifier that separates real unclaimed pages from WAF block pages
 - [TypeSafe Jev](TypeSafe-Jev#takeover-classifier) -- running that classifier on the Jev decision model instead of the LLM
-- [Running Reconnaissance](Running-Reconnaissance#group-6-phase-a-nuclei--graphql-security-parallel) -- execution model
+- [Running Reconnaissance](Running-Reconnaissance#group-6-phase-a-nuclei--graphql-security--subdomain-takeover--vhost--sni--web-cache-poisoning-parallel) -- execution model
 - [GraphQL Security Testing](GraphQL-Security-Testing) -- sibling GROUP 6 Phase A scanner
 - [Rules of Engagement](Rules-of-Engagement) -- host exclusion rules applied before probes fire

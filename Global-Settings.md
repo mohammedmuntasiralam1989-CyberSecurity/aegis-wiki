@@ -491,9 +491,9 @@ The whole "which resource fits this query" decision is made **by the model readi
 
 When **zero resources are enabled**, the entry is removed from the tool registry entirely, so the agent does not see a tool that promises a capability it cannot deliver.
 
-### Tunables (per-project)
+### Tunables
 
-The agentic-crawl loop and the cache layer expose four knobs in the project's [Project Settings](Project-Settings-Reference#agent-settings) under the agent block (`TRADECRAFT_*`):
+The agentic-crawl loop and the cache layer have four knobs (`TRADECRAFT_*`). They are agent defaults in `DEFAULT_AGENT_SETTINGS` (`agentic/project_settings.py`), not fields of the project form:
 
 | Setting | Default | What it caps |
 |---------|---------|--------------|

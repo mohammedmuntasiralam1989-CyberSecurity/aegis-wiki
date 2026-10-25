@@ -130,7 +130,7 @@ The Files tab is a familiar file-manager surface, scoped to the project workspac
 | **Lock badges** | The four default folders show a Lock badge so the protected-status is obvious before you try to rename or delete. |
 | **New Folder** | Creates a subdirectory in the current path. Parent directories auto-create if missing. |
 
-The Files tab auto-refreshes every 5 seconds while open. Refresh is **paused** while you have a preview open, so you don't get flicker on a file you're reading. Switching projects (via the [project selector](Creating-a-Project#switching-between-projects)) resets the drawer state — preview, selection, filter, and current path all clear, so you never see project A's SHA-256 leak into project B's view.
+The Files tab auto-refreshes every 5 seconds while open. Refresh is **paused** while you have a preview open, so you don't get flicker on a file you're reading. Switching projects (via the [project selector](Red-Zone#global-header)) resets the drawer state — preview, selection, filter, and current path all clear, so you never see project A's SHA-256 leak into project B's view.
 
 <!-- Screenshot placeholder: agent-workspace-preview.png — Files tab with a text file open in the inline preview pane on the right, syntax highlighted, and the properties popover visible showing size, mtime, mode, SHA-256, and (if applicable) symlink target. -->
 ![File preview and properties](images/agent-workspace-preview.png)

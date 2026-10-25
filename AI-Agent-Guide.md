@@ -290,7 +290,7 @@ The phishing attack path targets **human factors** rather than software vulnerab
 
 > The phishing path shares the same post-exploitation framework as CVE exploits — once a session opens, the agent transitions to post_exploitation with full Meterpreter interactive commands.
 
-> **Deep dive**: For the full payload matrix, all Metasploit fileformat modules, AV evasion techniques, SMTP configuration, troubleshooting, and example scenarios, see the **[Agent Skills > Social Engineering Simulation](Agent-Skills#phishing--social-engineering)** page.
+> **Deep dive**: For the full payload matrix, all Metasploit fileformat modules, AV evasion techniques, SMTP configuration, troubleshooting, and example scenarios, see the **[Agent Skills > Social Engineering Simulation](Agent-Skills#social-engineering-simulation)** page.
 
 #### Reverse Shells on the Same LAN (No Tunnel)
 

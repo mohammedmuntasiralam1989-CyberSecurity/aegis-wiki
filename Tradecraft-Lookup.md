@@ -371,7 +371,7 @@ If the agent has a stale conversation and tries to call a slug that no longer ex
 
 ## Configuration
 
-All knobs live under the project's [Project Settings](Project-Settings-Reference#agent-settings) → agent block, prefixed `TRADECRAFT_*`:
+All knobs are agent defaults in `DEFAULT_AGENT_SETTINGS` (`agentic/project_settings.py`), prefixed `TRADECRAFT_*`; the project form does not expose them:
 
 | Setting | Default | Effect |
 |---------|---------|--------|
