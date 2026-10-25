@@ -505,7 +505,7 @@ Every recon preset has an explicit decision recorded:
 | dns-email-security | leave default | DNS/email-only, not a web preset |
 | secret-miner | leave default | Pure JS analysis, no host discovery |
 
-The decision matrix above is enforced by a content test in `webapp/src/lib/recon-presets/vhost-sni.test.ts` — adding a new preset that doesn't make a deliberate decision will fail CI.
+The decision matrix above is enforced by a content test in `webapp/src/lib/recon-presets/vhost-sni.test.ts` — adding a new preset that doesn't make a deliberate decision fails that test, and with it the unit gate (`./redamon.sh test unit`).
 
 ---
 
