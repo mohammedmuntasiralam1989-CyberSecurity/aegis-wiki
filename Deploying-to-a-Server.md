@@ -51,7 +51,7 @@ RedAmon is heavy. Pick a size:
 
 > **Disk sizing.** The **fixed platform footprint** is **~70 GB without GVM** (OS ~9 GB + all built and pulled images ~44 GB after deduplicating shared Kali base layers + build cache ~15-20 GB) and **~95 GB with GVM** (its images plus the vulnerability-feed volumes/DB add ~20-25 GB and keep growing on feed updates). On top of that, plan for **~100 GB of free space for operational data** - the Neo4j attack graph, scan artifacts/outputs, Postgres, and container logs all grow as you use it. So: **200 GB without GVM, 250 GB with GVM**, each leaving about 100 GB free for operations. gp3-style volumes resize online, so you can start smaller and grow in place; set [`DOCKER_BUILD_CACHE_MAX_GB`](#resources--host-tuning) so the build cache can't slowly eat that headroom.
 
-> **8 GB RAM is a hard floor.** RedAmon refuses to start below it. If you must run on something smaller, you can override the check (see [Troubleshooting](#troubleshooting)), but expect it to be painful.
+> **RAM is checked at start.** RedAmon refuses to start when the memory Docker can use does not cover the minimum of every service the profile runs (the memory allocator's per-service floors): about 6.5 GB for the core stack and about 9.6 GB with GVM, at the default reserves. If you must run on something smaller, you can override the check (see [Troubleshooting](#troubleshooting)), but expect it to be painful.
 
 ### 2. A domain name (strongly recommended)
 
@@ -263,7 +263,7 @@ This is the full configuration surface, grouped exactly as it appears in `.env.e
 |---|---|---|
 | `SWAP_PCT` | `25` | Swapfile as a percentage of host RAM, created at **any** size. 25% is the threshold that unlocks the memory governor's higher burst factor, so leaving it on buys you headroom as well as OOM protection. `0` skips. |
 | `SWAP_SIZE_GB` | (unset) | Deprecated explicit override in GB. Blank uses `SWAP_PCT`. |
-| `REDAMON_SKIP_RAM_GATE` | `false` | `true` bypasses RedAmon's hard 8 GB RAM floor so it will boot on an undersized box. Risky; if you use it, keep `SWAP_SIZE_GB` on and expect heavy swapping. |
+| `REDAMON_SKIP_RAM_GATE` | `false` | `true` bypasses RedAmon's start-up memory check (the services' minimums) so it will boot on an undersized box. Risky; if you use it, keep `SWAP_SIZE_GB` on and expect heavy swapping. |
 | `REDAMON_BUILD_PARALLEL` | *(empty)* | Caps how many container images build concurrently. Blank lets RedAmon auto-size from the host's CPU/RAM. Lower it (e.g. `1` or `2`) if the build itself runs out of memory. |
 | `DOCKER_DNS` | *(empty)* | Comma-separated resolvers (e.g. `8.8.8.8,8.8.4.4`) merged into `/etc/docker/daemon.json`. Set this **only** if container DNS resolution is broken on your host; otherwise leave it blank. |
 | `DOCKER_BUILD_CACHE_MAX_GB` | *(empty)* | Ceiling (GB) for the Docker **BuildKit build cache**, applied as `builder.gc.defaultKeepStorage` in `/etc/docker/daemon.json` so the daemon auto-garbage-collects the cache to that size. `install`/`update` already drop the cache each build orphans (a plain `docker builder prune -f` after every successful build, so incremental rebuilds stay fast), which bounds the growth RedAmon itself causes. This ceiling is the second line of defence, covering cache the daemon accumulates outside those builds. Set e.g. `30` to bound the total without slowing rebuilds (the cap only evicts the least-useful layers). Blank leaves Docker's default GC. Changing it triggers a one-time `docker restart` during bootstrap. |
