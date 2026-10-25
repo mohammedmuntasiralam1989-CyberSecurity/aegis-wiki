@@ -474,10 +474,11 @@ The module sends real HTTP traffic to the target, so it is treated as **active**
 
 ## Recon presets
 
-All 22 recon presets have an explicit decision recorded:
+Every recon preset has an explicit decision recorded:
 
 | Preset | VHost & SNI | Rationale |
 |--------|:---:|-----------|
+| ai-surface-recon | enabled | On with the preset's active vuln/security block |
 | api-security | enabled | API gateways often hide behind reverse proxies + SNI routing |
 | bug-bounty-deep | enabled | Bug-bounty staple — hidden vhosts are gold |
 | bug-bounty-quick | enabled (graph-only, no default wordlist) | Speed-tuned: only data-driven candidates |
@@ -498,6 +499,9 @@ All 22 recon presets have an explicit decision recorded:
 | osint-investigator | **explicit false** | "No active scanning" |
 | stealth-recon | **explicit false** | 2,380 probes would be catastrophically slow and noisy |
 | large-network | **explicit false** | Per-IP serial loop × thousands of IPs = days |
+| internal-network | **explicit false** | A per-IP serial loop is impractical across a subnet |
+| supply-chain-audit | **explicit false** | Not needed to answer the dependency question; no extra traffic |
+| web-cache-poisoning | **explicit false** | Host enumeration does not help prove a cache bug on the URLs already known |
 | dns-email-security | leave default | DNS/email-only, not a web preset |
 | secret-miner | leave default | Pure JS analysis, no host discovery |
 
@@ -572,7 +576,7 @@ The module ships with **282 tests across 11 files** (~4,000 lines, ~282/282 pass
 | `recon/tests/test_vhost_sni_fp_regression.py` | recon | false-positive regressions through the real probe: shared-edge templates, names DNS already points at the IP, the CDN-edge wordlist skip, the hidden-vhost vs routing-inconsistency naming |
 | `tests/test_vhost_sni_graph_integrity.py` | agent | the mixin's statements without Neo4j: no `RESOLVES_TO`, reachable findings, `vhost_hidden` false for a DNS-known name |
 | `recon/tests/test_vhost_sni_graph.py` | agent | 8 graph-mixin tests against real Neo4j (idempotency, multi-tenancy, defensive node creation) |
-| `webapp/src/lib/recon-presets/vhost-sni.test.ts` | webapp | 34 Zod-schema, RECON_PARAMETER_CATALOG, and per-preset content tests (covers all 22 presets) |
+| `webapp/src/lib/recon-presets/vhost-sni.test.ts` | webapp | Zod-schema, RECON_PARAMETER_CATALOG, and per-preset content tests (every registered preset must have a decision) |
 | `webapp/src/components/projects/ProjectForm/vhostSniWiring.test.ts` | webapp | 16 workflow-definition + nodeMapping + tooltip wiring tests |
 | `webapp/src/lib/report/vhostSniReport.test.ts` | webapp | 17 report-data type-shape + risk-score-formula + reportTemplate.ts structure tests |
 | `webapp/src/lib/vhostSniPrisma.test.ts` | webapp | 4 real Prisma round-trip tests against PostgreSQL (defaults, write-then-read, large text column, snake_case mapping) |

@@ -53,7 +53,7 @@ The upload stays available after the project exists, here and on the **RoE** tab
 
 ### Tab 2: Recon Preset
 
-Instead of configuring each recon tab manually, click the **Recon Preset** tab (lightning bolt icon) to open the preset drawer. Choose from **21 built-in presets** covering common scenarios (bug bounty, stealth recon, API audit, etc.), load a previously saved preset, or generate one with AI.
+Instead of configuring each recon tab manually, click the **Recon Preset** tab (lightning bolt icon) to open the preset drawer. Choose from the **built-in presets** covering common scenarios (bug bounty, stealth recon, API audit, etc.), load a previously saved preset, or generate one with AI.
 
 Clicking "Select" applies the preset's parameters across all recon tabs. Target fields (domain, subdomains, IPs) are preserved -- only recon tool settings are changed.
 

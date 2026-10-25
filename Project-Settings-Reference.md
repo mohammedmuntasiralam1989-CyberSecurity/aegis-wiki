@@ -15,7 +15,7 @@ The gap between the two numbers is not a restriction on you: it is row identity,
 
 > **Defaults:** Sensible defaults are loaded automatically from the server when creating a new project. You only need to fill in the required fields (project name and target domain — or target IPs in IP mode) and adjust what you want.
 
-> **Recon Presets:** Instead of configuring the parameters below individually, you can apply a **Recon Preset** that sets all recon parameters at once. See [Recon Presets](Recon-Presets) for the full list of 21 built-in presets and how to create your own.
+> **Recon Presets:** Instead of configuring the parameters below individually, you can apply a **Recon Preset** that sets all recon parameters at once. See [Recon Presets](Recon-Presets) for the full list of built-in presets and how to create your own.
 
 ---
 

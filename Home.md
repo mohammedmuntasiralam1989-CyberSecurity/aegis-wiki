@@ -28,7 +28,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Deploying to a Server](Deploying-to-a-Server) | Put a full instance on a public Linux server (EC2, DigitalOcean, Hetzner) over HTTPS with one command |
 | [User Management](User-Management) | Creating users, switching between users, deleting users |
 | [Creating a Project](Creating-a-Project) | Setting up a target (single domain, IP/CIDR, or a Domain batch of many hostnames grouped into scope groups by registrable domain, wildcards at any depth), configuring scan modules, the 16-tab project form |
-| [Recon Presets](Recon-Presets) | 21 built-in presets, user-saved presets, AI-generated presets -- configure 328+ parameters in one click |
+| [Recon Presets](Recon-Presets) | Built-in presets, user-saved presets, AI-generated presets -- configure 328+ parameters in one click |
 | [Global Settings](Global-Settings) | LLM providers, the model each AI feature runs on ([Models by feature](Global-Settings#models-by-feature)), tool API keys (Tavily, Shodan, SerpAPI), agent skill management |
 
 ### Core Workflow
@@ -158,6 +158,6 @@ RedAmon is an open-source, self-hosted AI penetration testing framework that map
 - **proxy_brain** -- the agent's code-native web-hacking tool over the captured corpus: it writes Python against the `redamon` SDK (search / replay / fuzz / decode / JWT forge / race), and can drive a real browser to confirm DOM-based XSS and other post-JavaScript bugs
 - **Attack Surface Graph** -- Neo4j knowledge graph with 22 node types + EvoGraph evolutionary attack chain tracking
 - **Scan Timeline** -- version history for the recon graph: keep each scan as an immutable snapshot, view or activate any past version, diff two scans field-by-field with Recon Delta (new/removed/changed/relationships/security lenses/graph overlay), and schedule scans to run automatically
-- **Recon Presets** -- 21 built-in reconnaissance configurations plus AI-generated custom presets for instant project setup
+- **Recon Presets** -- built-in reconnaissance configurations plus AI-generated custom presets for instant project setup
 - **245+ Project Settings** — fine-grained control over every tool and behavior
 - **400+ AI Models** — support for 12 providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, Bedrock, OpenAI-Compatible) plus local models via Ollama, and a model of your choice for each AI feature ([Models by feature](Global-Settings#models-by-feature))

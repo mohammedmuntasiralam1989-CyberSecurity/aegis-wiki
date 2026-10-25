@@ -6,7 +6,7 @@
 
 RedAmon has two preset systems that let you skip manual configuration:
 
-1. **Built-in Recon Presets** -- 21 curated recon pipeline configurations covering common scenarios from quick bug bounty scans to full-scale network audits. These configure only recon tool parameters (328+ settings across the Recon Pipeline tabs)
+1. **Built-in Recon Presets** -- curated recon pipeline configurations covering common scenarios from quick bug bounty scans to full-scale network audits. These configure only recon tool parameters (328+ settings across the Recon Pipeline tabs)
 2. **My Project Presets** -- save your entire project configuration (recon pipeline, agent behavior, tool matrix, agent skills, CypherFix, and all other settings) as a reusable preset, then load it on any future project. Includes AI-generated presets via natural language
 
 ---
@@ -24,7 +24,7 @@ RedAmon has two preset systems that let you skip manual configuration:
 
 ## Built-in Presets
 
-The built-in library contains **21 presets** organized as a card grid. Each card shows an icon, name, and short description. Click a card to see the full description with detailed sections explaining the goal, target audience, what the preset enables/disables, and how it works.
+The built-in library is a card grid, one card per preset in the [reference table](#built-in-preset-reference) below. Each card shows an icon, name, and short description. Click a card to see the full description with detailed sections explaining the goal, target audience, what the preset enables/disables, and how it works.
 
 <!-- Screenshot: recon-preset-builtin.png -- The built-in presets drawer showing preset cards with icons, names, and short descriptions -->
 ![Built-in Presets](images/recon-preset-builtin.png)
@@ -51,21 +51,26 @@ The built-in library contains **21 presets** organized as a card grid. Each card
 | 4 | **Bug Bounty - Quick Wins** | Fast, lightweight scan for low-hanging fruit. Get actionable results in under 15 minutes |
 | 5 | **Bug Bounty - Deep Dive** | Thorough single-target assessment. Deep crawling, JS analysis, all Nuclei severities, balanced to avoid IP bans |
 | 6 | **API Security Audit** | Focused on REST/GraphQL API surface. Kiterunner, OpenAPI auto-discovery, Arjun, ffuf with API extensions, Nuclei API tags |
-| 7 | **Infrastructure Mapper** | Network perimeter mapping. Full port scanning, service detection, banner grabbing, Shodan enrichment, CVE lookup |
-| 8 | **OSINT Investigator** | Maximum passive intelligence from all 10 OSINT providers, archives, and public databases. No active scanning |
-| 9 | **Web App Pentester** | Web application focused. Aggressive crawling, directory fuzzing with recursion, parameter discovery, Nuclei DAST with all severities |
-| 10 | **JS Secret Miner** | Deep JS analysis pipeline. Maximize JS file discovery, extract secrets, endpoints, and source maps |
-| 11 | **Subdomain Takeover Hunter** | Maximize subdomain discovery and detect takeover opportunities. All subdomain tools at high limits, httpx CNAME probing, Nuclei takeover templates |
-| 12 | **Stealth Recon** | Minimal detection footprint. Passive tools preferred, extremely low rate limits on active probes |
-| 13 | **CVE Hunter** | Find known CVEs through port scanning, service detection, Nuclei templates, and passive CVE sources |
-| 14 | **Red Team Operator** | Balanced stealth with targeted active validation. Connect scan, throttled probes, critical-only Nuclei, full OSINT enrichment |
-| 15 | **Directory & Content Discovery** | Maximize hidden content discovery. ffuf with deep recursion, Kiterunner for API routes, deep crawling, GAU historical URLs |
-| 16 | **Cloud & External Exposure** | Cloud-focused security assessment. OSINT providers for cloud-exposed services, TLS probes, security checks for cloud misconfigs |
-| 17 | **Compliance & Header Audit** | Security posture validation. httpx with all header probes, TLS analysis, SPF/DMARC/DNSSEC checks, Nuclei misconfig scanning |
-| 18 | **Secret & Credential Hunter** | Go beyond JS -- find secrets everywhere. Deep JS analysis, GAU for historical files, ffuf with sensitive extensions, Nuclei exposure/token detection |
-| 19 | **Parameter & Injection Surface** | Maximize parameter discovery for injection testing. Arjun all methods, ParamSpider, GAU, Katana paramsOnly, Nuclei DAST with injection tags |
-| 20 | **DNS & Email Security** | DNS infrastructure and email security audit. Full subdomain enumeration, WHOIS, SPF/DMARC/DNSSEC checks, zone transfer detection, SMTP open relay testing |
-| 21 | **Network Perimeter - Large Scale** | Large-scale network scanning. Masscan at 10k pps, Naabu verification, Nmap service detection, banner grabbing, Shodan + Censys enrichment |
+| 7 | **GraphQL Recon** | Laser-focused on GraphQL endpoints. Native scanner + graphql-cop (12 checks), JsRecon for JS-extracted endpoints, introspection + mutation + DoS probes |
+| 8 | **Infrastructure Mapper** | Network perimeter mapping. Full port scanning, service detection, banner grabbing, Shodan enrichment, CVE lookup |
+| 9 | **OSINT Investigator** | Maximum passive intelligence from all 10 OSINT providers, archives, and public databases. No active scanning |
+| 10 | **Web App Pentester** | Web application focused. Aggressive crawling, directory fuzzing with recursion, parameter discovery, Nuclei DAST with all severities |
+| 11 | **JS Secret Miner** | Deep JS analysis pipeline. Maximize JS file discovery, extract secrets, endpoints, and source maps |
+| 12 | **Subdomain Takeover Hunter** | Maximize subdomain discovery and detect takeover opportunities. All subdomain tools at high limits, httpx CNAME probing, Nuclei takeover templates |
+| 13 | **Stealth Recon** | Minimal detection footprint. Passive tools preferred, extremely low rate limits on active probes |
+| 14 | **CVE Hunter** | Find known CVEs through port scanning, service detection, Nuclei templates, and passive CVE sources |
+| 15 | **Red Team Operator** | Balanced stealth with targeted active validation. Connect scan, throttled probes, critical-only Nuclei, full OSINT enrichment |
+| 16 | **Directory & Content Discovery** | Maximize hidden content discovery. ffuf with deep recursion, Kiterunner for API routes, deep crawling, GAU historical URLs |
+| 17 | **Cloud & External Exposure** | Cloud-focused security assessment. OSINT providers for cloud-exposed services, TLS probes, security checks for cloud misconfigs |
+| 18 | **Compliance & Header Audit** | Security posture validation. httpx with all header probes, TLS analysis, SPF/DMARC/DNSSEC checks, Nuclei misconfig scanning |
+| 19 | **Secret & Credential Hunter** | Go beyond JS -- find secrets everywhere. Deep JS analysis, GAU for historical files, ffuf with sensitive extensions, Nuclei exposure/token detection |
+| 20 | **Parameter & Injection Surface** | Maximize parameter discovery for injection testing. Arjun all methods, ParamSpider, GAU, Katana paramsOnly, Nuclei DAST with injection tags |
+| 21 | **DNS & Email Security** | DNS infrastructure and email security audit. Full subdomain enumeration, WHOIS, SPF/DMARC/DNSSEC checks, zone transfer detection, SMTP open relay testing |
+| 22 | **Network Perimeter - Large Scale** | Large-scale network scanning. Masscan at 10k pps, Naabu verification, Nmap service detection, banner grabbing, Shodan + Censys enrichment |
+| 23 | **Internal Network & Active Directory** | Local/private network reconnaissance (RFC1918, Active Directory). Port scan tuned to AD and internal service ports (SMB/LDAP/Kerberos/RDP/WinRM/DB), Nmap NSE service + script scan, banner grabbing. Public OSINT and subdomain enumeration are off because they return nothing for private IPs |
+| 24 | **AI / LLM Surface Recon** | Full pipeline with every AI/LLM/MCP signal turned on, plus the active AI Surface Recon module at full coverage. Maps the entire AI attack surface |
+| 25 | **Web Cache Poisoning** | Laser-focused on web cache poisoning and deception. WCVS breadth sweep + native 5-phase confirmation (reflected + non-reflective differential), framework packs (Next.js/Nuxt/Remix), behavioral silent-cache detection |
+| 26 | **Supply Chain Audit** | Laser-focused on malicious and vulnerable dependencies. Black-box harvest of the package set the target actually serves (source maps, imports, detected technologies), verdicted against the offline OSV database. No manifest needed, no extra traffic |
 
 
 **OpenAPI import in the built-in presets.** OpenAPI is on by default with
