@@ -131,11 +131,13 @@ The **Other Scans** modal provides three standalone scan modules, each independe
 
 ## View Tabs
 
-Just below the toolbar, five tabs let you switch views:
+Just below the toolbar, a strip of tabs switches views:
 
 | Tab | Icon | Description |
 |-----|------|-------------|
 | **Graph Map** | Waypoints | The interactive graph visualization (default) |
+| **Priority Board** | ListOrdered | Every finding ranked by triage tier and score; see [Priority Board](Priority-Board) |
+| **Mute Rules** | SlidersHorizontal | The project's mute rules, with a pill while they are armed for new scans; see [Mute Rules](Mute-Rules) |
 | **Data Table** | (varies) | Dropdown tab listing the base views (Node Inspector, All Nodes, Muted Nodes, JS Recon) and the Red Zone finding tables (incl. AI Surface, AI Risk, Web Cache Poisoning, and Supply-Chain SCA). See [Data Table](#data-table) below. |
 | **Reverse Shell** | Terminal | Manage agent-opened sessions (meterpreter, netcat, reverse/bind shells, listeners — formerly "Remote Shells") |
 | **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to the Kali sandbox container via xterm.js |
