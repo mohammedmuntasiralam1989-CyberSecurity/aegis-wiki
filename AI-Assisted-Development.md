@@ -26,7 +26,7 @@ RedAmon ships two structured prompts in [`docs/readmes/coding_agent_prompts/`](.
 
 **Use when:** You're adding a tool the AI pentesting agent can use during interactive chat sessions — security scanners (Nmap, Nuclei, Nikto), exploitation frameworks (Metasploit), brute-force tools (Hydra), code execution environments, external OSINT APIs (Shodan, Tavily, SerpAPI), or any CLI/API tool the agent should invoke autonomously during a pentest.
 
-**Why it's complex:** A single agentic tool touches up to **15+ files** across 5 layers of the stack — backend Python (tool registry, phase map, dangerous tools, stealth rules, RoE categories, executor dispatch, orchestrator key lifecycle, progress streaming), MCP servers, Kali Dockerfile, frontend (Tool Matrix, chat drawer, Global Settings, API routes), Prisma schema, and Docker Compose. Miss one file and the integration breaks at runtime. The prompt covers every single one — see the full file-by-file breakdown inside [`PROMPT.ADD_AGENTIC_TOOL.md`](../docs/docs/readmes/coding_agent_prompts/PROMPT.ADD_AGENTIC_TOOL.md).
+**Why it's complex:** A single agentic tool touches up to **15+ files** across 5 layers of the stack — backend Python (tool registry, phase map, dangerous tools, stealth rules, RoE categories, executor dispatch, orchestrator key lifecycle, progress streaming), MCP servers, Kali Dockerfile, frontend (Tool Matrix, chat drawer, Global Settings, API routes), Prisma schema, and Docker Compose. Miss one file and the integration breaks at runtime. The prompt covers every single one — see the full file-by-file breakdown inside [`PROMPT.ADD_AGENTIC_TOOL.md`](../docs/readmes/coding_agent_prompts/PROMPT.ADD_AGENTIC_TOOL.md).
 
 **What it covers:**
 

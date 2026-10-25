@@ -50,7 +50,7 @@ The same target environment is used for both -- only the prompt and the win cond
 2. Full recon pipeline executed and stored in the graph database
 3. RedAmon agent configured with the target project
 
-The full target overview, recon data, and all prompts are in [REDAMON.HACKLAB.md](../docs/readmes/REDAMON.HACKLAB.md).
+The target overview is the [service map](#target-service-map) above, and the prompts are in [Scenario 1](#scenario-1----hacklab-prompts) below.
 
 ---
 

@@ -149,4 +149,4 @@ The CSS selector does not match anything on the page. The page may:
 
 ## Technical Reference
 
-For full technical documentation including architecture diagrams, Docker setup, and implementation details, see [README.PLAYWRIGHT.md](../docs/readmes/README.PLAYWRIGHT.md).
+The Playwright MCP server's technical reference is the [Playwright Server section of README.MCP.md](../docs/readmes/README.MCP.md#playwright-server-port-8005); its code is `mcp/servers/playwright_server.py`.
