@@ -79,9 +79,6 @@ This means you can:
 - See the full history of attempts against any part of your attack surface
 - Trace from a **credential** finding back to the exact step and tool that discovered it
 
-<!-- Screenshot: evograph-bridges.png — Diagram showing bridge relationships between EvoGraph nodes (brown) and recon graph nodes (blue), with dashed lines for bridges and solid lines for intra-graph relationships -->
-![Bridge Relationships](images/evograph-bridges.png)
-
 ---
 
 ## Cross-Session Learning

@@ -38,9 +38,6 @@ You'll see three areas:
 2. **Quick add** — 33 prefilled preset cards in a scrollable grid.
 3. **Saved plugins table** — empty until you save your first plugin.
 
-<!-- Screenshot: mcp-tool-plugins-overview.png — The full MCP Tool Plugins tab with header, Quick add grid, and empty saved-plugins state -->
-![MCP Tool Plugins tab overview](images/mcp-tool-plugins-overview.png)
-
 ---
 
 ## Quick add — the easy path

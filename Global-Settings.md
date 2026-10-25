@@ -519,9 +519,6 @@ The model for the at-query-time "which page best answers this?" decision is not 
 
 Plug any **Model-Context-Protocol (MCP) server** into the agent as a *tool plugin* — Shodan, GitHub, Burp Suite, Censys, your own internal tools — without editing code, rebuilding containers, or running migrations. Every tool the plugin exposes auto-appears in every project's Tool Matrix with phase toggles.
 
-<!-- Screenshot: mcp-tool-plugins-tab.png — Global Settings page with the "MCP Tool Plugins" tab highlighted in the tab bar -->
-![MCP Tool Plugins tab in Global Settings](images/mcp-tool-plugins-tab.png)
-
 Two paths to add a plugin:
 
 - **Quick add** — pick from 39 prefilled preset cards (DeepWiki, GitHub, Hugging Face, Shodan, VirusTotal, Censys, mitmproxy, Burp Suite, …). Click → form opens prefilled with everything except your API key.
