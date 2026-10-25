@@ -71,7 +71,7 @@ RedAmon ships two structured prompts in [`docs/readmes/coding_agent_prompts/`](.
 
 **Key details the prompt enforces:**
 - Settings must be added in **all 4 layers** (Prisma → Python defaults → Python fetch mapping → Frontend) or it breaks
-- Graph nodes must reuse **existing labels** (17 node types) before creating new ones
+- Graph nodes must reuse **existing labels** (every label is declared in `graph_db/schema_keys.py`) before creating new ones
 - New graph schema changes must update **6 files** (schema doc, Cypher prompt, colors, sizes, filter dropdown, legend)
 - Results must be filtered against **RoE scope** before storage
 - All log lines must follow the `[symbol][ToolName] message` format

@@ -10,7 +10,7 @@ RedAmon uses a **Neo4j graph database** as the single source of truth for every 
 
 ## Node Types
 
-The graph contains **25 node types** organized into eight categories.
+The node types below are grouped into eight categories. Every node label, with the key a write dedupes on, is declared in `graph_db/schema_keys.py`; the agent's attack-chain nodes are described on the [EvoGraph](EvoGraph-Attack-Chain-Evolution) page.
 
 ### Infrastructure Nodes
 

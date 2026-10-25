@@ -112,7 +112,7 @@ Optional features an admin installs from the signed [RedAmon plugin catalog](htt
 | [proxy_brain](Proxy-Brain) | The agent's code-native web-hacking tool over the TrafficMind corpus: it writes Python against the `redamon` SDK to search, replay, fuzz, decode, forge and race the traffic — and drive a real browser for DOM-based bugs |
 | [Authenticated Session Recording](Authenticated-Session-Recording) | Give recon and the agent one logged-in identity per project, recorded by driving your own browser through the capture proxy or entered by hand, so the post-login surface is crawled and tested |
 | [Pentest Reports](Pentest-Reports) | Report generation, templates, export formats |
-| [Attack Surface Graph](Attack-Surface-Graph) | Neo4j graph schema -- 22 node types, 20+ relationships |
+| [Attack Surface Graph](Attack-Surface-Graph) | Neo4j graph schema -- node types by category, 20+ relationships |
 | [Surface Shaper](Surface-Shaper) | Define focused attack surfaces from the full graph using natural language and AI-generated Cypher queries |
 | [EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution) | Evolutive attack chain graph — 5 node types, bridge relationships, cross-session learning |
 | [Data Export & Import](Data-Export-and-Import) | Exporting projects, downloading scan data, Excel export |
@@ -156,7 +156,7 @@ RedAmon is an open-source, self-hosted AI penetration testing framework that map
 - **Web Cache Poisoning** -- active two-engine cache poisoning + deception scanner: the WCVS breadth sweep finds suspects across 10+ technique classes, then a RedAmon-native 5-phase confirmation engine re-proves each one with a safe baseline-poison-clean-persistence sequence using benign canaries and isolated cache buckets; reflected and non-reflective (differential) detection, confidence-scored findings written back as `cache_poisoning` Vulnerability nodes
 - **TrafficMind** -- AI-aware HTTP capture proxy that records all traffic from your recon tools and the AI agent, attributes each request to its source, and exposes the corpus to the operator and the agent
 - **proxy_brain** -- the agent's code-native web-hacking tool over the captured corpus: it writes Python against the `redamon` SDK (search / replay / fuzz / decode / JWT forge / race), and can drive a real browser to confirm DOM-based XSS and other post-JavaScript bugs
-- **Attack Surface Graph** -- Neo4j knowledge graph with 22 node types + EvoGraph evolutionary attack chain tracking
+- **Attack Surface Graph** -- Neo4j knowledge graph of the target's attack surface + EvoGraph evolutionary attack chain tracking
 - **Scan Timeline** -- version history for the recon graph: keep each scan as an immutable snapshot, view or activate any past version, diff two scans field-by-field with Recon Delta (new/removed/changed/relationships/security lenses/graph overlay), and schedule scans to run automatically
 - **Recon Presets** -- built-in reconnaissance configurations plus AI-generated custom presets for instant project setup
 - **245+ Project Settings** — fine-grained control over every tool and behavior
