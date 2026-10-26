@@ -57,6 +57,9 @@ That is a deliberate change from how this used to work, and the safety it replac
 
 Applied as `min(tool_rate, roeGlobalMaxRps)` to every rate field at scan start, including the ones whose own value means "unlimited" — those come *down* to the ceiling rather than being left alone.
 
+- **The ceiling wins over stealth mode.** Stealth sets some rates to fixed values (naabu 10, nuclei 5, httpx 2 requests per second); with a lower ceiling those come down to the ceiling too, because the cap is applied again after the stealth profile.
+- **It applies per process.** A tool that runs several processes at once multiplies it: FFuf runs up to its **Parallelism** setting in processes, Kiterunner up to its own **Parallelism**, and Arjun one per HTTP method it tests, each at the ceiling. Lower those settings too when the client's limit is a total.
+
 ### Never-touch hosts
 
 | Parameter | Default | Description |
@@ -77,6 +80,8 @@ Filtered in three places: expanded IPs, discovered subdomains, and the target do
 | `roeTimeWindowEndTime` | 18:00 | HH:MM. An end before the start reads as a window crossing midnight |
 
 The one limit that **refuses** a scan rather than slowing it: outside the window the orchestrator returns HTTP 403 and the scan does not start. A nightly job scheduled outside the window will not run.
+
+**Resume is checked too.** A scan paused inside the window cannot be resumed after it closes: the resume gets the same 403 as a start, and the scan stays paused until the window opens again (or you stop it). Pause freezes the scan's tool containers as well, so a paused scan sends nothing.
 
 ### What the agent may not do
 
@@ -258,7 +263,7 @@ Three independent layers, and the split matters: two of them enforce, one of the
 
 - **Excluded hosts** are filtered from expanded IPs, from discovered subdomains, and from the target domain itself
 - **Rate ceiling** rewrites every tool's rate at settings load, with a `[guardrail]` log line for each
-- **Time window** blocks a scan start outside the window (HTTP 403)
+- **Time window** blocks a scan start, and a resume, outside the window (HTTP 403)
 - **Scope check on named targets** applies to the [Secret Multiscanner](Secret-Multiscanner): every source's target is checked against the project's declared scope before the container is spawned. For a name-only target this is the only applicable check, so it composes with rather than replaces the internal-address egress guard
 
 ### Agent hard gate

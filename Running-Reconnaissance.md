@@ -85,6 +85,23 @@ one is stopping.
 Deleting a project stops its scans at once, without the grace, so nothing is
 written into the deleted project.
 
+### Pause and Resume
+
+**Pause** (and **Emergency Pause All**, which pauses the full recon and stops
+partial recons) freezes the scan **and every tool container it started**, so a
+paused scan sends no more traffic to the target: a Nuclei pass in progress is
+frozen too, not left to finish. Tools of other scans are not touched.
+
+**Resume** unfreezes the tools, then the scan. When the project has a
+[Rules of Engagement](Rules-of-Engagement) time window, Resume checks it first:
+outside the window the resume is **refused** with the same message a refused
+start gets, a notice says so, and the scan stays paused. If RedAmon cannot read
+the project's settings at that moment, the resume is refused too.
+
+A long pause can time out the connections a tool had open, so after a resume
+some hosts may be marked unreachable for the rest of the scan; the scan's
+coverage notes list them.
+
 ---
 
 ## Step 3: Watch the Graph Build
