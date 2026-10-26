@@ -241,6 +241,8 @@ Runs as **Phase 4.5** (after Resource Enumeration / JS Recon, before Vulnerabili
 | MITRE | CVE | MitreData, Capec | -- |
 | Security Checks | BaseURL, IP, Subdomain, Domain | Vulnerability | IP |
 
+The CVE Lookup writes its `Technology` → `CVE` → `MitreData` → `Capec` chain in domain and IP mode alike. In a domain scan it runs inside the parallel vulnerability fan-out, which hands its results back together with Nuclei's.
+
 ---
 
 ## Partial Recon

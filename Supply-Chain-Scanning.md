@@ -208,7 +208,7 @@ Each repository is scanned exactly as in GitHub repository mode (shallow clone i
 
 ## Layer L2: Supply-Chain Recon (pipeline)
 
-Against a **live target with no manifest**, L2 harvests the npm package set the target actually serves, verdicts it offline, and merges the same node types, anchored to the target's `BaseURL` nodes. It runs as **GROUP 5.5** of the recon pipeline, immediately after [JS Recon](JS-Reconnaissance) (whose downloaded JS and detected technologies it consumes), and is also runnable on its own as a partial-recon tool.
+Against a **live target with no manifest**, L2 harvests the npm package set the target actually serves, verdicts it offline, and merges the same node types, anchored to the target's `BaseURL` nodes. It runs as **GROUP 5.5** of the recon pipeline, in domain and IP mode alike, immediately after [JS Recon](JS-Reconnaissance) (whose downloaded JS and detected technologies it consumes), and is also runnable on its own as a partial-recon tool.
 
 The harvest is **pure parsing of data JS Recon already downloaded**; it makes no new network request. Sources:
 

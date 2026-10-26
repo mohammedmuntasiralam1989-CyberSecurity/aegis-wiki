@@ -245,14 +245,16 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 
 ### GROUP 2b: Uncover Target Expansion (before port scan)
 
-**Purpose:** Expand the target surface by querying up to 13 search engines via ProjectDiscovery's [uncover](https://github.com/projectdiscovery/uncover) tool. Runs before Shodan and port scanning so newly discovered assets are processed by all downstream modules.
+**Purpose:** Expand the target surface by querying up to 13 search engines via ProjectDiscovery's [uncover](https://github.com/projectdiscovery/uncover) tool. Runs before Shodan and port scanning, so a new subdomain it finds is scanned like any other. A bare IP is recorded, not scanned (see below).
 
 **How it works:**
 1. Builds a `provider-config.yaml` with only engines that have valid API keys
 2. Runs the `projectdiscovery/uncover` Docker container with domain-based and SSL cert queries
 3. Deduplicates results by (IP, port), handles engine quirks (Google URL-in-IP, PublicWWW host-only)
 4. Filters non-routable and CDN IPs via `ip_filter.py`
-5. Merges discovered subdomains into `dns.subdomains` and IPs into `metadata.expanded_ips`
+5. Merges discovered subdomains into `dns.subdomains`, through the same scope gates as every other discovered name
+
+> **Bare IPs are recorded, never scanned.** Uncover writes every IP it keeps to the graph as an **IP** node, with **Port** nodes for the ports the engine reported, in a full scan and in partial Uncover alike. No port scan or OSINT enricher ever runs on them: those read `metadata.expanded_ips` only in IP mode, and Uncover does not run in IP mode. In domain mode the IPs go into `metadata.expanded_ips` only when the group's scan root is its registrable domain. There the key widens the scope of JS Recon's endpoint probe and first-party check, of the graph writers and of the external-domain filter. So JS Recon may probe a URL on such an IP when a script names one. A group whose scan root is deeper (`api.example.com`) does not take the org-wide addresses into its scope, and a group that lists its hosts exactly keeps none of Uncover's names or IPs.
 
 **Engines (only those with configured keys are used):**
 
