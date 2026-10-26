@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **741** parameters. 673 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **743** parameters. 675 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -51,6 +51,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [httpx](#httpx) (32)
 - [Hydra](#hydra) (8)
 - [Insecure deserialization](#insecure-deserialization) (7)
+- [IP attribution](#ip-attribution) (2)
 - [JS recon](#js-recon) (30)
 - [jsluice](#jsluice) (14)
 - [Katana](#katana) (13)
@@ -598,6 +599,15 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `deserializationPharEnabled` | true / false | `false` | settable | Whether the Insecure Deserialization skill may use PHP PHAR polyglots, which means uploading a crafted file to the target. Off by default. Only used when php is among the runtimes. |
 | `deserializationRuntimes` | `free_text` | `java,java_typed,python,php,node,ruby,dotnet` | settable | Comma-separated runtimes whose oracle blocks ship in the Insecure Deserialization prompt: java, java_typed, python, php, node, ruby, dotnet. Unknown names are ignored; an empty list ships every runtime. |
 | `deserializationTimingEnabled` | true / false | `true` | settable | Whether the Insecure Deserialization skill may confirm a sink through response timing, which holds a request open on the target until a delay or timeout ends. Turn it off on fragile targets or when the rules of engagement forbid anything that ties up a server worker. |
+
+### IP attribution
+
+*phase `http_probe` · active traffic at the target*
+
+| Field | Accepts | Default | MCP | Meaning |
+| --- | --- | --- | --- | --- |
+| `ipAttributionEnabled` | true / false | `true` | settable | Whether IP attribution runs. After the HTTP probe it tags every IP of the run shared_edge (a CDN edge serving many tenants), dedicated (the certificate it presents without SNI covers a target domain) or unknown, never "not ours". Vhost/SNI skips its wordlist on a shared edge, origin discovery never reports one as an origin, Shodan and Netlas write no CVE on one, and the Priority Board caps the reach of findings on one. Off, IPs keep no tag and those consumers fall back to their own CDN checks. |
+| `ipAttributionTlsMaxProbes` | 0–5000 count | `500` | settable | The most TLS handshakes without SNI IP attribution makes in one run, one per IP where port 443 was found open, to read the certificate the IP falls back to. 0 means no handshake at all: the tag then uses only the CDN signals the run already holds. The handshakes skip RoE-excluded hosts and are paced at the engagement rate ceiling, and stealth mode sets this to 0. In stealth mode this is forced to `0`. |
 
 ### JS recon
 

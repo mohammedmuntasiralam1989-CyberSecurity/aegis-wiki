@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **741** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **673** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **743** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **675** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
@@ -28,6 +28,7 @@ The gap between the two numbers is not a restriction on you: it is row identity,
 - [Port Scanner (Naabu)](#port-scanner-naabu)
 - [Nmap Service Detection](#nmap-service-detection)
 - [HTTP Prober (httpx)](#http-prober-httpx)
+- [IP Attribution](#ip-attribution)
 - [Technology Detection (Wappalyzer)](#technology-detection-wappalyzer)
 - [Banner Grabbing](#banner-grabbing)
 - [Web Crawler (Katana)](#web-crawler-katana)
@@ -374,6 +375,23 @@ httpx is the bridge between **port discovery** and **web-layer scanning**. It ta
 | Custom Headers | [] | Extra headers to send with requests |
 | Match Codes | [] | Only keep responses with these status codes |
 | Filter Codes | [] | Exclude responses with these status codes |
+
+---
+
+## IP Attribution
+
+Runs right after the HTTP probe, in the **HTTP Probing** tab. It tags every IP of the scan once:
+
+- **Shared edge**: a CDN edge that serves many companies. Any one of these says so: the IP is in a CDN's published edge range, a scanner's CDN check named an edge-only CDN (Cloudflare, Fastly, Akamai, CloudFront, Imperva, Sucuri, ...), the HTTP responses carry headers only an edge sets, or the IP is in an edge-only CDN's ASN and its default certificate is not the target's. A cloud label such as AWS or Google is never enough: real servers run there.
+- **Dedicated**: the certificate the IP presents to a client that asks for no name (no SNI) covers one of the target's domains.
+- **Unknown**: neither can be shown. It never says an IP is "not the target's": a real server on a cloud provider has a generic reverse-DNS name and the cloud's whois.
+
+The tag, the reasons for it, the default certificate's names and how many of the scan's DNS names point at the IP are stored on the IP node. Vhost/SNI skips its wordlist on a shared edge, origin discovery never reports one as an origin, Shodan and Netlas write no CVE finding on one, and the Priority Board caps the reach of findings on one.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Enabled | true | Master toggle. Off, IPs carry no tag and those consumers fall back to their own CDN checks |
+| Max TLS handshakes per scan | 500 | The only traffic the step sends: one TLS handshake without SNI to port 443 of each IP with 443 open, paced at the engagement rate ceiling and never to a host the RoE excludes. 0 turns the handshake off; stealth mode sets it to 0, and the tag then uses only the CDN signals already collected |
 
 ---
 
