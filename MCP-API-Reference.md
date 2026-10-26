@@ -1807,7 +1807,7 @@ Queue a FULL recon to start when the host has room, instead of being refused bec
 
 When it dispatches it behaves exactly like start_recon in "new" mode: the current graph is saved as a version first, consuming a retention slot. It never runs in overwrite mode.
 
-Three things to know. A queued job can wait minutes or hours - poll it with get_project_activity, never by queueing again. A job that becomes "needs_review" is PARKED because the project settings changed after it was queued, and only a person can release it; no tool here can. And a queued job OUTLIVES this token: revoking the token does not cancel it, only cancel_queued_scan does.
+Three things to know. A queued job can wait minutes or hours - poll it with get_project_activity, never by queueing again. A job that becomes "needs_review" is PARKED, because the project settings changed after it was queued or because its start got no answer (the scan may have started), and only a person can release it; no tool here can. A start that fails on a passing orchestrator error is retried with backoff. And a queued job OUTLIVES this token: revoking the token does not cancel it, only cancel_queued_scan does.
 
 One full recon can be queued per project at a time.
 
