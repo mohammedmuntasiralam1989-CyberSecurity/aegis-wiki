@@ -244,6 +244,9 @@ Under **Scheduled scans**, fill in the form:
 
 Pausing takes effect even while one of the schedule's runs is starting: the run does not switch it back on.
 
+**A scheduled run waits for an agent session.** When an occurrence comes due while an [AI agent](AI-Agent-Guide) session is running on the project (or the session is marked running and the agent cannot be reached to confirm it), the scan does not start, because it would clear the graph the agent is working on. The occurrence goes into the [Scan queue](#scan-queue) instead, and runs once the session ends; the schedule still moves on to its next run, and a one-off schedule is spent. While a full recon of the project is already queued or running, a further occurrence adds no second queue entry.
+
+
 A schedule you did not disable can also read **Disabled** after a [Rules of Engagement](Rules-of-Engagement#when-a-change-takes-effect) document was replaced or removed. A schedule starts with whatever settings are current, so a change that widens the engagement pauses every enabled schedule, and a narrower window or end date pauses the ones it would make fail. The review lists them before you confirm. Check the new terms, then resume the schedules.
 
 A schedule can also read **Disabled** because an MCP agent added hosts to a batch project's host list: that pauses every enabled schedule of the project, so no unattended run reaches the new hosts before you have looked at them. Check the host list, then resume the schedules. See [MCP Server](MCP-Server#update_project_scope-changing-a-projects-target-lists).
