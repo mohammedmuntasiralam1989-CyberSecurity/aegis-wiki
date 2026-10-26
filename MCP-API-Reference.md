@@ -3079,7 +3079,7 @@ Refused while anything else is rewriting the graph, INCLUDING a human running th
 **Permission:** `recon:scan`  
 **Behaviour:** changes state, may overwrite or discard existing state, idempotent
 
-Stop the full recon scan running for this project. If the orchestrator cannot be reached this reports that the outcome is unknown rather than claiming it stopped.
+Stop the full recon scan running for this project. The stop is asynchronous: it answers with status "stopping" at once, the scan's tool containers end at once, and the scan then lands its queued graph writes and applies the project's mute rules within a grace (45 s by default) before get_recon_status reads idle. A new start is refused until then. If the orchestrator cannot be reached this reports that the outcome is unknown rather than claiming it stopped.
 
 #### Arguments
 

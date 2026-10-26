@@ -58,6 +58,35 @@ The logs drawer shows:
 
 ---
 
+## Stopping and pausing a scan
+
+### Stop
+
+**Stop** (and MCP `stop_recon`, and a partial recon's stop) is asynchronous. The
+scan shows **Stopping** at once, then:
+
+- the scan's **tool containers end at once** (naabu, httpx, nuclei, and every
+  other tool the scan started). Only this scan's own: another project's scan
+  running at the same time is never touched;
+- the scan lands the graph writes it had already queued, so what it found up to
+  the stop reaches the graph;
+- it applies your **mute rules** to what it wrote, so muted noise stays muted;
+- it ends within the stop grace, **45 seconds** by default
+  (`RECON_STOP_GRACE_S` in `.env`), and the status returns to idle. The scan
+  history records it as **canceled**.
+
+Requests a scan was already making from inside its own process (security
+checks, OSINT lookups, JavaScript downloads) are allowed to finish within that
+grace; the scan starts no new phase and no new tool once you press Stop. A
+stopped scan never removes earlier findings: that happens only at the end of a
+scan that ran to completion. You cannot start a new scan of the project while
+one is stopping.
+
+Deleting a project stops its scans at once, without the grace, so nothing is
+written into the deleted project.
+
+---
+
 ## Step 3: Watch the Graph Build
 
 While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds**. You'll see nodes appearing and connecting in real-time:
