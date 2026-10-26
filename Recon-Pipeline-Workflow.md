@@ -92,7 +92,7 @@ The tools are organized into pipeline stages from left to right:
 | **Discovery** | Subdomain Discovery, URLScan, Uncover | Enumerate subdomains, resolve DNS, discover related assets |
 | **OSINT** | Shodan, OSINT Enrichment | Passive intelligence gathering from 7+ sources (Censys, FOFA, OTX, Netlas, VirusTotal, ZoomEye, CriminalIP) |
 | **Port Scanning** | Naabu, Masscan, Nmap | Active port discovery and service version detection |
-| **HTTP Probing** | Httpx | Probe discovered hosts for live HTTP/HTTPS services, detect technologies |
+| **HTTP Probing** | Httpx, IP Attribution | Probe discovered hosts for live HTTP/HTTPS services, detect technologies; then tag every IP shared edge, dedicated or unknown (see [Running Reconnaissance](Running-Reconnaissance#ip-attribution-after-group-4)) |
 | **Resource Enum** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, GAU, ParamSpider, Kiterunner, Arjun, OpenAPI | Crawl, fuzz, and discover endpoints, parameters, and secrets |
 | **JS Recon** | JS Recon | Deep JavaScript analysis -- secrets, endpoints, frameworks, dependency confusion |
 | **Supply-Chain Recon** | Supply-Chain Recon | GROUP 5.5, after JS Recon. Black-box harvest of the npm packages the target serves (source maps + `http_probe` technologies + retire.js), verdicted **offline** against the local OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. Off by default. See [Supply-Chain Scanning](Supply-Chain-Scanning) |
@@ -181,6 +181,9 @@ The passive CVEs these produce (Shodan, InternetDB, Netlas, CriminalIP) are chec
 | Tool | Consumes | Produces | Enriches |
 |------|----------|----------|----------|
 | Httpx | Subdomain, IP, Port | BaseURL, Certificate, Technology, Header | Subdomain, Domain |
+| IP Attribution | IP, Port, Subdomain | -- | IP |
+
+IP Attribution creates no node: it writes each existing IP's ownership tag (shared edge, dedicated or unknown), the reasons for it, the names of the certificate the IP presents without SNI, and how many DNS names point at it. Its partial run re-tags the IPs already in the graph; it takes no custom input.
 
 ### Resource Enumeration Stage
 

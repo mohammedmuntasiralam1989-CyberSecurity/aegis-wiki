@@ -217,7 +217,9 @@ Each prefix is expanded as `{prefix}.{target_apex}` per target IP. Project-speci
 
 ### No wordlist on a shared CDN edge
 
-A CDN edge answers almost any name with some customer's site or its own catch-all page, so a wordlist there measures the CDN, not the target, and costs up to `VHOST_SNI_MAX_CANDIDATES_PER_IP` probes per port. The default wordlist is therefore **skipped on shared CDN edge IPs**:
+A CDN edge answers almost any name with some customer's site or its own catch-all page, so a wordlist there measures the CDN, not the target, and costs up to `VHOST_SNI_MAX_CANDIDATES_PER_IP` probes per port. The default wordlist is therefore **skipped on shared CDN edge IPs**: the IPs [IP Attribution](Running-Reconnaissance#ip-attribution-after-group-4) tagged `shared_edge`. A partial VHost & SNI run reads that tag from the IP node.
+
+An IP with no tag (IP Attribution was off, or the graph predates it) falls back to the earlier check:
 
 - an IP naabu, httpx or tlsx flagged with an edge-only CDN name (Cloudflare, Fastly, Akamai, CloudFront, Imperva, Sucuri, Azure Front Door, ...), or
 - an IP inside a CDN's published edge prefixes (the shared list in `recon/helpers/cdn_ranges.py`).

@@ -135,6 +135,21 @@ and a passive CVE whose port no scan found open is 0.7 at most, never the 0.8
 the board gives when it knows nothing. A port the port scan found counts as
 actively found even when a passive provider reported it first.
 
+Reach is capped at **0.5**, below the 0.7 the **Act now** (KEV) and **Act soon**
+rules need, when [IP Attribution](Running-Reconnaissance#ip-attribution-after-group-4)
+says the address may not be the target's own:
+
+- the finding sits on an IP tagged **shared edge** (a CDN edge serving many
+  companies), or on a URL addressed to that IP. A site served through the CDN
+  under its own name is not capped: it is still the target's application;
+- a passive CVE (Shodan, Netlas, CriminalIP...) sits on an IP that no current
+  DNS name of the target points at: the IP may have left the target. Never for
+  an IP-mode target, which you listed by address.
+
+An IP scanned before IP Attribution existed has no tag and keeps the reach it
+had. Its "gone host" check also ignores a link Shodan's reverse DNS created: a
+PTR record does not say the name points at that IP today.
+
 Those four are **multiplied**, not added:
 
 ```

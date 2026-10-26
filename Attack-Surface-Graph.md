@@ -20,10 +20,25 @@ Represent the network topology:
 |------|---------------|-------------|
 | **Domain** | name, registrar, creation_date, expiration_date, WHOIS data, recon coverage record, `is_wildcard_zone`, `wildcard_ips` | The registrable (organisation) domain, with its WHOIS information; one per registrable domain, however many scan roots sit under it. A deeper scan root that is a target is a `Subdomain` with `is_scan_root: true`. `is_wildcard_zone` is true when random names under it resolved (wildcard DNS), with the addresses they got in `wildcard_ips`; false when they did not; absent when no check ran |
 | **Subdomain** | name, has_dns_records, status, status_codes, http_live_url_count, `ai_service_hint` | Discovered hostname with HTTP liveness (status: "resolved", "unverified", "no_http", or HTTP code like "200", "404"). "unverified" means nobody resolved the name: it was written with DNS Resolution off, or by a passive source (Uncover, passive DNS); it is never counted as resolved. A Subdomain that is itself a checked zone (a deeper scan root) carries `is_wildcard_zone` and `wildcard_ips` as on Domain. `ai_service_hint` is set when TXT/NS records reveal an AI provider tenancy -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
-| **IP** | address, version, is_cdn, cdn_name, asn | Resolved IP address with CDN/ASN metadata |
+| **IP** | address, version, is_cdn, cdn_name, asn, `ownership`, `ownership_reasons`, `default_cert_names`, `current_dns_names` | Resolved IP address with CDN/ASN metadata and its [ownership tag](#ip-ownership) |
 | **Port** | number, protocol, state | Open port on an IP |
 | **Service** | name, product, version, banner, `ai_runtime_version` | Running service with version info. `ai_runtime_version` is set when Nmap's `-sV` product/version matches a known AI runtime (ollama, vllm, litellm, tgi, triton, llama.cpp) -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
 | **ExternalDomain** | domain, sources, redirect_from_urls, redirect_to_urls, status_codes_seen, times_seen | Out-of-scope domain encountered during recon (redirects, crawling, historical scans) |
+
+### IP ownership
+
+[IP Attribution](Running-Reconnaissance#ip-attribution-after-group-4) runs after the HTTP probe and tags every IP once:
+
+| Property | Meaning |
+|---|---|
+| `ownership` | `shared_edge` (a CDN edge serving many companies), `dedicated` (the certificate it presents without SNI covers a target domain) or `unknown` (neither could be shown). Never "not the target's". Absent on an IP no scan has attributed yet: read it as not checked |
+| `ownership_reasons` | Why, e.g. `in a published CDN edge range`, `default certificate covers example.com`, `default certificate not checked (stealth mode)` |
+| `default_cert_names` | The CN and SANs of the certificate the IP presents to a client that sends no SNI; absent when no handshake read one |
+| `current_dns_names` | How many of the scan's DNS names resolve to the IP; 0 means none does any more (says nothing for an IP-mode target, listed by address) |
+
+`is_cdn` is set by naabu, tlsx, httpx and a shared-edge tag (`cdn_source` names the tool when it was not naabu). A cloud label in `cdn_name` (aws, google) is not a shared edge. In the [node drawer](#graph-visualization), an IP shows an **Ownership** line such as "Shared edge (Cloudflare): default certificate covers no target domain; in a published CDN edge range", or "not checked yet".
+
+A `RESOLVES_TO` link Shodan created from its reverse DNS or DNS records carries `source: 'shodan_rdns'` / `'shodan_dns'`: a PTR record does not say the name points at that IP today, so partial recon and the Priority Board's "gone host" check skip it.
 
 ### Web Application Nodes
 

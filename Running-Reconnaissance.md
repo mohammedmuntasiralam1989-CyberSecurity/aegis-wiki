@@ -105,6 +105,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | **HTTP Probing** | **HTTP Probing** | httpx | Active | Internal parallel |
 | | **Tech Detection** | Wappalyzer | Passive | Sequential (post-probe) |
 | | **Banner Grabbing** | Custom (Python sockets: SSH, FTP, SMTP, MySQL, etc.) | Active | Parallel workers |
+| | **IP Attribution** | Built in: the CDN signals already collected, plus one TLS handshake without SNI per IP with port 443 open | Passive / Active | Sequential, right after HTTP probing |
 | **Resource Enum** | **Web Crawling** | Katana, Hakrawler | Active | Parallel |
 | | **Archive Discovery** | GAU (Wayback, CommonCrawl, OTX) | Passive | Parallel with crawlers |
 | | **Parameter Mining** | ParamSpider (Wayback CDX) | Passive | Parallel with crawlers |
@@ -181,6 +182,8 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 > **Passive CVEs are checked against the port scan, and pruned.** Shodan's data comes from its own scans, sometimes weeks old. Each Shodan CVE records `port_confirmed`: `true` when this run's port scan found its port open, `false` when the scan looked at that IP and port and did not find it open, and no value when the scan did not look (a port outside the scanned list, a top-100/1000 list, no port scan, a UDP service). A CVE whose port was found closed moves to the Priority Board's resolved section. No extra traffic is sent: the check reads the port scan's own results. A partial Shodan run has no port scan, so it can only confirm a port that an earlier scan found open.
 >
 > Like every scanner's findings, passive CVEs (Shodan, InternetDB, Netlas, CriminalIP) are now removed at the end of a full scan when the provider no longer reports them, for example after DNS stopped pointing at the IP. Muted and human-judged ones are kept and marked resolved. A provider you switched off, or one without an API key, is removed the same way. A lookup that could not ask about some IPs keeps those IPs' CVEs; one that could ask about nothing (a refused key, an error) keeps all of its CVEs, and the run's coverage notes say so.
+
+> **No passive CVE on a shared edge.** Shodan's CVEs are written after [IP Attribution](#ip-attribution-after-group-4), and none on an IP it tagged shared edge: a CDN edge's CVEs describe the provider and its other tenants. An earlier scan's CVE on such an IP is removed at the end of the scan. Shodan's reverse-DNS and domain-DNS answers still add Subdomain nodes, but the link they create carries `source: 'shodan_rdns'` or `'shodan_dns'` and is not read as the name's current address.
 
 **URLScan.io enrichment** (runs in GROUP 1 alongside discovery):
 - Queries historical scan data from URLScan.io's Search API
@@ -270,7 +273,7 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 
 **Output:** Threat intelligence properties added to existing IP and Domain nodes in Neo4j. Data from each tool is stored as properties on the relevant node (no new node types). Results are also included in the `recon_domain.json` output file under per-tool keys.
 
-> **Netlas and CriminalIP CVEs** are one finding per CVE and IP (Netlas: per IP and port), linked to the IP and to the CVE node. Netlas's domain search returns its whole history for the name: a row for an IP the domain no longer resolves to is kept in `recon_domain.json` as `attribution: historical` and is not written to the graph, and a CDN or shared-edge IP gets its ports but no CVE. A port a passive provider reports never takes over a port the port scan found (`Port.source` is set by the first tool only).
+> **Netlas and CriminalIP CVEs** are one finding per CVE and IP (Netlas: per IP and port), linked to the IP and to the CVE node. Netlas's domain search returns its whole history for the name: a row for an IP the domain no longer resolves to is kept in `recon_domain.json` as `attribution: historical` and is not written to the graph, and a CDN or shared-edge IP (including one IP Attribution tagged shared edge; the Netlas graph write waits for that step) gets its ports but no CVE. A port a passive provider reports never takes over a port the port scan found (`Port.source` is set by the first tool only).
 
 ---
 
@@ -314,6 +317,28 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 - Protocol-specific probe strings for version extraction
 
 **Output:** BaseURL, Service, Technology, Certificate, Header nodes.
+
+---
+
+### IP Attribution (after GROUP 4)
+
+**Purpose:** Tag every IP of the scan once, so the modules that ask "is this IP the target's?" read one answer instead of guessing on their own. Runs right after HTTP probing (and the certificate SAN feedback), in both domain and IP mode, before GROUP 5 and GROUP 6.
+
+| Tag | Meaning |
+|-----|---------|
+| **Shared edge** | A CDN edge serving many companies: the IP is in a CDN's published edge range, a scanner's CDN check named an edge-only CDN (naabu, httpx or tlsx), the HTTP responses carry headers only an edge sets, or its ASN belongs to an edge-only CDN and its default certificate is not the target's. A cloud label (AWS, Google, Azure) is never enough |
+| **Dedicated** | The certificate the IP presents to a client that sends no SNI covers one of the target's domains |
+| **Unknown** | Neither could be shown. The step never says an IP is "not the target's": a real server on a cloud provider has a generic reverse-DNS name and the cloud's whois |
+
+The only traffic is one TLS handshake without SNI to port 443 of each IP where 443 was found open. It skips hosts the Rules of Engagement exclude, loopback and link-local addresses and hosts marked unreachable, is paced at the engagement rate ceiling, and is capped per scan by **Max TLS handshakes per scan** (default 500). Stealth mode sets that cap to 0: the tag then uses only the CDN signals already collected, and its reasons say the certificate was not checked. A handshake that fails is never evidence either way. The step never stops the scan; an IP it could not attribute is tagged unknown with the reason.
+
+Who reads the tag:
+- **VHost & SNI** skips its default wordlist on a shared edge.
+- **Origin discovery** never reports a shared edge as an origin.
+- **Shodan and Netlas** write no CVE finding on a shared edge. Both writes now wait for this step: Shodan's ports and names are still written in GROUP 3, its CVEs after the tag; the whole Netlas write moves here.
+- **The Priority Board** caps the reach of findings on a shared edge, and of passive CVEs on an IP no current DNS name points at.
+
+**Output:** `ownership`, `ownership_reasons`, `default_cert_names` and `current_dns_names` on each existing IP node (none is created). Switch it off with **IP Attribution** in the HTTP Probing tab; it can also be re-run on its own as a partial recon.
 
 ---
 
