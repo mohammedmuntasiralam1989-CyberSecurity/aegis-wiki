@@ -40,15 +40,18 @@ Phase A is fanned out via `ThreadPoolExecutor`, and each scanner uses an `_isola
 
 ## Endpoint discovery
 
-Before testing, the scanner builds a candidate list of GraphQL endpoints from five sources and deduplicates them:
+Before testing, the scanner builds a candidate list of GraphQL endpoints from six sources and deduplicates them. Full recon and partial recon read the same data:
 
 | Source | Extraction Logic |
 |--------|-----------------|
-| **User-specified** | Comma-separated URLs from the `GRAPHQL_ENDPOINTS` setting |
-| **HTTP probe** | Endpoints with `application/graphql` in the `Content-Type` header |
-| **Resource enumeration** | Katana/Hakrawler/FFuf/GAU/Kiterunner endpoints whose path contains `graphql`, `gql`, or `query` (POST only). Also any endpoint with `query`, `mutation`, `variables`, or `operationName` as a parameter |
-| **JS Reconnaissance** | Findings typed as `graphql` or `graphql_introspection` in the JS Recon output |
-| **Pattern probing** | Common GraphQL paths appended to every discovered base URL |
+| **User-specified** | Comma-separated URLs from the `GRAPHQL_ENDPOINTS` setting, kept as given |
+| **HTTP probe** | Live URLs whose response `Content-Type` names GraphQL |
+| **Resource enumeration** | Endpoints the crawlers found (Katana, Hakrawler, FFuf, GAU, Kiterunner, any method) whose path contains `graphql`, `gql` or `query`, and any endpoint that takes `query`, `mutation`, `variables` or `operationName` as a parameter (that endpoint, not its site root) |
+| **JS Reconnaissance** | GraphQL endpoints JS Recon found in the bundles; a relative path is joined to the site that served the script |
+| **URLScan** | In-scope pages URLScan saw whose path contains `graphql` or `gql` |
+| **Pattern probing** | Common GraphQL paths appended to every live web root the HTTP probe found (never to a URLScan page) |
+
+Only candidates on a host in this scan's scope are kept: a live host from the HTTP probe, or a host the scan's target list admits. An absolute URL a script names on someone else's domain is never probed.
 
 **Pattern probing — primary patterns** (tried on every base URL):
 ```
@@ -63,7 +66,7 @@ Before testing, the scanner builds a candidate list of GraphQL endpoints from fi
 /playground    /api/playground
 ```
 
-All discovered endpoints then pass through **Rules of Engagement filtering** (`ROE_EXCLUDED_HOSTS` with `*.example.com` wildcard support) before any probe fires. Skipped endpoints are counted in `endpoints_skipped`.
+All discovered endpoints then pass through **Rules of Engagement filtering** (the project's `ROE_EXCLUDED_HOSTS`, in full and partial recon alike) before any probe fires. Skipped endpoints are counted in `endpoints_skipped`.
 
 ---
 
@@ -284,7 +287,9 @@ Ingestion is gated by a **schema contract** in [graph_db/mixins/graphql_mixin.py
 
 ## Rules of Engagement
 
-Discovered endpoints are filtered by `ROE_EXCLUDED_HOSTS` before testing. Wildcards are supported: `*.staging.example.com` matches both `staging.example.com` and any of its subdomains. Filtered endpoints are counted under `summary.endpoints_skipped` for visibility.
+Discovered endpoints are filtered by `ROE_EXCLUDED_HOSTS` before testing, with the same matching the rest of the pipeline uses: a domain excludes itself and its subdomains, `*.staging.example.com` excludes the subdomains of `staging.example.com` only, an IP or a CIDR excludes those addresses, and case and port are ignored. Filtered endpoints are counted under `summary.endpoints_skipped` for visibility.
+
+More sources mean more candidates, so a scan sends more introspection requests than before; they all run under `GRAPHQL_RATE_LIMIT`, which the engagement's rate ceiling caps, and stealth mode keeps GraphQL at 2 requests per second.
 
 ---
 
