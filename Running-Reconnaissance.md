@@ -52,7 +52,7 @@ Once the scan starts, a **Logs** button (terminal icon) appears in the Recon Act
 ![Recon Logs Drawer](images/11-recon-logs.png)
 
 The logs drawer shows:
-- **Current phase** with phase number (e.g., "Phase 3: HTTP Probing")
+- **Current phase** with phase number (e.g., "Phase 3: HTTP Probing"). It comes from the pipeline's own step headers, so it only moves forward within a scan (a Domain batch starts again at phase 1 for each domain), and it is kept up to date even when nobody has the drawer open: the status the toolbar and MCP `get_recon_status` report shows it too, refreshed at least every 30 seconds.
 - **Log messages** streaming in real-time as the scan progresses
 - A **Clear** button to reset the log display
 
