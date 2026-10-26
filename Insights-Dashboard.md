@@ -321,7 +321,7 @@ Every finding chart on this page (here, in the Risk Score, the Security Posture 
 
 #### Disposition (Stat Card)
 
-Whether each finding can go in a report, as the [Priority Board](Priority-Board#disposition-can-it-go-in-a-report) and the client report count it: how many are **Reportable**, **Candidate** and **Info**, then the candidates' five largest blockers with their counts and the rest summed. Hover a number for what it means. If the counts cannot be read, the card says so instead of showing zeros.
+Whether each finding can go in a report, as the [Priority Board](Priority-Board#disposition-can-it-go-in-a-report) and the client report count it: how many are **Reportable**, **Candidate** and **Info**, then the candidates' five largest blockers ([what each means](Priority-Board#the-four-gates)) with their counts and the rest summed. Hover a number for what it means. If the counts cannot be read, the card says so instead of showing zeros.
 
 #### Scanner severity, not yet verified (Donut)
 

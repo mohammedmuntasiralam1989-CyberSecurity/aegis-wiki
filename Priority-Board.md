@@ -29,6 +29,7 @@ still get a correct, complete ranking.
   - [Three layers, one result](#three-layers-one-result)
   - [What the client report and Insights count](#what-the-client-report-and-insights-count)
   - [Disposition: can it go in a report?](#disposition-can-it-go-in-a-report)
+    - [The four gates](#the-four-gates)
   - [The board learns from your Real and False positive clicks](#the-board-learns-from-your-real-and-false-positive-clicks)
 - [What the AI actually does](#what-the-ai-actually-does)
 - [What "muted" actually means](#what-muted-actually-means)
@@ -303,14 +304,34 @@ reported:
 - **AI review: likely false positive**: the built-in AI or an external agent called
   it noise. It stays a candidate, never excluded: only you can take a finding out
   of a deliverable ([why](#what-the-client-report-and-insights-count)).
-- otherwise the board's tier rule, for example "credible, with impact worth
-  planning for". Even **Act now** for a KEV-listed CVE is a candidate until
-  something proves it.
+- otherwise the first of the [four gates](#the-four-gates) that the run found
+  failing, or, if none failed, the first one it could not tell (`unknown: …`).
+
+Even **Act now** for a KEV-listed CVE is a candidate until something proves it.
+
+#### The four gates
+
+Every run asks four questions of every finding, and stores each answer as yes, no
+or unknown with the finding. They name the blocker; they never move a score or a
+tier.
+
+| Gate | It asks | How the run answers | Blocker when no | Blocker when unknown |
+| --- | --- | --- | --- | --- |
+| **Reachable now** | Is it live today? | The finding's reach is at least 0.7 ("Act soon"'s bar): a live endpoint, a port an active scan found open. No on a gone host or a vector that needs local or adjacent access. A passive CVE (Shodan, Netlas, …) answers only by the port scan that found its port again. | not reachable now | unknown: reachable now (a host the run skipped, or no reach evidence at all) |
+| **Attributed** | Is it on the target's own server? | The [IP attribution](Running-Reconnaissance#ip-attribution-after-group-4) tag of its IP: no on a **shared edge**, yes on **dedicated**. A name takes the tags of the IPs it resolves to, and yes when its origin behind a CDN was confirmed. | shared edge | unknown: attributed (an IP not attributed yet, or tagged unknown) |
+| **Controlled** | Does a made-up request get a different answer? | The finding's control check (security checks, source-map references, cache poisoning). A control that got no answer is no evidence either way. | failed its control check | unknown: controlled (the scanner has no control check) |
+| **Impactful** | Did we get data or change state? | Proof (an exploit, a working credential). No when the matched URL only answered 401/403: the login is the protection working. | no impact shown | unknown: impactful |
+
+`shared edge` says a CDN edge may be what answered. It never says the finding is
+someone else's.
 
 The client report leads with these counts, and its severity breakdowns are
 labelled **Scanner severity (not yet verified)** and count reportable and
-candidate findings only. Disposition is worked out from what the board already
-stores whenever a page reads it, so it needs no rescan and no new run.
+candidate findings only. A triage run (score model v3.10 and later) stores each
+finding's disposition and blocker with its score, and a verdict or a review
+updates them in the same step. For a finding no such run has scored yet, every
+page works the same answer out from what the board already stores, with the
+tier rule as the blocker, until the next run.
 
 ### The board learns from your Real and False positive clicks
 
