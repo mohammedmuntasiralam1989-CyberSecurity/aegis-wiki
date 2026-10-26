@@ -28,6 +28,7 @@ still get a correct, complete ranking.
   - [Where the proof comes from](#where-the-proof-comes-from)
   - [Three layers, one result](#three-layers-one-result)
   - [What the client report and Insights count](#what-the-client-report-and-insights-count)
+  - [Disposition: can it go in a report?](#disposition-can-it-go-in-a-report)
   - [The board learns from your Real and False positive clicks](#the-board-learns-from-your-real-and-false-positive-clicks)
 - [What the AI actually does](#what-the-ai-actually-does)
 - [What "muted" actually means](#what-muted-actually-means)
@@ -266,6 +267,36 @@ saw it resolved, can take it out of the client's numbers.
 A False positive is still not a mute: the finding stays on the board, in its own
 section, and keeps protecting itself from [Mute Rules](Mute-Rules).
 
+### Disposition: can it go in a report?
+
+Every finding also gets one answer to "can this go in a report?". The board, the
+[client report](Pentest-Reports), the [Insights dashboard](Insights-Dashboard),
+the [Node Drawer](Red-Zone#node-drawer) and the [MCP](MCP-Server) `list_findings`
+tool work it out with the same rules and show it with the same words:
+
+| Disposition | When |
+| --- | --- |
+| **Excluded** | You marked it **False positive**, or it is resolved (fixed, gone, inactive). Checked first. |
+| **Reportable** | The board **proved** it (an exploit, or a validator that showed a credential works), or you marked it **Real** |
+| **Info** | It has no impact even if real: the board found nothing in it with any impact, the key is [public by design](#keys-that-are-public-by-design), or no run has scored it yet and the scanner rated it info |
+| **Candidate** | Everything else: it might be real, but nothing has shown it yet |
+
+A candidate always names its **blocker**, what is missing before it can be
+reported:
+
+- **not triaged yet**: no run has scored it. Run triage.
+- **AI review: likely false positive**: the built-in AI or an external agent called
+  it noise. It stays a candidate, never excluded: only you can take a finding out
+  of a deliverable ([why](#what-the-client-report-and-insights-count)).
+- otherwise the board's tier rule, for example "credible, with impact worth
+  planning for". Even **Act now** for a KEV-listed CVE is a candidate until
+  something proves it.
+
+The client report leads with these counts, and its severity breakdowns are
+labelled **Scanner severity (not yet verified)** and count reportable and
+candidate findings only. Disposition is worked out from what the board already
+stores whenever a page reads it, so it needs no rescan and no new run.
+
 ### The board learns from your Real and False positive clicks
 
 A detector that is right everywhere is still wrong on somebody's estate. The
@@ -428,12 +459,13 @@ that tier: a finding with no score yet is not counted as Track.
 | 2 | **#** | Rank **within its section**, so the first row of Ranked is 1. Not a stable id. |
 | 3 | **Finding** | Its name, or its id when it has no name. A **from &lt;date&gt;** tag appears here when the row was scored by an **older run** than the newest one on the board, which is how you spot a finding a scan added after the last triage. |
 | 4 | **Type** | The node label: `Vulnerability`, `Secret`, `GithubSecret`, `GithubSensitiveFile`, `MultiscannerFinding`, `JsReconFinding`, `MalPackageFinding`, `ExploitGvm`. |
-| 5 | **Score** | The 0-100 number, its tier chip, the four factors underneath, and the rules-only score when a review or a decision moved it. Detailed below. |
-| 6 | **Decided by** | Your decision, the review and who wrote it, or **Rules only**. Detailed below. |
-| 7 | **Signals** | The named facts behind the factors, as chips. `-` when none applied. |
-| 8 | **Where** | The host the model actually scored against. Falls back to the finding's location, then `-`. |
-| 9 | **Why** | Your reason when you decided it, else the review's one-sentence reason, plus a **fix lever** chip naming what would resolve it. `-` when there is none. |
-| 10 | *(actions)* | **Real**, **False**, **Reset** (on a finding you decided), **Mute**, **Multi**. |
+| 5 | **Disposition** | A chip: **Reportable**, **Candidate**, **Info** or **Excluded** ([what each means](#disposition-can-it-go-in-a-report)). Hover it for a candidate's blocker. On a narrow screen only its icon shows, with the same hover. |
+| 6 | **Score** | The 0-100 number, its tier chip, the four factors underneath, and the rules-only score when a review or a decision moved it. Detailed below. |
+| 7 | **Decided by** | Your decision, the review and who wrote it, or **Rules only**. Detailed below. |
+| 8 | **Signals** | The named facts behind the factors, as chips. `-` when none applied. |
+| 9 | **Where** | The host the model actually scored against. Falls back to the finding's location, then `-`. |
+| 10 | **Why** | Your reason when you decided it, else the review's one-sentence reason, plus a **fix lever** chip naming what would resolve it. `-` when there is none. |
+| 11 | *(actions)* | **Real**, **False**, **Reset** (on a finding you decided), **Mute**, **Multi**. |
 
 ### The Score column, in detail
 
@@ -610,7 +642,7 @@ Click a row to open its detail panel: everything behind its place on the board.
 
 | Section | What it shows |
 | --- | --- |
-| **Result** | The final score, tier, factors and which layer decided it |
+| **Result** | The disposition ("Disposition: Candidate, blocked by …"), the final score, tier, factors and which layer decided it |
 | **Rules** | The rules-only score, the four factors with the fact each came from, the signals, the tier inputs (proven, KEV), and the detector line (`you judged 2 of 30 of these real`) |
 | **Review** | The review's verdict, who wrote it (the model, or the agent's token prefix), whether it still describes the evidence, its corrections and its reason |
 | **Decision** | Real, False positive and Reset, with an optional reason that is recorded with it |
@@ -631,6 +663,11 @@ agent, nobody) and by whether that review is current or out of date. Each option
 shows its count over the whole project, and picking one asks the server again, so
 the list and its total are exact even on a project larger than the board shows at
 once.
+
+The **Disposition** menu beside it keeps one disposition: Reportable, Candidate,
+Info or Excluded. Like the tier chips, it narrows the findings loaded on the board,
+and each option counts those. On a project larger than the board shows at once,
+the notice above the table says so.
 
 ### Mute outside the board
 
@@ -751,6 +788,11 @@ never quietly remove a fix item.
 Reviews live on the finding. TruffleHog findings and GVM exploits are recreated at
 every scan of their source, so their reviews go with them; a finding the scanner
 stops reporting and nobody decided is removed with its review.
+
+`list_findings` gives every finding its [disposition](#disposition-can-it-go-in-a-report)
+and, for a candidate, its blocker, and can filter on it. Its description tells an
+agent writing a report to report only **Reportable** findings and to verify a
+candidate first.
 
 ---
 

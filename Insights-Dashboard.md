@@ -317,11 +317,15 @@ Aggregates all vulnerability data from GVM scanning, CVE correlation, and other 
 
 Every finding chart on this page (here, in the Risk Score, the Security Posture radar and the Red Zone tables) counts findings the way the [Priority Board](Priority-Board#what-the-client-report-and-insights-count) judged them, as the client report does: a finding you marked **False positive**, and one the board resolved (fixed, gone, inactive), is left out. A finding only an AI review called a false positive stays in, because the reviewer reads text the target controls.
 
-### Row 1 — Severity & Sources (4 charts)
+### Row 1 — Disposition & Severity (4 charts)
 
-#### Vulnerability Severity (Donut)
+#### Disposition (Stat Card)
 
-Distribution of vulnerability severity levels (critical, high, medium, low) from all scanning sources.
+Whether each finding can go in a report, as the [Priority Board](Priority-Board#disposition-can-it-go-in-a-report) and the client report count it: how many are **Reportable**, **Candidate** and **Info**, then the candidates' five largest blockers with their counts and the rest summed. Hover a number for what it means. If the counts cannot be read, the card says so instead of showing zeros.
+
+#### Scanner severity, not yet verified (Donut)
+
+Distribution of vulnerability severity levels (critical, high, medium, low) as the scanners reported them, for reportable and candidate findings only.
 
 #### CVE Severity (Donut)
 
@@ -330,10 +334,6 @@ Severity distribution specifically for matched CVEs, which may differ from vulne
 #### CVSS Histogram
 
 Histogram of CVSS scores across all CVEs, showing the score distribution in bins (0-1, 1-2, ... 9-10).
-
-#### Vulnerability Sources (Donut)
-
-Breakdown of where vulnerabilities were found — GVM scanner, AI agent findings, reconnaissance, etc.
 
 #### What the board set aside (note under the row)
 
@@ -367,7 +367,7 @@ Shows which technologies (and versions) have the most associated CVEs. Bars are 
 
 CAPEC attack patterns linked to discovered CVEs via the `CVE-[:HAS_CWE]->MitreData-[:HAS_CAPEC]->Capec` chain, revealing what types of attacks the target is susceptible to.
 
-### Row 4 — Advanced CVE Analytics (3 charts)
+### Row 4 — Advanced CVE Analytics & Sources (4 charts)
 
 #### CVSS vs Exploitability (Scatter Plot)
 
@@ -401,6 +401,10 @@ A bubble chart ranking the 12 riskiest technologies by CVE volume and maximum CV
 | **Tooltip** | Technology name, CVE count, max CVSS, critical CVE count |
 
 Data aggregated from `cveChains`: group by `tech`, count unique `cveId`, find max `cvss`. Helps prioritize which technologies to patch or replace first.
+
+#### Vulnerability Sources (Donut)
+
+Breakdown of where vulnerabilities were found — GVM scanner, AI agent findings, reconnaissance, etc.
 
 ### Row 5 — Exploits & Remediation (conditional, 3 charts)
 
