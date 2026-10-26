@@ -592,6 +592,14 @@ group refuses to start rather than scanning nothing.
   `www.example.com` both hang off `Domain(example.com)`; a deeper scan root that
   is a target is a `Subdomain` marked `is_scan_root`. The run's coverage record
   sits on that Domain, merged across its groups.
+- **A DNS outage does not end the batch.** If the DNS resolver stops answering
+  during one domain, its remaining lookups are skipped (the log says *Resolver
+  appears down*), and the next domain checks the resolver again: *Resolver
+  answering again: lookups resumed*, or *Resolver still down: skipping this
+  group's lookups*. Every host that could not be looked up keeps its earlier
+  findings and is listed in the scan's coverage limitations, and a name taken
+  from a certificate is not added as a target while it cannot be checked. A
+  partial recon over several root domains does the same for each root.
 - **A failing domain does not stop the rest.** Failures are listed at the end.
 
 The recon drawer shows `Group 2/3` alongside the usual phase progress, since the
