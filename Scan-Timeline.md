@@ -4,6 +4,8 @@
 
 # Scan Timeline
 
+<a href="https://www.redamon.org/how-the-recon-pipeline-works"><img height="30" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-Inside_the_Recon_Pipeline-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: Inside the Recon Pipeline"/></a>
+
 **Scan Timeline** gives every RedAmon project a *history* of its recon scans. Instead of each new scan silently wiping and rebuilding the graph, you can keep each full scan as an immutable **version**: a point-in-time snapshot of the entire attack-surface graph. From there you can view any past version read-only, **activate** any version to make it the live graph the agent works on, **compare** two versions field by field (**Recon Delta**), rename/pin/delete versions (**Version Manager**), and **schedule** future scans to run automatically. The **Scans** tab collects all of that scan lifecycle in one place: what will run, what is running or waiting, and what already ran.
 
 Think of it as *git for your recon graph*: the live Neo4j graph is your working copy, past versions are commits you can diff and check out, and the **Scans** tab is your cron plus your job queue.

@@ -4,6 +4,8 @@
 
 # Running Reconnaissance
 
+<a href="https://www.redamon.org/how-the-recon-pipeline-works"><img height="30" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-Inside_the_Recon_Pipeline-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: Inside the Recon Pipeline"/></a>
+
 The reconnaissance pipeline is RedAmon's core scanning engine — a fully automated, **parallelized** process that maps your target's entire attack surface using a **fan-out / fan-in** architecture. Independent modules run concurrently via `ThreadPoolExecutor`, while data-dependent steps run sequentially. This page explains how to launch a scan, monitor its progress, and understand the results.
 
 ---

@@ -4,6 +4,8 @@
 
 # Agent Workspace
 
+<a href="https://www.redamon.org/how-the-agent-works"><img height="30" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-Inside_RedAmon_Agent-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: Inside RedAmon Agent"/></a>
+
 > **Watch the demo:** [RedAmon Agent Workspace: AI Runs 4 Parallel Pentests and Writes Its Own Report (YouTube)](https://youtu.be/dkgIk78T7Hw) — one prompt, four concurrent `job_spawn` scans, live FileSystem Drawer activity, auto-generated `notes/REPORT.md`, and a downloadable evidence bundle. Shows every concept on this page in action against a deliberately vulnerable lab target.
 
 The **Agent Workspace** is a per-project filesystem that the AI agent, the kali-sandbox, and you (through the web UI) all see at the same time. Every project gets its own isolated `/workspace/<projectId>/` directory with four purpose-built folders, 24 filesystem tools the agent can call, 5 background-job tools for long-running scans, and a browser drawer to drag files in, preview results, monitor jobs, and download archives.

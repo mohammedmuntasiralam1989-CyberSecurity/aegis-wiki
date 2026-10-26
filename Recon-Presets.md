@@ -4,6 +4,8 @@
 
 # Recon & Project Presets
 
+<a href="https://www.redamon.org/how-the-recon-pipeline-works"><img height="30" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-Inside_the_Recon_Pipeline-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: Inside the Recon Pipeline"/></a>
+
 RedAmon has two preset systems that let you skip manual configuration:
 
 1. **Built-in Recon Presets** -- curated recon pipeline configurations covering common scenarios from quick bug bounty scans to full-scale network audits. These configure only recon tool parameters (the settings on the Recon Pipeline tabs)

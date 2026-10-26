@@ -4,6 +4,8 @@
 
 # Chat Skills
 
+<a href="https://www.redamon.org/how-the-agent-works"><img height="30" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-Inside_RedAmon_Agent-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: Inside RedAmon Agent"/></a>
+
 Chat Skills are on-demand reference documents you inject into the AI agent's context during a live pentest session using the `/skill` command or the skill picker button. Unlike [Agent Skills](Agent-Skills) (which drive classification, phase routing, and tool selection end-to-end), Chat Skills are tactical -- tool playbooks, vulnerability theory, framework-specific notes -- that give the agent instant expertise exactly when you need it.
 
 <!-- Screenshot: chat-skills-global-settings.png -- The Global Settings page showing the Chat Skills tab with Import from Community button, Upload button, and skill cards with category badges -->

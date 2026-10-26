@@ -4,6 +4,8 @@
 
 # AI in the Recon Pipeline
 
+<a href="https://www.redamon.org/how-the-recon-pipeline-works"><img height="30" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-Inside_the_Recon_Pipeline-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: Inside the Recon Pipeline"/></a>
+
 ## On this page
 
 - [The idea: AI in small doses, not a black box](#the-idea-ai-in-small-doses-not-a-black-box)

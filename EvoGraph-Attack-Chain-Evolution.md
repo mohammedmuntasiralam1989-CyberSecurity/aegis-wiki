@@ -4,6 +4,8 @@
 
 # EvoGraph — Attack Chain Evolution
 
+<a href="https://www.redamon.org/how-the-agent-works"><img height="30" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-Inside_RedAmon_Agent-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: Inside RedAmon Agent"/></a>
+
 EvoGraph (Evolutive Attack Chain Graph) is RedAmon's persistent, evolutionary graph that tracks everything the AI agent does during exploitation sessions. While the [Attack Surface Graph](Attack-Surface-Graph) captures *what exists* on the target, EvoGraph captures *what the agent did about it* — every tool execution, every discovery, every failure, every strategic decision — across the entire attack lifecycle.
 
 ---

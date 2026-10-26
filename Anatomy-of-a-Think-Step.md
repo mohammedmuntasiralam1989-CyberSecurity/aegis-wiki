@@ -4,6 +4,8 @@
 
 # Anatomy of a Think Step
 
+<a href="https://www.redamon.org/how-the-agent-works"><img height="30" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-Inside_RedAmon_Agent-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: Inside RedAmon Agent"/></a>
+
 Every time the RedAmon agent acts, it runs one **think step**: it builds a single large prompt from the current situation, asks the model for **one JSON decision**, runs the tool that decision names, and feeds the result back into the next step. This page opens that step all the way up — **the exact system prompt section by section, the human message, and every field of the decision JSON** — so you can read precisely what the model sees and precisely what it must produce.
 
 > **Who this page is for.** The [AI Agent Guide](AI-Agent-Guide) is the *operator* guide (what the chat looks like, what the buttons do). This page is the *internals* reference for the prompt and the decision. For the wider architecture — the Scatter-Gather ReAct pattern, the state machine, the guardrail stack — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md)**.

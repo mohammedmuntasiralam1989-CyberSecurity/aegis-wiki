@@ -16,10 +16,12 @@
 
 - [Red Zone](Red-Zone)
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow)
+  - [Inside the Recon Pipeline (interactive)](https://www.redamon.org/how-the-recon-pipeline-works)
 - [Running Reconnaissance](Running-Reconnaissance)
 - [Scan Timeline](Scan-Timeline)
 - [AI Agent Guide](AI-Agent-Guide)
   - [Anatomy of a Think Step](Anatomy-of-a-Think-Step)
+  - [Inside RedAmon Agent (interactive)](https://www.redamon.org/how-the-agent-works)
 - [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)
 - [Exploit-Path Search (LATS)](Exploit-Path-Search-LATS)
 - [Agent Workspace](Agent-Workspace)
