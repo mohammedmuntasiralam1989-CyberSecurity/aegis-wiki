@@ -208,7 +208,7 @@ IP Attribution creates no node: it writes each existing IP's ownership tag (shar
 
 ### Supply-Chain Recon Stage
 
-Runs as **GROUP 5.5** (after JS Recon, before Vulnerability scanning), gated on `supplyChainReconEnabled` (off by default). It consumes only data JS Recon already downloaded, so it makes no new network request. See [Supply-Chain Scanning](Supply-Chain-Scanning).
+Runs as **GROUP 5.5** (after JS Recon, before Vulnerability scanning) in both domain and IP mode, gated on `supplyChainReconEnabled` (off by default). It consumes only data JS Recon already downloaded, so it sends no new request to the target; only the opt-in GuardDog deep analysis downloads packages, from the public registries. See [Supply-Chain Scanning](Supply-Chain-Scanning).
 
 Three further passes run inside the same stage, so they inherit partial-recon
 parity automatically: **incident enrichment** (attaches the catalog write-up to

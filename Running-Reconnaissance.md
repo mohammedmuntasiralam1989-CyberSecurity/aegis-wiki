@@ -446,7 +446,7 @@ Results are merged, deduplicated, and classified:
 
 ### GROUP 5.5: Supply-Chain Recon (after JS Recon)
 
-**Purpose:** Black-box detection of known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) dependencies the live target actually serves. Runs whenever `supplyChainReconEnabled` is true, immediately after JS Recon (whose downloaded JS and detected technologies it reuses). **Off by default.**
+**Purpose:** Black-box detection of known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) dependencies the live target actually serves. Runs whenever `supplyChainReconEnabled` is true, in domain and IP projects alike, immediately after JS Recon (whose downloaded JS and detected technologies it reuses), and even when the active scans are skipped. **Off by default.**
 
 **How it works:** it harvests npm package names and versions from JS Recon's source maps, the `http_probe` technologies, and a retire.js pass; synthesizes a CycloneDX SBOM; and verdicts it **offline** against the local OSV database (zero egress, no new fetch to the target). Version-bearing packages are verdicted; names harvested without a version are recorded as inventory but flagged `unverdictable`. An optional GuardDog deep-analysis pass adds `suspicious` behavioural findings on the OSV-flagged packages.
 

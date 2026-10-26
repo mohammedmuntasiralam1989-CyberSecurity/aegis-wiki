@@ -81,6 +81,8 @@ Filtered in three places: expanded IPs, discovered subdomains, and the target do
 
 The one limit that **refuses** a scan rather than slowing it: outside the window the orchestrator returns HTTP 403 and the scan does not start. A nightly job scheduled outside the window will not run.
 
+The scan container checks the window again before it touches anything, in domain and IP projects alike, so a scan whose container started late (images still downloading when the window closed) stops without scanning.
+
 **Resume is checked too.** A scan paused inside the window cannot be resumed after it closes: the resume gets the same 403 as a start, and the scan stays paused until the window opens again (or you stop it). Pause freezes the scan's tool containers as well, so a paused scan sends nothing.
 
 ### What the agent may not do
