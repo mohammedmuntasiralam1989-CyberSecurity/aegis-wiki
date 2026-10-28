@@ -96,7 +96,7 @@ The tools are organized into pipeline stages from left to right:
 | **Resource Enum** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, GAU, ParamSpider, Kiterunner, Arjun, OpenAPI | Crawl, fuzz, and discover endpoints, parameters, and secrets |
 | **JS Recon** | JS Recon | Deep JavaScript analysis -- secrets, endpoints, frameworks, dependency confusion |
 | **Supply-Chain Recon** | Supply-Chain Recon | GROUP 5.5, after JS Recon. Black-box harvest of the npm packages the target serves (source maps + `http_probe` technologies + retire.js), verdicted **offline** against the local OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. Off by default. See [Supply-Chain Scanning](Supply-Chain-Scanning) |
-| **Vuln Scanning** | Nuclei, GraphQL Scan, Subdomain Takeover, VHost & SNI, Web Cache Poisoning | Template-based vulnerability scanning with 9,000+ checks (Nuclei) + GraphQL introspection/misconfig testing + layered subdomain takeover detection + hidden virtual host discovery via L7/L4 probes + active web cache poisoning/deception detection (WCVS breadth + native 5-phase confirmation). All five run in parallel (GROUP 6 Phase A) |
+| **Vuln Scanning** | Nuclei, GraphQL Scan, Subdomain Takeover, VHost & SNI, Web Cache Poisoning, Route Exposure | Template-based vulnerability scanning with 9,000+ checks (Nuclei) + GraphQL introspection/misconfig testing + layered subdomain takeover detection + hidden virtual host discovery via L7/L4 probes + active web cache poisoning/deception detection (WCVS breadth + native 5-phase confirmation) + routes open without authentication and exposed files ([Route Exposure Scan](Route-Exposure-Scan)). All run in parallel (GROUP 6 Phase A) |
 | **CVE & MITRE** | CVE Lookup, MITRE | Technology-based CVE lookup and MITRE ATT&CK/CWE/CAPEC enrichment |
 | **Security Checks** | Security Checks | 26 security configuration checks (TLS, headers, DNS, auth, exposure) |
 
@@ -237,6 +237,7 @@ Runs as **Phase 4.5** (after Resource Enumeration / JS Recon, before Vulnerabili
 | Nuclei | BaseURL, Endpoint, Technology, Domain | Vulnerability, Endpoint, Parameter, CVE, MitreData, Capec | -- |
 | GraphQL Scan | BaseURL, Endpoint, Domain | Vulnerability, CVE | Endpoint (GraphQL capability flags: `graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, `graphql_field_suggestions_enabled`, `graphql_batching_enabled`, `graphql_cop_ran`, schema hash, operation counts) |
 | Web Cache Poisoning | BaseURL, Endpoint, Technology | Vulnerability (`source=cache_poisoning`, with `confidence_tier`, `cache_header`/`cache_param`, `cache_impact`, `cache_buster`, `poc_link`, `curl_verify`) | -- |
+| Route Exposure | BaseURL, Endpoint | Vulnerability (`source=route_exposure`: leads with `needs_agent_confirmation`, signature findings with their severity), Endpoint (generated routes that answered with content) | Endpoint (`anon_status`) |
 | CVE Lookup | Technology | CVE, MitreData, Capec | -- |
 | MITRE | CVE | MitreData, Capec | -- |
 | Security Checks | BaseURL, IP, Subdomain, Domain | Vulnerability | IP |
@@ -347,6 +348,7 @@ The supported tools fall into distinct categories based on what inputs they need
 | **Vuln Scanning** | Nuclei | BaseURLs, Endpoints | URLs |
 | **GraphQL Security** | GraphQL Scan | BaseURLs, Endpoints, JS Recon findings | URLs (validated against project scope; injected via `GRAPHQL_ENDPOINTS`) |
 | **Web Cache Poisoning** | Web Cache Poisoning | BaseURLs, Endpoints | URLs (validated against project scope; injected as extra targets) |
+| **Route Exposure** | Route Exposure | BaseURLs, Endpoints | URLs (validated against project scope; each requested with its generated neighbours) |
 | **Security Checks** | Security Checks | IPs, Subdomains, BaseURLs | Subdomains, IPs, URLs |
 | **OSINT** | Shodan, OSINT Enrichment | IPs | IPs |
 

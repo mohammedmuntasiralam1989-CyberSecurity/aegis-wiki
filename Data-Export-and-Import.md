@@ -44,7 +44,7 @@ All three buttons honour the current search/filter state — only visible/filter
 | **Node Inspector** (Data Table, default) | `redamon-<nodetype>-<ts>.xlsx` | `redamon-<nodetype>-<ts>.json` | `redamon-<nodetype>-<ts>.md` |
 | **All Nodes** (Data Table) | `redamon-data-<ts>.xlsx` | `redamon-data-<ts>.json` | `redamon-data-<ts>.md` |
 | **JS Recon** | `js-recon-<ts>.xlsx` | `js-recon-<ts>.json` | `js-recon-<ts>.md` |
-| **Red Zone** sub-tables (Kill-Chain, Blast Radius, Secrets, Web Init Access, Net Init Access, Param Matrix, GraphQL, DNS Email, DNS Drift, Threat Intel, JS Dep Signals, Shared Infra, Subdomain Takeover, Web Cache Poisoning) | `redzone-<slug>-<ts>.xlsx` | `redzone-<slug>-<ts>.json` | `redzone-<slug>-<ts>.md` |
+| **Red Zone** sub-tables (Kill-Chain, Blast Radius, Secrets, Web Init Access, Net Init Access, Param Matrix, GraphQL, DNS Email, DNS Drift, Threat Intel, JS Dep Signals, Shared Infra, Subdomain Takeover, Web Cache Poisoning, Route Exposure) | `redzone-<slug>-<ts>.xlsx` | `redzone-<slug>-<ts>.json` | `redzone-<slug>-<ts>.md` |
 | **Red Zone** multi-sheet tables (AI Surface, AI Risk, Supply-Chain SCA), exports the ACTIVE sheet only | `<table>-<sheet>-<ts>.xlsx` | `<table>-<sheet>-<ts>.json` | `<table>-<sheet>-<ts>.md` |
 
 `<ts>` is `YYYY-MM-DD-HH-MM-SS` (UTC). For **Node Inspector**, `<nodetype>` is the lower-cased, dash-normalised type slug (e.g. `domain`, `chain-step`).
