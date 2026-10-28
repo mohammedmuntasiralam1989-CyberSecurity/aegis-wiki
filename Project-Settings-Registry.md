@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **755** parameters. 687 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **758** parameters. 690 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -67,14 +67,14 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Origin discovery](#origin-discovery) (9)
 - [OSINT enrichment](#osint-enrichment) (1)
 - [ParamSpider](#paramspider) (4)
-- [Path traversal](#path-traversal) (6)
+- [Path traversal](#path-traversal) (8)
 - [Phishing](#phishing) (1)
 - [Pipeline](#pipeline) (4)
 - [Pipeline AI master switch](#pipeline-ai-master-switch) (2)
 - [Port scan AI catalog](#port-scan-ai-catalog) (1)
 - [Project identity](#project-identity) (14)
 - [puredns](#puredns) (6)
-- [Remote code execution](#remote-code-execution) (3)
+- [Remote code execution](#remote-code-execution) (4)
 - [Resource enum AI hints](#resource-enum-ai-hints) (6)
 - [Route exposure scan](#route-exposure-scan) (12)
 - [Rules of Engagement](#rules-of-engagement) (40)
@@ -889,11 +889,13 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `pathTraversalArchiveExtractionEnabled` | true / false | `false` | settable | Whether Path traversal runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `pathTraversalGitReconstructEnabled` | true / false | `false` | settable | Lets the path_traversal skill reconstruct a repository from an exposed .git that recon's route exposure scan found: it walks the loose objects in the Kali sandbox (500 objects, 20 MiB, 240 s at most), scans them for secrets, reports counts and types only, and deletes them. Also needs data exfiltration allowed in the Rules of Engagement. Takes effect only while route exposure is on. Off by default. |
 | `pathTraversalOobCallbackEnabled` | true / false | `true` | settable | Whether Path traversal runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `pathTraversalOobProvider` | `free_text` | `oast.fun` | settable | interactsh-client server. Use a self-hosted instance if oast.fun is blocked. Only used when the OOB callback workflow is enabled. A Rules of Engagement document may never set this. |
 | `pathTraversalPayloadReferenceEnabled` | true / false | `true` | settable | Whether Path traversal runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `pathTraversalPhpWrappersEnabled` | true / false | `true` | settable | Whether Path traversal runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `pathTraversalRequestTimeout` | 1–120 seconds | `10` | settable | How long Path traversal may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `pathTraversalValidateSecretsEnabled` | true / false | `false` | settable | Lets the path_traversal skill check a secret found in an exposed file with one identity-only call to its provider (AWS, GitHub, GitLab, Slack). The provider sees the call, and a canary token alerts its owner. Takes effect only while route exposure is on. Off by default. |
 
 ### Phishing
 
@@ -973,6 +975,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `rceAggressivePayloads` | true / false | `false` | settable | Whether the RCE technique uses payloads that can leave a running process or a changed file behind, rather than proof-of-concept ones that only echo. |
 | `rceDeserializationEnabled` | true / false | `true` | settable | Whether rce runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `rceHeapdumpAnalysisEnabled` | true / false | `false` | settable | Lets the rce skill download an exposed Spring heap dump once (512 MiB at most), count the credential shapes in it, and delete it. Also needs data exfiltration allowed and sensitive data handling above "no access" in the Rules of Engagement. Takes effect only while route exposure is on. Off by default. |
 | `rceOobCallbackEnabled` | true / false | `true` | settable | Whether rce runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 
 ### Resource enum AI hints

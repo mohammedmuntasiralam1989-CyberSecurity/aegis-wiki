@@ -89,6 +89,22 @@ carry their real severity.
 The scan also runs from **partial recon** (the section's Run partial recon button or the
 workflow node), against the graph's BaseURLs and Endpoints and any URLs you type.
 
+## What the agent does with them
+
+Three existing attack skills gain steps while this scan is on, with no new skill to enable:
+
+- **Access Control** confirms or rejects each lead with an anonymous and a logged-in request,
+  then hands exposed files and consoles to the next two.
+- **Path Traversal** proves the exposed files with the minimum read; reconstructing a `.git`
+  and validating the secrets found are two more switches, off by default.
+- **RCE** proves each debug console's real state without exploiting it; analysing an exposed
+  heap dump is a switch, off by default.
+
+A proof is recorded against the finding's id and moves it to T1. Bodies stay in files in the
+Kali sandbox, so no value reaches the conversation. Each step is described in
+[Agent Skills](Agent-Skills#broken-access-control). With Access Control off, this section of
+the project form shows a **Half a cycle** alert: the scan would write leads nothing confirms.
+
 ## Where the results show
 
 - **Graph**: `Vulnerability {source: 'route_exposure'}` nodes; the Endpoint drawer shows `anon_status`.

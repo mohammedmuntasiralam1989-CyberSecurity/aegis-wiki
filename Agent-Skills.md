@@ -28,6 +28,7 @@ RedAmon uses **agent skills** to guide the AI agent through specific exploitatio
    - [Remote Code Execution (RCE)](#remote-code-execution-rce)
    - [Insecure Deserialization](#insecure-deserialization)
    - [Path Traversal / LFI / RFI](#path-traversal--lfi--rfi)
+   - [Broken Access Control](#broken-access-control)
    - [Hydra Credential Testing](#hydra-credential-testing)
    - [Social Engineering Simulation](#social-engineering-simulation)
    - [Availability Testing](#availability-testing)
@@ -520,6 +521,12 @@ RCE testing across six primitives in one coherent skill: shell-metachar command 
 
 **Aggressive Mode Block**: `RCE_AGGRESSIVE_PAYLOADS=False` (default) installs an explicit "no destructive payloads, read-only proofs only" notice. `True` swaps in a permissive block that allows file write, web shells, and container escape probes with mandatory cleanup steps.
 
+#### Route exposure findings
+
+Loads only while the project runs the [Route Exposure Scan](Route-Exposure-Scan). The agent pulls the debug consoles and endpoints that recon proved by signature (Werkzeug debugger, Laravel Ignition, Symfony profiler, Spring actuator `env` and `heapdump`, pprof, server-status) and proves each one's real state without exploiting it. A locked Werkzeug console is reported as PIN-protected; an unlocked one gets exactly one `1+1` evaluation, in the exploitation phase only. The agent never POSTs to an actuator path, never guesses a PIN and never runs an Ignition chain. Each proof is recorded as `vulnerability_confirmed` against the finding's exact id, which links it to the finding with a CONFIRMS edge and moves it to T1 on the [Priority Board](Priority-Board). Response bodies stay in files in the Kali sandbox: only status codes, sizes, key names, counts and 8-character hash prefixes reach the conversation, never a value.
+
+**Heap dump analysis** (gated on `RCE_HEAPDUMP_ANALYSIS_ENABLED`, and on data exfiltration allowed plus sensitive data handling above "no access" in the Rules of Engagement): downloads an exposed `/actuator/heapdump` once (512 MiB at most), counts the credential shapes in it and deletes it. Without it, the heap dump gets a HEAD request only.
+
 #### Project Settings
 
 | Setting | Default | Description |
@@ -527,6 +534,7 @@ RCE testing across six primitives in one coherent skill: shell-metachar command 
 | OOB callback enabled | true | Allow interactsh DNS / HTTP oracle for blind-RCE detection |
 | Deserialization enabled | true | Include the Java / PHP / Python / Ruby deserialization gadget workflow in the RCE prompt |
 | Aggressive payloads | false | Permit Stage 4 payloads: file write, persistent web shells, container / k8s escape probes. Default off = read-only proofs only |
+| Analyse exposed heap dumps | false | Download a heap dump the Route Exposure Scan found once, count the credential shapes in it and delete it. Shown only while that scan is on; also needs the RoE settings above |
 
 #### Example Workflow
 
@@ -606,6 +614,14 @@ File-disclosure testing covering classic path traversal, Local File Inclusion (L
 
 **Archive Extraction (Zip Slip / TarSlip)** -- gated on `PATH_TRAVERSAL_ARCHIVE_EXTRACTION_ENABLED` (default OFF because these primitives WRITE files outside the target directory, which is state-mutating).
 
+#### Route exposure findings
+
+Loads only while the project runs the [Route Exposure Scan](Route-Exposure-Scan). A traversal reaches a file; a file the web root serves directly is still this skill's when recon flagged it. The agent pulls the exposed `.git`, `.svn`, `.hg`, `.env`, config and backup files and the responses that carried a secret, and proves each with the minimum: one loose object of a `.git` inflated to its `commit` header, the first bytes of a backup read with a Range request, the KEY=value lines of an `.env` counted, never printed. A credential it saw is recorded separately, with no finding id and never its value. Each proof is recorded as `vulnerability_confirmed` against the finding's exact id, which links it to the finding with a CONFIRMS edge and moves it to T1 on the [Priority Board](Priority-Board). Response bodies stay in files in the Kali sandbox: only status codes, sizes, key names, counts and 8-character hash prefixes reach the conversation, never a value.
+
+**Repository reconstruction** (gated on `PATH_TRAVERSAL_GIT_RECONSTRUCT_ENABLED`, plus data exfiltration allowed in the Rules of Engagement, exploitation phase): rebuilds the repository from the exposed `.git` in the sandbox (500 objects, 20 MiB and 240 s at most), scans it for secrets, reports counts and types, and deletes it.
+
+**Secret validation** (gated on `PATH_TRAVERSAL_VALIDATE_SECRETS_ENABLED`): checks each secret found in an exposed file with one identity-only call to its provider (AWS, GitHub, GitLab, Slack) and reports valid or invalid. The provider sees the call, and a canary token alerts its owner.
+
 #### Project Settings
 
 | Setting | Default | Description |
@@ -616,6 +632,8 @@ File-disclosure testing covering classic path traversal, Local File Inclusion (L
 | Payload reference enabled | true | Inject the encoding / bypass / wrapper payload reference (~3 KB extra). Disable for a leaner prompt |
 | Request timeout | 10s | curl `--max-time` / `--connect-timeout` for traversal probes |
 | OOB provider | `oast.fun` | interactsh-client server for RFI / OOB callbacks. Override when oast.fun is blocked |
+| Reconstruct exposed .git repositories | false | Rebuild a repository from an exposed `.git` the Route Exposure Scan found, count the secrets in it and delete it. Shown only while that scan is on; also needs data exfiltration allowed in the RoE |
+| Validate secrets found in exposed files | false | One identity-only call per secret to its provider. Shown only while the Route Exposure Scan is on |
 
 #### Example Workflow
 
@@ -628,6 +646,26 @@ File-disclosure testing covering classic path traversal, Local File Inclusion (L
 5. **Step 5 (Stage 2)**: PHP detected from response headers
 6. **Step 6 (Stage 3)**: `?file=php://filter/convert.base64-encode/resource=index.php` returns base64-encoded source
 7. **Reports**: Endpoint, working payload, exfiltrated source / credentials, severity High
+
+---
+
+### Broken Access Control
+
+**Classification**: `access_control`
+**Badge**: AUTHZ (indigo)
+
+Defeats an authentication or authorization decision that has no injection, inclusion or template surface: forced browsing to hidden or admin functions, vertical and horizontal privilege escalation, IDOR / BOLA, method tampering, 401/403 bypass through path normalization and trust headers, role and hidden-field tampering, mass assignment, JWT claim tampering, and CORS or GraphQL authorization flaws. Every test is a differential: a baseline, one mutated request, and a diff.
+
+#### Route exposure findings
+
+Loads only while the project runs the [Route Exposure Scan](Route-Exposure-Scan). Recon writes leads: routes that answered without credentials, or answered with more data than their user should see. The agent works them first, in the informational phase:
+
+1. **Pull the leads** -- an ordered, bounded query of the pending `route_exposure` leads, highest sensitivity first.
+2. **The pair** -- one anonymous GET and one logged-in GET per lead, both written to files; a script compares statuses, sizes, body hashes, key names and record counts.
+3. **Judge** -- each route class has its own proof standard (an internal or admin route returning the same protected content anonymously; an old API version open while the new one is locked; a file a logged-in page links to). A route that is public by design is rejected with its reason, and gets no entry.
+4. **Hand over the files and consoles** -- when recon also proved exposed files or debug consoles, the agent switches to Path Traversal or RCE, which prove those.
+
+Only GET, HEAD and OPTIONS reach a lead's URL: no form submit, no write, no DELETE, even on an open admin route. Each proof is recorded as `vulnerability_confirmed` against the finding's exact id, which links it to the finding with a CONFIRMS edge and moves it to T1 on the [Priority Board](Priority-Board). Response bodies stay in files in the Kali sandbox: only status codes, sizes, key names, counts and 8-character hash prefixes reach the conversation, never a value. There is no switch for this part: it follows the recon scan. If Access Control is off while the scan is on, the scan's settings show a **Half a cycle** alert, because nothing would confirm its leads.
 
 ---
 
