@@ -6,7 +6,7 @@
 
 > 🎬 **Prefer slides? Watch the animated walkthrough: [Jev Meets the Recon Pipeline](https://www.redamon.org/jev-meets-the-recon-pipeline).** An 18-slide visual explainer of how Jev plugs into the recon pipeline and what the hooks decide. It opens on redamon.org.
 
-**Jev**, from [TypeSafe AI](https://typesafe.ai), is a decision model. RedAmon can use it instead of an LLM for four of the small decisions the recon pipeline makes on its own: which file extensions FFuf should try, which Nuclei tags to run, whether a WAF sits in front of a host, and whether a takeover candidate is really a WAF block page. Five more decisions run only on Jev: what kind of page each probed URL is, which discovered directories FFuf smart-fuzzes, which hosts Hakrawler crawls first under its URL cap, whether a tool's empty result with odd error output was a transient failure, and, for each serialized object the [serialized-object scan](Serialized-Object-Detection) flags, which format it is and how likely it is to be an attacker-reachable sink. You switch it on per hook. Everything else in RedAmon (the agent, triage, reports, every other AI feature) keeps using your chat LLM.
+**Jev**, from [TypeSafe AI](https://typesafe.ai), is a decision model. RedAmon can use it instead of an LLM for four of the small decisions the recon pipeline makes on its own: which file extensions FFuf should try, which Nuclei tags to run, whether a WAF sits in front of a host, and whether a takeover candidate is really a WAF block page. Eight more decisions run only on Jev: what kind of page each probed URL is, which discovered directories FFuf smart-fuzzes, which hosts Hakrawler crawls first under its URL cap, whether a tool's empty result with odd error output was a transient failure, for each serialized object the [serialized-object scan](Serialized-Object-Detection) flags, which format it is and how likely it is to be an attacker-reachable sink, and three decisions on the [Route Exposure Scan](Route-Exposure-Scan): which routes fill its request budget (is a route meant only for logged-in or internal callers?), whether a page it kept is really a login wall, and what kind of route each lead is and how sensitive its answer is, which sets the order the agent confirms the leads in. You switch it on per hook. Everything else in RedAmon (the agent, triage, reports, every other AI feature) keeps using your chat LLM.
 
 This page explains what Jev is, where it plugs into the pipeline, what it is asked, what its answers can and cannot change, and how to set it up. For the AI hooks themselves and the LLM engine, see [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline).
 
@@ -26,6 +26,7 @@ This page explains what Jev is, where it plugs into the pipeline, what it is ask
   - [Hakrawler seed order](#hakrawler-seed-order)
   - [Tool health](#tool-health)
   - [Serialized-object ranking](#serialized-object-ranking)
+  - [Route exposure decisions](#route-exposure-decisions)
 - [Decision records](#decision-records)
 - [Setting it up](#setting-it-up)
 - [How the switches combine](#how-the-switches-combine)
@@ -87,7 +88,7 @@ You can still keep a hook on the LLM. The switch is per hook, and the LLM path i
 | [WAF classifier](#waf-classifier) | Security checks (direct-IP and WAF-bypass checks), per response | "Did a WAF or CDN edge produce this response?" and "which vendor?" | Whether a response counts as WAF-fronted | `wafAiUseJev` |
 | [Takeover classifier](#takeover-classifier) | [Subdomain takeover](Subdomain-Takeover-Detection) triage, per ambiguous candidate | "Is this a WAF block page rather than the provider's unclaimed-site page?" | The candidate's score (down by 40) | `takeoverAiUseJev` |
 
-Five more hooks have no LLM version. They run only on Jev:
+Eight more hooks have no LLM version. They run only on Jev:
 
 | Hook | Pipeline step | What Jev is asked | What the answer changes | Setting |
 | --- | --- | --- | --- | --- |
@@ -96,6 +97,7 @@ Five more hooks have no LLM version. They run only on Jev:
 | [Hakrawler seed order](#hakrawler-seed-order) | Resource enumeration, once per scan | For each probed host: "likely to have a rich web application surface?" | The order Hakrawler crawls its seeds in: the promising hosts first | `hakrawlerJevSeedOrder` |
 | [Tool health](#tool-health) | Resource enumeration, after the crawlers and collectors | For each empty result with unexplained error output: "a transient failure a second run could fix?" | Jev's transient-or-permanent verdict, recorded next to the coverage gap | `resourceEnumJevToolHealth` |
 | [Serialized-object ranking](#serialized-object-ranking) | [Serialized-object scan](Serialized-Object-Detection) (full scan and its partial recon), per distinct flagged blob | "Which serialization format is this blob?" (one of 14) and "is it likely an attacker-reachable deserialization sink?" | Jev's format and reachability are written onto each candidate (`deser_jev_format`, `deser_jev_exploitability`), and the agent's deserialization skill confirms the most reachable first. It never drops a candidate or rewrites the matched format | `serializedScanJevRank` |
+| [Route exposure decisions](#route-exposure-decisions) | [Route Exposure Scan](Route-Exposure-Scan) (full scan and its partial recon) | Per route: "meant only for logged-in, internal or administrative callers?"; per HTML lead: which page class; per lead: which kind of route (one of 7) and "is what it returns without credentials sensitive?" | Which routes fill the request budget after the always-requested ones; Jev's page class, kind and sensitivity written onto each lead (`anon_page_class`, `route_jev_kind`, `route_jev_sensitivity`), and the agent confirms the most sensitive first, a wall or public content last. It never drops a lead or a floor route | `routeExposureJevRank`, `routeExposureJevWallCheck`, `routeExposureJevAssess` |
 
 **The Nuclei false-positive filter stays on the LLM.** The Nuclei false-positive response filter has no Jev option, on purpose. It can delete a finding based on bytes the target controls, and a decision model can be steered by crafted input. Every Jev hook can only rank, tune or annotate. None of them can remove a finding.
 
@@ -265,6 +267,54 @@ This hook sits on the [serialized-object scan](Serialized-Object-Detection), whi
 **Cache:** per scan, keyed on exactly what Jev sees, so a session cookie that rides on every endpoint is asked about once. At most **200** distinct blobs per scan, request-side ones first (a parameter, form field or cookie before a response header), within a 60-second budget checked between calls, so one last call can run past it.
 
 **On failure:** the candidates stay as flagged.
+
+### Route exposure decisions
+
+Three hooks on the [Route Exposure Scan](Route-Exposure-Scan), hooked in the scan's own entry, so
+the full pipeline and its partial recon both run them. They need the scan on
+(`routeExposureEnabled`), `aiInPipeline` and each its own flag. All three **act**: Jev's answers
+choose which routes fill the request budget and set the order the agent confirms the leads in,
+and they are written onto each finding in the graph. They only rank and order: no lead and no
+always-requested route is ever dropped, and the route class the scan decided is never
+rewritten. Each answer is also recorded next to the scan's own decision (see
+[Decision records](#decision-records)). Without a token, out of credit or with Jev down, the scan
+is exactly the deterministic one and writes no Jev field; a later run without Jev clears them.
+
+- **Route privacy rank** (`routeExposureJevRank`). **Asked:** per route, a yes/no, *"meant only
+  for logged-in, internal or administrative callers, rather than for the public?"*. The state is
+  the path (wrapped), the method, a closed category and four flags RedAmon computes (the site's
+  API description requires credentials; only that description names it; only the site's
+  JavaScript names it; the host name reads as internal). Routes Jev cannot tell apart are asked
+  once; at most **400** per scan, highest prior score first. **Result:** the routes always
+  requested (a prior score of 5 or more, every version-control and env seed) still come first;
+  the rest of each host's budget is filled by Jev's answer, the routes it reads as private first,
+  and a route it did not answer follows by prior score. The answer is written onto the finding as
+  `route_jev_privacy` (0 to 100). **Recorded against:** the deterministic prior score's verdict
+  (a score of 5 or more reads as private).
+- **Disguised login walls** (`routeExposureJevWallCheck`). **Asked:** the page-type question
+  above, for each HTML page the scan kept as an anonymous lead, its body masked. At most **100**
+  pages, within 60 seconds. **Result:** the page class is written onto the lead as
+  `anon_page_class` with its confidence, and a lead Jev places as a login wall, an error page, a
+  placeholder, a parked or a default page at confidence 70 or more moves to the end of the list the
+  agent confirms. It is never dropped: the page body is the target's, and a page dressed as a
+  sign-in form must not hide a real exposure. **Recorded against:** the deterministic page check's
+  label (`app` when it placed nothing). The page that check cannot see, a 200 that is only a
+  sign-in form, is the one this hook is for.
+- **Lead assessment** (`routeExposureJevAssess`). **Asked:** per lead, a pick-one, *"which kind
+  of route is this?"* out of `internal_api`, `debug_management`, `admin_function`,
+  `data_export`, `old_version`, `uploaded_content` and `public_content`, and a yes/no, *"is what
+  it returns to a caller with no credentials sensitive?"*. The state is evidence only: the
+  statuses with and without credentials, the content class and size bucket, whether both bodies
+  matched, the answer's key names (masked, never a value), the largest array, and the closed
+  signal, hint and generator labels. It is never told the route class or the signature. Each lead
+  is asked in its own request; at most **200** per scan, within 60 seconds. **Result:** the kind,
+  its confidence and the sensitivity (0 to 100) are written onto the lead as `route_jev_kind`,
+  `route_jev_kind_confidence` and `route_jev_sensitivity`, and the agent's Access Control skill
+  reads the leads most sensitive first, a `public_content` answer at confidence 70 or more last.
+  The route class is never rewritten. **Recorded against:** the route class mapped into the same
+  seven kinds.
+
+**On failure:** the scan is exactly the deterministic one, and the record notes a fallback.
 
 ---
 
@@ -519,6 +569,7 @@ jev ffuf-extensions: user=<user id> project=<project id> questions=40 model=jev-
 | No `-Jev` lines at all | AI in Pipeline is off, or the hooks are still on the LLM | Check the hook cards in the Target & Modules tab |
 | A Jev-only hook is on but prints nothing | It had nothing to decide: smart fuzz found no more directories than its cap, fewer than two hosts were probed, no empty result had unexplained error output, or the serialized-object scan flagged nothing (or is off) | Nothing to fix. The page-type hook always prints its counts and a summary |
 | The serialized-object ranking is on but no candidate shows `deser_jev_*` | Jev gave no answer: no token on the owner's account, no credit, the scan itself off, or every call fell back | Check `preflight_scope_check` for `serialized_assess`, then the drawer's `[!][Serialized-Jev]` lines and the fallbacks in `jev_shadow.serialized_assess` |
+| The route exposure Jev hooks are on but no lead shows `route_jev_*` or `anon_page_class` | Jev gave no answer (no token on the owner's account, no credit, every call fell back), the scan wrote no lead, or no lead was an HTML page (the wall check asks only those) | Check `preflight_scope_check` for `route_privacy_rank`, `route_exposure_wall` and `route_exposure_assess`, then the drawer's `[!][RoutePrivacy-Jev]`, `[!][RouteWall-Jev]` and `[!][RouteExposure-Jev]` lines |
 | No `page_class` on the Endpoints in the graph | The page-type hook is off, there is no Jev token, or the pages had no signal (no title, body or size) | Turn the hook on (step 3) and re-run the httpx step |
 | No `jev_shadow` block in a partial recon's output | A partial recon writes no recon output file | Read the drawer's `jev-shadow` lines and summary |
 
@@ -537,8 +588,11 @@ jev ffuf-extensions: user=<user id> project=<project id> questions=40 model=jev-
 | `hakrawlerJevSeedOrder` | `HAKRAWLER_JEV_SEED_ORDER` | `false` | Hakrawler seed order | settable |
 | `resourceEnumJevToolHealth` | `RESOURCE_ENUM_JEV_TOOL_HEALTH` | `false` | Tool health | settable |
 | `serializedScanJevRank` | `SERIALIZED_SCAN_JEV_RANK` | `false` | Serialized-object ranking | settable |
+| `routeExposureJevRank` | `ROUTE_EXPOSURE_JEV_RANK` | `false` | Route privacy rank | settable |
+| `routeExposureJevWallCheck` | `ROUTE_EXPOSURE_JEV_WALL_CHECK` | `false` | Disguised login walls | settable |
+| `routeExposureJevAssess` | `ROUTE_EXPOSURE_JEV_ASSESS` | `false` | Lead assessment | settable |
 
-For the first four, `false` uses the LLM in `aiPipelineModel` and `true` uses TypeSafe Jev. For the last five, `false` means the hook is off and `true` runs it on Jev. Each takes effect only when `aiInPipeline` is on. The full generated entries are in the [Project Settings Registry](Project-Settings-Registry).
+For the first four, `false` uses the LLM in `aiPipelineModel` and `true` uses TypeSafe Jev. For the other eight, `false` means the hook is off and `true` runs it on Jev. Each takes effect only when `aiInPipeline` is on. The full generated entries are in the [Project Settings Registry](Project-Settings-Registry).
 
 ---
 

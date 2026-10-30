@@ -41,6 +41,7 @@
 - [TLS Certificate Grab](TLS-Certificate-Grab)
 - [Web Cache Poisoning](Web-Cache-Poisoning)
 - [Serialized Object Detection](Serialized-Object-Detection)
+- [Route Exposure Scan](Route-Exposure-Scan)
 - [Origin Discovery](Origin-Discovery)
 - [GVM Vulnerability Scanning](GVM-Vulnerability-Scanning)
 - [GitHub Secret Hunting](GitHub-Secret-Hunting)

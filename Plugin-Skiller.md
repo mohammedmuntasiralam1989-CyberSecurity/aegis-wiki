@@ -474,7 +474,7 @@ Nothing the model writes is trusted. Each edit is applied in code and checked:
 | Size of one edit | At most 4,000 characters added. |
 | Growth of a part | At most the larger of 1,500 characters or 25 % of the part, over all its edits. |
 | Replacement | Removes at most 600 characters. |
-| RedAmon's limits | Each part and the whole skill stay within RedAmon's own caps, so versions can never grow without bound (your own skill: 51,200 characters). |
+| RedAmon's limits | Each part and the whole skill stay within RedAmon's own caps, so versions can never grow without bound (your own skill: 512,000 characters). |
 | Template parts | Built-in skills only: exactly the factory placeholders, none added or removed, no format tricks, literal braces doubled, and the part still renders. |
 | Leak guard | The added text passes every rule of the guard below. |
 
@@ -636,7 +636,7 @@ your own skills](Agent-Skills#plugin-proposals-for-your-own-skills)).
 | Characters removed by one replacement | 600 |
 | Session digest | 120,000 characters |
 | Minimum session | 3 turns with the skill's playbook in the prompt, at least 1 tool call |
-| Your own skill's text | 51,200 characters, the limit of any skill you upload |
+| Your own skill's text | 512,000 characters, the limit of any skill you upload |
 | Your skills on in one project | 20 (RedAmon's limit; saving with "instead of" keeps the count) |
 
 ---

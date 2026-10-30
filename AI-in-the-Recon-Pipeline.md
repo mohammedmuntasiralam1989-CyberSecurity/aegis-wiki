@@ -255,11 +255,11 @@ in the agent container: recon only calls the agent and never sees it.
 
 ## Jev-only hooks
 
-Five more decisions have **no LLM helper**: they run only on Jev, and they were
+Eight more decisions have **no LLM helper**: they run only on Jev, and they were
 fixed steps before. Each asks Jev; a decision Jev cannot give falls back to the
-fixed behaviour. Four steps use the answer (page types, base paths, seed order,
-the serialized-object ranking); the tool-health check records its verdict next to
-the coverage gap.
+fixed behaviour. Seven steps use the answer (page types, base paths, seed order,
+the serialized-object ranking and the three route exposure hooks); the tool-health
+check records its verdict next to the coverage gap.
 
 | Hook | Setting | What Jev is asked | What the answer changes |
 | --- | --- | --- | --- |
@@ -268,6 +268,9 @@ the coverage gap.
 | Hakrawler seed order | `hakrawlerJevSeedOrder` | Per probed host, "likely to have a rich web application surface?" | The order Hakrawler crawls hosts in under its URL cap: the promising ones first (no seed dropped) |
 | Tool health | `resourceEnumJevToolHealth` | Per empty collector result with unexplained error output, "a transient failure?" | Jev's verdict is recorded next to the coverage gap; no tool is re-run |
 | Serialized-object ranking | `serializedScanJevRank` | Per distinct blob the [serialized-object scan](Serialized-Object-Detection) flagged, "which format?" (one of 14) and "an attacker-reachable deserialization sink?" | Jev's format and reachability land on each candidate (`deser_jev_*`), and the deserialization skill confirms the most reachable first; never drops a candidate. Needs `serializedScanEnabled` too |
+| Route privacy rank | `routeExposureJevRank` | Per route the [Route Exposure Scan](Route-Exposure-Scan) will budget, "meant only for logged-in, internal or administrative callers?" | Which routes fill the scan's request budget after the always-requested ones: the routes Jev reads as private first, saved on each finding as `route_jev_privacy`; never cuts a floor route. Needs `routeExposureEnabled` too |
+| Disguised login walls | `routeExposureJevWallCheck` | Per HTML page the scan kept as a lead, the page-type question | Jev's page class lands on the lead (`anon_page_class`), and a lead it places as a wall at confidence 70 or more moves to the end of the list the agent confirms; never dropped |
+| Lead assessment | `routeExposureJevAssess` | Per lead, "which kind of route?" (one of 7) and "is its anonymous answer sensitive?", from evidence only | Jev's kind and sensitivity land on the lead (`route_jev_kind`, `route_jev_sensitivity`), and the Access Control skill confirms the most sensitive first, public content last; never drops a lead or rewrites its route class |
 
 Each takes **two** settings: `aiInPipeline` and its own flag, which the master
 switch never sets or resets. Switching one on needs a Jev token on the project
@@ -292,7 +295,7 @@ decisions in the live recon drawer:
 - `[*][WAF-AI]` / `[!][WAF-AI]`
 - `[*][Takeover-AI]` / `[!][Takeover-AI]`
 - `[*][FFuf-Jev]`, `[*][Nuclei-Jev]`, `[*][WAF-Jev]`, `[*][Takeover-Jev]` (and their `[!]` forms) when a hook runs on Jev
-- `[*][PageType-Jev]`, `[*][FFuf-BasePaths-Jev]`, `[*][CrawlOrder-Jev]`, `[*][ToolHealth-Jev]`, `[*][Serialized-Jev]` and `jev-shadow ...` lines for the Jev-only hooks
+- `[*][PageType-Jev]`, `[*][FFuf-BasePaths-Jev]`, `[*][CrawlOrder-Jev]`, `[*][ToolHealth-Jev]`, `[*][Serialized-Jev]`, `[*][RoutePrivacy-Jev]`, `[*][RouteWall-Jev]`, `[*][RouteExposure-Jev]` and `jev-shadow ...` lines for the Jev-only hooks
 - `[!][ToolHealth]` when an empty collector result looks like a failure (always on)
 
 `[*]` marks a decision the LLM (or Jev) made; `[!]` marks a fallback to the static value.
