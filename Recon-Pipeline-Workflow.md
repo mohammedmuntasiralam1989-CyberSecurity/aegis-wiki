@@ -200,7 +200,7 @@ IP Attribution creates no node: it writes each existing IP's ownership tag (shar
 | Kiterunner | BaseURL | Endpoint, BaseURL | -- |
 | OpenAPI | BaseURL | Endpoint, BaseURL, Parameter | -- |
 | Arjun | BaseURL, Endpoint | Parameter | -- |
-| Endpoint AI Classifier | Endpoint, Parameter, BaseURL | -- | Endpoint (`ai_interface_type`, `is_ai_rag_ingest`), Parameter (prompt-injectable flags) |
+| Endpoint AI Classifier | Endpoint, Parameter, BaseURL | -- | Endpoint (`ai_interface_type`, `is_ai_rag_ingest`), Parameter (`is_ai_prompt_injectable`) |
 
 ### JS Recon Stage
 
@@ -242,7 +242,7 @@ Runs as **Phase 4.5** (after Resource Enumeration / JS Recon, before Vulnerabili
 |------|----------|----------|----------|
 | Nuclei | BaseURL, Endpoint, Technology, Domain | Vulnerability, Endpoint, Parameter, CVE, MitreData, Capec | -- |
 | GraphQL Scan | BaseURL, Endpoint, Domain | Vulnerability, CVE | Endpoint (GraphQL capability flags: `graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, `graphql_field_suggestions_enabled`, `graphql_batching_enabled`, `graphql_cop_ran`, schema hash, operation counts) |
-| Subdomain Takeover | Subdomain, BaseURL, Domain | Vulnerability (dangling CNAME, NS or MX records whose service can be claimed) | -- |
+| Subdomain Takeover | Subdomain, BaseURL, Domain | Vulnerability (`source=takeover_scan`: dangling DNS records whose third-party target can still be claimed) | -- |
 | VHost & SNI | Subdomain, IP, Port, BaseURL, Certificate, DNSRecord, ExternalDomain | Vulnerability, BaseURL, Subdomain (hidden virtual hosts found by L7 Host and L4 SNI probes) | Subdomain, IP |
 | Web Cache Poisoning | BaseURL, Endpoint, Technology | Vulnerability (`source=cache_poisoning`, with `confidence_tier`, `cache_header`/`cache_param`, `cache_impact`, `cache_buster`, `poc_link`, `curl_verify`) | Endpoint, BaseURL |
 | Route Exposure | BaseURL, Endpoint, Technology | Vulnerability (`source=route_exposure`: leads with `needs_agent_confirmation`, signature findings with their severity), Endpoint (generated routes that answered with content) | Endpoint (`anon_status`) |
