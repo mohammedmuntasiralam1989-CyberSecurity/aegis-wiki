@@ -665,6 +665,12 @@ Loads only while the project runs the [Route Exposure Scan](Route-Exposure-Scan)
 3. **Judge** -- each route class has its own proof standard (an internal or admin route returning the same protected content anonymously; an old API version open while the new one is locked; a file a logged-in page links to). A route that is public by design is rejected with its reason, and gets no entry.
 4. **Hand over the files and consoles** -- when recon also proved exposed files or debug consoles, the agent switches to Path Traversal or RCE, which prove those.
 
+The browser leads have proofs of their own:
+
+- **CORS** (`cors_misconfig`) -- the logged-in GET once per hostile `Origin` (`https://evil.invalid`, `null`, a suffix and a prefix variant of the host), headers to a file. Proof: the origin is echoed with `Access-Control-Allow-Credentials: true` and the answer is sensitive. A proof-of-concept page that fetches the URL with credentials is written to `evidence/` in the sandbox; it is never served or opened. A `*` origin without credentials is rejected.
+- **Cache** (`auth_cacheable`) -- a unique `?rdmncb=<12 hex>` cache-buster, then the logged-in GET and the anonymous GET on that same URL. Proof: the anonymous answer is the logged-in body, with a cache hit. Never a `PURGE`, never a buster reused.
+- **Client-side gating** (route class `client_gated`) -- the agent reads from the graph the hidden pages recon took from the same JavaScript bundle as the API, renders them with `execute_playwright` without the session, then runs the pair on each API they fire. Proof needs both the render and the pair; a hidden page whose API answers 401 is correct, and rejected.
+
 Only GET, HEAD and OPTIONS reach a lead's URL: no form submit, no write, no DELETE, even on an open admin route. Each proof is recorded as `vulnerability_confirmed` against the finding's exact id, which links it to the finding with a CONFIRMS edge and moves it to T1 on the [Priority Board](Priority-Board). Response bodies stay in files in the Kali sandbox: only status codes, sizes, key names, counts and 8-character hash prefixes reach the conversation, never a value. There is no switch for this part: it follows the recon scan. If Access Control is off while the scan is on, the scan's settings show a **Half a cycle** alert, because nothing would confirm its leads.
 
 ---

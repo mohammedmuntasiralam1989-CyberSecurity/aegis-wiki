@@ -255,11 +255,11 @@ in the agent container: recon only calls the agent and never sees it.
 
 ## Jev-only hooks
 
-Five more decisions have **no LLM helper**: they run only on Jev, and they were
+Eight more decisions have **no LLM helper**: they run only on Jev, and they were
 fixed steps before. Each asks Jev; a decision Jev cannot give falls back to the
 fixed behaviour. Four steps use the answer (page types, base paths, seed order,
 the serialized-object ranking); the tool-health check records its verdict next to
-the coverage gap.
+the coverage gap, and the three route exposure hooks run in shadow, recorded only.
 
 | Hook | Setting | What Jev is asked | What the answer changes |
 | --- | --- | --- | --- |
@@ -268,6 +268,9 @@ the coverage gap.
 | Hakrawler seed order | `hakrawlerJevSeedOrder` | Per probed host, "likely to have a rich web application surface?" | The order Hakrawler crawls hosts in under its URL cap: the promising ones first (no seed dropped) |
 | Tool health | `resourceEnumJevToolHealth` | Per empty collector result with unexplained error output, "a transient failure?" | Jev's verdict is recorded next to the coverage gap; no tool is re-run |
 | Serialized-object ranking | `serializedScanJevRank` | Per distinct blob the [serialized-object scan](Serialized-Object-Detection) flagged, "which format?" (one of 14) and "an attacker-reachable deserialization sink?" | Jev's format and reachability land on each candidate (`deser_jev_*`), and the deserialization skill confirms the most reachable first; never drops a candidate. Needs `serializedScanEnabled` too |
+| Route privacy rank | `routeExposureJevRank` | Per route the [Route Exposure Scan](Route-Exposure-Scan) will budget, "meant only for logged-in, internal or administrative callers?" | Nothing yet (shadow): recorded next to the deterministic score's verdict. Needs `routeExposureEnabled` too |
+| Disguised login walls | `routeExposureJevWallCheck` | Per HTML page the scan kept as a lead, the page-type question | Nothing yet (shadow): recorded next to the deterministic page check's label |
+| Lead assessment | `routeExposureJevAssess` | Per lead, "which kind of route?" (one of 7) and "is its anonymous answer sensitive?", from evidence only | Nothing yet (shadow): recorded next to the route class |
 
 Each takes **two** settings: `aiInPipeline` and its own flag, which the master
 switch never sets or resets. Switching one on needs a Jev token on the project
