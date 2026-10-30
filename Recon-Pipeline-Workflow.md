@@ -507,7 +507,7 @@ The classifier runs as an **enrichment pass** between CNAME validation and dedup
 
 #### Jev-only hooks
 
-Five decisions run only on [TypeSafe Jev](TypeSafe-Jev#hook-by-hook), with no LLM version. Each needs `aiInPipeline` and its own setting. Each decision is logged next to the deterministic answer (`jev-shadow ...` lines, at most 50 per hook plus a summary) and kept in the recon output under `jev_shadow.<hook>`. See [Decision records](TypeSafe-Jev#decision-records).
+Eight decisions run only on [TypeSafe Jev](TypeSafe-Jev#hook-by-hook), with no LLM version. Each needs `aiInPipeline` and its own setting. Each decision is logged next to the deterministic answer (`jev-shadow ...` lines, at most 50 per hook plus a summary) and kept in the recon output under `jev_shadow.<hook>`. See [Decision records](TypeSafe-Jev#decision-records).
 
 - **Page-type labels**, in HTTP probing (full scan and partial Httpx): five yes/no questions per distinct page (login wall, parked, default install page, placeholder, error page); `app` unless one clears 0.70, and a deterministic pre-filter supplies the label for any page Jev gives no answer for. At most 300 distinct pages per scan, within 60 seconds.
   - Jev engine: `POST /jev/page-type`, setting `HTTPX_JEV_PAGE_TYPE` (camelCase: `httpxJevPageType`). The label is written onto the Endpoint in the graph (`page_class`); it sends nothing to the target and changes nothing about what is scanned.
@@ -519,6 +519,10 @@ Five decisions run only on [TypeSafe Jev](TypeSafe-Jev#hook-by-hook), with no LL
   - Jev engine: `POST /jev/tool-health`, setting `RESOURCE_ENUM_JEV_TOOL_HEALTH` (camelCase: `resourceEnumJevToolHealth`). Records Jev's transient-or-permanent verdict next to the coverage gap; no tool is re-run.
 - **Serialized-object ranking**, in the [serialized-object scan](Serialized-Object-Detection) (full scan and its partial recon), when that scan flagged candidates: per distinct blob, one pick-one "which format?" (one of 14) and one yes/no "an attacker-reachable deserialization sink?".
   - Jev engine: `POST /jev/serialized-classify`, setting `SERIALIZED_SCAN_JEV_RANK` (camelCase: `serializedScanJevRank`). Jev's format and reachability are written onto each candidate (`deser_jev_format`, `deser_jev_exploitability`) and the deserialization skill confirms the most reachable first; no candidate is dropped and the matched format is never rewritten. Each decision is also recorded under `jev_shadow.serialized_assess`.
+- **Route exposure decisions**, in the [Route Exposure Scan](Route-Exposure-Scan) (full scan and its partial recon), three hooks, each with its own setting and needing `routeExposureEnabled` too. They rank and order only: no lead and no always-requested route is ever dropped.
+  - Route privacy rank: `POST /jev/route-privacy-rank`, setting `ROUTE_EXPOSURE_JEV_RANK` (camelCase: `routeExposureJevRank`). One yes/no per route, "meant only for logged-in, internal or administrative callers?", at most 400 per scan. Jev's answer fills each host's request budget after the always-requested floor, and lands on the finding as `route_jev_privacy`.
+  - Disguised login walls: `POST /jev/page-type`, setting `ROUTE_EXPOSURE_JEV_WALL_CHECK` (camelCase: `routeExposureJevWallCheck`). The page-type question for each HTML lead, at most 100 pages within 60 seconds. The class lands on the lead as `anon_page_class`, and a wall at confidence 70 or more moves to the end of the list the agent confirms.
+  - Lead assessment: `POST /jev/route-exposure-assess`, setting `ROUTE_EXPOSURE_JEV_ASSESS` (camelCase: `routeExposureJevAssess`). Per lead, "which kind of route?" (one of 7) and "is its anonymous answer sensitive?", from evidence only, at most 200 leads within 60 seconds. Both land on the lead (`route_jev_kind`, `route_jev_sensitivity`), and the Access Control skill confirms the most sensitive first, public content last; the route class is never rewritten.
 
 ### Operational notes
 

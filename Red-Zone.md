@@ -676,7 +676,7 @@ Empty until either a **Supply-Chain** scan has run from [Other Scans](#other-sca
 Every `Vulnerability{source='route_exposure'}` written by the [Route Exposure Scan](Route-Exposure-Scan): the leads awaiting the agent and the findings a signature proved. Pending leads are listed too: this is a working view, and only the report and Insights hide them. Columns:
 
 - **Host / Path** — the route.
-- **Kind** — `anonymous_access`, `sensitive_data`, or a signature kind (`vcs_exposure`, `env_file`, `backup_file`, `debug_console`, `debug_page`, ...).
+- **Kind** — a lead (`anonymous_access`, `sensitive_data`, `cors_misconfig`, `auth_cacheable`) or a signature kind (`vcs_exposure`, `env_file`, `backup_file`, `debug_console`, `debug_page`, ...).
 - **Route class** — `internal_api`, `debug_management`, `admin_function`, `data_export`, `old_version`, `uploaded_content`, `client_gated` or `unknown`.
 - **Sev** — `info` for a lead, the signature's severity for a finding.
 - **Status** — `Pending` (a lead the agent has not confirmed), `Confirmed` (the agent proved it) or `Finding` (a signature proved it).
@@ -685,6 +685,8 @@ Every `Vulnerability{source='route_exposure'}` written by the [Route Exposure Sc
 - **Evidence** — the masked snippet (key names for JSON), shown as text.
 
 The header summary shows `N finding(s) · N pending lead(s) · N total`. Empty until **Route Exposure** is enabled in Vulnerability Scanning and a recon has run.
+
+![The Route Exposure table filtered to /api/: confirmed and pending leads with their route class, anonymous and logged-in statuses, leak signals and the generator that found each route](images/route-exposure-red-zone-leads.png)
 
 ## Bottom Bar (Node Legend & Filter)
 
