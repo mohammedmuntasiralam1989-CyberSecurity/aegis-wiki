@@ -91,14 +91,14 @@ The tools are organized into pipeline stages from left to right:
 | **Input** | Target Input | The starting point -- your domain, subdomains, or IPs |
 | **Discovery** | Subdomain Discovery, URLScan, Uncover | Enumerate subdomains, resolve DNS, discover related assets |
 | **OSINT** | Shodan, OSINT Enrichment | Passive intelligence gathering from 7+ sources (Censys, FOFA, OTX, Netlas, VirusTotal, ZoomEye, CriminalIP) |
-| **Port Scanning** | Naabu, Masscan, Nmap | Active port discovery and service version detection |
+| **Port Scanning** | Naabu, Masscan, Nmap, TLS Grab | Active port discovery and service version detection, then one TLS handshake on each open port that speaks TLS but not HTTP to capture its certificate (GROUP 3.6, before the HTTP probe, so names in the certificate become probe targets; see [TLS Certificate Grab](TLS-Certificate-Grab)) |
 | **HTTP Probing** | Httpx, IP Attribution | Probe discovered hosts for live HTTP/HTTPS services, detect technologies; then tag every IP shared edge, dedicated or unknown (see [Running Reconnaissance](Running-Reconnaissance#ip-attribution-after-group-4)) |
-| **Resource Enum** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, GAU, ParamSpider, Kiterunner, Arjun, OpenAPI | Crawl, fuzz, and discover endpoints, parameters, and secrets |
-| **JS Recon** | JS Recon | Deep JavaScript analysis -- secrets, endpoints, frameworks, dependency confusion |
+| **Resource Enum** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, GAU, ParamSpider, Kiterunner, Arjun, OpenAPI, Endpoint AI Classifier | Crawl, fuzz, and discover endpoints, parameters, and secrets; then the Endpoint AI Classifier tags each endpoint that looks like an AI interface (chat, completion, embeddings, RAG ingest) and its prompt-injectable parameters, with no traffic of its own (see [Adversarial AI Recon](Adversarial-AI-Recon#endpoint-ai-classifier)) |
+| **JS Recon** | JS Recon, Serialized Objects, AI Surface Recon | Deep JavaScript analysis -- secrets, endpoints, frameworks, dependency confusion. Serialized Objects reads the headers, cookies, parameters and form fields the pipeline already holds and flags serialized-object signatures (Java, .NET, PHP, Python pickle, and more) as candidates for the agent to confirm, sending no request ([Serialized Object Detection](Serialized-Object-Detection)). AI Surface Recon sends benign, protocol-aware probes to the AI, LLM, MCP and vector-DB surfaces the earlier stages tagged ([AI Surface Recon](#ai-surface-recon-stage)) |
 | **Supply-Chain Recon** | Supply-Chain Recon | GROUP 5.5, after JS Recon. Black-box harvest of the npm packages the target serves (source maps + `http_probe` technologies + retire.js), verdicted **offline** against the local OSV database for known-malicious (`MAL-`) and known-vulnerable (`CVE` / `GHSA`) packages. Off by default. See [Supply-Chain Scanning](Supply-Chain-Scanning) |
 | **Vuln Scanning** | Nuclei, GraphQL Scan, Subdomain Takeover, VHost & SNI, Web Cache Poisoning, Route Exposure | Template-based vulnerability scanning with 9,000+ checks (Nuclei) + GraphQL introspection/misconfig testing + layered subdomain takeover detection + hidden virtual host discovery via L7/L4 probes + active web cache poisoning/deception detection (WCVS breadth + native 5-phase confirmation) + routes open without authentication and exposed files ([Route Exposure Scan](Route-Exposure-Scan)). All run in parallel (GROUP 6 Phase A) |
 | **CVE & MITRE** | CVE Lookup, MITRE | Technology-based CVE lookup and MITRE ATT&CK/CWE/CAPEC enrichment |
-| **Security Checks** | Security Checks | 26 security configuration checks (TLS, headers, DNS, auth, exposure) |
+| **Security** | Security Checks, Origin Discovery | 26 security configuration checks (TLS, headers, DNS, auth, exposure) + the real origin server hiding behind a CDN or WAF, gathered from public catalogues and DNS history and confirmed reachable directly ([Origin Discovery](Origin-Discovery); off by default, runs with the GROUP 6 Phase A scanners) |
 
 > **Cross-cutting layer — Adversarial AI signal extraction.** Independently of the stages above, every Discovery, Port Scanning, HTTP Probing, Resource Enum, and JS Recon tool also runs a thin AI-aware hook that tags AI services (local LLM runtimes, vector DBs, AI frontends, proxies, SDK clients) on the same graph nodes it normally writes. The hooks live inside the existing modules, gated by per-feature toggles. Coverage so far: DNS provider hints (Phase 1), AI port catalog (Phase 2), Nmap runtime regex (Phase 3), HTTP header/title/favicon/Wappalyzer signatures (Phase 4), endpoint AI classifier with `ai_interface_type`/`is_ai_rag_ingest`/prompt-injectable params (Phase 5), and JS Recon AI SDK detection writing five new `JsReconFinding.finding_type ai-sdk-*` values + Secret enrichment (Phase 6). All hooks produce `ai_*` / `is_ai_*` properties plus `Technology(category=ai-*)` nodes; zero new graph labels. See [Adversarial AI Recon](Adversarial-AI-Recon) for the full breakdown.
 
@@ -175,6 +175,7 @@ The passive CVEs these produce (Shodan, InternetDB, Netlas, CriminalIP) are chec
 | Naabu | IP, Subdomain | Port, Service | IP, Domain |
 | Masscan | IP | Port, Service | IP, Domain |
 | Nmap | IP, Port | Technology, Vulnerability, CVE | Port, Service |
+| TLS Grab | IP, Port | Certificate, Subdomain (names in the certificate that pass the scope check) | Service (the negotiated TLS version, cipher and posture) |
 
 ### HTTP Probing Stage
 
@@ -199,12 +200,17 @@ IP Attribution creates no node: it writes each existing IP's ownership tag (shar
 | Kiterunner | BaseURL | Endpoint, BaseURL | -- |
 | OpenAPI | BaseURL | Endpoint, BaseURL, Parameter | -- |
 | Arjun | BaseURL, Endpoint | Parameter | -- |
+| Endpoint AI Classifier | Endpoint, Parameter, BaseURL | -- | Endpoint (`ai_interface_type`, `is_ai_rag_ingest`), Parameter (prompt-injectable flags) |
 
 ### JS Recon Stage
 
 | Tool | Consumes | Produces | Enriches |
 |------|----------|----------|----------|
 | JS Recon | BaseURL, Endpoint | Secret, Endpoint, JsReconFinding (incl. Phase 6 `ai-sdk-*` finding types: `ai-sdk-client`, `ai-sdk-key-literal`, `ai-sdk-browser-allowed`, `ai-frontend-detected`, `ai-provider-url`) | Secret (Phase 6 mixin sets `ai_provider` + `ai_finding_id` on Secret nodes whose `matched_text` matches an AI key prefix and overlaps a Phase 6 captured value) |
+
+| Serialized Objects | BaseURL, Endpoint (headers, cookies, parameters and form fields already in the graph) | Vulnerability (`info`, one candidate per sink and format, `needs_agent_confirmation`) | -- |
+
+Serialized Objects is passive: it reads what earlier stages stored and sends no request to the target. The agent's deserialization skill confirms each candidate. See [Serialized Object Detection](Serialized-Object-Detection).
 
 ### Supply-Chain Recon Stage
 
@@ -236,11 +242,14 @@ Runs as **Phase 4.5** (after Resource Enumeration / JS Recon, before Vulnerabili
 |------|----------|----------|----------|
 | Nuclei | BaseURL, Endpoint, Technology, Domain | Vulnerability, Endpoint, Parameter, CVE, MitreData, Capec | -- |
 | GraphQL Scan | BaseURL, Endpoint, Domain | Vulnerability, CVE | Endpoint (GraphQL capability flags: `graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, `graphql_field_suggestions_enabled`, `graphql_batching_enabled`, `graphql_cop_ran`, schema hash, operation counts) |
-| Web Cache Poisoning | BaseURL, Endpoint, Technology | Vulnerability (`source=cache_poisoning`, with `confidence_tier`, `cache_header`/`cache_param`, `cache_impact`, `cache_buster`, `poc_link`, `curl_verify`) | -- |
-| Route Exposure | BaseURL, Endpoint | Vulnerability (`source=route_exposure`: leads with `needs_agent_confirmation`, signature findings with their severity), Endpoint (generated routes that answered with content) | Endpoint (`anon_status`) |
+| Subdomain Takeover | Subdomain, BaseURL, Domain | Vulnerability (dangling CNAME, NS or MX records whose service can be claimed) | -- |
+| VHost & SNI | Subdomain, IP, Port, BaseURL, Certificate, DNSRecord, ExternalDomain | Vulnerability, BaseURL, Subdomain (hidden virtual hosts found by L7 Host and L4 SNI probes) | Subdomain, IP |
+| Web Cache Poisoning | BaseURL, Endpoint, Technology | Vulnerability (`source=cache_poisoning`, with `confidence_tier`, `cache_header`/`cache_param`, `cache_impact`, `cache_buster`, `poc_link`, `curl_verify`) | Endpoint, BaseURL |
+| Route Exposure | BaseURL, Endpoint, Technology | Vulnerability (`source=route_exposure`: leads with `needs_agent_confirmation`, signature findings with their severity), Endpoint (generated routes that answered with content) | Endpoint (`anon_status`) |
 | CVE Lookup | Technology | CVE, MitreData, Capec | -- |
 | MITRE | CVE | MitreData, Capec | -- |
 | Security Checks | BaseURL, IP, Subdomain, Domain | Vulnerability | IP |
+| Origin Discovery | Subdomain, IP | IP (confirmed origin servers), Vulnerability (origin reachable without the CDN or WAF) | IP |
 
 The CVE Lookup writes its `Technology` → `CVE` → `MitreData` → `Capec` chain in domain and IP mode alike. In a domain scan it runs inside the parallel vulnerability fan-out, which hands its results back together with Nuclei's.
 
@@ -307,10 +316,10 @@ Different tools expose different input fields. Each field accepts one value per 
 
 | Input Type | Available For | Validation Rules |
 |-----------|---------------|-----------------|
-| **Custom Subdomains** | Naabu, Httpx, GAU, ParamSpider, Security Checks | Must be a valid hostname under one of the project's root domains |
-| **Custom IPs** | Naabu, Masscan, Nmap, Httpx, Shodan, OSINT Enrichment, Security Checks | IPv4, IPv6, or CIDR notation. CIDR restricted to /24-/32 (v4) or /120-/128 (v6) |
-| **Custom Ports** | Nmap, Httpx | Integer 1-65535 |
-| **Custom URLs** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Security Checks, GraphQL Scan, Web Cache Poisoning | Must use http/https and the hostname must be in the project scope |
+| **Custom Subdomains** | Naabu, Httpx, GAU, ParamSpider, Security Checks, Subdomain Takeover, VHost & SNI, Origin Discovery | Must be a valid hostname under one of the project's root domains |
+| **Custom IPs** | Naabu, Masscan, Nmap, TLS Grab, Httpx, Shodan, OSINT Enrichment, Security Checks, VHost & SNI | IPv4, IPv6, or CIDR notation. CIDR restricted to /24-/32 (v4) or /120-/128 (v6) |
+| **Custom Ports** | Nmap, TLS Grab, Httpx | Integer 1-65535 |
+| **Custom URLs** | Katana, OpenAPI, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, Kiterunner, Arjun, Nuclei, JS Recon, Serialized Objects, Supply-Chain Recon, Security Checks, GraphQL Scan, Web Cache Poisoning, Route Exposure | Must use http/https and the hostname must be in the project scope |
 | **JS File Upload** | JS Recon only | Upload `.js` files for offline analysis |
 
 #### Attach-To Dropdowns
@@ -340,16 +349,25 @@ The supported tools fall into distinct categories based on what inputs they need
 | **Discovery** | Subdomain Discovery, URLScan, Uncover | Domain | -- |
 | **Port Scanning** | Naabu, Masscan | IPs, Subdomains | Subdomains, IPs |
 | **Service Detection** | Nmap | IPs, Ports, Subdomains | Subdomains, IPs, Ports |
+| **TLS Certificates** | TLS Grab | IPs, Ports | IPs, Ports |
 | **HTTP Probing** | Httpx | Subdomains, IPs, Ports | Subdomains, IPs, Ports |
-| **Crawling / Fuzzing** | Katana, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, Kiterunner | BaseURLs | URLs |
+| **IP Attribution** | IP Attribution | IPs, Ports, Subdomains | -- (re-tags the IPs already in the graph) |
+| **Crawling / Fuzzing** | Katana, OpenAPI, ZAP Ajax Spider, Hakrawler, jsluice, FFuf, Kiterunner | BaseURLs | URLs |
 | **Passive URL Discovery** | GAU, ParamSpider | Domain, Subdomains | Subdomains |
 | **Parameter Testing** | Arjun | BaseURLs, Endpoints | URLs |
+| **Endpoint AI Classifier** | Endpoint AI Classifier | Endpoints, Parameters, BaseURLs | -- |
 | **JS Analysis** | JS Recon | BaseURLs, Endpoints | URLs, JS file uploads |
+| **Serialized Objects** | Serialized Objects | BaseURLs, Endpoints | URLs |
+| **AI Surface Recon** | AI Surface Recon | BaseURLs, Endpoints tagged as AI interfaces, vector-DB Services | -- |
+| **Supply Chain** | Supply-Chain Recon | BaseURLs, Endpoints, Technologies | URLs |
 | **Vuln Scanning** | Nuclei | BaseURLs, Endpoints | URLs |
 | **GraphQL Security** | GraphQL Scan | BaseURLs, Endpoints, JS Recon findings | URLs (validated against project scope; injected via `GRAPHQL_ENDPOINTS`) |
+| **Subdomain Takeover** | Subdomain Takeover | Subdomains, BaseURLs, Domain | Subdomains |
+| **VHost & SNI** | VHost & SNI | Subdomains, IPs, Ports, BaseURLs, Certificates, DNS records, external domains | Subdomains, IPs |
 | **Web Cache Poisoning** | Web Cache Poisoning | BaseURLs, Endpoints | URLs (validated against project scope; injected as extra targets) |
-| **Route Exposure** | Route Exposure | BaseURLs, Endpoints | URLs (validated against project scope; each requested with its generated neighbours) |
+| **Route Exposure** | Route Exposure | BaseURLs, Endpoints, Technologies | URLs (validated against project scope; each requested with its generated neighbours) |
 | **Security Checks** | Security Checks | IPs, Subdomains, BaseURLs | Subdomains, IPs, URLs |
+| **Origin Discovery** | Origin Discovery | Subdomains, IPs | Subdomains |
 | **OSINT** | Shodan, OSINT Enrichment | IPs | IPs |
 
 ### Example: Port Scanner (Naabu)
