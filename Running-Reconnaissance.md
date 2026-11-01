@@ -430,7 +430,7 @@ Results are merged, deduplicated, and classified:
 |--------|--------------|
 | **Pattern Scanning** | 90+ secret patterns -- cloud credentials, payment keys, auth tokens, infrastructure URLs, info leaks |
 | **Secret Validation** | Live validation of 21 secret types against their APIs (GitHub, Stripe, Slack, AWS, etc.) |
-| **TruffleHog** (optional, off by default) | TruffleHog's detectors over local copies of the same files, in an isolated container; its keys merge with Pattern Scanning's, one finding per key. It checks keys with their providers only when key validation is on, and has no network otherwise |
+| **TruffleHog** (on by default for new projects) | TruffleHog's detectors over local copies of the same files, in an isolated container; its keys merge with Pattern Scanning's, one finding per key. It checks keys with their providers only when key validation is on, and has no network otherwise |
 | **Source Map Discovery** | Exposed `.map` files via comment parsing, HTTP headers, and path probing |
 | **Dependency Confusion** | Scoped npm packages not registered on public npm -- attacker could register them |
 | **Endpoint Extraction** | REST APIs, GraphQL, WebSocket, router definitions, admin/debug paths, API documentation |

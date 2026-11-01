@@ -356,7 +356,7 @@ Deep JavaScript analysis engine that runs after resource enumeration (GROUP 5b i
 
 - **Secret Pattern Scanning** -- 90+ regex patterns for cloud credentials, payment keys, auth tokens, and more
 - **Secret Validation** -- live validation of discovered secrets against 21 service APIs
-- **TruffleHog** (off by default) -- also run TruffleHog, in an isolated container, over local copies of the same files and merge its keys with JS Recon's; it checks the keys it finds with their providers only while Secret Validation is on, and has no network otherwise
+- **TruffleHog** (on by default for new projects) -- also run TruffleHog, in an isolated container, over local copies of the same files and merge its keys with JS Recon's; it checks the keys it finds with their providers only while Secret Validation is on, and has no network otherwise
 - **Source Map Discovery** -- find exposed `.map` files via comment parsing, HTTP headers, and path probing
 - **Dependency Confusion** -- detect scoped npm packages not registered on public npm
 - **Endpoint Extraction** -- extract REST, GraphQL, WebSocket, router, and admin/debug endpoints from JS code

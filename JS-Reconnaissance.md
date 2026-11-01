@@ -21,7 +21,7 @@ JS Recon runs **seven parallel analysis modules** via `ThreadPoolExecutor(max_wo
 |--------|--------------|----------------|
 | **Pattern Scanning** | 90+ secret patterns (cloud credentials, payment keys, auth tokens, infrastructure URLs, info leaks) | Critical - Info |
 | **Secret Validation** | Live validation of 21 secret types against their APIs (GitHub, Stripe, Slack, AWS, etc.) | Critical - High |
-| **TruffleHog** (optional, off by default) | TruffleHog's detectors, run in an isolated container over local copies of the same files; its keys merge with Pattern Scanning's, one finding per key, and with key validation on it checks the keys it finds ([details](#the-trufflehog-engine)) | Critical - Info |
+| **TruffleHog** (on by default for new projects) | TruffleHog's detectors, run in an isolated container over local copies of the same files; its keys merge with Pattern Scanning's, one finding per key, and with key validation on it checks the keys it finds ([details](#the-trufflehog-engine)) | Critical - Info |
 | **Source Map Discovery** | Exposed `.map` files via comment parsing, HTTP headers, and path probing; the map's own sources go through every other module | Low - Info (what the sources hold is reported as its own Secret, Endpoint and DOM-sink findings) |
 | **Dependency Confusion** | Scoped npm packages not registered on public npm (attacker could register them) | Critical - High |
 | **Endpoint Extraction** | REST APIs, GraphQL, WebSocket, router definitions, admin/debug paths, API docs | High - Info |
@@ -141,7 +141,17 @@ Findings written by an earlier release hold `invalid`, which mixed rejections wi
 
 #### The TruffleHog engine
 
-**TruffleHog** in the Key Validation block (`jsReconTrufflehogEnabled`, **off by default**) runs TruffleHog 3.96.0 beside the pattern rules, over the same files: the downloaded bundles, the sources recovered from source maps, and uploaded files. It reads local copies only and never fetches anything from the target. JS Recon's own rules stay for everything JavaScript-specific, including key formats TruffleHog has no detector for; TruffleHog adds its detectors and, with key validation on, its own check of the keys it finds. How it is isolated is under [Security Measures](#security-measures).
+**TruffleHog** in the Key Validation block (`jsReconTrufflehogEnabled`, **on by default for new projects**; a project created before it existed keeps its stored value, off) runs TruffleHog 3.96.0 beside the pattern rules, over the same files: the downloaded bundles, the sources recovered from source maps, and uploaded files. It reads local copies only and never fetches anything from the target. JS Recon's own rules stay for everything JavaScript-specific, including key formats TruffleHog has no detector for; TruffleHog adds its detectors and, with key validation on, its own check of the keys it finds. How it is isolated is under [Security Measures](#security-measures).
+
+**Existing projects keep their value.** To turn TruffleHog on for every existing project that runs JS Recon (an operator's choice; it is not done for you):
+
+```sql
+UPDATE projects SET js_recon_trufflehog_enabled = true WHERE js_recon_enabled = true;
+```
+
+**Rules TruffleHog supersedes.** A rule that fired on clean library code while TruffleHog detects its key type at 99% or more, and that has no precise provider prefix, reports only what TruffleHog confirmed, when TruffleHog ran: today **Travis CI Token** (3 hits on 300 clean library files; TruffleHog's TravisCI detector found 199 of 200 invented tokens). A Travis CI Token hit TruffleHog matched stays, with its own id and mute; one it did not match is dropped. When TruffleHog is off, failed or missing, the rule reports exactly as before. PostgreSQL URI also fired on clean code, but TruffleHog's Postgres detector is excluded (its check dials the URI's host), so it never confirms one and the rule stays as it is.
+
+**Why every JS Recon validator stays.** TruffleHog cannot say a key is dead: with no network its checks answer "not verified" exactly as for a dead key, so JS Recon's validators remain the only source of `rejected`. `validate_firebase` (an open database read) and `validate_google_maps` (the key's API restriction) test what a key opens, not whether it lives. A key TruffleHog verified skips its provider call, except for those two.
 
 **One finding per key.**
 - A key both engines find keeps JS Recon's finding: its id, name, severity and matched text, so mutes, verdicts and fix items stay attached. It gains `TruffleHog:<Detector>` in `alternate_names` and what TruffleHog said in `validation_info.trufflehog`.
