@@ -526,7 +526,7 @@ Every `Vulnerability{source='takeover_scan'}` with verdict (confirmed / likely /
 
 #### 7. Secrets & Credentials <sub>(Key icon)</sub>
 
-Every `:Secret` node whether attached via `BaseURL-[:HAS_SECRET]->` (resource_enum) or `JsReconFinding{js_file}-[:HAS_SECRET]->` (js_recon), plus the Secret Multiscanner, GitHub hunt and agent-recovered credentials. Columns: secret type, key category, redacted sample, entropy, validation status, detection method, source URL, subdomain.
+Every `:Secret` node whether attached via `BaseURL-[:HAS_SECRET]->` (resource_enum) or `JsReconFinding{js_file}-[:HAS_SECRET]->` (js_recon), plus the Secret Multiscanner, GitHub hunt and agent-recovered credentials. Columns: secret type, key category, redacted sample, entropy, validation status, detection method, source URL, subdomain. A key only JS Recon's TruffleHog engine found reads **TruffleHog (JS Recon)** as its source; a key both of JS Recon's engines found is one row, under JS Recon's own rule ([the TruffleHog engine](JS-Reconnaissance#the-trufflehog-engine)).
 
 The **Validation** chip says what the check learned, in words:
 

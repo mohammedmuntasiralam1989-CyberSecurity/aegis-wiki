@@ -86,6 +86,14 @@ Network Perimeter - Large Scale, Internal Network & Active Directory, Cloud &
 External Exposure, Subdomain Takeover Hunter, Compliance & Header Audit, and
 Supply Chain Audit. The others keep the defaults.
 
+**JS Recon's TruffleHog engine in the built-in presets.** Every preset sets the
+[TruffleHog switch](JS-Reconnaissance#the-trufflehog-engine) explicitly. Seven
+presets turn JS Recon on and TruffleHog with it: Full Pipeline - Active Only,
+Full Pipeline - Maximum, Bug Bounty - Deep Dive, GraphQL Recon, JS Secret Miner,
+Secret & Credential Hunter, and AI / LLM Surface Recon. Supply Chain Audit runs
+JS Recon with its secret rules and TruffleHog off, since it is not a secret hunt.
+The other eighteen leave JS Recon off, so TruffleHog is off there too.
+
 ---
 
 ## My Project Presets (User-Saved)

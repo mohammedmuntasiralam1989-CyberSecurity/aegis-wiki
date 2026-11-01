@@ -777,6 +777,7 @@ Re-running a source **replaces only that source's** previous findings. The clear
 
 - **[GitHub Secret Hunting](GitHub-Secret-Hunting)**: the complementary public-internet sweep. It greps the GitHub Code Search API for target-related secrets leaked anywhere on GitHub, and does pattern matching only. Use it for breadth, and the Secret Multiscanner's GitHub source for depth on repositories you already know about.
 - **[Supply Chain Scanning](Supply-Chain-Scanning)**: malicious and vulnerable dependency detection, which is the other half of a repository audit.
+- **[JS Reconnaissance](JS-Reconnaissance#the-trufflehog-engine)**: the same engine and image also run inside the recon pipeline, over the target's JavaScript, and merge their keys with JS Recon's own rules.
 - **[Red Zone](Red-Zone)**: where the scans are started and the secrets table lives.
 - **[Attack Surface Graph](Attack-Surface-Graph)**: the node and relationship reference.
 - **[AI Agent Guide](AI-Agent-Guide)**: the agent can query these findings and filter on validation status to focus on live credentials.

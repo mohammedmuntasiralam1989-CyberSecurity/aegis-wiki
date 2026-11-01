@@ -4,7 +4,7 @@
 
 # JS Reconnaissance
 
-<!-- Screenshot: js-recon-settings.png — The JS Recon Scanner section in project settings showing the master toggle, analysis scope, detection module toggles, key validation, custom extension files, and manual JS file upload -->
+<!-- Screenshot: js-recon-settings.png — The JS Recon Scanner section of a new project's settings, switched on, with its defaults: the master toggle, analysis scope, JS file sources and the first detection modules -->
 ![JS Recon Settings](images/js-recon-settings.png)
 
 JS Recon is RedAmon's deep JavaScript reconnaissance engine. It runs as **GROUP 5b** in the recon pipeline -- immediately after resource enumeration -- and analyzes every JavaScript file discovered by crawlers (Katana, Hakrawler, GAU) plus any manually uploaded files. The goal is to extract secrets, endpoints, dependency confusion risks, source map exposures, DOM XSS sinks, and framework fingerprints embedded in client-side code.
@@ -141,17 +141,18 @@ Findings written by an earlier release hold `invalid`, which mixed rejections wi
 
 #### The TruffleHog engine
 
-**TruffleHog** in the Key Validation block (`jsReconTrufflehogEnabled`, **on by default for new projects**; a project created before it existed keeps its stored value, off) runs TruffleHog 3.96.0 beside the pattern rules, over the same files: the downloaded bundles, the sources recovered from source maps, and uploaded files. It reads local copies only and never fetches anything from the target. JS Recon's own rules stay for everything JavaScript-specific, including key formats TruffleHog has no detector for; TruffleHog adds its detectors and, with key validation on, its own check of the keys it finds. How it is isolated is under [Security Measures](#security-measures).
+**TruffleHog** in the Key Validation block (`jsReconTrufflehogEnabled`, **on by default for new projects**; a project created before it existed keeps it off) runs TruffleHog 3.96.0 beside the pattern rules, over the same files: the downloaded bundles, the sources recovered from source maps, and uploaded files. It is the engine and image the [Secret Multiscanner](Secret-Multiscanner) uses, here over JS Recon's files only. It reads local copies only and never fetches anything from the target. JS Recon's own rules stay for everything JavaScript-specific, including key formats TruffleHog has no detector for; TruffleHog adds its detectors and, with key validation on, its own check of the keys it finds. How it is isolated is under [Security Measures](#security-measures).
 
-**Existing projects keep their value.** To turn TruffleHog on for every existing project that runs JS Recon (an operator's choice; it is not done for you):
+<!-- Screenshot: js-recon-trufflehog-settings.png — The Key Validation block of a new project: Validate Discovered Keys, the validation timeout, the TruffleHog switch on, and the three "Keep TruffleHog-only keys that are" boxes ticked -->
+![JS Recon Key Validation block with the TruffleHog switch on and the three result classes ticked](images/js-recon-trufflehog-settings.png)
+
+**Existing projects keep it off.** `./redamon.sh update` adds the setting to every existing project switched off; only projects created afterwards start with it on, and a project switched on by hand stays on through later updates. To turn TruffleHog on for every existing project that runs JS Recon (an operator's choice; it is not done for you):
 
 ```sql
 UPDATE projects SET js_recon_trufflehog_enabled = true WHERE js_recon_enabled = true;
 ```
 
 **Rules TruffleHog supersedes.** A rule that fired on clean library code while TruffleHog detects its key type at 99% or more, and that has no precise provider prefix, reports only what TruffleHog confirmed, when TruffleHog ran: today **Travis CI Token** (3 hits on 300 clean library files; TruffleHog's TravisCI detector found 199 of 200 invented tokens). A Travis CI Token hit TruffleHog matched stays, with its own id and mute; one it did not match is dropped. When TruffleHog is off, failed or missing, the rule reports exactly as before. PostgreSQL URI also fired on clean code, but TruffleHog's Postgres detector is excluded (its check dials the URI's host), so it never confirms one and the rule stays as it is.
-
-**Why every JS Recon validator stays.** TruffleHog cannot say a key is dead: with no network its checks answer "not verified" exactly as for a dead key, so JS Recon's validators remain the only source of `rejected`. `validate_firebase` (an open database read) and `validate_google_maps` (the key's API restriction) test what a key opens, not whether it lives. A key TruffleHog verified skips its provider call, except for those two.
 
 **One finding per key.**
 - A key both engines find keeps JS Recon's finding: its id, name, severity and matched text, so mutes, verdicts and fix items stay attached. It gains `TruffleHog:<Detector>` in `alternate_names` and what TruffleHog said in `validation_info.trufflehog`.
@@ -164,7 +165,10 @@ UPDATE projects SET js_recon_trufflehog_enabled = true WHERE js_recon_enabled = 
 
 **Which TruffleHog-only keys are kept.** **Keep TruffleHog-only keys that are** (`jsReconTrufflehogResults`, all three by default) chooses among **Verified** (the provider accepted the key), **Unknown** (the check errored) and **Unverified** (not shown live, or not checkable); the last two are both stored as `unknown`. A key JS Recon also found is always kept. The filter applies only with key validation on: with it off nothing is verified, so every key is kept and the scan log says the filter was ignored. Nothing ticked means all three.
 
-**Found by TruffleHog.** The [Red Zone](Red-Zone) secrets table shows a TruffleHog-only key's source as **TruffleHog (JS Recon)**. The JS Recon table's Detection column reads **TruffleHog** or **Regex**, its Line column shows `line_number`, and "also: …" lists the alternate names; the XLSX export lists them too. The [Priority Board](Priority-Board) evidence for a key TruffleHog touched gains `Found by: TruffleHog (<detector>)`, or `Found by: JS Recon and TruffleHog (<detector>)` for a key both engines found, and a TruffleHog-only key it could not confirm reads `Validation: unknown — TruffleHog could not confirm it, which is not proof it is dead`. Every other Secret's evidence is unchanged, so no earlier review expires.
+**Found by TruffleHog.** The [Red Zone](Red-Zone) secrets table shows a TruffleHog-only key's source as **TruffleHog (JS Recon)**. The JS Recon table's Detection column reads **TruffleHog** or **Regex**, its Line column shows `line_number`, and "also: …" lists the alternate names; the CSV, JSON and Markdown exports list them too. The [Priority Board](Priority-Board) evidence for a key TruffleHog touched gains `Found by: TruffleHog (<detector>)`, or `Found by: JS Recon and TruffleHog (<detector>)` for a key both engines found, and a TruffleHog-only key it could not confirm reads `Validation: unknown — TruffleHog could not confirm it, which is not proof it is dead`. Every other Secret's evidence is unchanged, so no earlier review expires.
+
+<!-- Screenshot: js-recon-trufflehog-table.png — The JS Recon table's Secrets tab on a guinea-pig project, searched for uploaded files: Line and Detection columns, two keys only TruffleHog found, and three keys both engines found with "also: TruffleHog (…)" under their type -->
+![JS Recon Secrets tab: Detection reads Regex or TruffleHog, and keys both engines found list "also: TruffleHog (Stripe)", "(Gitlab)" and "(TravisCI)"](images/js-recon-trufflehog-table.png)
 
 ---
 
@@ -744,7 +748,7 @@ JS Recon results are displayed in the **Red Zone** via a dedicated table compone
 | **Security** | Frameworks (name, version), DOM sinks (type, pattern, severity), dev comments, IDOR candidates |
 | **Attack Surface** | New subdomains, cloud assets (S3/GCP/Azure), emails, internal IPs, external domains |
 
-Features: full-text search across all fields, pagination (50 items/page), and three export formats — **XLSX** (one worksheet per category), **JSON** (object keyed by section name), and **MD** (one `## Section` per category, GFM table per section). See [Data Export & Import](Data-Export-and-Import) for format details.
+Features: full-text search across all fields, pagination (50 items/page), and three export formats — **CSV** (one file, a `# Section: <name>` block per category), **JSON** (object keyed by section name), and **MD** (one `## Section` per category, GFM table per section). See [Data Export & Import](Data-Export-and-Import) for format details.
 
 ---
 
@@ -768,7 +772,7 @@ Features: full-text search across all fields, pagination (50 items/page), and th
 | JS_RECON_FRAMEWORK_DETECT | true | Framework detection |
 | JS_RECON_DEV_COMMENTS | true | Dev comment extraction |
 | JS_RECON_VALIDATE_KEYS | true | Live secret validation, and TruffleHog's verification when TruffleHog is on. Stealth mode forces it off; a Rules of Engagement document may only turn it off |
-| JS_RECON_TRUFFLEHOG_ENABLED | false | Run TruffleHog beside the pattern rules ([the TruffleHog engine](#the-trufflehog-engine)) |
+| JS_RECON_TRUFFLEHOG_ENABLED | true (new projects) | Run TruffleHog beside the pattern rules ([the TruffleHog engine](#the-trufflehog-engine)); a project created before it existed keeps it off |
 | JS_RECON_TRUFFLEHOG_RESULTS | verified, unknown, unverified | Which TruffleHog-only keys to keep; applies only with key validation on |
 | JS_RECON_MIN_CONFIDENCE | low | Minimum confidence filter |
 
