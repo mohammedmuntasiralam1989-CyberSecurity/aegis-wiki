@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **768** parameters. 700 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **770** parameters. 702 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -52,7 +52,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Hydra](#hydra) (8)
 - [Insecure deserialization](#insecure-deserialization) (7)
 - [IP attribution](#ip-attribution) (2)
-- [JS recon](#js-recon) (30)
+- [JS recon](#js-recon) (32)
 - [jsluice](#jsluice) (14)
 - [Katana](#katana) (13)
 - [Kiterunner](#kiterunner) (18)
@@ -642,9 +642,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `jsReconStandaloneCrawlDepth` | 0–50 depth | `3` | settable | How many links deep a standalone JS recon run crawls from its seed. |
 | `jsReconStandaloneCrawlScope` | `free_text` | `subdomain` | settable | How far a standalone JS recon run may crawl from its seed: same host, same domain, or anywhere. |
 | `jsReconTimeout` | 60–86400 seconds | `900` | settable | How long JS recon may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `jsReconTrufflehogEnabled` | true / false | `false` | settable | Runs TruffleHog over local copies of the JavaScript JS recon analyses, in an isolated container, and merges its findings with JS recon's: one finding per key. With key validation on, TruffleHog also checks the keys it finds with their providers (never a host named in the JavaScript); with it off the container has no network. |
+| `jsReconTrufflehogResults` | `verified`, `unknown`, `unverified` | `["verified","unknown","unverified"]` | settable | Which keys found only by TruffleHog are kept when key validation is on: verified (the provider accepted it), unknown (the check errored) and unverified (not shown live, or not checkable). A key JS recon also found is always kept. Ignored when key validation is off; empty means all three. An empty value is replaced by the default rather than honoured. |
 | `jsReconUploadedFiles` | `free_text` | (empty) | closed | JavaScript files uploaded for analysis rather than fetched from the target. Written only by the upload endpoint, which also places each file on disk. Written only by /api/js-recon/[projectId]/upload. |
 | `jsReconValidateEndpoints` | true / false | `false` | settable | Probe extracted endpoints and drop confirmed-dead ones before graph ingestion (default off) |
-| `jsReconValidateKeys` | true / false | `true` | settable | Validate discovered API keys In stealth mode this is forced to `false`. |
+| `jsReconValidateKeys` | true / false | `true` | settable | Validate discovered API keys by sending each one to its provider (and, with TruffleHog on, letting TruffleHog check the keys it finds the same way): a live key is confirmed, but every key found is used against a third-party service. A Rules of Engagement document can only turn it off. A Rules of Engagement document may only set it to `false`. In stealth mode this is forced to `false`. |
 | `jsReconValidationTimeout` | 1–30 seconds | `5` | settable | How long JS recon may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 
 ### jsluice

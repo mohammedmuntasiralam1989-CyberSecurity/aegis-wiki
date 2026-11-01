@@ -184,7 +184,7 @@ A parse can take a couple of minutes. You can switch tabs or leave the RoE page 
 | Code and credentials | The CypherFix repository and branches, the GraphQL auth header and value, the phishing SMTP configuration, the packages the agent may install in Kali |
 | The project itself | Its name and description, the Katana crawl scope, the GraphQL endpoints, the Wappalyzer package version |
 
-**It can only tighten the agent's safety switches.** A document may turn these on, or off, only in the safe direction; the opposite value is refused with the reason:
+**It can only tighten the safety switches.** A document may turn these on, or off, only in the safe direction; the opposite value is refused with the reason:
 
 | Setting | A document may set it to |
 |---|---|
@@ -196,6 +196,7 @@ A parse can take a couple of minutes. You can switch tabs or leave the RoE page 
 | `agentKaliInstallEnabled` | off |
 | `agentChiselTunnelEnabled` | off |
 | `agentNgrokTunnelEnabled` | off |
+| `jsReconValidateKeys` (JS Recon sends every key it finds to the key's provider) | off |
 
 Both lists come from the settings registry (`roe_parse: deny` and `tighten_only`), and a registry test fails when an agent or free-form field is added without a class. You can still change every one of these settings yourself in the project form.
 

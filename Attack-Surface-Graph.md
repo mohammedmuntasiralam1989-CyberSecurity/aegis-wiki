@@ -57,7 +57,7 @@ Represent the application layer:
 | Property | Meaning |
 |---|---|
 | `<module>_status` | `complete`: it checked everything it had. `partial`: part was cut. `no_input`: a live host with nothing to check (no JavaScript, for JS Recon). `failed`: nothing could be checked. |
-| `<module>_reason` | Why the status is not `complete`: `file cap`, `host unreachable`, `analyzer failed or timed out`, `fatal: <error>` for JS Recon; `runtime cap`, `nuclei exited <code>`, `Docker not found`, `nuclei templates unavailable`, `no Nuclei templates selected` for Nuclei. Several are comma-separated. |
+| `<module>_reason` | Why the status is not `complete`: `file cap`, `host unreachable`, `analyzer failed or timed out`, `fatal: <error>` for JS Recon; `runtime cap`, `nuclei exited <code>`, `Docker not found`, `nuclei templates unavailable`, `no Nuclei templates selected` for Nuclei. Several are comma-separated. A JS Recon host of any status can also carry `trufflehog <status>: <reason>`: its [TruffleHog run](JS-Reconnaissance#the-trufflehog-sidecar) did not complete, which leaves the status as it was. |
 | `<module>_inputs` | What it had for the host: JS files read, or URLs sent to Nuclei. |
 | `<module>_outputs` | The findings it reported for the host. |
 | `<module>_at` | When that run of the module started. |

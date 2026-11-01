@@ -15,12 +15,13 @@ JS Recon is RedAmon's deep JavaScript reconnaissance engine. It runs as **GROUP 
 
 ## What JS Recon Discovers
 
-JS Recon runs **seven parallel analysis modules** via `ThreadPoolExecutor(max_workers=4)`:
+JS Recon runs **seven parallel analysis modules** via `ThreadPoolExecutor(max_workers=4)`, and the optional TruffleHog engine in a fifth worker:
 
 | Module | What It Finds | Severity Range |
 |--------|--------------|----------------|
 | **Pattern Scanning** | 90+ secret patterns (cloud credentials, payment keys, auth tokens, infrastructure URLs, info leaks) | Critical - Info |
 | **Secret Validation** | Live validation of 21 secret types against their APIs (GitHub, Stripe, Slack, AWS, etc.) | Critical - High |
+| **TruffleHog** (optional, off by default) | TruffleHog's detectors, run in an isolated container over local copies of the same files; its keys merge with Pattern Scanning's, one finding per key, and with key validation on it checks the keys it finds ([details](#the-trufflehog-engine)) | Critical - Info |
 | **Source Map Discovery** | Exposed `.map` files via comment parsing, HTTP headers, and path probing; the map's own sources go through every other module | Low - Info (what the sources hold is reported as its own Secret, Endpoint and DOM-sink findings) |
 | **Dependency Confusion** | Scoped npm packages not registered on public npm (attacker could register them) | Critical - High |
 | **Endpoint Extraction** | REST APIs, GraphQL, WebSocket, router definitions, admin/debug paths, API docs | High - Info |
@@ -79,6 +80,16 @@ An Algolia key is the public search-only key only when its label says so (`searc
 
 **Embedded binary data.** A match sitting inside a long base64 run (an embedded image or font) or right next to a font marker (`@font-face`, `fontFamily`, `base64,`, `.woff`) is dropped as noise. Only the text around the match counts: a match is inside a base64 run only when the run reaches well past it, so a long JWT, a `Bearer` header or a 1Password service-account token is kept; and on a line over 1,000 characters only the 300 characters either side of the match are checked for font markers, so one `fontFamily` near the top of a minified bundle no longer hides every secret on that line.
 
+**A provider rule wins over a generic one.** A generic rule (Generic API Key, Generic Token, Generic Secret, Hardcoded Password) whose match holds a provider rule's match on the same line has found that provider's key: the generic finding is dropped and its name is added to the provider finding's `alternate_names`. Generic never wins over generic and specific never wins over specific, so a Gemini key keeps its critical rule beside the public GCP API Key.
+
+**A private key needs key data.** The six `BEGIN … PRIVATE KEY` rules (RSA, DSA, EC, OpenSSH, PGP, generic) report only when at least 64 base64 characters follow the marker, read through escaped newlines (`\n`), string quotes, `+` concatenation over the next lines and PGP armor headers. A crypto library's parser branch or runtime template (`"-----BEGIN RSA PRIVATE KEY-----\n" + body`) is not a key. A `-----BEGIN CERTIFICATE-----` (pattern **PKCS12 Certificate**) is severity **info**, since a certificate is public; its name and category are unchanged, so its id is too.
+
+**Loose shapes need their provider's word or a boundary.** Yandex AWS Access Token (`YC` + 38 characters, also the shape of a webpack chunk id) reports only with "yandex" in the 120 characters before the match. Resend (`re_…`) and Databricks (`dapi…`) need a left boundary: no letter, digit or underscore just before the prefix, so `configure_…` / `prepare_…` identifiers and integrity hashes no longer match. A generic match whose value is a bare UUIDv4 (a config, feature-flag or object id) is kept at severity **low**.
+
+**Rules added:** AWS Session Key (`ASIA…`, high, medium confidence), Stripe Webhook Secret (`whsec_…`, high), Credentials in URL (an `http(s)`, `ftp`, `amqp(s)` or `smtp` URL with a username and password before the host, high; placeholders such as `user:password@`, `${PASS}` or `<pass>` stay silent) and JDBC with password (a `jdbc:` URL with a `password=` or `pwd=` parameter, high).
+
+None of these changes alters a surviving finding's name or matched text, so its id, mute, verdict and node-filter rules still attach. A finding that disappears (a generic overlap, a private-key marker with no key) is pruned at the next scan; a muted or judged one is kept with `stale_since`. [GitHub Secret Hunting](GitHub-Secret-Hunting) applies the same key-data and Yandex checks to its own rules of the same names.
+
 **Custom patterns:** Upload a JSON or TXT file with additional regex patterns via the project settings UI.
 
 ---
@@ -127,6 +138,23 @@ Each validation returns one of the following statuses, plus scope/permissions in
 | `skipped` | **not checked** | Validation was not attempted. This happens when: (1) the `Validate Keys` setting is disabled in project settings, or (2) the finding has low confidence and was excluded from validation to avoid false API calls. |
 
 Findings written by an earlier release hold `invalid`, which mixed rejections with calls that never got an answer, and sometimes `error`. They keep that word until JS Recon runs again; the Priority Board still reads an `invalid` with a `401` as rejected and anything else as open, and a [mute rule](Mute-Rules) on `invalid` also matches `rejected` and `format_invalid`.
+
+#### The TruffleHog engine
+
+**TruffleHog** in the Key Validation block (`jsReconTrufflehogEnabled`, **off by default**) runs TruffleHog 3.96.0 beside the pattern rules, over the same files: the downloaded bundles, the sources recovered from source maps, and uploaded files. It reads local copies only and never fetches anything from the target. JS Recon's own rules stay for everything JavaScript-specific, including key formats TruffleHog has no detector for; TruffleHog adds its detectors and, with key validation on, its own check of the keys it finds. How it is isolated is under [Security Measures](#security-measures).
+
+**One finding per key.**
+- A key both engines find keeps JS Recon's finding: its id, name, severity and matched text, so mutes, verdicts and fix items stay attached. It gains `TruffleHog:<Detector>` in `alternate_names` and what TruffleHog said in `validation_info.trufflehog`.
+- A key only TruffleHog finds becomes a Secret of its own with `detection_method: 'trufflehog'`. It takes JS Recon's name for that key type where there is one (TruffleHog's `AWS` is an AWS Access Key ID, `GoogleGeminiAPIKey` a GCP API Key), otherwise TruffleHog's detector name, and its id is built the way JS Recon builds one. Confidence is high when TruffleHog verified it, medium otherwise. A public type is info with `public_client_key`, like the pattern rule's.
+- JS Recon finds the key in its file itself, because a minified bundle is one line and TruffleHog's line number says little there: `line_number` and the masked `context` come from that search. A key TruffleHog decoded (base64 inside `atob()`, `\uXXXX` escapes) is not in the file as written and gets no context.
+
+**What TruffleHog's verification can change.** Only TruffleHog's "verified" changes a status: to `validated`, with `checked_by: trufflehog`. Any other answer leaves a TruffleHog-only key `unknown` with key validation on, because "not verified" is ambiguous (a check that cannot reach the provider answers exactly as it does for a dead key), and `skipped` with key validation off. TruffleHog never writes `rejected`; JS Recon's own validators remain the only source of it.
+
+**JS Recon's validators all stay.** A key TruffleHog verified costs no second provider call. The Firebase check (the anonymous database read) and the Google Maps check (the key's API restriction) always run, because they test what the key opens rather than whether it is live. When TruffleHog verified a key and such a check did not, the key stays `validated` and keeps the validator's answer beside it (`validator_status`).
+
+**Which TruffleHog-only keys are kept.** **Keep TruffleHog-only keys that are** (`jsReconTrufflehogResults`, all three by default) chooses among **Verified** (the provider accepted the key), **Unknown** (the check errored) and **Unverified** (not shown live, or not checkable); the last two are both stored as `unknown`. A key JS Recon also found is always kept. The filter applies only with key validation on: with it off nothing is verified, so every key is kept and the scan log says the filter was ignored. Nothing ticked means all three.
+
+**Found by TruffleHog.** The [Red Zone](Red-Zone) secrets table shows a TruffleHog-only key's source as **TruffleHog (JS Recon)**. The JS Recon table's Detection column reads **TruffleHog** or **Regex**, its Line column shows `line_number`, and "also: …" lists the alternate names; the XLSX export lists them too. The [Priority Board](Priority-Board) evidence for a key TruffleHog touched gains `Found by: TruffleHog (<detector>)`, or `Found by: JS Recon and TruffleHog (<detector>)` for a key both engines found, and a TruffleHog-only key it could not confirm reads `Validation: unknown — TruffleHog could not confirm it, which is not proof it is dead`. Every other Secret's evidence is unchanged, so no earlier review expires.
 
 ---
 
@@ -296,7 +324,7 @@ JS Recon collects files from two sources:
 
 A run with no live target at all keeps nothing back. What was cut is listed in the report's Coverage Limitations.
 
-**What each host got is recorded on it.** Every web host the run looked at (each live one HTTP probing answered, each one it was handed pages on, each one serving a candidate file) gets a [coverage stamp](Attack-Surface-Graph#coverage-stamps-on-baseurl) on its `BaseURL`: `complete` with how many files it read and how many findings came out, `no_input` when the host served no JavaScript, `partial` with the reason (`file cap`, `host unreachable`, `analyzer failed or timed out`), or `failed`. A host the Rules of Engagement exclude gets none, and neither does one that answered only with a 5xx and served no candidate file. A partial JS Recon run stamps the hosts it analyzed even when it found nothing, so "analyzed, nothing found" stays apart from "never analyzed".
+**What each host got is recorded on it.** Every web host the run looked at (each live one HTTP probing answered, each one it was handed pages on, each one serving a candidate file) gets a [coverage stamp](Attack-Surface-Graph#coverage-stamps-on-baseurl) on its `BaseURL`: `complete` with how many files it read and how many findings came out, `no_input` when the host served no JavaScript, `partial` with the reason (`file cap`, `host unreachable`, `analyzer failed or timed out`), or `failed`. A host the Rules of Engagement exclude gets none, and neither does one that answered only with a 5xx and served no candidate file. A partial JS Recon run stamps the hosts it analyzed even when it found nothing, so "analyzed, nothing found" stays apart from "never analyzed". A TruffleHog run that did not complete adds `trufflehog <status>: <reason>` to the reason without changing the status ([what it means](#security-measures)).
 
 ### JS File Sources (toggles)
 
@@ -611,6 +639,23 @@ All nodes include `user_id` and `project_id` for multi-tenant isolation. Graph u
 
 **Secret enrichment.** For `ai-sdk-key-literal` findings, the Phase 6 mixin also enriches matching `Secret` nodes (caught by the legacy `JS_SECRET_PATTERNS` scan) with `ai_provider` and `ai_finding_id`. This means existing "all leaked secrets" queries automatically gain AI context without a parallel taxonomy.
 
+**What every JS Recon Secret records about its detection**, whether TruffleHog is on or off:
+- `detection_method`: `regex`, or `trufflehog` for a key only TruffleHog found.
+- `line_number`: the line of the key in its file (on a minified bundle that is usually 1).
+- `alternate_names`: the other rules that matched the same key (a generic rule whose match held it, an overlapping provider rule), and `TruffleHog:<Detector>` when TruffleHog found it too.
+
+With TruffleHog on, `validation_info` also holds a `trufflehog` object: the detector, whether it verified the key, a short error class (`timeout`, `dns`, `network`, `http_<code>`, `error`), and an allowlisted `extra` (account, resource type, token type, version, rotation guide). It never holds a key value. A node written before these properties existed has none of them until JS Recon runs again.
+
+**A TruffleHog run that did not complete prunes nothing of its own.** When it failed, timed out, was truncated, stopped or skipped, its earlier TruffleHog-only Secrets on the files it was given are kept alive, and a key both engines found keeps what TruffleHog said about it in an earlier run. Regex findings prune as always.
+
+```cypher
+// Keys TruffleHog found, alone or with JS Recon's rules
+MATCH (s:Secret {source: 'js_recon'})
+WHERE s.detection_method = 'trufflehog'
+   OR any(a IN coalesce(s.alternate_names, []) WHERE a STARTS WITH 'TruffleHog:')
+RETURN s.secret_type, s.validation_status, s.source_url, s.line_number, s.alternate_names;
+```
+
 **JsReconFinding core properties:** `id`, `finding_type`, `severity`, `confidence`, `title`, `detail`, `evidence`, `source_url`, `base_url`, `source`, `discovered_at`, `user_id`, `project_id`, `updated_at`
 
 **JsReconFinding type-specific properties:**
@@ -628,6 +673,40 @@ All nodes include `user_id` and `project_id` for multi-tenant isolation. Graph u
 - **Project isolation** -- uploaded files stored in `/data/js-recon-uploads/{projectId}/`
 - **Regex DoS prevention** -- lines exceeding 500k characters are skipped
 
+### The TruffleHog sidecar
+
+**A hardened container per run.** The recon container starts `redamon-trufflehog:latest` (TruffleHog 3.96.0) through the Docker broker, which allows only listed images and stamps the run's labels on it, so pausing or stopping the scan reaches it. It runs with `--cap-drop ALL`, a read-only root filesystem, `/tmp` as a 256 MB tmpfs, at most 256 processes and 2 CPUs, as user 10001, and a memory cap from the resource governor. The files are copied to a stage directory of their own (`/tmp/redamon/js_recon_th_<run>_<id>`) and mounted read-only. No credential or environment secret is passed in. Its running-time budget comes from the JS Recon timeout (15 to 600 seconds), and a paused scan does not spend it.
+
+**No network unless keys are validated.** With key validation off, the container runs with `--network none`. With it on, it joins `redamon-trufflehog-net`, a plain Docker bridge (never the host network), to check keys with their providers. Stealth mode forces key validation off, so in stealth TruffleHog runs with no network.
+
+**Detectors that would dial a host from the JavaScript are excluded.** The scanned JavaScript is hostile input. A verifier that connects to a host written in that text, or sends key data to a third party, would make the sidecar a probe the target steers. **33 detectors** are therefore excluded, with validation on and off alike, so the findings are the same either way:
+- database, broker, directory and file-server drivers, which dial the host in the connection string (Postgres, MongoDB, JDBC, SQLServer, Redis, RabbitMQ, LDAP, FTP);
+- URI, JWT, GCP and Docker, whose verifier fetches a URL taken from the credential (the URI's host, a JWT's `iss`, a service account's `token_uri`, a registry);
+- self-hosted products whose base URL can be any host (Jira, Confluence, Bitbucket Data Center, Metabase, Portainer);
+- detectors whose provider-looking host pattern the text can escape with `#`, `/`, `?`, an unescaped dot or a missing dot before the provider's domain;
+- PrivateKey, which sends a key fingerprint to `keychecker.trufflesecurity.com`.
+
+The list is `TRUFFLEHOG_EXCLUDED_DETECTORS` in `recon/helpers/js_recon/trufflehog_bridge.py`, reviewed detector by detector against the TruffleHog 3.96.0 source. **Review it again on every TruffleHog upgrade**: a new or changed verifier can open the same hole, and TruffleHog refuses an unknown detector name (it exits with no results, recorded as `failed`), so the list must match the installed version. JS Recon's own rules for private keys, database URIs, credentials in URLs, JDBC strings and JWTs still run.
+
+**What key validation sends.** With key validation on, every key found is sent to its own provider in a single identity-style call (AWS `GetCallerIdentity`, GitHub `/user`, Slack `auth.test`, …): by JS Recon's validators and, with TruffleHog on, by TruffleHog's verifiers. TruffleHog's verification cache stays on, so it checks each distinct key once per run, and a key it verified is not sent again by JS Recon (Firebase and Google Maps aside). Nothing goes to the target, but every key found is used against the third party that issued it; leave key validation off when the engagement does not allow that.
+
+**A Rules of Engagement document can only turn key validation off.** `jsReconValidateKeys` is `roe_parse: tighten_only` with safe value off: a document may turn it off, and a document that proposes turning it on is refused with the reason. One side effect: replacing or removing a document that had turned it off puts it back on, and the review marks that row **Widens** ("relaxes a safety control"). As with any widening, confirming it pauses every enabled scan schedule, and on a third-party engagement an authorization for the new document must be recorded first (see [When a change takes effect](Rules-of-Engagement#when-a-change-takes-effect)).
+
+**Image not installed.** A normal install or update builds `redamon-trufflehog:latest`, and the orchestrator's `/health` reports `trufflehog_available`. When the image is missing, the TruffleHog toggle cannot be turned on and says **TruffleHog image not installed: run ./redamon.sh update**; a project that already has it on keeps it on, with a warning. A scan then logs that the image was not found, records `skipped` with reason `image_missing`, and the pattern rules run as usual. When the orchestrator does not answer, the toggle stays usable.
+
+**`trufflehog <status>` in a coverage reason.** When the TruffleHog run did not complete, the coverage reason (`BaseURL.js_recon_reason`) of each host whose files it was given gains `trufflehog <status>: <reason>`:
+
+| Status | Example reason | What happened |
+|--------|----------------|---------------|
+| `skipped` | `image_missing` | The image is not installed |
+| `failed` | `exit 1`, `broker_refused`, `broker_busy`, `verify_network_unavailable` | TruffleHog exited with an error, the broker refused the container or was at its container cap, or the verification network could not be created |
+| `timed_out` | `budget 600s` | The running-time budget ran out and the container was killed |
+| `truncated` | `output cap` | Its output passed 64 MB or 20,000 lines; what was read before the cut is kept |
+
+The host's coverage status does not change, since JS Recon's own analysis of those files is complete, and the TruffleHog-only findings of an earlier run stay (see [Graph Integration](#graph-integration)). A scan that is being stopped (`stopped`) adds nothing. Every status, `ran` included, is recorded in `scan_metadata.trufflehog` ([Output Structure](#output-structure)).
+
+**The staged copies are temporary.** The stage directory holds copies of the target's JavaScript and is removed when the TruffleHog run ends. If the recon container is killed first, the orchestrator removes it when it reaps the run's containers or the run completes, its startup sweep removes the ones whose run has no live recon container (sparing a run it re-adopts), and `./redamon.sh purge` removes all of them.
+
 ---
 
 ## API Endpoints
@@ -638,6 +717,7 @@ All nodes include `user_id` and `project_id` for multi-tenant isolation. Graph u
 | POST | `/api/js-recon/{projectId}/upload` | Upload a JS file for analysis (max 10 MB; `.js`, `.mjs`, `.map`, `.json`) |
 | DELETE | `/api/js-recon/{projectId}/upload?name=filename.js` | Delete an uploaded file |
 | GET | `/api/js-recon/{projectId}/download` | Download JS Recon scan results |
+| GET | `/api/js-recon/trufflehog/available` | Whether the TruffleHog image is installed: `{available, reason}`, the reason `image_missing` or an `orchestrator_*` code when the orchestrator did not answer |
 
 ---
 
@@ -647,7 +727,7 @@ JS Recon results are displayed in the **Red Zone** via a dedicated table compone
 
 | Tab | Content |
 |-----|---------|
-| **Secrets** | Severity badges, redacted values, validation status, confidence, category |
+| **Secrets** | Severity badges, redacted values, validation status, confidence, category, line, detection (Regex or TruffleHog), and the other names that matched the same key |
 | **Endpoints** | Method, path, full URL, type (REST/GraphQL/WS), category, source JS file |
 | **Dependencies** | Package name, scope, npm registry status, severity, recommendation |
 | **Source Maps** | JS URL, map URL, accessible status, discovery method, file count, embedded secrets |
@@ -667,7 +747,7 @@ Features: full-text search across all fields, pagination (50 items/page), and th
 | Setting | Default | Purpose |
 |---------|---------|---------|
 | JS_RECON_ENABLED | false | Master toggle |
-| JS_RECON_MAX_FILES | 500 | Max JS files to download |
+| JS_RECON_MAX_FILES | 10000 | Max JS files to download |
 | JS_RECON_CONCURRENCY | 10 | Download threads |
 | JS_RECON_TIMEOUT | 900 | Total timeout (seconds) |
 | JS_RECON_REGEX_PATTERNS | true | Secret pattern scanning |
@@ -677,7 +757,9 @@ Features: full-text search across all fields, pagination (50 items/page), and th
 | JS_RECON_DOM_SINKS | true | DOM sink detection |
 | JS_RECON_FRAMEWORK_DETECT | true | Framework detection |
 | JS_RECON_DEV_COMMENTS | true | Dev comment extraction |
-| JS_RECON_VALIDATE_KEYS | true | Live secret validation |
+| JS_RECON_VALIDATE_KEYS | true | Live secret validation, and TruffleHog's verification when TruffleHog is on. Stealth mode forces it off; a Rules of Engagement document may only turn it off |
+| JS_RECON_TRUFFLEHOG_ENABLED | false | Run TruffleHog beside the pattern rules ([the TruffleHog engine](#the-trufflehog-engine)) |
+| JS_RECON_TRUFFLEHOG_RESULTS | verified, unknown, unverified | Which TruffleHog-only keys to keep; applies only with key validation on |
 | JS_RECON_MIN_CONFIDENCE | low | Minimum confidence filter |
 
 ---
@@ -688,8 +770,10 @@ The full JS Recon output is stored in `combined_result['js_recon']` and includes
 
 ```
 js_recon/
-  scan_metadata/       -- timestamp, mode, file count, duration
-  secrets[]            -- id, name, severity, redacted_value, validation status
+  scan_metadata/       -- timestamp, mode, file count, duration, coverage
+    trufflehog/        -- only with TruffleHog on: status, reason, network, counts, verification
+  secrets[]            -- id, name, severity, redacted_value, validation status,
+                          detection_method, line_number, alternate_names
   endpoints[]          -- id, method, path, type, category, source_js
   dependencies[]       -- package_name, scope, npm_exists, severity
   source_maps[]        -- js_url, map_url, accessible, source_files
@@ -704,6 +788,8 @@ js_recon/
   external_domains[]   -- out-of-scope domains with frequency
   summary/             -- aggregated counts by severity, type, and category
 ```
+
+`scan_metadata.trufflehog`, in the recon JSON output, is there only when TruffleHog is on: `status` (`ran`, `skipped`, `failed`, `timed_out`, `stopped`, `truncated`), `reason`, `network` (`none` or `bridge`), `results`, `merged` (keys both engines found), `new` (TruffleHog-only keys kept), `validated`, `filtered` (dropped by the result filter), `verify_errors`, `verification` (`ok`; `degraded` when at least half of five or more checks errored; `off`) and `duration_s`. After a run that did not complete it also lists `analyzed_urls`, the files it was given. The scan log ends the step with one line: `TruffleHog: N results, M merged, K new, V validated, X filtered, network=…`.
 
 ---
 

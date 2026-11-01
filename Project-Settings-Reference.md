@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **768** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **700** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **770** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **702** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
@@ -898,7 +898,7 @@ For each downloaded file, jsluice is run as a subprocess with the file as input.
 
 **No additional crawling**: the only network traffic from jsluice is the JS file downloads themselves. All parsing is local to the container. So a jsluice run against 50 JS files is 50 GET requests total — significantly quieter than Katana's depth-3 crawl which can be hundreds of requests per BaseURL.
 
-**Why pair jsluice with JS Recon (the deeper module)**: jsluice is the "fast pass" — it surfaces low-hanging URLs and obvious secrets in seconds. JS Recon (GROUP 5b in the pipeline) does the deeper work: live API validation against 21 services, source-map discovery, dependency-confusion checks, DOM-XSS sink detection, framework version fingerprinting. Jsluice runs in the resource-enumeration phase to catch URLs early so they feed into Nuclei DAST in the same scan; JS Recon runs after and goes deeper.
+**Why pair jsluice with JS Recon (the deeper module)**: jsluice is the "fast pass" — it surfaces low-hanging URLs and obvious secrets in seconds. JS Recon (GROUP 5b in the pipeline) does the deeper work: live API validation against 21 services, an optional TruffleHog engine whose keys merge with its own, source-map discovery, dependency-confusion checks, DOM-XSS sink detection, framework version fingerprinting. Jsluice runs in the resource-enumeration phase to catch URLs early so they feed into Nuclei DAST in the same scan; JS Recon runs after and goes deeper.
 
 
 
@@ -922,7 +922,7 @@ JS Recon is a deep JavaScript analysis engine that runs after resource enumerati
 
 ### How it works
 
-JS Recon is the deeper companion to jsluice. Where jsluice does fast pattern matching during resource enumeration, JS Recon waits until *all* JavaScript files in the graph have been collected (Katana, Hakrawler, jsluice, GAU/Wayback) and then runs **seven independent analysis passes in parallel** on the unified file set. Each pass is a separate Python module under `recon/helpers/js_recon/`.
+JS Recon is the deeper companion to jsluice. Where jsluice does fast pattern matching during resource enumeration, JS Recon waits until *all* JavaScript files in the graph have been collected (Katana, Hakrawler, jsluice, GAU/Wayback) and then runs **seven independent analysis passes in parallel** on the unified file set. Each pass is a separate Python module under `recon/helpers/js_recon/`. With **TruffleHog** on, TruffleHog also runs, in an isolated container, over local copies of the same files.
 
 **File source aggregation**: JS Recon takes every in-scope JS URL the crawlers saw (before their exclude list), the crawl's URL list and HTTP probing's URLs; a partial run reads the graph's BaseURLs, Endpoints and the JS files the last run analyzed. It is switched on by **Enable JS Recon** alone, not by a scan module, and needs Resource Enumeration or HTTP Probing to have files to read. The Include toggles control which classes are pulled:
 - **Include Webpack Chunks** — `.chunk.js`, `.bundle.js`, `[hash].js` files that Katana usually deprioritizes (they're hashed and treat as cache-busting noise) but actually contain the bulk of an SPA's logic
@@ -935,7 +935,7 @@ Files are downloaded with `Concurrency` workers, capped at `Max Files` total (sh
 
 | # | Module | What it does |
 |---|--------|--------------|
-| 1 | **Secret detection** (`patterns.py`, `validators.py`) | Scans every JS file with 90+ regex patterns covering AWS keys, GCP service accounts, GitHub PATs, Slack tokens, Stripe keys, JWT secrets, GitHub Apps, Twilio creds, Mailgun, SendGrid, npm tokens, Heroku, Datadog, etc. Then for any matched secret, runs **live API validation** against the real provider (`https://sts.amazonaws.com/`, `https://api.github.com/user`, etc.) — verified secrets get high confidence, regex-only matches get low. Custom user patterns can be uploaded per-project (additive to defaults) |
+| 1 | **Secret detection** (`patterns.py`, `validators.py`) | Scans every JS file with 90+ regex patterns covering AWS keys, GCP service accounts, GitHub PATs, Slack tokens, Stripe keys, JWT secrets, GitHub Apps, Twilio creds, Mailgun, SendGrid, npm tokens, Heroku, Datadog, etc. Then for any matched secret, runs **live API validation** against the real provider (`https://sts.amazonaws.com/`, `https://api.github.com/user`, etc.) — verified secrets get high confidence, regex-only matches get low. Custom user patterns can be uploaded per-project (additive to defaults). With **TruffleHog** on, its keys are merged in, one finding per key: a key both engines find keeps JS Recon's finding and gains `TruffleHog:<Detector>` in `alternate_names`; a key only TruffleHog finds is a Secret with `detection_method: trufflehog`. See [The TruffleHog engine](JS-Reconnaissance#the-trufflehog-engine) |
 | 2 | **Source-map discovery** (`sourcemap.py`) | Three independent strategies: parse `//# sourceMappingURL=...` comments at the file end; check the response `SourceMap:` and `X-SourceMap:` HTTP headers; probe common path patterns (`{file}.map`, `{file.replace('.js', '.js.map')}`, `/{base}/{filename}.map`, etc.). Custom probe paths uploadable per-project. Exposed source maps leak the entire pre-minification source tree |
 | 3 | **Dependency-confusion check** (`dependency.py`) | Extracts every `import`/`require` reference to scoped packages (`@company/internal-utils`) and queries `https://registry.npmjs.org/<scope>/<name>` to check if the public registry has an entry. If the scope is registered to a different owner, an attacker could publish a malicious version with a higher semver and supply-chain the build pipeline |
 | 4 | **Endpoint extraction** (`endpoints.py`) | Pattern-matches against extended endpoint signatures: REST routes (`/api/v\d+/...`), GraphQL endpoints (anything `POST`-only with `graphql` in the path), WebSocket URLs (`ws://`, `wss://`), router declarations (`{ path: '/admin/...' }` from React Router/Vue Router/Angular), admin/debug routes (`/admin/...`, `/debug/...`, `/internal/...`). User-uploaded custom keywords extend the default set |
@@ -980,7 +980,9 @@ Files are downloaded with `Concurrency` workers, capped at `Max Files` total (sh
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| Validate Discovered Keys | true | Test discovered secrets against their service APIs (21 services supported) |
+| Validate Discovered Keys | true | Test discovered secrets against their service APIs (21 services supported) and, with TruffleHog on, let TruffleHog check the keys it finds the same way. Every key found is sent to its provider. Stealth mode forces it off. A Rules of Engagement document may only turn it off (`roe_parse: tighten_only`), and a replace that turns it back on is marked as widening the engagement ([details](JS-Reconnaissance#the-trufflehog-sidecar)) |
+| TruffleHog | false | Run TruffleHog 3.96.0, in an isolated container, over local copies of the JavaScript JS Recon analyses, and merge its keys with JS Recon's, one finding per key. It never fetches from the target. With key validation off the container has no network; with it on it uses the plain `redamon-trufflehog-net` bridge, and the 33 detectors whose check would dial a host taken from the JavaScript are always excluded. Needs the `redamon-trufflehog` image: the toggle says when it is not installed (`./redamon.sh update`) |
+| Keep TruffleHog-only keys that are | verified, unknown, unverified | Which keys only TruffleHog found are kept when key validation is on: verified (the provider accepted it), unknown (the check errored), unverified (not shown live, or not checkable). A key JS Recon also found is always kept. Ignored while key validation is off; nothing ticked means all three |
 | Validation Timeout | 5 | Per-validation request timeout in seconds |
 | Minimum Confidence | low | Minimum confidence level to keep findings: `low`, `medium`, or `high` |
 
@@ -1010,7 +1012,7 @@ All custom files have client-side validation before upload. Files are additive a
 |-----------|---------|-------------|
 | Uploaded JS Files | [] | JS files for analysis without crawling -- from a proxy tool, mobile APKs, DevTools, or authenticated areas (`.js`, `.mjs`, `.map`, `.json`, max 10 MB each, multiple files supported) |
 
-> **Note:** JS Recon is passive -- it downloads JS files already discovered by crawlers and analyzes them locally. Secret validation sends one minimally-scoped API request per secret with per-service rate limiting (1 req/sec). See [JS Reconnaissance](JS-Reconnaissance) for full upload schemas, validation rules, and format examples.
+> **Note:** JS Recon is passive -- it downloads JS files already discovered by crawlers and analyzes them locally. Secret validation sends one minimally-scoped API request per secret with per-service rate limiting (1 req/sec). TruffleHog, when on, reads the same local copies and contacts nothing but the providers of the keys it finds, and only with key validation on. See [JS Reconnaissance](JS-Reconnaissance) for full upload schemas, validation rules, and format examples.
 
 ---
 

@@ -117,7 +117,7 @@ While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds
 - **Port** nodes get enriched with product/version/CPE, **Technology** and **Vulnerability** nodes appear from NSE scripts (GROUP 3.5 — Nmap service detection)
 - **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
 - **Endpoint** and **Parameter** nodes branch out (GROUP 5 -- parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + ZAP Ajax Spider + Arjun, then OpenAPI)
-- **Secret**, **Endpoint**, and **JsReconFinding** nodes appear from JavaScript analysis (GROUP 5b -- JS Recon: 6 modules parallel)
+- **Secret**, **Endpoint**, and **JsReconFinding** nodes appear from JavaScript analysis (GROUP 5b -- JS Recon: 6 modules parallel, plus TruffleHog when switched on)
 - **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 Phase A -- Nuclei || GraphQL Security || Subdomain Takeover || VHost & SNI || Web Cache Poisoning run in parallel; Phase B -- MITRE enrichment)
 - **GraphQL Endpoint** capability flags (`graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, etc.) populate on Endpoint nodes discovered as GraphQL services
 
@@ -161,7 +161,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | | **Parameter Discovery** | Arjun | Active / Passive | Methods parallel (GET/POST/JSON/XML) |
 | | **API Discovery** | Kiterunner | Active | Sequential per wordlist |
 | | **API Specification Import** | OpenAPI | Active (documents only) | Sequential, after every other source |
-| **JS Reconnaissance** | **JS Recon** | 90+ secret patterns, source map discovery, dependency confusion, endpoint extraction, DOM sinks, framework detection | Passive | 6 modules parallel (GROUP 5b) |
+| **JS Reconnaissance** | **JS Recon** | 90+ secret patterns (optionally with TruffleHog's detectors), source map discovery, dependency confusion, endpoint extraction, DOM sinks, framework detection | Passive | 6 modules parallel (GROUP 5b) |
 | **Vulnerability Scanning** | **Vulnerability Scanning** | Nuclei (9,000+ templates + DAST + custom template upload) | Active | Parallel with GraphQL + Subdomain Takeover + VHost & SNI (GROUP 6 Phase A) |
 | **GraphQL Security** | **GraphQL Security Testing** | Endpoint discovery, introspection test, schema extraction, sensitive-field detection, graphql-cop 12 misconfig checks | Active / Passive | Parallel with Nuclei + Subdomain Takeover + VHost & SNI (GROUP 6 Phase A) |
 | **Subdomain Takeover** | **Subdomain Takeover Detection** | Subjack + Nuclei takeover templates + BadDNS sidecar, layered detection across CNAME/NS/MX/TXT/SPF | Active | Parallel with Nuclei + GraphQL + VHost & SNI (GROUP 6 Phase A) |
@@ -424,12 +424,13 @@ Results are merged, deduplicated, and classified:
 1. Collects all JS URLs discovered by Katana, Hakrawler, ZAP Ajax Spider, GAU, and jsluice in GROUP 5
 2. Downloads up to 500 JS files concurrently (10 threads), skipping third-party libraries
 3. Merges with any manually uploaded JS files
-4. Runs **six analysis modules in parallel** (4-worker thread pool):
+4. Runs **six analysis modules in parallel** (4-worker thread pool; a fifth worker runs TruffleHog when it is on):
 
 | Module | What It Finds |
 |--------|--------------|
 | **Pattern Scanning** | 90+ secret patterns -- cloud credentials, payment keys, auth tokens, infrastructure URLs, info leaks |
 | **Secret Validation** | Live validation of 21 secret types against their APIs (GitHub, Stripe, Slack, AWS, etc.) |
+| **TruffleHog** (optional, off by default) | TruffleHog's detectors over local copies of the same files, in an isolated container; its keys merge with Pattern Scanning's, one finding per key. It checks keys with their providers only when key validation is on, and has no network otherwise |
 | **Source Map Discovery** | Exposed `.map` files via comment parsing, HTTP headers, and path probing |
 | **Dependency Confusion** | Scoped npm packages not registered on public npm -- attacker could register them |
 | **Endpoint Extraction** | REST APIs, GraphQL, WebSocket, router definitions, admin/debug paths, API documentation |
