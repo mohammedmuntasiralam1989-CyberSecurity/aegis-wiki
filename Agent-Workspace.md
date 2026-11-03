@@ -91,7 +91,7 @@ The drawer slides in from the **left** side of the screen (the AI Agent drawer s
 
 The drawer has **two tabs**: **Files** and **Jobs**. Both auto-refresh every 5 seconds while open. The Jobs tab also receives instant `job_update` events over the agent WebSocket, so status flips are visible without waiting for the poll.
 
-<!-- Screenshot placeholder: agent-workspace-files-tab.png — FileSystem Drawer opened on the Files tab, showing breadcrumbs, the four default folders (notes/, tool-outputs/, jobs/, uploads/) with lock badges, a few mixed files with size/mtime, multi-select checkboxes, and the upload menu open beside the upload icon (Upload files…, Upload folder…, Upload archive and extract…). -->
+<!-- Screenshot placeholder: agent-workspace-files-tab.png — FileSystem Drawer opened on the Files tab, showing breadcrumbs, the four default folders (notes/, tool-outputs/, jobs/, uploads/) with lock badges, a few mixed files with size/mtime, multi-select checkboxes, and the upload menu open beside the upload icon (Upload files…, Upload folder…, Upload archive and extract…, Import from URL…). -->
 ![Agent Workspace — Files tab](images/agent-workspace-files-tab.png)
 
 ---
@@ -159,7 +159,7 @@ The Jobs tab also receives **WebSocket `job_update` events** pushed by the agent
 
 Jobs **survive agent restarts**: their `<id>.meta.json` is persisted to disk, so when the agent container reboots, orphan `running` jobs are flipped to `interrupted` by the `recover_on_boot` hook — they don't show up as forever-spinning in the UI.
 
-<!-- Screenshot placeholder: agent-workspace-jobs-tab.png — Jobs tab with workspace_import and workspace_upload rows in several statuses (done in green, failed in red, cancelled in orange), their labels (import github.com/octocat/Hello-World, ...), elapsed times, and the View log button. -->
+<!-- Screenshot placeholder: agent-workspace-jobs-tab.png — Jobs tab with workspace_import rows, most done and one cancelled, their labels (import github.com/octocat/Hello-World, import github.com/github/gitignore/tree/main/Global, ...), elapsed times and log sizes. -->
 ![Agent Workspace — Jobs tab](images/agent-workspace-jobs-tab.png)
 
 ---
@@ -265,7 +265,7 @@ The preview shows the kind, the host, the branch and commit, the number of files
 
 An imported folder shows a badge (a branch for a repository, a globe for anything else), and **Properties** shows where it came from: the host and path, the branch and commit, and when it was fetched. Its record, `.import.json`, is signed by the server for this project: a record edited by hand, or copied from another project, no longer counts, and the folder becomes a plain folder.
 
-<!-- Screenshot placeholder: agent-workspace-imported-row.png — the Files tab in uploads/ with the imported Hello-World folder hovered: its badge, and the row actions including Re-sync, with the Transfers panel above showing "Saved as uploads/Hello-World". -->
+<!-- Screenshot placeholder: agent-workspace-imported-row.png — the Files tab in uploads/ with three imported folders (Global, Hello-World, Hello-World-2) showing the branch badge and a plain README file; the hovered Hello-World row shows its actions, Re-sync among them. -->
 ![Agent Workspace — an imported folder](images/agent-workspace-imported-row.png)
 
 **Re-sync**, the circular-arrows action on an imported folder's row, fetches it again from its source and replaces its contents in one step, after you confirm. Changes made inside the folder are lost. While it runs, the drawer and the agent's file tools refuse to change the folder ([busy](#busy-folders)), but a `kali_shell` command can still write into it, and that write is lost too. A folder whose link had a query string cannot be re-synced: the query is never stored, because it can hold a token.
