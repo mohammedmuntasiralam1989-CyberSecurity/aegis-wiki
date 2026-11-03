@@ -110,10 +110,13 @@ flowchart LR
 | `list_engagement_authorizations` | Read that history: what authorized the engagement, when, and which token recorded it. | `recon:read` |
 | `preflight_scope_check` | Read-only proof that the configured pipeline fits the engagement. Reports RESOLVED values, not written ones, and whether the settings or the [Rules of Engagement](Rules-of-Engagement#when-a-change-takes-effect) document changed since the last run (`lastRun.settingsChangedSince`, `lastRun.roeChangedSince`). | `recon:read` |
 | `update_project_scope` | Change an existing project's target LISTS: a batch project's hosts and the other scanners' targets. Never the domain, the address list or the targeting mode. | `project:rescope` |
+| `loop_wait_step` | With [Agent in the Loop](Agent-in-the-Loop) on: wait for the next reasoning step of a chat you started in RedAmon (or see that it waits for you), and claim it. | `agent:loop` |
+| `loop_get_step` | Read a claimed step page by page (40,000 characters each), in full on request. | `agent:loop` |
+| `loop_submit_step` | Answer the step in the format it asks for, or decline it with a reason. RedAmon checks the answer like a model's and runs every tool itself. | `agent:loop` |
 
 > **Full API reference:** every argument, type, constraint, example call and JSON Schema is on the **[MCP API Reference](MCP-API-Reference)** page. It is generated from the server itself, so if it ever disagrees with the table above, the reference is right. See [Regenerating the API reference](#regenerating-the-api-reference).
 
-**Not exposed, deliberately:** the agent chat, partial recon, deleting projects, your API keys, guardrails, the **engagement record** (the client, the contacts, the dates, the uploaded document), **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, setting a finding's score directly, and any *write* to the graph beyond the verdicts, reviews, mutes and triage runs described here.
+**Not exposed, deliberately:** the agent chat (with [Agent in the Loop](Agent-in-the-Loop) on, a token can answer the reasoning steps of a chat a person started, never start one or answer its approvals), partial recon, deleting projects, your API keys, guardrails, the **engagement record** (the client, the contacts, the dates, the uploaded document), **starting** the other scanners (GVM, TruffleHog, supply chain, AI attack surface), captured HTTP traffic, activating or deleting a saved version, setting a finding's score directly, and any *write* to the graph beyond the verdicts, reviews, mutes and triage runs described here.
 
 **Scope is a special case, and the rule is stricter than "not exposed".** An agent with `project:create` can open a NEW engagement and set its targeting mode there — exactly one of `targetDomain`, `targetIps` or `domainBatchHosts`. After that the target domain, the address list and the targeting mode are **immutable through every route on this surface**: `update_recon_settings` refuses a targeting column by name, and refuses it by classification rather than by a list, so a targeting column added tomorrow is refused the day it is added. A different target means a different project, which is why `create_project` exists rather than a way to re-point an existing one. This matters because the documents an agent reads are attacker-influenceable: a target can hand you a "scope document" whose appendix asks for three more hosts.
 
@@ -374,7 +377,7 @@ MCP_KALI_EXEC_ENABLED=true
 
 then `docker compose up -d webapp`.
 
-- `./redamon.sh install` writes `MCP_SERVER_ENABLED=false`, so a normal install starts with it **off**. The repository's `.env.example` sets it to `true` for a local stack, so if you built your `.env` from that file it is already on. That is safe on its own: until someone mints a token, the endpoint answers `401` to everyone.
+- It is **on by default** on a local install: `./redamon.sh install` writes `MCP_SERVER_ENABLED=true`, and `./redamon.sh update` turns an older `MCP_SERVER_ENABLED=false` on once (set it to `false` afterwards to keep it off; that choice is kept). That is safe on its own: until someone mints a token, the endpoint answers `401` to everyone.
 - On a server deploy it defaults to **off** and is refused over plain HTTP (see [below](#if-you-are-running-on-a-deployed-server)).
 - RedAmon refuses to enable it if `INTERNAL_API_KEY` is missing or still `changeme`. In that state the agent's own authentication is disabled, so the isolation this feature depends on would not actually be running. `./redamon.sh install` generates the secrets.
 
@@ -454,6 +457,12 @@ The form groups them the way you should think about them, and this table follows
 
 > Only the **digest** of a scope document is ever stored, never the document. Treat writing one of these as a durable claim you are making: it is what an incident review reads afterwards to establish that a scan was permitted.
 
+**Agent in the Loop.** Offered only while `AGENT_IN_THE_LOOP_ENABLED=true`; see [Agent in the Loop](Agent-in-the-Loop).
+
+| Permission | UI label | Lets the agent | Default |
+|---|---|---|---|
+| `agent:loop` | Drive the AI agent (Agent in the Loop) | Answer the reasoning steps of the Agent in the Loop chats you start. RedAmon still runs every tool and asks you for every dangerous one. A token holding it may hold no other write or exec permission: the loop tools refuse a wider one, and the form warns before you mint it | off |
+
 **Run commands at the target.** Set apart in the form, because it is the only permission that reaches a live target outside a scan and the only one that needs three more switches nobody in that form controls.
 
 | Permission | UI label | Lets the agent | Default |
@@ -503,7 +512,7 @@ A token is minted *for a job*. The profile names that job, and it does two thing
 | **Agent in the Loop (be RedAmon's brain)** | Your own Claude Code or Codex answers the reasoning steps of a chat you start in RedAmon | `recon:read`, `agent:loop` |
 | **Custom** | A job none of the others describes | `recon:read`, `kali:exec` |
 
-Every profile but *Agent in the Loop* ticks `kali:exec` (see below). Apart from that, seven of the fourteen grant no write of any kind. A profile that does not need to start a scan does not get `recon:scan`, `triage:write` and `triage:review` go to exactly one profile (*Triage assistance*, which also offers `triage:run` as an opt-in), and `recon:settings` and the two preset permissions are ticked only by *Research and training*. *Bug bounty* and *Penetration testing* offer `recon:settings` and `preset:apply` as opt-ins, and *Continuous attack surface monitoring* offers `preset:apply`. The two unattended profiles (*Continuous attack surface monitoring* and *DevSecOps CI gating*) get `recon:queue`, because a job with nobody watching that can only start immediately simply fails whenever the project is busy.
+Every profile but *Agent in the Loop* ticks `kali:exec` (see below). Apart from that, seven of the other fourteen grant no write of any kind. A profile that does not need to start a scan does not get `recon:scan`, `triage:write` and `triage:review` go to exactly one profile (*Triage assistance*, which also offers `triage:run` as an opt-in), and `recon:settings` and the two preset permissions are ticked only by *Research and training*. *Bug bounty* and *Penetration testing* offer `recon:settings` and `preset:apply` as opt-ins, and *Continuous attack surface monitoring* offers `preset:apply`. The two unattended profiles (*Continuous attack surface monitoring* and *DevSecOps CI gating*) get `recon:queue`, because a job with nobody watching that can only start immediately simply fails whenever the project is busy.
 
 ### Always ticked, never ticked
 
@@ -671,6 +680,7 @@ All limits are **per token** unless noted. When one is hit, the error tells the 
 | Daily question budget | 200 / day | `query_graph` with `question` | `MCP_LLM_DAILY_BUDGET` |
 | Triage runs | 1 per 30 minutes and 12 / day, **per project**, across all tokens | `start_triage_run`. Deliberately NOT the scan-start bucket, so a triage run never takes a scan's window | none (constants) |
 | Sandbox commands | 20 / minute | `kali_exec` | `MCP_RATE_EXEC_PER_MIN` |
+| Agent in the Loop | 120 / minute | `loop_wait_step`, `loop_get_step`, `loop_submit_step` (a wait holds a request for up to 55 seconds) | `MCP_RATE_LOOP_PER_MIN` |
 
 `kali_output` uses the cheap **read** limit, not the exec one, so watching a slow command costs nothing like starting another. `kali_cancel` uses the write limit.
 
@@ -955,6 +965,7 @@ The copy on [redamon.org/docs](https://www.redamon.org/docs) is refreshed from t
 
 - [MCP API Reference](MCP-API-Reference): every tool, argument and permission, generated from the server
 - [MCP Tool Plugins](MCP-Tool-Plugins): the outbound direction
+- [Agent in the Loop](Agent-in-the-Loop): your own Claude Code or Codex as the brain of a RedAmon chat
 - [Attack Surface Graph](Attack-Surface-Graph): what the graph tools query
 - [Scan Timeline](Scan-Timeline): versions, and what `new` vs `overwrite` means
 - [Global Settings](Global-Settings): where the MCP Server tab lives

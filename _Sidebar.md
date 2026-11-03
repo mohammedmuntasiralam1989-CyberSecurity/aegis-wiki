@@ -54,6 +54,7 @@
 - [MCP Tool Plugins](MCP-Tool-Plugins)
 - [MCP Server](MCP-Server)
   - [MCP API Reference](MCP-API-Reference)
+  - [Agent in the Loop](Agent-in-the-Loop)
 - [Knowledge Base & Web Search](Knowledge-Base-Web-Search)
 - [Agent Skills](Agent-Skills)
 - [Chat Skills](Chat-Skills)

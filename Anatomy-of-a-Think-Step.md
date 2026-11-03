@@ -30,6 +30,8 @@ Two facts shape everything below:
 1. **Every step is a fresh `System + Human` pair.** The conversation is **not** replayed as a chat history. The whole past is **rewritten into the prompt** from the stored state, every single step. This is a **stateless** design: one step is one self-contained *(situation → decision)* pair.
 2. **The answer is a single JSON object** with a fixed schema (`LLMDecision`). The decision the model returns is already structured.
 
+The "model" need not be a provider. With [Agent in the Loop](Agent-in-the-Loop), the same prompt is handed as a step to your own Claude Code or Codex, which returns the same JSON decision; RedAmon parses and gates it exactly as below.
+
 ## 2. A full real step: one prompt in, one answer out
 
 Here is a complete informational-phase step with real data, so the shape is concrete. Two steps ago the agent confirmed the host is up; last step it launched an `nmap` service scan. So this step (iteration 3) it must **analyse the scan output** and **decide the next action**.

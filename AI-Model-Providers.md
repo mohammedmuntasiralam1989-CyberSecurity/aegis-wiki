@@ -198,6 +198,7 @@ The easiest way to run local LLMs:
 ## Important Notes
 
 - **Global Settings only** — All AI provider keys and Tavily API key are configured exclusively in the Global Settings page. They are not read from `.env` or environment variables.
+- **Agent in the Loop is not a provider** — the *Agent in the Loop* entry in the agent's model list hands a chat's reasoning to your own Claude Code or Codex over the MCP server. It needs no key here, works only for the agent's chats (every other model picker hides it), and is off unless the deployment turns it on. See [Agent in the Loop](Agent-in-the-Loop).
 - **Jev is separate** — the TypeSafe AI (Jev) token is not one of the twelve chat providers and is never offered as a model; it only powers the recon hooks you switch to it.
 - **Multiple providers at once** — you can configure all twelve providers simultaneously. The model selector shows all available models from all providers, grouped by provider.
 - **OpenAI-Compatible** — each entry in Global Settings configures a single model+endpoint. For key-based providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, Bedrock), all models are auto-discovered from a single API key.
@@ -210,3 +211,4 @@ The easiest way to run local LLMs:
 - **[Project Settings Reference > Agent Behavior](Project-Settings-Reference#agent-behavior)** — configure agent parameters
 - **[Global Settings > Models by feature](Global-Settings#models-by-feature)** — choose the model each AI feature runs on
 - **[AI Agent Guide](AI-Agent-Guide)** — learn how to use the agent
+- **[Agent in the Loop](Agent-in-the-Loop)** — your own Claude Code or Codex as the agent's brain, with no provider key

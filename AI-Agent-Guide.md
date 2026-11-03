@@ -1161,6 +1161,7 @@ Key settings that control agent behavior (configured in project settings > Agent
 
 - **[Project Settings Reference](Project-Settings-Reference)** — fine-tune every parameter
 - **[AI Model Providers](AI-Model-Providers)** — configure different AI models for the agent
+- **[Agent in the Loop](Agent-in-the-Loop)** — let your own Claude Code or Codex answer the agent's reasoning steps, while RedAmon keeps the tools, the gates and your approvals
 - **[Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)** — fan out the agent into N specialist sub-agents on independent angles, with per-member tool approvals and every project parameter explained
 - **[Attack Surface Graph](Attack-Surface-Graph)** — understand the graph schema the agent queries
 - **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — how the agent's actions are tracked as persistent, evolutionary attack chains

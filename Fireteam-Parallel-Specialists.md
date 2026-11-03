@@ -201,6 +201,7 @@ Every safety mechanism that applies to the root agent **also applies to every fi
 - **Phase gating.** Each member's phase is **snapshotted at deploy time** and is **immutable for that member's lifetime**. A member cannot escalate phases, period. If a member's reasoning concludes a phase change is needed, that decision is stripped to `complete` with a reason logged.
 - **Rules of Engagement.** Enforced at the tool-executor level, which is shared. Members get RoE for free.
 - **Tool confirmation.** Every dangerous tool from any member still requires your approval — the mechanism is the per-member panel-inline channel described above, but the safety contract is byte-identical to the single-agent path.
+- **Agent in the Loop.** When the chat's model is [Agent in the Loop](Agent-in-the-Loop), each member's turn is a `fireteam_member` step your own Claude Code or Codex answers, and members still ask you for every dangerous tool, whatever the project's confirmation setting says. Members run in parallel, so several steps can be open at once; members wait at human speed, so keep the team small.
 - **No recursive deployment.** A member cannot itself emit `deploy_fireteam` — that decision is stripped to `complete` and logged as a warning.
 
 ---
