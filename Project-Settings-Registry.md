@@ -143,7 +143,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `agentLport` | 1–65535 port | — | settable | Leave empty for bind mode A Rules of Engagement document may never set this. |
 | `agentMaxIterations` | 1–1000 count | `100` | settable | LLM reasoning iterations limit |
 | `agentNgrokTunnelEnabled` | true / false | `false` | settable | Whether the agent may expose a local listener through ngrok, which makes it reachable from the public internet. A Rules of Engagement document may only set it to `false`. |
-| `agentOpenaiModel` | `free_text` | `claude-opus-4-6` | settable | Model used by the agent. Configure providers in Global Settings. A Rules of Engagement document may never set this. |
+| `agentOpenaiModel` | `free_text` | `claude-opus-4-6` | settable | Model used by the agent. Configure providers in Global Settings. It may also be Agent in the Loop (`loop/mcp`), where your own Claude Code or Codex answers each step; only a person selects that, in the project form, and MCP writes cannot set it. A Rules of Engagement document may never set this. |
 | `agentPayloadUseHttps` | true / false | `false` | settable | Whether a generated payload calls back over HTTPS rather than plain HTTP. A Rules of Engagement document may never set this. |
 | `agentPlanMaxParallelTools` | 1–50 count | `10` | settable | Concurrent tools per plan wave (root + fireteam); extras queue |
 | `agentPostExplPhaseType` | `free_text` | `statefull` | settable | Stateful keeps Meterpreter/shell sessions between turns |
