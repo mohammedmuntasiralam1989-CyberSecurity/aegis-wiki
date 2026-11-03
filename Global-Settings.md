@@ -126,7 +126,7 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 | **NVD API Key** | Recon Pipeline | NIST NVD API key — increases CVE lookup rate limit from 5 to 120 requests/30s |
 | **Vulners API Key** | Recon Pipeline | Vulners CVE database — alternative to NVD for vulnerability lookups with richer exploit data |
 | **URLScan API Key** | Recon Pipeline | URLScan.io OSINT enrichment — higher rate limits and access to private scans |
-| **GitHub Secret Hunt Token** | GitHub Secret Hunt, Tradecraft Lookup, Workspace URL import | Personal Access Token (`ghp_...`) for the GitHub Secret Hunt module, which searches public GitHub for secrets mentioning your target, for Tradecraft Lookup fetching a resource from GitHub, and for [importing from GitHub](Agent-Workspace#importing-from-a-url) into the Agent Workspace (private repositories and a higher GitHub rate limit). A read-only token is enough. Rendered in the **GitHub & Supply Chain** drawer. |
+| **GitHub Access Token** | GitHub Secret Hunt, Tradecraft Lookup, Workspace URL import | One Personal Access Token (`ghp_...`) for three features. **Required** by [GitHub Secret Hunting](GitHub-Secret-Hunting), which searches public GitHub for secrets mentioning your target; optional for Tradecraft Lookup fetching a resource from GitHub, and for [importing from GitHub](Agent-Workspace#importing-from-a-url) into the Agent Workspace (private repositories and a higher GitHub rate limit), which the row names beside it. A read-only token is enough; importing a private repository needs the `repo` scope (classic token) or read access to Contents (fine-grained token). Named **GitHub Secret Hunt Token** before 7.6.0. Rendered in the **GitHub & Supply Chain** drawer. |
 | **Supply Chain GitHub Token** | Supply Chain | A SEPARATE `ghp_...` token, used only when [Supply-Chain Scanning](Supply-Chain-Scanning) audits a **private** github.com repository (public repos clone anonymously). Kept apart from the Secret Hunt token so the two can be scoped differently and either can be revoked without stopping the other. Requires `repo` scope, and `read:org` for organization scanning; a **fine-grained token** scoped to the repositories you are allowed to scan is safer. |
 | **Censys API Token** | Recon Pipeline, Uncover | Censys Platform personal access token -- IP host data, open ports, TLS certs, ASN via Platform API v3. Free tier available at search.censys.io |
 | **Censys Organization ID** | Recon Pipeline, Uncover | Paired with Censys API Token. Found on your Censys account page |
@@ -136,6 +136,9 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 | **VirusTotal API Key** | Recon Pipeline | VirusTotal reputation for domains and IPs — AV verdicts, reputation score, categories, JARM fingerprint. Free tier: 4 requests/minute (configurable). Supports key rotation |
 | **ZoomEye API Key** | Recon Pipeline, Uncover | ZoomEye host search -- ports, service banners, device/OS fingerprints, geolocation, ASN, SSL info. Supports key rotation |
 | **CriminalIP API Key** | Recon Pipeline, Uncover | Criminal IP threat intelligence -- risk score, threat tags (VPN/Tor/proxy/C2/scanner), geolocation, abuse history. Supports key rotation |
+
+<!-- Screenshot: api-keys-github-access-token.png — The GitHub & Supply Chain drawer: GitHub Access Token marked Required with "+ Tradecraft Lookup, Workspace URL import" and its hint, the separate Supply Chain GitHub Token, and the GitHub Enterprise group; values masked -->
+![The GitHub & Supply Chain drawer: one GitHub Access Token for Secret Hunt, Tradecraft Lookup and Workspace URL import, beside the separate Supply Chain and Enterprise tokens](images/api-keys-github-access-token.png)
 
 #### Secret Multiscanner
 

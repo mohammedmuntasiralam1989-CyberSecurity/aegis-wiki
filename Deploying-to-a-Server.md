@@ -291,6 +291,7 @@ This is the full configuration surface, grouped exactly as it appears in `.env.e
 | `KB_EMBEDDING_USE_API` | *(empty)* | Set to use a **remote** embedding API instead of the baked-in local model. Lets you skip the +4.4 GB model image and offload embeddings to a service. |
 | `KB_EMBEDDING_API_BASE_URL` | *(empty)* | Base URL of that remote embedding API. |
 | `KB_EMBEDDING_API_KEY` | *(empty)* | Auth key for the remote embedding API. |
+| `WORKSPACE_URL_IMPORT_ENABLED` | *(empty = on)* | `false` turns off [Import from URL](Agent-Workspace#importing-from-a-url) in the Agent Workspace for every user; folder and archive uploads stay. While it is on, the server fetches the public URLs a signed-in user names (private, loopback and metadata addresses are always refused). A change reaches the running agent on the next `update`. |
 
 > **LLM provider keys are not set here.** Configure your AI provider credentials inside the app after logging in - see [AI Model Providers](AI-Model-Providers) and [Global Settings](Global-Settings).
 

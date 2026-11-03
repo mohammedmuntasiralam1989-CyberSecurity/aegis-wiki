@@ -260,7 +260,7 @@ The documents name the client, their contacts and what may be attacked, so they 
 
 ## Enforcement layers
 
-Three independent layers, and the split matters: two of them enforce, one of them informs.
+Four independent layers, and the split matters: three of them enforce, one of them informs.
 
 ### Recon pipeline
 
@@ -272,6 +272,18 @@ Three independent layers, and the split matters: two of them enforce, one of the
 ### Agent hard gate
 
 A deterministic code gate refuses a tool call regardless of what the model decides: a tool named in `roeForbiddenTools`, a tool whose category is in `roeForbiddenCategories`, a lockout-capable tool with `roeAllowAccountLockout` off, a DoS tool with `roeAllowDos` off, or any call past `roeMaxSeverityPhase`. The agent is told which rule refused it.
+
+### Agent Workspace website copies
+
+A [website copy](Agent-Workspace#websites-and-documentation-sites) imported into the Agent Workspace loads its own project's limits when it starts, fails closed when they cannot be loaded, and, while the limits are [active](#when-limits-are-active), checks them on every request it sends, including redirects and assets:
+
+- **Excluded hosts** are never fetched: a link to one fails the import (`roe_excluded`), any other URL on one is skipped and listed in the copy's `_manifest.jsonl`
+- **Time window and engagement dates** hold for every request to a target. A copy of a target site is refused outside them (`roe_outside_window`) and stops when the window closes mid-copy, keeping what it saved; a target's assets fetched by a copy of some other site are skipped outside the window (`roe_window` in the manifest)
+- **Rate ceiling** paces the requests to targets
+
+**Stealth mode**, active limits or not, slows every request to a target to one a second, and runs a copy of a target site one request at a time.
+
+Hosts that are not targets keep only the copy's own rules: the hard guardrail, the exclusions, robots.txt when it is on, and a gap between requests to one host.
 
 ### Agent prompt
 

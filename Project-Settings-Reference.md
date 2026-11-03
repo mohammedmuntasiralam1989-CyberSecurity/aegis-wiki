@@ -2206,7 +2206,7 @@ Configure GitHub repository scanning for leaked credentials.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| GitHub Secret Hunt Token | — | Personal Access Token (`ghp_...`) |
+| GitHub Access Token | — | Personal Access Token (`ghp_...`) |
 | Target Organization | — | GitHub org or username to scan |
 | Target Repositories | (all) | Comma-separated repo names to limit scope |
 | Scan Member Repositories | false | Include individual member repos |

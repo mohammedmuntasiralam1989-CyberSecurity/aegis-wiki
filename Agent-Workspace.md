@@ -274,7 +274,7 @@ Changing `INTERNAL_API_KEY` changes the key that signs these records, so existin
 
 ### The GitHub Token
 
-GitHub imports use your **GitHub Secret Hunt Token** from [Global Settings → API Keys](Global-Settings#api-keys). The browser never sends it: the server adds it for each request to GitHub's own hosts only.
+GitHub imports use your **GitHub Access Token** from [Global Settings → API Keys](Global-Settings#api-keys). The browser never sends it: the server adds it for each request to GitHub's own hosts only.
 
 - **Public repositories** need no token.
 - **Private repositories** need a token that can read them: a classic token with the `repo` scope, or a fine-grained one with read access to Contents.
@@ -302,7 +302,7 @@ A website or a documentation-site link imports a bounded copy of the site. The p
 | **English only** | Off | On | When a sitemap lists translated copies under `/en/`, `/fr/`, ..., only the English ones are kept |
 | **Also fetch assets from other hosts** | Off | Off | Raw only: styles, scripts and images from other hosts (CDNs), saved under `_external/<host>/` |
 
-A copy also stops at 500 MB in all, 25 MB a file, and 30 minutes, and, for a site that is one of your targets, when the Rules of Engagement window closes (it is checked again on every request); what it saved until then is kept. The Transfers panel counts pages, assets and bytes while it runs, and says when the copy stopped at a limit. Pages are saved as the server sends them: their JavaScript is not run, and their links are not rewritten. `_manifest.jsonl` in the folder lists every URL the copy handled, with where it was saved, its status, type, size and SHA-256, or why it was skipped (`robots`, `redirect_offsite`, `too_large`, `roe`, ...).
+A copy also stops at 500 MB in all, 25 MB a file, and 30 minutes, and, for a site that is one of your targets, when the Rules of Engagement window closes (it is checked again on every request); what it saved until then is kept. The Transfers panel counts pages, assets and bytes while it runs, and says when the copy stopped at a limit or because the Rules of Engagement window closed. Pages are saved as the server sends them: their JavaScript is not run, and their links are not rewritten. `_manifest.jsonl` in the folder lists every URL the copy handled, with where it was saved, its status, type, size and SHA-256, or why it was skipped (`robots`, `redirect_offsite`, `too_large`, `roe`, `roe_window`, ...).
 
 **What a copy never fetches.** Government, military, education and intergovernmental domains (the same hard guardrail the agent obeys), the hosts your project's [Rules of Engagement](Rules-of-Engagement) exclude, and pages outside the scope. When the link itself is excluded, the import fails and says why; any other excluded URL is skipped and listed in the manifest. When the site is one of your project's targets and the Rules of Engagement are on, the copy also keeps to the engagement dates and time window and to the RoE rate limit, and stealth mode slows it to one request a second. A copy of some other site that fetches assets from one of your targets keeps the same window, rate limit and stealth pace for those requests; outside the window it skips them (`roe_window` in the manifest). RedAmon identifies itself as `RedAmon-WorkspaceImport/1.0`. **Copy only sites you are allowed to copy.**
 
