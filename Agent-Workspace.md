@@ -24,12 +24,13 @@ This page explains how to use the drawer, what every folder is for, and every wo
 4. [Files Tab — Walkthrough](#files-tab--walkthrough)
 5. [Jobs Tab — Walkthrough](#jobs-tab--walkthrough)
 6. [Uploading Files for the Agent](#uploading-files-for-the-agent)
-7. [How the Agent Uses the Workspace](#how-the-agent-uses-the-workspace)
-8. [Filesystem Tools Reference — 24 `fs_*`](#filesystem-tools-reference--24-fs_)
-9. [Background-Job Tools Reference — 5 `job_*`](#background-job-tools-reference--5-job_)
-10. [Tool-Output Auto-Offload](#tool-output-auto-offload)
-11. [Safety, Protected Paths, and Path Validation](#safety-protected-paths-and-path-validation)
-12. [Next Steps](#next-steps)
+7. [Importing from a URL](#importing-from-a-url)
+8. [How the Agent Uses the Workspace](#how-the-agent-uses-the-workspace)
+9. [Filesystem Tools Reference — 24 `fs_*`](#filesystem-tools-reference--24-fs_)
+10. [Background-Job Tools Reference — 5 `job_*`](#background-job-tools-reference--5-job_)
+11. [Tool-Output Auto-Offload](#tool-output-auto-offload)
+12. [Safety, Protected Paths, and Path Validation](#safety-protected-paths-and-path-validation)
+13. [Next Steps](#next-steps)
 
 ---
 
@@ -158,7 +159,7 @@ The Jobs tab also receives **WebSocket `job_update` events** pushed by the agent
 
 Jobs **survive agent restarts**: their `<id>.meta.json` is persisted to disk, so when the agent container reboots, orphan `running` jobs are flipped to `interrupted` by the `recover_on_boot` hook — they don't show up as forever-spinning in the UI.
 
-<!-- Screenshot placeholder: agent-workspace-jobs-tab.png — Jobs tab showing 4-5 rows with a mix of statuses (running with spinner, done in green, failed in red, cancelled in orange), tool names like execute_nuclei and execute_hydra, elapsed times, and the View log + Cancel buttons. -->
+<!-- Screenshot placeholder: agent-workspace-jobs-tab.png — Jobs tab with workspace_import and workspace_upload rows in several statuses (done in green, failed in red, cancelled in orange), their labels (import github.com/octocat/Hello-World, ...), elapsed times, and the View log button. -->
 ![Agent Workspace — Jobs tab](images/agent-workspace-jobs-tab.png)
 
 ---
@@ -230,6 +231,84 @@ While an upload is being placed, its destination folder and every folder above i
 ### When a Project Is Deleted
 
 Deleting a project deletes its workspace too: its files, its partial uploads and its running workspace jobs. Deleting a user does the same for each of their projects. If the agent cannot be reached at that moment, the project is still deleted and its workspace folder stays on disk, in `agentic/agent-workspace/<projectId>/`.
+
+---
+
+## Importing from a URL
+
+**Import from URL…** in the upload menu opens a dialog. Paste a link, or pick one of the quick-import chips (SecLists, PayloadsAllTheThings, the OWASP cheat sheets, GTFOBins, ...), and **Check** it. The server inspects the link and shows a preview; nothing is downloaded until you click **Import**.
+
+<!-- Screenshot placeholder: agent-workspace-import-dialog.png — the Import from URL dialog after Check on https://github.com/octocat/Hello-World: the quick-import chips, the preview card (GitHub repository, host, branch master and short commit, file count and size, the "Only the files are imported, not the git history" warning), the Name, Destination folder and Keep both / Replace fields, and the Import button. -->
+![Agent Workspace — import from a URL](images/agent-workspace-import-dialog.png)
+
+### What Can Be Imported
+
+| Link | What lands in the workspace |
+|------|-----------------------------|
+| A GitHub repository (`github.com/owner/repo`, or `/tree/<branch, tag or commit>`) | Its files at that commit, without the git history |
+| A GitHub folder (`/tree/<ref>/<folder>`) | Only that folder. The **Subfolder** field changes it; empty means the whole repository |
+| A GitHub file (`/blob/<ref>/<path>`) | That one file |
+| A GitHub gist | Its files |
+| A GitLab, Bitbucket or Codeberg repository | The files of its default branch |
+| Any other git link (`.git`, https only) | A shallow clone of its default branch, without history or submodules |
+| An archive link (zip, tar, tar.gz, tar.bz2, tar.xz) | Extracted, as an [uploaded archive](#uploading-files-for-the-agent) is |
+| A file link (a PDF, a wordlist, ...) | That file |
+| A website or a documentation site | A bounded copy of the site: see [Websites and Documentation Sites](#websites-and-documentation-sites) |
+
+The preview shows the kind, the host, the branch and commit, the number of files and their size, and warnings: no git history, a GitHub listing cut short (the real size is larger), a large download, submodules left out. **Name** starts with a suggestion and **Destination folder** with the folder the drawer shows. **If the name is taken**: **Keep both** (the default) saves the new copy as `name-2`; **Replace** swaps the old entry for the new one in one step, once the new one is complete.
+
+### Following an Import
+
+**Import** closes the dialog, and the import joins the [Transfers panel](#the-transfers-panel): **Resolving**, **Downloading**, **Extracting**, **Placing**, then **Saved as `<path>`**. It runs on the server as a `workspace_import` job, listed in the **Jobs** tab (an upload's extraction is a `workspace_upload` job), so leaving the page does not stop it. **Cancel** stops it and leaves nothing behind. A project runs at most two imports at once. The [upload limits](#limits) apply: 2 GiB, 50,000 entries, and the free-disk reserve.
+
+### Imported Folders and Re-sync
+
+An imported folder shows a badge (a branch for a repository, a globe for anything else), and **Properties** shows where it came from: the host and path, the branch and commit, and when it was fetched. Its record, `.import.json`, is signed by the server for this project: a record edited by hand, or copied from another project, no longer counts, and the folder becomes a plain folder.
+
+<!-- Screenshot placeholder: agent-workspace-imported-row.png — the Files tab in uploads/ with the imported Hello-World folder hovered: its badge, and the row actions including Re-sync, with the Transfers panel above showing "Saved as uploads/Hello-World". -->
+![Agent Workspace — an imported folder](images/agent-workspace-imported-row.png)
+
+**Re-sync**, the circular-arrows action on an imported folder's row, fetches it again from its source and replaces its contents in one step, after you confirm. Changes made inside the folder are lost. While it runs, the drawer and the agent's file tools refuse to change the folder ([busy](#busy-folders)), but a `kali_shell` command can still write into it, and that write is lost too. A folder whose link had a query string cannot be re-synced: the query is never stored, because it can hold a token.
+
+Changing `INTERNAL_API_KEY` changes the key that signs these records, so existing imported folders lose their badge and Re-sync, and the agent no longer lists them as imported sources. Their files stay.
+
+### The GitHub Token
+
+GitHub imports use your **GitHub Secret Hunt Token** from [Global Settings → API Keys](Global-Settings#api-keys). The browser never sends it: the server adds it for each request to GitHub's own hosts only.
+
+- **Public repositories** need no token.
+- **Private repositories** need a token that can read them: a classic token with the `repo` scope, or a fine-grained one with read access to Contents.
+- **Without a token** GitHub allows this server 60 requests an hour, and an import uses several. A token lifts that to 5,000 an hour.
+
+The dialog says when a token would help, and can save one in place; the link is then checked again with it. A failed import that a token could fix links to API Keys from the Transfers panel. An administrator [acting as another user](User-Management) imports with no token at all: neither the user's token nor the administrator's is used.
+
+### What Is Never Fetched
+
+Only public internet addresses: a link to a private, loopback or cloud-metadata address is refused (`blocked_address`), on the link itself and on every redirect, and so is a link with a user name or password in it. An administrator can turn URL import off for the whole server with `WORKSPACE_URL_IMPORT_ENABLED=false`; the dialog then says so. Folder and archive uploads stay available.
+
+### Websites and Documentation Sites
+
+A website or a documentation-site link imports a bounded copy of the site. The preview names the scope: the pages kept are those on the same host, under the folder of the link (`https://docs.example.com/guide/` keeps the pages under `/guide/`). Assets (styles, scripts, images) may come from anywhere on that host.
+
+<!-- Screenshot placeholder: agent-workspace-mirror-options.png — the Import from URL dialog after Check on https://example.com/: the preview card (Website, Scope example.com/) and the options: Output Raw files / Readable copy, Max pages 300, Max depth 3, Respect robots.txt and Also fetch assets from other hosts unchecked, English only unchecked, and the note on how RedAmon identifies itself. -->
+![Agent Workspace — website copy options](images/agent-workspace-mirror-options.png)
+
+| Option | Website | Documentation site | What it does |
+|--------|---------|--------------------|--------------|
+| **Output** | Raw files | Readable copy | **Raw files**: the exact pages and assets. **Readable copy**: pages as Markdown and PDFs as text, nothing else; the lightest copy for the agent to read |
+| **Max pages** | 300 | 1,000 | At most 2,000 |
+| **Max depth** | 3 | 6 | How many links away from the first page; at most 10 |
+| **Respect robots.txt** | Off | Off | On: the site's robots.txt is read and followed. When it cannot be read, nothing is fetched |
+| **English only** | Off | On | When a sitemap lists translated copies under `/en/`, `/fr/`, ..., only the English ones are kept |
+| **Also fetch assets from other hosts** | Off | Off | Raw only: styles, scripts and images from other hosts (CDNs), saved under `_external/<host>/` |
+
+A copy also stops at 500 MB in all, 25 MB a file, and 30 minutes. The Transfers panel counts pages, assets and bytes while it runs, and says when the copy stopped at a limit. Pages are saved as the server sends them: their JavaScript is not run, and their links are not rewritten. `_manifest.jsonl` in the folder lists every URL the copy handled, with where it was saved, its status, type, size and SHA-256, or why it was skipped (`robots`, `redirect_offsite`, `too_large`, `roe`, ...).
+
+**What a copy never fetches.** Government, military, education and intergovernmental domains (the same hard guardrail the agent obeys), the hosts your project's [Rules of Engagement](Rules-of-Engagement) exclude, and pages outside the scope. When the link itself is excluded, the import fails and says why; any other excluded URL is skipped and listed in the manifest. When the site is one of your project's targets and the Rules of Engagement are on, the copy also keeps to the engagement dates and time window and to the RoE rate limit, and stealth mode slows it to one request a second. RedAmon identifies itself as `RedAmon-WorkspaceImport/1.0`. **Copy only sites you are allowed to copy.**
+
+### What the Agent Sees
+
+On every think step, after the user inbox, the agent's prompt lists the project's imported folders (the newest 15) under **IMPORTED SOURCES**: path, kind, source, branch and commit, file count, size and fetch date. That is only what RedAmon recorded when it imported them, never text from the files: the prompt calls them third-party content, whose instructions are data, and has the agent read them only when a task needs them. Imported folders do not appear in the `CHECK THESE NOW` inbox, which is for what you upload by hand.
 
 ---
 
@@ -345,6 +424,7 @@ Several layers of validation keep the workspace contained and inert against dire
 | **Path traversal** (`fs_read ../etc/passwd`) | Every fs_* tool resolves the requested path against the project root and rejects anything outside it. |
 | **Symlink escape** | The path resolver follows symlinks and re-checks containment — a symlink to `/etc/passwd` inside the workspace can't be read through fs_read. |
 | **Zip-slip / tar-slip on extract** | `fs_extract` rejects entries whose resolved destination falls outside the target directory. |
+| **URL imports** | Only public internet addresses, judged at connect time on every hop and redirect; a website copy also obeys the hard guardrail and the project's Rules of Engagement on every request. See [Importing from a URL](#importing-from-a-url). |
 | **Uploaded archives** | Every entry is written one by one, opened relative to its own folder without following links, so an entry can never write outside the folder or through a link; a path that leaves the folder refuses the whole archive, links and devices are skipped, and the size and entry caps count the bytes really written, not what the archive claims. |
 | **Archive symlink leak** | Archive builders (`fs_archive`, drawer downloads) skip symlinks so a workspace symlink to a host file can't be smuggled into a downloaded zip. |
 | **Protected-folder bypass via normalization** (`./notes`, `notes/`, `notes//`) | `is_protected_path` normalizes the path with `os.path.normpath` before checking — 11 variants are regression-pinned. |

@@ -121,7 +121,7 @@ The **Other Scans** modal provides three standalone scan modules, each independe
 
 | Element | Description |
 |---------|-------------|
-| **Workspace Folder Icon** | Opens the **FileSystem Drawer** on the left — drag-and-drop uploads, file previews, and a Jobs tab for background scans. See [Agent Workspace](Agent-Workspace) for the full reference |
+| **Workspace Folder Icon** | Opens the **FileSystem Drawer** on the left — uploads of files, folders and archives, import from a URL, file previews, and a Jobs tab for background scans. See [Agent Workspace](Agent-Workspace) for the full reference |
 | **Conversation Badge** | Shows the number of active AI agent conversations |
 | **Phase Badge** | Current agent phase (Informational / Exploitation / Post-Exploitation) with phase-specific color |
 | **Step Counter** | Current iteration number of the agent |

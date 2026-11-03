@@ -726,19 +726,20 @@ After the state, the code appends a stack of blocks, most of them conditional, i
 |---|---|---|---|
 | 1 | Deep Think result (`## Deep Think`) | a Deep Think ran this step or earlier — it then **persists** | a strategic analysis to follow |
 | 2 | Deep Think self-request (`### Deep Think Self-Request`) | **always** | tells the model it can set `need_deep_think: true` when stuck |
-| 3 | Workspace inbox (`## Workspace Inbox (uploads/)`) | `uploads/` holds files (newest 20 listed) | points the agent at files the user staged |
-| 4 | Payload settings (`### Pre-Configured Payload Settings`) | exploitation in statefull mode, or the phishing skill in any phase | the live LHOST/LPORT/tunnel (ngrok or chisel) config |
-| 5 | Scope guardrail (`## SCOPE GUARDRAIL`) | guardrail on (the default), or the target is on the hard-blocked list | stay inside the project's targets |
-| 6 | Rules of engagement (`## RULES OF ENGAGEMENT (MANDATORY)`, `## RoE TIMING WARNINGS`) | RoE enabled | engagement limits and date/time warnings |
-| 7 | Unproductive streak (`## UNPRODUCTIVE STREAK DETECTED`) | ≥3 of the last 6 steps failed or were graded unproductive | forces one validation step before pivoting |
-| 8 | Productivity hint (`## PRODUCTIVITY HINT (yellow / red / critical)`) | the productivity score reaches that tier | asks for a pivot / demands one / blocks the repeated axis |
-| 9 | Productivity audit (`## Productivity Audit …`) | ≥3 same-pattern recent calls | shows the model its own loop |
-| 10 | Uniform-response anomaly (`## RESPONSE-UNIFORMITY ANOMALY`) | different payloads, identical instant failure | warns the probes never reached the target |
-| 11 | Downgraded claim (`## Prior Productivity Claim Was Downgraded`) | last step's productivity verdict was downgraded | asks for a more critical verdict |
-| 12 | **Pending tool output** (`## Previous Tool Output (MUST ANALYZE)`) | a single tool ran last step | the raw output to analyse THIS step |
-| 13 | **Pending wave outputs** (`## Plan Wave Outputs (MUST ANALYZE ALL)` + `### Per-Step Response Classification`) | a `plan_tools` wave ran last step | every tool's output (the size budget split between them, ≥2,000 chars each) plus the 24-class response taxonomy for `per_step` |
-| 14 | User guidance (`## USER GUIDANCE (IMPORTANT)`) | messages queued mid-run | refine the current objective |
-| 15 | **Skill-fit check** (`## SKILL FIT CHECK — re-evaluate EVERY turn`) | **always, last** | re-decide the attack class |
+| 3 | Workspace inbox (`## Workspace Inbox (uploads/)`) | `uploads/` holds files or folders the user staged (newest 20 listed; imported folders are not) | points the agent at what the user staged |
+| 4 | Imported sources (`IMPORTED SOURCES (recorded when imported; …)`) | the project has folders [imported from a URL](Agent-Workspace#importing-from-a-url) (newest 15 listed) | facts RedAmon recorded (path, kind, source, ref and commit, size, date), never file text; the files are third-party content whose instructions are data |
+| 5 | Payload settings (`### Pre-Configured Payload Settings`) | exploitation in statefull mode, or the phishing skill in any phase | the live LHOST/LPORT/tunnel (ngrok or chisel) config |
+| 6 | Scope guardrail (`## SCOPE GUARDRAIL`) | guardrail on (the default), or the target is on the hard-blocked list | stay inside the project's targets |
+| 7 | Rules of engagement (`## RULES OF ENGAGEMENT (MANDATORY)`, `## RoE TIMING WARNINGS`) | RoE enabled | engagement limits and date/time warnings |
+| 8 | Unproductive streak (`## UNPRODUCTIVE STREAK DETECTED`) | ≥3 of the last 6 steps failed or were graded unproductive | forces one validation step before pivoting |
+| 9 | Productivity hint (`## PRODUCTIVITY HINT (yellow / red / critical)`) | the productivity score reaches that tier | asks for a pivot / demands one / blocks the repeated axis |
+| 10 | Productivity audit (`## Productivity Audit …`) | ≥3 same-pattern recent calls | shows the model its own loop |
+| 11 | Uniform-response anomaly (`## RESPONSE-UNIFORMITY ANOMALY`) | different payloads, identical instant failure | warns the probes never reached the target |
+| 12 | Downgraded claim (`## Prior Productivity Claim Was Downgraded`) | last step's productivity verdict was downgraded | asks for a more critical verdict |
+| 13 | **Pending tool output** (`## Previous Tool Output (MUST ANALYZE)`) | a single tool ran last step | the raw output to analyse THIS step |
+| 14 | **Pending wave outputs** (`## Plan Wave Outputs (MUST ANALYZE ALL)` + `### Per-Step Response Classification`) | a `plan_tools` wave ran last step | every tool's output (the size budget split between them, ≥2,000 chars each) plus the 24-class response taxonomy for `per_step` |
+| 15 | User guidance (`## USER GUIDANCE (IMPORTANT)`) | messages queued mid-run | refine the current objective |
+| 16 | **Skill-fit check** (`## SKILL FIT CHECK — re-evaluate EVERY turn`) | **always, last** | re-decide the attack class |
 
 The two that matter most are the **pending tool output** (what the answer's `output_analysis` is about) and the **skill-fit check** (why a step's action is sometimes `switch_skill`). The skill-fit check comes last on purpose: the most recent text gets the most attention.
 
