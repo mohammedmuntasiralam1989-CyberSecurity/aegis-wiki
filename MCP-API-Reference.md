@@ -3514,7 +3514,7 @@ You never act on targets yourself and never approve anything: RedAmon runs every
 **Permission:** `agent:loop`  
 **Behaviour:** changes state, additive only
 
-Read another page of a step you received from loop_wait_step (pass the previous page.nextCursor as cursor until it is null), or the whole step again with full=true when a part shows as an "unchanged since your previous step" placeholder you no longer have. Reading renews your claim on the step, so another client does not take it.
+Read another page of a step you received from loop_wait_step (pass the previous page.nextCursor as cursor until it is null), or the whole step again from cursor 0 with full=true when a part shows as an "unchanged since your previous step" placeholder you no longer have; later cursors stay in that full document. Reading renews your claim on the step, so another client does not take it.
 
 #### Arguments
 
