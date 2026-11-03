@@ -90,7 +90,7 @@ The drawer slides in from the **left** side of the screen (the AI Agent drawer s
 
 The drawer has **two tabs**: **Files** and **Jobs**. Both auto-refresh every 5 seconds while open. The Jobs tab also receives instant `job_update` events over the agent WebSocket, so status flips are visible without waiting for the poll.
 
-<!-- Screenshot placeholder: agent-workspace-files-tab.png — FileSystem Drawer opened on the Files tab, showing breadcrumbs, the four default folders (notes/, tool-outputs/, jobs/, uploads/) with lock badges, a few mixed files with size/mtime, multi-select checkboxes, and the upload/new-folder buttons in the header. -->
+<!-- Screenshot placeholder: agent-workspace-files-tab.png — FileSystem Drawer opened on the Files tab, showing breadcrumbs, the four default folders (notes/, tool-outputs/, jobs/, uploads/) with lock badges, a few mixed files with size/mtime, multi-select checkboxes, and the upload menu open beside the upload icon (Upload files…, Upload folder…, Upload archive and extract…). -->
 ![Agent Workspace — Files tab](images/agent-workspace-files-tab.png)
 
 ---
@@ -106,7 +106,7 @@ When a project is created, the workspace is empty. On first access, four subdire
 | `jobs/` | Auto-managed. Background-job logs (`<job_id>.log`) and metadata (`<job_id>.meta.json`). The agent reads these via `job_status` / `job_wait` or directly with `fs_grep` mid-flight. | The `job_runner` (automatic). | Folder yes, contents no |
 | `uploads/` | Your inbox for the agent. Drag files here for the agent to read on its next think step. | You (via the drawer). | Folder yes, contents no |
 
-The agent is taught this layout on **every think step** via the `WORKSPACE_LAYOUT_BLOCK` prepended to its prompt. When `uploads/` has files, the block adds a `CHECK THESE NOW` directive listing each filename (newest first, capped at 20), so the agent reflexively reads what you've just dropped before continuing whatever else it was doing.
+The agent is taught this layout on **every think step** via the `WORKSPACE_LAYOUT_BLOCK` prepended to its prompt. When `uploads/` holds files or folders, a separate inbox block adds a `CHECK THESE NOW` directive listing them (newest first, capped at 20), so the agent reads what you've just dropped before continuing whatever else it was doing.
 
 ---
 
@@ -121,8 +121,8 @@ The Files tab is a familiar file-manager surface, scoped to the project workspac
 | **Filter box** | Real-time, case-insensitive substring match on the current directory's entries. |
 | **Long folders** | A folder lists its first 2,000 entries (folders first). When it holds more, a line under the list says "Showing the first N of M entries"; narrow the folder or download it. The filter searches only the entries shown. |
 | **Multi-select** | Checkbox on each row plus a header checkbox for select-all. Selected rows are highlighted. |
-| **Drag-and-drop upload** | Drop one or more files anywhere on the drawer. The current directory is the destination. On name collision the backend returns 409 and you get an overwrite-confirm modal — no silent overwrites. |
-| **File picker upload** | Browser file input as the keyboard-friendly alternative to drag-and-drop. |
+| **Drag-and-drop upload** | Drop files or folders anywhere on the drawer to upload them into the current folder, or on a folder row to upload into that folder. A folder keeps its tree. See [Uploading Files for the Agent](#uploading-files-for-the-agent). |
+| **Upload button and menu** | One click on the upload icon opens the file picker. The chevron beside it opens a menu: **Upload files…**, **Upload folder…** and **Upload archive and extract…**. |
 | **Inline preview** | Click any file row to open a preview pane. Text files render with syntax highlighting; binary files fall back to a base64 hex view. Hard cap of 1 MB so the drawer never hangs on a huge file. |
 | **Properties popover** | The info icon on each row opens a popover with size, mtime, mode (octal), SHA-256, and the symlink target if applicable. |
 | **Per-folder tar.gz download** | The download icon on any folder row packages the entire subtree into a tar.gz stream — useful for shipping `notes/` to a co-operator or grabbing all `tool-outputs/`. The archive is built on disk and streamed, so a big folder takes a moment before the download starts; when the disk lacks room for it, the download is refused with "not enough free disk space". |
@@ -174,6 +174,62 @@ The `uploads/` folder is your inbox for the agent. Typical things to drop here:
 - **Existing recon output** — a Burp export, a nmap XML, a Nuclei JSON.
 
 On the agent's **next think step**, its prompt lists the contents of `uploads/` (the newest 20 files and folders, folders shown as `name/`) under a `CHECK THESE NOW` directive, pushing the agent to read them with `fs_read` / `fs_read_many`, or `fs_list` / `fs_tree` for a folder, before doing anything else. The listing sits in the part of the prompt that is rebuilt on every step, so staging a file never invalidates the cached part of the prompt. You don't need to tell the agent in chat that you've dropped a file — but you can if you want extra steering ("the file I just uploaded is the production OpenAPI spec; map all endpoints from it").
+
+Uploads are not limited to `uploads/`: any folder of the workspace can receive one, but only `uploads/` is listed for the agent.
+
+### Ways to Upload
+
+| How | Where it lands |
+|-----|----------------|
+| **Upload icon** (one click) or **Upload files…** | The file picker; the files go into the current folder. |
+| **Upload folder…** | A folder picker; the folder goes into the current folder with its whole tree, empty folders included. |
+| **Upload archive and extract…** | A zip, tar, tar.gz, tar.bz2 or tar.xz file, extracted on the server into a folder named after the archive (`site.tar.gz` becomes `site/`). |
+| **Drop on the drawer** | Files and folders, into the current folder. |
+| **Drop on a folder row** | Files and folders, into that folder. The row highlights while you hover over it. |
+
+A file of 32 MiB or less is sent in one request, as before: when its name is taken you get the overwrite prompt. A larger file, a folder or an archive is sent in 8 MiB chunks, so the 60 MB request cap does not limit it, and a chunk that gets no answer is retried. The server then places it with **Keep both**: when the name is taken, the new copy is saved beside the old one as `name-2` (then `name-3`, and so on), and nothing is overwritten.
+
+### Limits
+
+| Limit | Default | What happens |
+|-------|---------|--------------|
+| Size of one upload | 2 GiB (the archive, and its extracted content, each) | Refused with "The content is larger than the server allows (too_large)". |
+| Entries in one upload | 50,000 | Refused with `too_many_entries`. |
+| Free disk | The scan floor (10 GiB, `JOB_QUEUE_MIN_FREE_DISK`) plus 1 GiB must remain free after the upload | A chunked upload is refused before any byte is sent, with "Not enough free disk space on the server (insufficient_storage)". The scan floor is the free space recon keeps for its scans, so an upload never stops a scan from starting. |
+| Uploads placed at once | 4 per server | The next one waits until one finishes. |
+
+The defaults are environment variables of the `agent` service; see [README.DEV §8](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.DEV.md#8-environment-variables).
+
+An archive is extracted with care: a path that leaves its folder (`../evil.txt`) refuses the whole archive with `unsafe_path`; links, devices and pipes inside it are skipped; and a name nested more than 64 levels deep, or too long, refuses it too. Nothing of a refused archive is written.
+
+### The Transfers Panel
+
+Each upload sent in chunks appears in a **Transfers** panel above the file list:
+
+- **Queued** until it may send, then **Uploading** with the bytes sent so far; a **Cancel** button stays until it ends;
+- **Waiting for the server…** while the server has no free slot, then the server's phases: **Extracting**, **Placing**;
+- at the end: **Saved as `<path>`**, a link that opens the new folder or file, or the failure in a sentence with its code (`unsafe_path`, `insufficient_storage`, ...), so a screenshot names the cause.
+
+At most two transfers send at once; the others wait their turn. The panel is kept per project, and **Dismiss** removes a finished line.
+
+<!-- Screenshot placeholder: agent-workspace-transfers.png — Files tab with the Transfers panel showing one large file uploading (bytes sent, Cancel button) and one folder upload finished with "Saved as uploads/sample-folder" as a link. -->
+![Agent Workspace — transfers panel](images/agent-workspace-transfers.png)
+
+### Leaving the Page During an Upload
+
+The bytes come from your browser, so leaving the graph page stops every upload still sending them:
+
+- closing or reloading the tab first asks you to confirm;
+- the stopped uploads' partial files are deleted on the server. If the closing page could not reach the server, they are deleted the next time you open the graph page in that tab, or by the server after an hour without activity;
+- an upload whose bytes were all sent keeps going on the server: it finishes on its own, and shows in the **Jobs** tab.
+
+### "Busy" Folders
+
+While an upload is being placed, its destination folder and every folder above it are **busy**: renaming, deleting or moving them answers "busy" with the job's id, and so do the agent's `fs_*` tools that would write there. This keeps a folder from moving under a job that is writing into it. Wait for the job to finish, or cancel it in the **Jobs** tab.
+
+### When a Project Is Deleted
+
+Deleting a project deletes its workspace too: its files, its partial uploads and its running workspace jobs. Deleting a user does the same for each of their projects. If the agent cannot be reached at that moment, the project is still deleted and its workspace folder stays on disk, in `agentic/agent-workspace/<projectId>/`.
 
 ---
 
@@ -289,6 +345,7 @@ Several layers of validation keep the workspace contained and inert against dire
 | **Path traversal** (`fs_read ../etc/passwd`) | Every fs_* tool resolves the requested path against the project root and rejects anything outside it. |
 | **Symlink escape** | The path resolver follows symlinks and re-checks containment — a symlink to `/etc/passwd` inside the workspace can't be read through fs_read. |
 | **Zip-slip / tar-slip on extract** | `fs_extract` rejects entries whose resolved destination falls outside the target directory. |
+| **Uploaded archives** | Every entry is written one by one, opened relative to its own folder without following links, so an entry can never write outside the folder or through a link; a path that leaves the folder refuses the whole archive, links and devices are skipped, and the size and entry caps count the bytes really written, not what the archive claims. |
 | **Archive symlink leak** | Archive builders (`fs_archive`, drawer downloads) skip symlinks so a workspace symlink to a host file can't be smuggled into a downloaded zip. |
 | **Protected-folder bypass via normalization** (`./notes`, `notes/`, `notes//`) | `is_protected_path` normalizes the path with `os.path.normpath` before checking — 11 variants are regression-pinned. |
 | **Host-user lockout** | The agent container runs as root, but `os.umask(0)` at startup ensures files it creates are mode 0o666 / dirs 0o777, so your host user (UID 1000) can edit and remove them. `fs_copy` re-applies the same modes explicitly to defeat `shutil.copy2`'s metadata copy. |
