@@ -119,18 +119,21 @@ The Files tab is a familiar file-manager surface, scoped to the project workspac
 | **Breadcrumb navigation** | Click any path segment to jump back up the tree. The root crumb takes you to `/workspace/<projectId>/`. |
 | **Sort columns** | Click `Name`, `Size`, or `Modified` to toggle ascending/descending. Directories are always grouped on top. |
 | **Filter box** | Real-time, case-insensitive substring match on the current directory's entries. |
+| **Long folders** | A folder lists its first 2,000 entries (folders first). When it holds more, a line under the list says "Showing the first N of M entries"; narrow the folder or download it. The filter searches only the entries shown. |
 | **Multi-select** | Checkbox on each row plus a header checkbox for select-all. Selected rows are highlighted. |
 | **Drag-and-drop upload** | Drop one or more files anywhere on the drawer. The current directory is the destination. On name collision the backend returns 409 and you get an overwrite-confirm modal — no silent overwrites. |
 | **File picker upload** | Browser file input as the keyboard-friendly alternative to drag-and-drop. |
 | **Inline preview** | Click any file row to open a preview pane. Text files render with syntax highlighting; binary files fall back to a base64 hex view. Hard cap of 1 MB so the drawer never hangs on a huge file. |
 | **Properties popover** | The info icon on each row opens a popover with size, mtime, mode (octal), SHA-256, and the symlink target if applicable. |
-| **Per-folder tar.gz download** | The download icon on any folder row packages the entire subtree into a tar.gz stream — useful for shipping `notes/` to a co-operator or grabbing all `tool-outputs/`. |
+| **Per-folder tar.gz download** | The download icon on any folder row packages the entire subtree into a tar.gz stream — useful for shipping `notes/` to a co-operator or grabbing all `tool-outputs/`. The archive is built on disk and streamed, so a big folder takes a moment before the download starts; when the disk lacks room for it, the download is refused with "not enough free disk space". |
 | **Rename inline** | Pencil icon on each row. Inline input field. Rejected on protected folders, on `/` or `\` in the new name, and on `..` segments. |
 | **Delete** | Trash icon. Themed confirmation modal (not the native browser dialog). Recursive flag required when deleting a non-empty folder. |
 | **Bulk download** | When multiple rows are selected, the bulk-download button packages every selected path into a single tar.gz archive. Useful for pulling specific files from across the tree. |
 | **Bulk delete** | Same selection model. Mixed selections that include protected folders are silently filtered — the confirmation modal explains exactly what will and won't be removed. |
 | **Lock badges** | The four default folders show a Lock badge so the protected-status is obvious before you try to rename or delete. |
 | **New Folder** | Creates a subdirectory in the current path. Parent directories auto-create if missing. |
+
+Every download (a file, a folder, a bulk selection) is streamed and saved as a file, never opened in the browser, so an HTML or SVG file from a target cannot run in RedAmon's page.
 
 The Files tab auto-refreshes every 5 seconds while open. Refresh is **paused** while you have a preview open, so you don't get flicker on a file you're reading. Switching projects (via the [project selector](Red-Zone#global-header)) resets the drawer state — preview, selection, filter, and current path all clear, so you never see project A's SHA-256 leak into project B's view.
 
@@ -170,7 +173,7 @@ The `uploads/` folder is your inbox for the agent. Typical things to drop here:
 - **PDFs / docs** — a vendor advisory, a target's privacy policy, an RoE document.
 - **Existing recon output** — a Burp export, a nmap XML, a Nuclei JSON.
 
-On the agent's **next think step**, the `WORKSPACE_LAYOUT_BLOCK` rendered into its prompt will list the contents of `uploads/` under a `CHECK THESE NOW` directive (newest 20 files), pushing the agent to read them with `fs_read` / `fs_read_many` before doing anything else. You don't need to tell the agent in chat that you've dropped a file — but you can if you want extra steering ("the file I just uploaded is the production OpenAPI spec; map all endpoints from it").
+On the agent's **next think step**, its prompt lists the contents of `uploads/` (the newest 20 files and folders, folders shown as `name/`) under a `CHECK THESE NOW` directive, pushing the agent to read them with `fs_read` / `fs_read_many`, or `fs_list` / `fs_tree` for a folder, before doing anything else. The listing sits in the part of the prompt that is rebuilt on every step, so staging a file never invalidates the cached part of the prompt. You don't need to tell the agent in chat that you've dropped a file — but you can if you want extra steering ("the file I just uploaded is the production OpenAPI spec; map all endpoints from it").
 
 ---
 
