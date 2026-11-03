@@ -195,7 +195,7 @@ A file of 32 MiB or less is sent in one request, as before: when its name is tak
 | Limit | Default | What happens |
 |-------|---------|--------------|
 | Size of one upload | 2 GiB (the archive, and its extracted content, each) | Refused with "The content is larger than the server allows (too_large)". |
-| Entries in one upload | 50,000 | Refused with `too_many_entries`. |
+| Entries in one upload | 50,000 | Refused with `too_many_entries`; a folder over the limit is refused before any byte is sent. |
 | Free disk | The scan floor (10 GiB, `JOB_QUEUE_MIN_FREE_DISK`) plus 1 GiB must remain free after the upload | A chunked upload is refused before any byte is sent, with "Not enough free disk space on the server (insufficient_storage)". The scan floor is the free space recon keeps for its scans, so an upload never stops a scan from starting. |
 | Uploads placed at once | 4 per server | The next one waits until one finishes. |
 
@@ -226,7 +226,7 @@ The bytes come from your browser, so leaving the graph page stops every upload s
 
 ### "Busy" Folders
 
-While an upload is being placed, its destination folder and every folder above it are **busy**: renaming, deleting or moving them answers "busy" with the job's id, and so do the agent's `fs_*` tools that would write there. This keeps a folder from moving under a job that is writing into it. Wait for the job to finish, or cancel it in the **Jobs** tab.
+While an upload is being placed, its destination folder and every folder above it are **busy**: renaming, deleting or moving them answers "busy" with the job's id, and so do the agent's `fs_*` tools that would write there. This keeps a folder from moving under a job that is writing into it. A folder that a [Re-sync](#imported-folders-and-re-sync) or a **Replace** is replacing is busy as a whole: uploads into it and new folders inside it are refused too, because the swap would delete them. Wait for the job to finish, or cancel it in the **Jobs** tab.
 
 ### When a Project Is Deleted
 
@@ -259,7 +259,7 @@ The preview shows the kind, the host, the branch and commit, the number of files
 
 ### Following an Import
 
-**Import** closes the dialog, and the import joins the [Transfers panel](#the-transfers-panel): **Resolving**, **Downloading**, **Extracting**, **Placing**, then **Saved as `<path>`**. It runs on the server as a `workspace_import` job, listed in the **Jobs** tab (an upload's extraction is a `workspace_upload` job), so leaving the page does not stop it. **Cancel** stops it and leaves nothing behind. A project runs at most two imports at once. The [upload limits](#limits) apply: 2 GiB, 50,000 entries, and the free-disk reserve.
+**Import** closes the dialog, and the import joins the [Transfers panel](#the-transfers-panel): **Resolving**, **Downloading**, **Extracting**, **Placing**, then **Saved as `<path>`**. It runs on the server as a `workspace_import` job, listed in the **Jobs** tab (an upload's extraction is a `workspace_upload` job), so leaving the page does not stop it. A source that sends less than 64 KiB in a minute is treated as not answering, and the import ends with `timeout`. **Cancel** stops it and leaves nothing behind. A project runs at most two imports at once. The [upload limits](#limits) apply: 2 GiB, 50,000 entries, and the free-disk reserve.
 
 ### Imported Folders and Re-sync
 
@@ -302,7 +302,7 @@ A website or a documentation-site link imports a bounded copy of the site. The p
 | **English only** | Off | On | When a sitemap lists translated copies under `/en/`, `/fr/`, ..., only the English ones are kept |
 | **Also fetch assets from other hosts** | Off | Off | Raw only: styles, scripts and images from other hosts (CDNs), saved under `_external/<host>/` |
 
-A copy also stops at 500 MB in all, 25 MB a file, and 30 minutes. The Transfers panel counts pages, assets and bytes while it runs, and says when the copy stopped at a limit. Pages are saved as the server sends them: their JavaScript is not run, and their links are not rewritten. `_manifest.jsonl` in the folder lists every URL the copy handled, with where it was saved, its status, type, size and SHA-256, or why it was skipped (`robots`, `redirect_offsite`, `too_large`, `roe`, ...).
+A copy also stops at 500 MB in all, 25 MB a file, and 30 minutes, and, for a site that is one of your targets, when the Rules of Engagement window closes (it is checked again on every request); what it saved until then is kept. The Transfers panel counts pages, assets and bytes while it runs, and says when the copy stopped at a limit. Pages are saved as the server sends them: their JavaScript is not run, and their links are not rewritten. `_manifest.jsonl` in the folder lists every URL the copy handled, with where it was saved, its status, type, size and SHA-256, or why it was skipped (`robots`, `redirect_offsite`, `too_large`, `roe`, ...).
 
 **What a copy never fetches.** Government, military, education and intergovernmental domains (the same hard guardrail the agent obeys), the hosts your project's [Rules of Engagement](Rules-of-Engagement) exclude, and pages outside the scope. When the link itself is excluded, the import fails and says why; any other excluded URL is skipped and listed in the manifest. When the site is one of your project's targets and the Rules of Engagement are on, the copy also keeps to the engagement dates and time window and to the RoE rate limit, and stealth mode slows it to one request a second. RedAmon identifies itself as `RedAmon-WorkspaceImport/1.0`. **Copy only sites you are allowed to copy.**
 
