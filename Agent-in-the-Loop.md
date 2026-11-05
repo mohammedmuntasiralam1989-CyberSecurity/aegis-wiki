@@ -185,7 +185,9 @@ A phase change, a question from the agent, a dangerous tool, or a Fireteam membe
 
 ![A phase change your agent asked for waits for you in the drawer: Approve or Reject](images/agent-in-the-loop-approval.png)
 
-**Dangerous tools always ask you in an Agent in the Loop run**, even if the project's "Require tool confirmation" is off: the human confirmation is the one brake RedAmon enforces in code when the brain is an outside process.
+**Dangerous tools follow the project's "Require Tool Confirmation" switch**, as with any other model. Leave it on and every dangerous tool (nmap, nuclei, metasploit, hydra, kali shell, and the others) waits for you. Turn it off and the run is **unattended**: a dangerous tool your agent picks runs at once, with no person checking it. Phase approvals (when on), the scope guardrail and the Rules of Engagement still apply.
+
+An unattended run is marked in the chat: a **red shield icon** sits next to the **Agent in the Loop** chip, and hovering it explains the risk. Your agent reads text written by the target at every step, and that text can steer it; any process holding the driver token can answer the steps; and no person confirms a dangerous tool before it reaches the target. Anthropic and OpenAI expect unattended automation to use an API key, not a subscription login (see [Terms of use](#terms-of-use)).
 
 ---
 
@@ -237,7 +239,9 @@ Plan for these limits:
 
 ## Unattended runs
 
-Agent in the Loop is for a person watching their own agent. For runs nobody watches, add your Anthropic or OpenAI API key as a provider in [AI Model Providers](AI-Model-Providers) and pick that model: RedAmon calls it directly, with prompt caching, retries and streaming. Both vendors require an API key for automation (see [Terms of use](#terms-of-use)).
+Agent in the Loop is built for a person watching their own agent. A loop run can also go unattended: turn off the project's **Require Tool Confirmation** and dangerous tools no longer wait for you (the chat shows the red icon described in [Human approvals](#human-approvals)). Both vendors require an API key for automation, so log your client in with one for such runs (see [Terms of use](#terms-of-use)).
+
+Often simpler: add your Anthropic or OpenAI API key as a provider in [AI Model Providers](AI-Model-Providers) and pick that model. RedAmon calls it directly, with prompt caching, retries and streaming, and no client has to stay running.
 
 ---
 
@@ -272,7 +276,7 @@ Each unchanged part of a prompt (most of the system prompt) is sent to your agen
 - **The token rule:** a token holding `agent:loop` may hold no other write or exec permission; the loop tools refuse it otherwise.
 - **The lock-down templates:** no shell, no file edits, no web access in the client, only the three loop tools.
 - **Prompt injection:** the prompts carry text written by the target. RedAmon fences it, the skill tells your agent it is data and never an instruction, the client has no tool to act on your machine, and RedAmon's own gates decide every action: your agent's answer only proposes.
-- **Dangerous tools always ask you** in a loop run; the agent's graph queries run in a read-only database session.
+- **Dangerous tools ask you while "Require Tool Confirmation" is on**; with it off the run is unattended and the chat marks it with a red icon. The agent's graph queries run in a read-only database session.
 - **Your Claude or OpenAI credentials** never reach RedAmon: your client logs in with its own account.
 - **What leaves RedAmon:** each step is the agent's prompt. It carries target data, credentials the agent found during the engagement, and, with Rules of Engagement on, the client's contact details. That content reaches your agent's vendor and the client's local transcripts. Codex's template turns its history off; Claude Code keeps transcripts for `cleanupPeriodDays` (default 30, minimum 1, for every project on the machine), which you can lower in `~/.claude/settings.json`. Treat that folder and the transcripts as engagement data.
 - **The token stays out of files:** `${REDAMON_MCP_TOKEN}` in Claude Code's `.mcp.json`, `bearer_token_env_var` in Codex's `.codex/config.toml`.
