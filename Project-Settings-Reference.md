@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **770** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **702** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **772** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **704** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
@@ -834,19 +834,25 @@ ZAP Ajax Spider runs OWASP ZAP as `ghcr.io/zaproxy/zaproxy:stable` inside a Dock
 - **`base_urls`** (default) — ZAP receives only the BaseURL list from HTTP probing. Best for first-time scans and when prior crawlers haven't run yet.
 - **`base_urls_and_endpoints`** — ZAP also receives every Endpoint URL that earlier crawlers (Katana, Hakrawler) already discovered. Each becomes its own seed, so ZAP starts headless Firefox directly at deep routes like `/admin/users` instead of having to navigate there from the homepage. Significantly better coverage on apps where the homepage doesn't link to authenticated areas.
 
+**Seed cap (`zapAjaxSpiderMaxSeeds`, default 250):** every seed is a full browser crawl of up to `Max Duration`, so the seed count is the phase's wall clock; endpoint seeding over a large graph can otherwise produce tens of thousands of seeds. Over the cap, seeds are picked round-robin by host, so every host gets its base URL before any host gets a second seed, and a host left with no seed is reported as skipped (the run shows partial coverage and keeps that host's earlier endpoints). Seeds whose URL **path** carries a reflected payload (`%3C`, `%3E`, `<`, …) are dropped before the cap: a catch-all host turns one reflected payload into thousands of distinct "endpoints".
+
 **Custom headers via ZAP's Replacer:** the `Request Header Lines` textarea accepts standard HTTP header lines (one per line, e.g. `Authorization: Bearer eyJhbGc...` and `Cookie: session=abc`). These get injected into a ZAP automation-plan `replacer` job, which rewrites every outgoing browser request to include them. This is the entire authenticated-crawl flow: paste the bearer/cookie you captured from your logged-in browser, and ZAP sees the post-auth attack surface end-to-end.
 
 **Logout avoidance:** the heuristic skip of anchors/buttons whose text or href matches "logout", "signout", "exit", etc. Without this, the spider would happily click "Sign out" mid-crawl and invalidate the session. Belt-and-suspenders pattern: combine with the `Exclude Patterns` regex list (e.g. `/api/auth/logout`) for explicit deny rules.
 
 **Per-seed Docker isolation + parallelism:** each seed URL spawns its own ZAP container with a random ephemeral proxy port (allocated via socket bind so concurrent containers don't collide on 8080). With `Parallelism: 3` and 20 seeds, three containers run simultaneously in a sliding window: as soon as one finishes, the next pending seed gets dispatched. There's also a per-container parallelism — `Number of Browsers` runs multiple Firefox windows inside a single ZAP. Total concurrent browsers = `Parallelism × Number of Browsers`.
 
-**Why it's off by default:** browser-driven crawling is heavy (~1.5 GB RAM per container, 10-minute default per seed) and loud (real Firefox traffic from non-standard sources). For static HTML targets where Katana already finds everything, ZAP would just duplicate effort. Enable it when the target is a JS-heavy SPA, when you have authenticated headers to test post-login surface, or when prior scans show suspiciously few endpoints for a clearly-interactive app.
+**Memory per container:** each ZAP container gets a 3 GiB memory limit (the governor's `zap_ajax` envelope × 1.5), and the JVM heap (`-Xmx`) is sized from that same limit after reserving about 1.2 GB per Firefox and the JVM's own non-heap memory. `Number of Browsers` is reduced to what fits (one browser in a 3 GiB container), and the run log says so. The docker broker only lowers a container's limit, so `BROKER_TOOL_MEM_BYTES` must stay at 3g or above. A seed that overruns its budget (`Max Duration`, plus at most 2 minutes for the passive-scan drain and 3 minutes for start-up) is stopped and its container killed.
+
+**Why it's off by default:** browser-driven crawling is heavy (about 2-3 GB RAM per container, 10-minute default per seed) and loud (real Firefox traffic from non-standard sources). For static HTML targets where Katana already finds everything, ZAP would just duplicate effort. Enable it when the target is a JS-heavy SPA, when you have authenticated headers to test post-login surface, or when prior scans show suspiciously few endpoints for a clearly-interactive app.
 
 **Stops when any cap fires first:** ZAP exits the spider when `Max Duration` (minutes), `Max Crawl Depth` (clicks deep from seed), `Max Crawl States` (distinct DOM states explored), or `Max URLs` (post-filter ingest cap) is hit. On a small SPA each seed finishes in seconds; on a large authenticated dashboard it can hit the 10-minute cap.
 
 **Source attribution:** every discovered Endpoint is tagged with `sources` containing `"zap_ajax_spider"`. If the same endpoint was previously discovered by Katana, the array becomes `["katana", "zap_ajax_spider"]` (union, not overwrite). Use this to query "which crawler discovered this?" — useful for confidence ranking when multiple tools agree.
 
 
+
+![ZAP Ajax Spider settings in the Resource Enum tab, with Max Seeds below Max Duration and Parallelism](images/zap-ajax-spider-settings.png)
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
@@ -856,7 +862,7 @@ ZAP Ajax Spider runs OWASP ZAP as `ghcr.io/zaproxy/zaproxy:stable` inside a Dock
 | Max Duration | 10 | Max minutes per seed URL (also caps wall-clock when nothing more to click) |
 | Max Crawl Depth | 5 | How many clicks deep from the seed page |
 | Max Crawl States | 0 | Max distinct DOM states per seed (0 = unlimited) |
-| Number of Browsers | 1 | Concurrent Firefox windows per ZAP container (1-10) |
+| Number of Browsers | 1 | Concurrent Firefox windows per ZAP container (1-10), reduced to what fits the container's memory beside the JVM |
 | Browser ID | firefox-headless | Browser to use (`firefox-headless`, `chrome-headless`, `firefox`) |
 | Event Wait | 1000 | Milliseconds to wait after each browser event for JS/XHR to settle |
 | Reload Wait | 1000 | Milliseconds to wait after page reloads / navigation changes |
@@ -869,6 +875,7 @@ ZAP Ajax Spider runs OWASP ZAP as `ghcr.io/zaproxy/zaproxy:stable` inside a Dock
 | Exclude Patterns | [] | Regex patterns to skip — logout routes, static assets, noisy paths |
 | Max URLs | 1000 | Max in-scope URLs to ingest into the graph per seed (cap protects against firehose) |
 | Parallelism | 3 | Number of ZAP containers running simultaneously across seeds (1-10). Adapts down to seed count |
+| Max Seeds | 250 | Most seed URLs crawled per run (1-100000); each is a full browser crawl. Over the cap, seeds are picked round-robin by host and hosts left uncrawled are reported as skipped |
 
 > **Stealth mode:** ZAP Ajax Spider is automatically **disabled** in stealth mode. Browser-driven crawling is the loudest tool in the resource-enumeration phase.
 

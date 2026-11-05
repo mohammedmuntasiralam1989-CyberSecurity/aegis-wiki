@@ -406,7 +406,7 @@ Who reads the tag:
 | **ZAP Ajax Spider** | Active | Browser-driven crawling via OWASP ZAP — runs headless Firefox to execute JavaScript and capture XHR/fetch endpoints, SPA route changes, cascade-revealed routes, and post-auth surface invisible to static crawlers. Off by default; auto-disabled in stealth mode |
 | **Arjun** | Active / Passive | Hidden HTTP parameter discovery — tests ~25,000 parameter names against discovered endpoints. Multiple methods (GET/POST/JSON/XML) run in parallel |
 
-Katana, Hakrawler, GAU, and Kiterunner run in parallel. Once crawling completes, jsluice analyzes the discovered JavaScript files sequentially, FFuf brute-forces directory paths using wordlists, ZAP Ajax Spider drives a real browser through the discovered endpoints to capture JS-only XHRs and SPA routes (its own per-seed Docker containers run in parallel up to `Parallelism`), then Arjun discovers hidden parameters on the discovered endpoints (with selected methods running in parallel).
+Katana, Hakrawler, GAU, and Kiterunner run in parallel. Once crawling completes, jsluice analyzes the discovered JavaScript files sequentially, FFuf brute-forces directory paths using wordlists, ZAP Ajax Spider drives a real browser through the discovered endpoints to capture JS-only XHRs and SPA routes (its own per-seed Docker containers run in parallel up to `Parallelism`, at most `Max Seeds` seeds per run, default 250, picked round-robin by host), then Arjun discovers hidden parameters on the discovered endpoints (with selected methods running in parallel).
 
 Results are merged, deduplicated, and classified:
 - **Categories:** auth, file_access, api, dynamic, static, admin

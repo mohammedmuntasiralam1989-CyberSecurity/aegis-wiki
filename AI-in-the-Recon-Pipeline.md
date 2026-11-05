@@ -217,15 +217,17 @@ The **Nuclei false-positive response filter has no Jev option, on purpose.** It
 can delete a finding based on bytes the target controls, and Jev can be steered by
 crafted input, so that hook stays on the LLM.
 
-**Setting it up.** Save one Jev API key on your account, either in Global
-Settings, LLM Providers, in the TypeSafe AI (Jev) section, or straight from the
-project form: the **AI in Pipeline** panel shows a **Jev engine** column next to
-the AI model, with the same key input when you have no token and a confirmation
-when you do. It is not a chat model and never appears in a model picker. Then,
+**Setting it up.** Save a Jev provider on your account (a TypeSafe key, or an
+OpenRouter key for Jev), either in Global Settings, LLM Providers, in the Jev
+providers section, or straight from the project form. Then select it in the
+project: the **AI in Pipeline** panel shows a **Jev engine** column next to the AI
+model with a **Jev provider** list. Every Jev hook of the project uses that one
+provider, and nothing is selected for you. It is not a chat model and never
+appears in a model picker. Then,
 on each hook's card in that panel (or under the hook's toggle in its own tool
 section), pick **LLM** or **Jev** in the **Engine** row. The control is only
-enabled when the hook's AI toggle is on, and Jev can only be chosen when you
-have a token. Check API usage shows the key's status.
+enabled when the hook's AI toggle is on, and Jev can only be chosen when the
+project has a Jev provider selected. Check API usage shows the key's status.
 
 **Three levels, not two.** `aiInPipeline` is the master switch, each hook has its
 own AI flag, and the `*UseJev` field is the engine. The master switch forces the
@@ -273,8 +275,8 @@ check records its verdict next to the coverage gap.
 | Lead assessment | `routeExposureJevAssess` | Per lead, "which kind of route?" (one of 7) and "is its anonymous answer sensitive?", from evidence only | Jev's kind and sensitivity land on the lead (`route_jev_kind`, `route_jev_sensitivity`), and the Access Control skill confirms the most sensitive first, public content last; never drops a lead or rewrites its route class |
 
 Each takes **two** settings: `aiInPipeline` and its own flag, which the master
-switch never sets or resets. Switching one on needs a Jev token on the project
-owner's account, like an engine switch. Each decision is also kept, next to the
+switch never sets or resets. Switching one on needs a Jev provider selected for
+the project, on its owner's account, like an engine switch. Each decision is also kept, next to the
 deterministic answer, in the recon output under `jev_shadow.<hook>`; the drawer
 gets at most 50 lines per hook and one summary. Under the tool-health hook there is a deterministic check that runs on
 every scan, Jev or not: an empty result from a crawler or collector that looks
@@ -311,6 +313,6 @@ tell you which steps ran without AI.
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow) — where each step sits in the pipeline.
 - [Running Reconnaissance](Running-Reconnaissance) — running the full pipeline end to end.
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection) — the scanner the takeover classifier disambiguates for.
-- [TypeSafe Jev](TypeSafe-Jev) — the second engine for four of the helpers, and the five Jev-only hooks, in full.
-- [AI Model Providers](AI-Model-Providers) — where the API keys the helpers call live, including the TypeSafe AI (Jev) token.
+- [TypeSafe Jev](TypeSafe-Jev) — the second engine for four of the helpers, and the eight Jev-only hooks, in full.
+- [AI Model Providers](AI-Model-Providers) — where the API keys the helpers call live, including the Jev providers.
 - [Recon Presets](Recon-Presets) — AI-generated presets can set these toggles for you.

@@ -6,7 +6,7 @@
 
 > 🎬 **Prefer slides? Watch the animated walkthrough: [Jev Meets the Recon Pipeline](https://www.redamon.org/jev-meets-the-recon-pipeline).** An 18-slide visual explainer of how Jev plugs into the recon pipeline and what the hooks decide. It opens on redamon.org.
 
-**Jev**, from [TypeSafe AI](https://typesafe.ai), is a decision model. RedAmon can use it instead of an LLM for four of the small decisions the recon pipeline makes on its own: which file extensions FFuf should try, which Nuclei tags to run, whether a WAF sits in front of a host, and whether a takeover candidate is really a WAF block page. Eight more decisions run only on Jev: what kind of page each probed URL is, which discovered directories FFuf smart-fuzzes, which hosts Hakrawler crawls first under its URL cap, whether a tool's empty result with odd error output was a transient failure, for each serialized object the [serialized-object scan](Serialized-Object-Detection) flags, which format it is and how likely it is to be an attacker-reachable sink, and three decisions on the [Route Exposure Scan](Route-Exposure-Scan): which routes fill its request budget (is a route meant only for logged-in or internal callers?), whether a page it kept is really a login wall, and what kind of route each lead is and how sensitive its answer is, which sets the order the agent confirms the leads in. You switch it on per hook. Everything else in RedAmon (the agent, triage, reports, every other AI feature) keeps using your chat LLM.
+**Jev**, from [TypeSafe AI](https://typesafe.ai), is a decision model. RedAmon reaches it either directly at TypeSafe or through [OpenRouter](https://openrouter.ai), with whichever account you configure, and can use it instead of an LLM for four of the small decisions the recon pipeline makes on its own: which file extensions FFuf should try, which Nuclei tags to run, whether a WAF sits in front of a host, and whether a takeover candidate is really a WAF block page. Eight more decisions run only on Jev: what kind of page each probed URL is, which discovered directories FFuf smart-fuzzes, which hosts Hakrawler crawls first under its URL cap, whether a tool's empty result with odd error output was a transient failure, for each serialized object the [serialized-object scan](Serialized-Object-Detection) flags, which format it is and how likely it is to be an attacker-reachable sink, and three decisions on the [Route Exposure Scan](Route-Exposure-Scan): which routes fill its request budget (is a route meant only for logged-in or internal callers?), whether a page it kept is really a login wall, and what kind of route each lead is and how sensitive its answer is, which sets the order the agent confirms the leads in. You switch it on per hook. Everything else in RedAmon (the agent, triage, reports, every other AI feature) keeps using your chat LLM.
 
 This page explains what Jev is, where it plugs into the pipeline, what it is asked, what its answers can and cannot change, and how to set it up. For the AI hooks themselves and the LLM engine, see [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline).
 
@@ -30,10 +30,10 @@ This page explains what Jev is, where it plugs into the pipeline, what it is ask
 - [Decision records](#decision-records)
 - [Setting it up](#setting-it-up)
 - [How the switches combine](#how-the-switches-combine)
-- [Whose token a scan uses](#whose-token-a-scan-uses)
+- [Whose account a scan uses](#whose-account-a-scan-uses)
 - [What contains a bad answer](#what-contains-a-bad-answer)
 - [When Jev is unavailable](#when-jev-is-unavailable)
-- [Your token and your data](#your-token-and-your-data)
+- [Your key and your data](#your-key-and-your-data)
 - [Cost and limits](#cost-and-limits)
 - [Using it over MCP](#using-it-over-mcp)
 - [Watching it work](#watching-it-work)
@@ -60,9 +60,9 @@ It returns exactly one typed answer per question:
 
 Jev never writes free text, so there is nothing to parse, no JSON to repair, and no reply that apologises or invents an option. A yes/no answer is a number, and a pick-one answer is always one of the options offered.
 
-RedAmon pins the model to **`jev-1.13.0`**, not the moving `jev-latest` alias. The thresholds below are calibrated against that version, so a newer Jev only arrives as a deliberate RedAmon change.
+RedAmon pins the model to **`jev-1.13.0`** (named **`typesafe/jev-1.13`** on OpenRouter), not the moving `jev-latest` alias. The thresholds below are calibrated against that version, so a newer Jev only arrives as a deliberate RedAmon change. An answer that comes back from any other version, on either backend, is refused; a dated snapshot of 1.13 (`typesafe/jev-1.13-20260917`) is accepted.
 
-Jev is **not a chat model**. It never appears in a model picker and cannot run the agent, a triage review or a report. A Jev token alone does not let you create a project: you still need one chat provider (see [AI Model Providers](AI-Model-Providers)).
+Jev is **not a chat model**. It never appears in a model picker and cannot run the agent, a triage review or a report. A Jev provider alone does not let you create a project: you still need one chat provider (see [AI Model Providers](AI-Model-Providers)).
 
 ---
 
@@ -112,11 +112,11 @@ flowchart TB
   subgraph Agent["Agent container"]
     E["/jev/* endpoint<br/>internal key, rate limit"]
     O["Owner check<br/>project belongs to user"]
-    K["Owner's Jev token"]
+    K["The project's selected<br/>Jev provider (owner's key)"]
     Q["Questions +<br/>wrapped, clipped state"]
     M["Answers mapped to<br/>the /llm/* shape"]
   end
-  T["api.typesafe.ai<br/>jev-1.13.0"]
+  T["TypeSafe (api.typesafe.ai, jev-1.13.0)<br/>or OpenRouter (typesafe/jev-1.13)"]
   V["Recon container: validator<br/>or static fallback"]
   H -->|"&nbsp;target data&nbsp;"| E --> O --> K --> Q
   Q -->|"&nbsp;≤ 200 questions per request&nbsp;"| T
@@ -137,9 +137,9 @@ flowchart TB
 ```
 
 1. **The hook reads its engine field.** On Jev, it calls the agent's `/jev/<hook>` endpoint instead of `/llm/<hook>`. The request body is identical, so caching and validation in recon don't change. A Jev-only hook calls its own `/jev/<hook>` endpoint, with a request and an answer shape of its own that recon validates.
-2. **The agent checks the caller.** The same internal key, per-user rate limit and daily call cap as the LLM endpoints apply. Then the agent confirms the project belongs to the user the scan runs as (it fails closed: if that can't be checked, nothing is sent), and only after that loads the **project owner's** Jev token.
+2. **The agent checks the caller.** The same internal key, per-user rate limit and daily call cap as the LLM endpoints apply. Then the agent confirms the project belongs to the user the scan runs as (it fails closed: if that can't be checked, nothing is sent), and only after that reads the **Jev provider the project selects** and loads it from the **project owner's** account. A project with no selection, or one whose selected provider is gone, gets `jev_not_configured`: nothing is ever picked for it implicitly.
 3. **The agent builds the questions.** Target data goes into the state, wrapped as untrusted data and clipped to a fixed size. It is never pasted into a question's wording.
-4. **One request to TypeSafe**, or several for a large set. Sets above 200 questions are split into sequential requests, and if any of them fails the whole hook fails, so a half-answered set never narrows coverage. Each request has a 5-second timeout and no retry; recon's breaker decides when to try again.
+4. **One request to the selected backend**, or several for a large set. Sets above 200 questions are split into sequential requests, and on OpenRouter a request is also kept under 32,000 bytes, above which TypeSafe switches to its slower, less accurate long-context mode, and if any of them fails the whole hook fails, so a half-answered set never narrows coverage. Each request has a 5-second timeout and no retry; recon's breaker decides when to try again.
 5. **The answers are mapped back to the exact shape the LLM endpoint returns**, with the floors and closed answer sets applied (see [What contains a bad answer](#what-contains-a-bad-answer)). A Jev-only hook whose items are themselves target data (pages, hosts, directories) puts them in the state and asks about each one by index (`page_3`), and splits the items across requests so each request carries only its own.
 6. **Recon validates the answer the same way it validates the LLM's**, and on any failure falls back to the hook's static value.
 
@@ -262,7 +262,7 @@ This hook sits on the [serialized-object scan](Serialized-Object-Detection), whi
 
 **Asked:** for each distinct flagged blob, two questions. A pick-one: *"Which serialization format is the blob in the state?"*, out of the scanner's 13 formats plus `none` (not a serialized object at all), each with a short description in the question. And a yes/no: *"The serialized object in the state is likely to reach a server-side deserializer from input an attacker controls"*, read against where it was seen: a value the client sends to the server (a parameter, a form field, a cookie it sends back) can be tampered with, a response header the client never sends back rarely can. The state is the blob's transport (cookie, header, parameter or body), that plain description of where it was seen, and its decode layers (computed by RedAmon), plus its printable evidence snippet and the name of the parameter, cookie or header it rides in (wrapped). It is never told the format the signatures matched, nor the marker label that names it, so the format answer is Jev's own reading of the evidence; the question carries a one-line description of each format's markers, as a reference. Each blob is asked in its own request, like the page-type hook.
 
-**Result:** the format Jev picked with its confidence, and the reachability as a 0 to 100 score. Both are written onto each answered candidate in the graph as `deser_jev_format`, `deser_jev_format_confidence`, `deser_jev_exploitability` and `deser_jev_source`, and the agent's Insecure Deserialization skill reads the pending candidates most reachable first, with a `none` answer ranked as unreachable. Each answer is also recorded next to the signature's format (see [Decision records](#decision-records)). A blob Jev could not answer keeps no `deser_jev_*` field and follows the answered ones, so without a token, out of credit or with Jev down the candidates are exactly the signatures' ones; a later run without Jev clears the fields. It never drops a candidate and never rewrites the matched format: that format is part of the candidate's id in the graph, so changing it would split one sink into two.
+**Result:** the format Jev picked with its confidence, and the reachability as a 0 to 100 score. Both are written onto each answered candidate in the graph as `deser_jev_format`, `deser_jev_format_confidence`, `deser_jev_exploitability` and `deser_jev_source`, and the agent's Insecure Deserialization skill reads the pending candidates most reachable first, with a `none` answer ranked as unreachable. Each answer is also recorded next to the signature's format (see [Decision records](#decision-records)). A blob Jev could not answer keeps no `deser_jev_*` field and follows the answered ones, so without a Jev provider selected, out of credit or with Jev down the candidates are exactly the signatures' ones; a later run without Jev clears the fields. It never drops a candidate and never rewrites the matched format: that format is part of the candidate's id in the graph, so changing it would split one sink into two.
 
 **Cache:** per scan, keyed on exactly what Jev sees, so a session cookie that rides on every endpoint is asked about once. At most **200** distinct blobs per scan, request-side ones first (a parameter, form field or cookie before a response header), within a 60-second budget checked between calls, so one last call can run past it.
 
@@ -277,7 +277,7 @@ choose which routes fill the request budget and set the order the agent confirms
 and they are written onto each finding in the graph. They only rank and order: no lead and no
 always-requested route is ever dropped, and the route class the scan decided is never
 rewritten. Each answer is also recorded next to the scan's own decision (see
-[Decision records](#decision-records)). Without a token, out of credit or with Jev down, the scan
+[Decision records](#decision-records)). Without a Jev provider selected, out of credit or with Jev down, the scan
 is exactly the deterministic one and writes no Jev field; a later run without Jev clears them.
 
 - **Route privacy rank** (`routeExposureJevRank`). **Asked:** per route, a yes/no, *"meant only
@@ -356,36 +356,48 @@ What each hook compares against:
 
 ### 1. Get a key
 
-Create an API key at **[console.typesafe.ai/keys](https://console.typesafe.ai/keys)**. It looks like `apikey_…`.
+Jev has two backends. Pick one, or set up both:
+
+- **TypeSafe, directly.** Create an API key at **[console.typesafe.ai/keys](https://console.typesafe.ai/keys)**. It looks like `apikey_…`.
+- **OpenRouter.** Use an OpenRouter key from **[openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)**. OpenRouter serves the same pinned version, as `typesafe/jev-1.13`, and bills it to your OpenRouter credit. A key you already saved as an OpenRouter **chat** provider is not reused: add it again here, as a Jev provider.
 
 ### 2. Save it on your account
 
-The token belongs to your **account**, not to a project. You can add it in either of two places, and both save the same thing:
+A Jev provider belongs to your **account**, not to a project, and you can save several, each with its own name (for example one TypeSafe account and one OpenRouter account). You can add one in either of two places, and both save the same thing:
 
-- **Global Settings → LLM Providers → TypeSafe AI (Jev)**, the section between your providers and *Models by feature*. Click **Add token**, paste the key, click **Test Connection**, then **Save Provider**.
+- **Global Settings → LLM Providers → Jev providers**, the section between your providers and *Models by feature*. Click **Add Jev provider**, choose the **Jev backend** (*TypeSafe AI (Jev)* or *OpenRouter (Jev)*), give it a **Display Name**, paste the key, click **Check key (free)**, then **Save Provider**. Each saved provider is listed as a card with its backend, masked key and model, and **Edit** and **Delete** buttons.
 
-  ![The TypeSafe AI (Jev) section in Global Settings with the Add form open: API key field, the model pinned to jev-1.13.0, Test Connection and Save Provider](images/typesafe-jev-settings-section.png)
+  ![The Jev providers section in Global Settings with the Add form open: the Jev backend choice (TypeSafe AI or OpenRouter), the display name and API key, the model pinned to jev-1.13.0, Check key (free) and Save Provider](images/typesafe-jev-settings-section.png)
 
-- **Inside a project**: **Target & Modules** tab → **AI in Pipeline** panel, in the **Jev engine** column next to the AI model (it appears once **Enable AI in Pipeline** is on). Without a token it shows the same input with **Test Connection** and **Save token**. Once a token exists it shows *Your Jev token is included* with the masked key and a **Manage** link that opens Global Settings in a new tab, so your unsaved project edits stay where they are.
+- **Inside a project**: **Target & Modules** tab → **AI in Pipeline** panel, in the **Jev engine** column next to the AI model (it appears once **Enable AI in Pipeline** is on). **Add Jev configuration** opens the same form, and **Manage** opens Global Settings in a new tab, so your unsaved project edits stay where they are. Only the project's owner sees these two, because the key that runs is the owner's.
 
-Rules for the token:
+Rules for a Jev provider:
 
-- **One per account.** A second add is refused; edit the existing one to rotate the key.
-- **The model is pinned.** You cannot set a model, a base URL or headers. The key can only ever be sent to `api.typesafe.ai`.
-- **Test Connection is free.** It lists the models your key can use and spends no credit.
-- **Check API usage** in the LLM Providers tab includes the token. TypeSafe has no balance endpoint, so the check asks one tiny question (about 300 input tokens) to prove the account can still pay, and reports *Valid*, *Rejected* or *Quota used up*. See [Global Settings](Global-Settings#api-usage-report).
+- **The backend is locked once saved.** You cannot turn a TypeSafe provider into an OpenRouter one or back; save a new provider instead. A key saved for one backend is only ever sent to that backend's fixed address (`api.typesafe.ai` or `openrouter.ai/api`).
+- **The model is pinned.** You cannot set a model, a base URL or headers.
+- **Check key (free)** spends no credit. On TypeSafe it lists the models the key can use; on OpenRouter it checks the key and that OpenRouter publishes `typesafe/jev-1.13`. Neither proves the account can pay for a decision call: an empty balance shows up as `jev_no_credit` on the first scan that asks.
+- **Check API usage** in the LLM Providers tab includes every Jev provider. TypeSafe has no balance endpoint, so its check asks one tiny question (about 300 input tokens) to prove the account can still pay, and reports *Valid*, *Rejected* or *Quota used up*. An OpenRouter Jev provider reports the key's OpenRouter credit and usage. See [Global Settings](Global-Settings#api-usage-report).
+- **Deleting a provider** clears it from every project that selected it, and says how many. Those projects' Jev hooks use their static fallback until you select another provider.
 
-### 3. Switch hooks to Jev
+### 3. Select it in the project
 
-In the project form, open **Target & Modules** and turn on **Enable AI in Pipeline**. Each hook has its own card with an **Engine** row: pick **LLM** or **Jev**. The Nuclei false-positive filter shows **LLM only**. The five Jev-only hooks follow, each with a **Jev only** row: pick **Off** or **Jev**.
+In the project form, open **Target & Modules**, turn on **Enable AI in Pipeline**, and pick the provider in the **Jev provider** list of the **Jev engine** column. Each entry reads *name · backend · model*. Every Jev hook of the project uses that one provider: you cannot send one hook to TypeSafe and another to OpenRouter in the same project, but two projects can use different providers.
 
-![The AI in Pipeline panel: the AI model and the TypeSafe Jev token side by side, then every hook card: the five LLM hooks, each with its engine row (LLM | Jev, or LLM only for the false-positive filter), and the five Jev-only hooks, each with an Off | Jev row](images/ai-in-pipeline-target-tab.png)
+![The Jev engine column of the AI in Pipeline panel: the Jev provider list with a TypeSafe provider selected, the Selected chip, Add Jev configuration and Manage](images/typesafe-jev-project-provider.png)
+
+Nothing is ever selected for you. The list starts at *Not configured — deterministic fallback*, a new project starts unselected, and an imported project or an applied preset never carries a selection, because a provider belongs to an account. (Projects that existed before per-project selection were given their owner's TypeSafe provider once, on upgrade.)
+
+### 4. Switch hooks to Jev
+
+In the project form, open **Target & Modules** and turn on **Enable AI in Pipeline**. Each hook has its own card with an **Engine** row: pick **LLM** or **Jev**. The Nuclei false-positive filter shows **LLM only**. The eight Jev-only hooks follow, each with a **Jev only** row: pick **Off** or **Jev**.
+
+![The AI in Pipeline panel: the AI model and the Jev provider side by side, then every hook card: the five LLM hooks, each with its engine row (LLM | Jev, or LLM only for the false-positive filter), and the eight Jev-only hooks, each with an Off | Jev row](images/ai-in-pipeline-target-tab.png)
 
 The same **Engine** control also appears under each hook's toggle in its own tool section (FFuf under Resource Enum, Nuclei under Vulnerability Scanning, the WAF classifier under Security Checks, and takeover under Subdomain Takeover). The Off | Jev controls appear in the httpx section (*Page Type (Jev)*), the FFuf section under smart fuzz, the Hakrawler section's options, the Endpoint AI Classifier section (*Tool Health (Jev)*), and the Serialized Object Scan card (*Rank candidates with Jev*, shown once the scan is on). Both controls of a hook are bound to the same field.
 
-**Jev** can be clicked only when AI in Pipeline (and, for an engine switch, the hook) is on and you have a token. Hover it to see which is missing. Then save the project.
+**Jev** can be clicked only when AI in Pipeline (and, for an engine switch, the hook) is on and the project has a Jev provider selected (step 3). Hover it to see which is missing. Then save the project.
 
-### 4. Run a scan
+### 5. Run a scan
 
 Start a full scan or a partial recon as usual. The live recon drawer shows `[*][FFuf-Jev]`, `[*][Nuclei-Jev]`, `[*][WAF-Jev]` and `[*][Takeover-Jev]` lines when a hook runs on Jev, and `[*][PageType-Jev]`, `[*][FFuf-BasePaths-Jev]`, `[*][CrawlOrder-Jev]`, `[*][ToolHealth-Jev]`, `[*][Serialized-Jev]` and `jev-shadow` decision lines for the Jev-only hooks. See [Watching it work](#watching-it-work).
 
@@ -399,7 +411,7 @@ Three settings decide what a hook does:
 2. **The hook's AI flag** (`ffufAiExtensions`, `nucleiAiTags`, `wafAiClassifier`, `takeoverAiClassifier`). It enables the hook's engine control in the form.
 3. **The hook's engine** (`ffufAiUseJev`, `nucleiTagsAiUseJev`, `wafAiUseJev`, `takeoverAiUseJev`). `false` means the LLM in the AI Model picker, `true` means Jev.
 
-| AI in Pipeline | Engine | Owner has a Jev token | What the hook does at scan time |
+| AI in Pipeline | Engine | Jev provider selected (on the owner's account) | What the hook does at scan time |
 | --- | --- | --- | --- |
 | Off | anything | anything | Static behaviour. No LLM and no Jev calls |
 | On | LLM | anything | Asks the LLM in `aiPipelineModel` |
@@ -409,22 +421,22 @@ Three settings decide what a hook does:
 Things that are easy to miss:
 
 - **The master switch never changes an engine.** Turning AI in Pipeline off and on again keeps every LLM/Jev choice.
-- **Presets keep your Jev settings unless they name them.** Built-in [Recon Presets](Recon-Presets) never set the Jev fields, so applying one leaves your choices as they are: whether Jev can serve a hook depends on a token no preset knows about. A preset you saved yourself, or one the AI generator wrote, can name them; applying it is refused if it would switch a hook onto Jev for an owner without a token.
-- **Importing a project keeps the bundle's engines.** A project exported from an account with a token still imports on one without: the hooks set to Jev stay on Jev, use their static fallback, and show the *No Jev token* badge in the form until you add a token or switch them back. See [Data Export & Import](Data-Export-and-Import#project-import).
+- **Presets keep your Jev settings unless they name them.** Built-in [Recon Presets](Recon-Presets) never set the Jev fields, so applying one leaves your choices as they are: whether Jev can serve a hook depends on a provider selection no preset knows about. A preset never carries the selection itself (`jevProviderId`). A preset you saved yourself, or one the AI generator wrote, can name the hook fields; applying it is refused if it would switch a hook onto Jev on a project with no Jev provider selected.
+- **Importing a project keeps the bundle's engines, never its provider.** The selection belongs to the exporting account, so it is not exported. The hooks set to Jev stay on Jev, use their static fallback, and show the *No valid Jev selection* badge in the form until you select one of your providers or switch them back. See [Data Export & Import](Data-Export-and-Import#project-import).
 - **The AI Model picker still matters.** Hooks left on the LLM, and the Nuclei false-positive filter, use it.
 
-The Jev-only hooks have **two** levels: AI in Pipeline, then the hook's own setting (`ffufJevBasePaths`, `httpxJevPageType`, `resourceEnumJevToolHealth`, `hakrawlerJevSeedOrder`, `serializedScanJevRank`). There is no per-hook AI flag and no LLM engine, and AI in Pipeline does not set or reset them. On with no token, the hook does what it does without AI. The serialized-object ranking also needs its scan on (`serializedScanEnabled`): with no candidates there is nothing to rank.
+The Jev-only hooks have **two** levels: AI in Pipeline, then the hook's own setting (`ffufJevBasePaths`, `httpxJevPageType`, `resourceEnumJevToolHealth`, `hakrawlerJevSeedOrder`, `serializedScanJevRank`). There is no per-hook AI flag and no LLM engine, and AI in Pipeline does not set or reset them. On with no Jev provider selected, the hook does what it does without AI. The serialized-object ranking also needs its scan on (`serializedScanEnabled`): with no candidates there is nothing to rank.
 
 ---
 
-## Whose token a scan uses
+## Whose account a scan uses
 
-Recon resolves credentials from the **project owner**, so a scan always spends the **owner's** Jev token, whoever starts it. The server enforces this on every write:
+The agent resolves the key from the **project owner's** account, so a scan always spends the **owner's** Jev provider (the one the project selects), whoever starts it. Recon never sees the key. The server enforces this on every write:
 
-- **Switching a hook onto Jev requires the project owner to have a token.** That covers an engine switch and turning on a Jev-only hook. The project form, the MCP tools, applying a preset and creating a project all refuse otherwise, with: *"Can't use Jev for ffufAiUseJev (FFuf extensions): the project owner has no TypeSafe AI (Jev) token. Add one in Settings → LLM Providers."* If the check itself fails, the write is refused too (fails closed).
+- **Switching a hook onto Jev requires a selected provider on the owner's account.** That covers an engine switch and turning on a Jev-only hook. The project form, the MCP tools, applying a preset and creating a project all refuse otherwise, with: *"Can't use Jev for ffufAiUseJev (FFuf extensions): select an explicit Jev provider for this project."* Selecting a provider that is not on the owner's account is refused too. If the check itself fails, the write is refused (fails closed).
 - **Only a switch-on is checked.** Switching back to the LLM always works, and a project already set to Jev still saves normally.
-- **A stored Jev choice is never reset for you.** If the owner deletes the token later, the engine stays on Jev and the form shows a badge, *No Jev token: this hook uses its static fallback*, until you switch it back or add a token.
-- **Deleting the token mid-scan** has the same effect on the next call: that hook falls back to static for the rest of the run.
+- **A stored Jev choice is never reset for you.** If the owner deletes the selected provider later, the project's selection is cleared, the engine stays on Jev, and the form shows a badge, *No valid Jev selection: this hook uses its static fallback*, until you select another provider or switch the hook back.
+- **Deleting or deselecting the provider mid-scan** has the same effect on the next call: the agent reads the selection fresh on every call, and that hook falls back to static for the rest of the run.
 
 ---
 
@@ -447,32 +459,32 @@ A Jev failure never breaks a scan and never returns an empty result. The hook us
 
 | What happened | `error_type` | What the run does |
 | --- | --- | --- |
-| No Jev token on the project owner's account | `jev_not_configured` | Stops calling Jev **for the rest of this run**; every Jev hook uses its fallback |
-| TypeSafe rejected the key | `jev_auth` | Same |
-| The TypeSafe account has no credit left | `jev_no_credit` | Same |
+| No Jev provider selected for the project, or the selected one is gone | `jev_not_configured` | Stops calling Jev **for the rest of this run**; every Jev hook uses its fallback |
+| The backend rejected the key | `jev_auth` | Same |
+| The TypeSafe or OpenRouter account has no credit left | `jev_no_credit` | Same |
 | The project does not belong to the scan's user | `jev_forbidden` | Same |
-| TypeSafe rate limit reached | `jev_rate_limited` | Waits out TypeSafe's `retry-after`; a second one in a row pauses Jev |
-| Timeout (5 s), TypeSafe unavailable, unexpected answer, the token could not be loaded, a refused request | `jev_timeout`, `jev_overloaded`, `jev_bad_response`, `jev_unavailable`, `jev_bad_request` | That call falls back. Three in a row pause Jev for 120 s, then one call tries again; the pause doubles each time it reopens, up to 30 minutes |
+| The backend's rate limit reached | `jev_rate_limited` | Waits out the backend's `retry-after`; a second one in a row pauses Jev |
+| Timeout (5 s), backend unavailable, unexpected answer, the provider could not be loaded, a refused request (on OpenRouter, a single item too large for one request) | `jev_timeout`, `jev_overloaded`, `jev_bad_response`, `jev_unavailable`, `jev_bad_request` | That call falls back. Three in a row pause Jev for 120 s, then one call tries again; the pause doubles each time it reopens, up to 30 minutes |
 
 The drawer says which case you hit, for example:
 
 ```
-[!][FFuf-Jev] Agent returned HTTP 503: {"error_type":"jev_no_credit","error":"The TypeSafe account has no credit left"}. Using safe fallback.
+[!][FFuf-Jev] Agent returned HTTP 503: {"error_type":"jev_no_credit","error":"The Jev backend account has no credit left"}. Using safe fallback.
 [!][Agent-Jev] ... jev_no_credit - stopped for the rest of this run
 [!][Nuclei-Jev] Agent LLM paused (breaker open) - using the fallback.
 ```
 
-The last line says "Agent LLM" for every hook, but under a `-Jev` tag it refers to the Jev breaker. The error texts are fixed strings: TypeSafe's own error text, the key and the request never reach the drawer.
+The last line says "Agent LLM" for every hook, but under a `-Jev` tag it refers to the Jev breaker. The error texts are fixed strings: the backend's own error text, the key and the request never reach the drawer.
 
 ---
 
-## Your token and your data
+## Your key and your data
 
-**The token** is stored once per account in the `user_llm_providers` table and is read only by the agent container. The recon and scan containers never receive it: recon calls the agent, and the agent calls TypeSafe. It goes only to the fixed address `https://api.typesafe.ai`, with redirects off. It is never written to a log, and the agent's log filter masks the TypeSafe key format in case one ever slips into a message. Its type is locked both ways: a Jev token can never be sent to another provider, and a chat key can never be sent to TypeSafe.
+**The key** of each Jev provider is stored in the `user_llm_providers` table and is read only by the agent container. The recon and scan containers never receive it: recon calls the agent, and the agent calls the backend the project selects. A TypeSafe key goes only to the fixed address `https://api.typesafe.ai`, an OpenRouter Jev key only to `https://openrouter.ai/api`, with redirects off. It is never written to a log, and the agent's log filter masks the TypeSafe key format in case one ever slips into a message. Its type is locked every way: a Jev key can never be sent to another backend or used as a chat model, and a chat key can never be sent to Jev.
 
-**Target data.** When a hook runs on Jev, the data it decides on goes to TypeSafe:
+**Target data.** When a hook runs on Jev, the data it decides on goes to the selected backend (TypeSafe, or OpenRouter, which forwards it to TypeSafe):
 
-| Hook | Sent to `api.typesafe.ai` |
+| Hook | Sent to the Jev backend |
 | --- | --- |
 | FFuf | The target URL and its response headers |
 | Nuclei | The detected technologies and `Server` header values |
@@ -484,13 +496,13 @@ The last line says "Agent LLM" for every hook, but under a `-Jev` tag it refers 
 | Tool health | The tool name, exit code, elapsed time, seed count and its error output, with configured header values, the authenticated-session headers and credential-shaped tokens redacted |
 | Serialized-object ranking | Per distinct flagged blob: its printable evidence snippet (a window of at most 120 characters around the matched marker, non-printable bytes escaped, so a short blob is sent whole), the name of the parameter, cookie or header it rides in, its transport and its decode layers. Never the format the signatures matched, nor the marker label that names it |
 
-That makes TypeSafe a **third party that receives target-derived data** for the hooks you switch to Jev, just as your LLM provider does for hooks on the LLM. If the engagement's rules restrict where target data may go, keep those hooks on the LLM (or on a local model), or AI in Pipeline off. The agent logs one line per call with the user, project, number of questions, model, latency and outcome. It never logs the key, the state or the answers.
+That makes TypeSafe, and OpenRouter when you use it, a **third party that receives target-derived data** for the hooks you switch to Jev, just as your LLM provider does for hooks on the LLM. If the engagement's rules restrict where target data may go, keep those hooks on the LLM (or on a local model), or AI in Pipeline off. The agent logs one line per call with the user, project, number of questions, model, latency and outcome. It never logs the key, the state or the answers.
 
 ---
 
 ## Cost and limits
 
-TypeSafe bills input tokens; see [typesafe.ai](https://typesafe.ai) for current pricing. Measured on `jev-1.13.0`, a question costs about **20 input tokens** and each request adds about **280**, plus the state:
+TypeSafe bills input tokens, directly or through your OpenRouter credit; see [typesafe.ai](https://typesafe.ai) and the model page on OpenRouter for current pricing. Measured on `jev-1.13.0`, a question costs about **20 input tokens** and each request adds about **280**, plus the state:
 
 | Hook | Questions per call | How often |
 | --- | --- | --- |
@@ -508,6 +520,7 @@ Limits that apply:
 
 - **RedAmon:** at most 200 questions per request, sent one after another and never in parallel, so a single scan stays well under TypeSafe's per-account rate. Jev calls count against the same per-user rate limit and daily cap as the recon LLM hooks.
 - **TypeSafe:** about 64k tokens per request, which is why target data is clipped, and a per-account request rate.
+- **OpenRouter:** RedAmon keeps each request under 32,000 bytes, where TypeSafe would switch to its slower, less accurate long-context mode, so a large set takes more, smaller requests on OpenRouter than on TypeSafe. A single item too large to fit alone is refused before anything is sent, and that hook uses its fallback.
 - **Check API usage** spends about 300 input tokens each time it runs.
 
 ---
@@ -518,10 +531,10 @@ An external agent connected through the [MCP Server](MCP-Server) sees and sets t
 
 - **`describe_recon_settings`** lists the Jev fields with their meaning, and its notes explain the three-level model above and the two-level one of the Jev-only hooks.
 - **`get_recon_settings`** returns their current values.
-- **`update_recon_settings`** can set them. A switch onto Jev is refused, with the message quoted above, when the project owner has no token. `apply_recon_preset` follows the same preset rule and the same owner check as the UI.
-- **`preflight_scope_check`** returns an `aiHooks` block: for each hook, its `kind`, the engine the project asks for and the one that will actually run. An `engine` hook (the four with an LLM version) asks for `llm` or `jev`; an `enable` hook (the five Jev-only ones, the serialized-object ranking reported as `serialized_assess`) asks for `off` or `jev`. What will run is `off`, `llm`, `jev`, `jev → static fallback (no Jev token on the owner's account)`, or `jev (could not check the owner's Jev token)`. It counts the owner's Jev tokens and never reads one.
+- **`update_recon_settings`** can set them, and `jevProviderId`, the project's selection, which must name a Jev provider on the owner's account. A switch onto Jev is refused, with the message quoted above, when the project has no provider selected. `apply_recon_preset` follows the same preset rule and the same owner check as the UI.
+- **`preflight_scope_check`** returns an `aiHooks` block: for each hook, its `kind`, the engine the project asks for and the one that will actually run. An `engine` hook (the four with an LLM version) asks for `llm` or `jev`; an `enable` hook (the eight Jev-only ones, the serialized-object ranking reported as `serialized_assess`) asks for `off` or `jev`. What will run is `off`, `llm`, `jev`, `jev → static fallback (no Jev provider selected for the project)`, `jev → static fallback (the selected Jev provider is not on the owner's account)`, or `jev (could not check the project's Jev provider)`. It checks that the selected row exists and never reads its key.
 
-The token itself is not reachable over MCP. See the [MCP API Reference](MCP-API-Reference) for the full tool contracts.
+The key itself is not reachable over MCP. See the [MCP API Reference](MCP-API-Reference) for the full tool contracts.
 
 ---
 
@@ -559,18 +572,18 @@ jev ffuf-extensions: user=<user id> project=<project id> questions=40 model=jev-
 
 | Symptom | Cause | What to do |
 | --- | --- | --- |
-| The **Jev** button is greyed out | AI in Pipeline or the hook is off, or your account has no Jev token. The tooltip says which | Turn AI in Pipeline or the hook on, or add a token (step 2) |
-| **Couldn't check your Jev token** with **Retry** | The token lookup failed. The form does not assume you have none | Click **Retry**. The engine control stays as stored meanwhile |
-| Badge **No Jev token: this hook uses its static fallback** | The hook is stored on Jev but the owner's account has no token | Add a token, or switch the hook back to LLM |
-| Saving the project fails with *Can't use Jev for …* | You switched a hook to Jev, or turned on a Jev-only hook, on a project whose owner has no token | The owner adds a token, or keep the hook on the LLM (or off) |
-| Drawer shows `jev_no_credit` and `stopped for the rest of this run` | The TypeSafe balance is used up | Top up at TypeSafe. The next scan uses Jev again. The LLM hooks in this run were not affected |
-| Drawer shows `jev_auth` | The key was revoked or mistyped | Edit the token in Global Settings → LLM Providers and click **Test Connection** |
-| Drawer shows `jev_not_configured` but you have a token | The scan runs on the **owner's** token, and the project belongs to someone else | The owner adds their own token |
+| The **Jev** button is greyed out | AI in Pipeline or the hook is off, or the project has no Jev provider selected. The tooltip says which | Turn AI in Pipeline or the hook on, or select a provider (step 3; add one first in step 2) |
+| **Couldn't load the project owner's Jev configurations** with **Retry** | The provider lookup failed. The form does not assume there are none | Click **Retry**. The engine control stays as stored meanwhile |
+| Badge **No valid Jev selection: this hook uses its static fallback** | The hook is stored on Jev but the project selects no provider, or the selected one was deleted | Select a provider in the Target tab, or switch the hook back to LLM |
+| Saving the project fails with *Can't use Jev for …* | You switched a hook to Jev, or turned on a Jev-only hook, on a project with no Jev provider selected | Select a provider in the same save, or keep the hook on the LLM (or off) |
+| Drawer shows `jev_no_credit` and `stopped for the rest of this run` | The TypeSafe or OpenRouter balance is used up | Top up that account. The next scan uses Jev again. The LLM hooks in this run were not affected |
+| Drawer shows `jev_auth` | The key was revoked or mistyped | Edit the provider in Global Settings → LLM Providers → Jev providers and click **Check key (free)** |
+| Drawer shows `jev_not_configured` but you have a Jev provider | The project selects none (this includes a new or imported project), or the selected one was deleted. The scan uses the **owner's** provider, and the project may belong to someone else | Select a provider in the project's Target tab; the owner selects one of their own |
 | No `-Jev` lines at all | AI in Pipeline is off, or the hooks are still on the LLM | Check the hook cards in the Target & Modules tab |
 | A Jev-only hook is on but prints nothing | It had nothing to decide: smart fuzz found no more directories than its cap, fewer than two hosts were probed, no empty result had unexplained error output, or the serialized-object scan flagged nothing (or is off) | Nothing to fix. The page-type hook always prints its counts and a summary |
-| The serialized-object ranking is on but no candidate shows `deser_jev_*` | Jev gave no answer: no token on the owner's account, no credit, the scan itself off, or every call fell back | Check `preflight_scope_check` for `serialized_assess`, then the drawer's `[!][Serialized-Jev]` lines and the fallbacks in `jev_shadow.serialized_assess` |
-| The route exposure Jev hooks are on but no lead shows `route_jev_*` or `anon_page_class` | Jev gave no answer (no token on the owner's account, no credit, every call fell back), the scan wrote no lead, or no lead was an HTML page (the wall check asks only those) | Check `preflight_scope_check` for `route_privacy_rank`, `route_exposure_wall` and `route_exposure_assess`, then the drawer's `[!][RoutePrivacy-Jev]`, `[!][RouteWall-Jev]` and `[!][RouteExposure-Jev]` lines |
-| No `page_class` on the Endpoints in the graph | The page-type hook is off, there is no Jev token, or the pages had no signal (no title, body or size) | Turn the hook on (step 3) and re-run the httpx step |
+| The serialized-object ranking is on but no candidate shows `deser_jev_*` | Jev gave no answer: no Jev provider selected, no credit, the scan itself off, or every call fell back | Check `preflight_scope_check` for `serialized_assess`, then the drawer's `[!][Serialized-Jev]` lines and the fallbacks in `jev_shadow.serialized_assess` |
+| The route exposure Jev hooks are on but no lead shows `route_jev_*` or `anon_page_class` | Jev gave no answer (no Jev provider selected, no credit, every call fell back), the scan wrote no lead, or no lead was an HTML page (the wall check asks only those) | Check `preflight_scope_check` for `route_privacy_rank`, `route_exposure_wall` and `route_exposure_assess`, then the drawer's `[!][RoutePrivacy-Jev]`, `[!][RouteWall-Jev]` and `[!][RouteExposure-Jev]` lines |
+| No `page_class` on the Endpoints in the graph | The page-type hook is off, no Jev provider is selected, or the pages had no signal (no title, body or size) | Turn the hook on (step 4) and re-run the httpx step |
 | No `jev_shadow` block in a partial recon's output | A partial recon writes no recon output file | Read the drawer's `jev-shadow` lines and summary |
 
 ---
@@ -592,7 +605,7 @@ jev ffuf-extensions: user=<user id> project=<project id> questions=40 model=jev-
 | `routeExposureJevWallCheck` | `ROUTE_EXPOSURE_JEV_WALL_CHECK` | `false` | Disguised login walls | settable |
 | `routeExposureJevAssess` | `ROUTE_EXPOSURE_JEV_ASSESS` | `false` | Lead assessment | settable |
 
-For the first four, `false` uses the LLM in `aiPipelineModel` and `true` uses TypeSafe Jev. For the other eight, `false` means the hook is off and `true` runs it on Jev. Each takes effect only when `aiInPipeline` is on. The full generated entries are in the [Project Settings Registry](Project-Settings-Registry).
+`jevProviderId` (no runtime key: the agent reads it from the project) names the Jev provider every hook below uses; it is account-scoped, so exports, imports and presets never carry it. For the first four, `false` uses the LLM in `aiPipelineModel` and `true` uses Jev. For the other eight, `false` means the hook is off and `true` runs it on Jev. Each takes effect only when `aiInPipeline` is on. The full generated entries are in the [Project Settings Registry](Project-Settings-Registry).
 
 ---
 
@@ -600,7 +613,7 @@ For the first four, `false` uses the LLM in `aiPipelineModel` and `true` uses Ty
 
 - [AI in the Recon Pipeline](AI-in-the-Recon-Pipeline): the five AI hooks, their contracts and the LLM engine.
 - [Recon Pipeline Workflow](Recon-Pipeline-Workflow#ai-in-pipeline): where each hook sits in the pipeline.
-- [AI Model Providers](AI-Model-Providers#typesafe-ai-jev): the Jev token next to the chat providers.
-- [Global Settings](Global-Settings#llm-providers): where the token lives, and Check API usage.
+- [AI Model Providers](AI-Model-Providers#typesafe-ai-jev): the Jev providers next to the chat providers.
+- [Global Settings](Global-Settings#llm-providers): where the Jev providers live, and Check API usage.
 - [Subdomain Takeover Detection](Subdomain-Takeover-Detection): the scanner the takeover classifier ranks for.
 - [MCP Server](MCP-Server): driving these settings from your own agent.

@@ -26,9 +26,9 @@ Click **Add Provider** to register a new provider. Choose the type (OpenAI, Anth
 
 > For full details on supported providers, model discovery, and setup guides, see [AI Model Providers](AI-Model-Providers).
 
-Below the providers list, the **TypeSafe AI (Jev)** section holds one token for [TypeSafe Jev](TypeSafe-Jev), a decision model that four recon AI hooks (FFuf extensions, Nuclei tags, WAF classification, takeover disambiguation) can use instead of the LLM, and that five Jev-only recon hooks run on (page-type labels, FFuf base-path ranking, Hakrawler seed order, tool health, serialized-object ranking). It is not a chat provider: it never appears in a model picker and does not count as a provider for any gate. **Add token** opens the key input with the model pinned to `jev-1.13.0`; one token per account.
+Below the providers list, the **Jev providers** section holds your named keys for [TypeSafe Jev](TypeSafe-Jev), each on one of two backends (TypeSafe directly, or OpenRouter), a decision model that four recon AI hooks (FFuf extensions, Nuclei tags, WAF classification, takeover disambiguation) can use instead of the LLM, and that eight Jev-only recon hooks run on (page-type labels, FFuf base-path ranking, Hakrawler seed order, tool health, serialized-object ranking, and the Route Exposure Scan's route ranking, login-wall check and lead assessment). It is not a chat provider: it never appears in a model picker and does not count as a provider for any gate. **Add Jev provider** opens a form with the **Jev backend** choice, a name and the key, with the model pinned to Jev 1.13; save as many as you need, and select one per project in its Target tab. Deleting one clears it from the projects that selected it.
 
-![The TypeSafe AI (Jev) section with the Add form open: API key field, the model pinned to jev-1.13.0, Test Connection and Save Provider](images/typesafe-jev-settings-section.png)
+![The Jev providers section in Global Settings with the Add form open: the Jev backend choice (TypeSafe AI or OpenRouter), the display name and API key, the model pinned to jev-1.13.0, Check key (free) and Save Provider](images/typesafe-jev-settings-section.png)
 
 ### Models by feature
 

@@ -1323,7 +1323,7 @@ Projects that already loaded the preset keep the settings it produced then; noth
     },
     "removeKeys": {
       "description": "Fields to drop from the preset.",
-      "maxItems": 682,
+      "maxItems": 683,
       "type": "array",
       "items": {
         "type": "string",
@@ -3137,7 +3137,7 @@ Stop the full recon scan running for this project. The stop is asynchronous: it 
 **Permission:** `recon:settings`  
 **Behaviour:** changes state, may overwrite or discard existing state, idempotent
 
-Change this project's configuration on an EXISTING project: any of the 702 settable fields. That is the whole recon pipeline - per-tool enable flags, which phases run, rates, threads, timeouts, depths, wordlists and templates, custom request headers, container images, intrusiveness toggles, severity and status-code lists - plus the agent's settings and the engagement's own LIMITS (its rate ceiling, excluded hosts, scanning window and the agent's denylists). describe_recon_settings lists every field with its type and bounds.
+Change this project's configuration on an EXISTING project: any of the 704 settable fields. That is the whole recon pipeline - per-tool enable flags, which phases run, rates, threads, timeouts, depths, wordlists and templates, custom request headers, container images, intrusiveness toggles, severity and status-code lists - plus the agent's settings and the engagement's own LIMITS (its rate ceiling, excluded hosts, scanning window and the agent's denylists). describe_recon_settings lists every field with its type and bounds.
 
 It can NEVER change the engagement scope, which is fixed at creation by create_project: domainBatchHosts, domainBatchMode, engagementKind, githubTargetOrg, githubTargetRepos, gvmScanTargets, ipMode, ownershipToken, ownershipTxtPrefix, scaIntelCorrelationEnabled, subdomainList, supplyChainOrgName, supplyChainRepoRef, supplyChainRepoScope, supplyChainRepoUrl, targetDomain, targetGuardrailEnabled, targetIps, verifyDomainOwnership. Of those, update_project_scope alone may change domainBatchHosts, githubTargetOrg, githubTargetRepos, gvmScanTargets, supplyChainOrgName, supplyChainRepoRef, supplyChainRepoScope, supplyChainRepoUrl, under its own permission. Nor any column that is not a pipeline parameter at all, in these classes: derived (derived from the engagement limits that are actually set, and written by nothing. Set a ceiling, an exclusion or a time window instead); engagement-record (part of the engagement RECORD rather than its limits: who the client is, who to call, what the document said. A person writes it and a model reads it; nothing enforces it, and it carries third-party personal data); escalation (would let a token grant itself a capability it was not issued); identity (row identity and audit columns, which configure nothing); internal (internal state written by the application, not a setting); not-tuning (a debug switch rather than a pipeline parameter; changing it would alter what a later read MEANS rather than how the scan runs); secret (a stored credential; reading or rewriting it is credential theft, not tuning); upload-managed (written only by the endpoint that also places the file on disk, so a second writer could name a file this project never uploaded). An attempt to set one is refused by name, never silently ignored. One bad key refuses the WHOLE call, so nothing is half-applied; at most 200 fields per call.
 
@@ -4164,7 +4164,7 @@ It reports RESOLVED values, not written ones, and that distinction is why it exi
 
 It also names every enabled tool whose PHASE is not in scanModules. Those are the silent no-ops: the scan succeeds, that tool never runs, and no result field says why. JS recon is no phase: it is named when jsReconEnabled is on with neither resource_enum nor http_probe to feed it, and its options when jsReconEnabled is off.
 
-`aiHooks` gives, for each recon hook that can run on Jev, its kind, the engine the row asks for and the one that will run. An `engine` hook asks for llm or jev; an `enable` hook (Jev-only) asks for off or jev. Every hook is off when aiInPipeline is off, and a hook on Jev reads as its static fallback when the project owner has no Jev token.
+`aiHooks` gives, for each recon hook that can run on Jev, its kind, the engine the row asks for and the one that will run. An `engine` hook asks for llm or jev; an `enable` hook (Jev-only) asks for off or jev. Every hook is off when aiInPipeline is off, and a hook on Jev reads as its static fallback when the project selects no Jev provider (jevProviderId), or one no longer on the owner's account.
 
 `scope.scopeGroups` is the scope the scan runs, derived from the saved targets: one group per scan root, `enumerate` (subdomain discovery) or `exact` (only the listed hosts), and whether the root itself is a target. `scope.invalidEntries` lists saved entries the current rules refuse.
 

@@ -100,7 +100,7 @@ This budget applies across **all projects**, and it counts every kind of scan: f
 | Get past a refused boot ("insufficient memory") | set `REDAMON_SKIP_RAM_GATE=1`, or a custom `REDAMON_MIN_RAM_MB` |
 | Add a cushion so brief spikes do not cause refusals | set `REDAMON_ENABLE_ZRAM=1` (native Linux hosts only) |
 | Limit concurrent agent chats or background jobs | set `MAX_AGENT_SESSIONS` or `MAX_BACKGROUND_JOBS` |
-| Give each tool container more or less memory | set `BROKER_TOOL_MEM_BYTES` (default: derived from the tool's measured envelope) |
+| Give each tool container more or less memory | set `BROKER_TOOL_MEM_BYTES` (default `3g`; keep it at 3g or above, or the ZAP Ajax Spider runs short) |
 | Tune the caps to *this* host by measuring its real usage | run `bash tests/redamon_mem_calibrate.sh baseline` |
 
 > After changing any value in `.env`, apply it with `./redamon.sh up` (or `./redamon.sh update`). Settings are read at startup, so a running stack does not pick them up until you restart it.
@@ -165,7 +165,7 @@ Every setting is optional; the default shown applies when it is unset. Memory si
 
 | Variable | Default | When to change it |
 |---|---|---|
-| `BROKER_TOOL_MEM_BYTES` | derived | Memory cap for each recon tool container (naabu, katana, nuclei, and so on). Defaults to the governor's `container_cap()` of the measured tool envelope, so a calibrated host uses its own figures; it was a flat 2 GiB that ignored calibration. |
+| `BROKER_TOOL_MEM_BYTES` | `3g` | Memory cap the docker broker applies to each recon tool container (naabu, katana, nuclei, and so on). It only lowers what a tool asks for: a tool that passes its own `--memory` (the ZAP Ajax Spider asks for its governor `container_cap()`, 3 GiB) keeps it as long as this is not lower. A value below 3g starves the ZAP Ajax Spider, whose JVM heap is sized for its 3 GiB container. |
 | `NEO4J_MEM`, `NEO4J_HEAP`, `NEO4J_PAGECACHE` | host-sized | Neo4j container limit and JVM sizing. Change `HEAP` and `NEO4J_MEM` together (the container limit must exceed the heap). |
 | `AGENT_MEM`, `POSTGRES_MEM`, `WEBAPP_MEM`, `RECON_ORCHESTRATOR_MEM`, `KALI_MEM`, `CAPTURE_PROXY_MEM`, `DOCKER_BROKER_MEM`, `TRAFFIC_INGEST_MEM`, and `GVMD_MEM` / `GVM_OSPD_MEM` / `GVM_REDIS_MEM` / `GVM_POSTGRES_MEM` / `GVM_DATA_MEM` with `--gvm` | computed | Per-service caps, each a share of your host's RAM. **Do not set these**: they are written into a managed block at the bottom of `.env` and regenerated on every `up`, so the allocation re-tunes itself when the host is resized. To pin one, set it anywhere OUTSIDE that block and it is left alone. |
 | `OS_RESERVE_PCT`, `SERVICES_PCT`, `BURST_FACTOR`, `BURST_SWAP_MIN_PCT`, `BLAST_PCT`, `REDAMON_WEIGHT_*` | see defaults | The shares the allocation is derived from. `BURST_FACTOR` is a *request*: it is clamped so the worst case can never exceed RAM + swap. |
@@ -200,6 +200,9 @@ That is the governor lowering tool settings to fit the memory that was available
 
 **"In dev mode the web app will not finish loading, or shows Failed to fetch."**
 Dev-mode compilation needs far more memory than production. Its cap is `WEBAPP_DEV_MEM` (default `4g`); raise it if your machine is very constrained, then `./redamon.sh up dev`.
+
+**"Every ZAP Ajax Spider seed fails with exit code 137."**
+The ZAP container ran out of memory. Each one runs a Java process and a headless Firefox, and asks for a 3 GiB limit with its Java heap sized to fit inside it. The docker broker can only lower that limit, to `BROKER_TOOL_MEM_BYTES`, so a value below `3g` in `.env` leaves ZAP with less memory than its heap was sized for. Remove the line from `.env` (the default is `3g`) or raise it, then `./redamon.sh update`. Asking for more **Number of Browsers** than fit is not the cause: the spider reduces them to what fits and says so in the scan log.
 
 **"How do I see current memory usage?"**
 Use the RAM and CPU meter in the bottom-right of the footer. It updates every few seconds and its tooltip shows the full breakdown.

@@ -228,7 +228,7 @@ The **Web App Pentester**, **API Security Audit**, **Full Pipeline - Active Only
 **Full Pipeline - Maximum** and **Bug Bounty - Deep Dive** [recon presets](Recon-Presets) turn the
 scan on; applying a preset keeps the three Jev switches as they were. Every setting above is
 settable over the [MCP server](MCP-Server) (`update_recon_settings`); switching a Jev hook on
-there is refused unless the project owner holds a Jev token, as in the form.
+there is refused unless the project has a Jev provider selected on its owner's account, as in the form.
 
 ---
 

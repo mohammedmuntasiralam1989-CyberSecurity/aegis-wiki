@@ -150,7 +150,7 @@ Both halves default **off** — a gated posture. An operator opts in per project
 | Setting | Where | Default | What it does |
 | --- | --- | --- | --- |
 | **Serialized Object Scan** (`serializedScanEnabled`) | Project form → Recon Pipeline → JS Recon tab | off | Runs the passive detection module. |
-| **Rank candidates with Jev** (`serializedScanJevRank`) | Serialized Object Scan card, or Target & Modules → AI in Pipeline | off | Optional [TypeSafe Jev](TypeSafe-Jev#serialized-object-ranking) assessment of each flagged blob (format + reachability). Writes Jev's reading onto each candidate and orders them for the agent. Needs AI in Pipeline and a Jev token on the owner's account. |
+| **Rank candidates with Jev** (`serializedScanJevRank`) | Serialized Object Scan card, or Target & Modules → AI in Pipeline | off | Optional [TypeSafe Jev](TypeSafe-Jev#serialized-object-ranking) assessment of each flagged blob (format + reachability). Writes Jev's reading onto each candidate and orders them for the agent. Needs AI in Pipeline and a Jev provider selected for the project. |
 | **Insecure Deserialization** (`deserialization` built-in skill) | Project form → AI Agent → [Agent Skills](Agent-Skills) | off | Lets the agent confirm candidates. |
 | OOB callback workflow (`deserializationOobCallbackEnabled`) | Agent Skills → Insecure Deserialization | on | The non-destructive interactsh oracle. Off = confirm via the timing and error channels only. |
 | OOB provider (`deserializationOobProvider`) | same card | oast.fun | interactsh server the oracle registers on. |
