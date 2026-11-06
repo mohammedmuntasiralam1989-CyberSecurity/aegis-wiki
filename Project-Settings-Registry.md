@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **777** parameters. 709 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **778** parameters. 710 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -93,7 +93,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [tlsx](#tlsx) (18)
 - [TruffleHog](#trufflehog) (16)
 - [uncover](#uncover) (3)
-- [urlscan.io](#urlscanio) (7)
+- [urlscan.io](#urlscanio) (8)
 - [Vhost / SNI enumeration](#vhost--sni-enumeration) (11)
 - [VirusTotal](#virustotal) (2)
 - [WAF detection](#waf-detection) (2)
@@ -1332,6 +1332,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `urlscanLeakedLinks` | true / false | `true` | settable | Checks the URLs urlscan already returned for the target's password-reset, account-setup, invitation, payment and login links. Each one becomes a finding (Vulnerability source urlscan_leak, type leaked_one_time_link), one per host, path and kind. RedAmon never opens them: such a URL is quarantined whatever this switch says. No extra searches. |
 | `urlscanMaxResults` | 1–50000 count | `10000` | settable | The most urlscan visits read per domain in one scan. Capped at scan start at 10,000 with an API key and 1,000 without one (urlscan returns 100 visits per search without a key and only the last 30 days), so a saved value above that is read as the cap. The memory governor budgets it against available RAM, so the effective value can be below what is written here. In stealth mode this is lowered to at most 100; a quieter value is kept. |
 | `urlscanMaxSearches` | 1–1000 count | `60` | settable | The most searches one scan may send to urlscan, across every domain of the project and every caller (the main search and its pages, the outbound redirect search, Origin Discovery's file fingerprint search). Each domain's first search is reserved first. When it runs out the scan stops asking, records a coverage gap and keeps the earlier urlscan findings. Without a key urlscan allows 30 searches a minute; the free plan allows 1,000 a day, shared by every scan, scheduled ones included. |
+| `urlscanRedirectSearch` | true / false | `false` | settable | One extra urlscan search per domain (task.apexDomain:X AND NOT page.apexDomain:X): visits that started on the target and were redirected to another site. Gives open redirects proven by the visit (a parameter named the site the browser ended on), leaked reset or invite links and sign-in flows on the target's own URLs. The other sites are only recorded as External Domains, origin only, never scanned. Counts against urlscanMaxSearches. |
 | `urlscanSecretsInUrls` | true / false | `true` | settable | Checks the URLs urlscan already returned for passwords, API keys, tokens and JWTs written in the address. Each one becomes a Secret (source urlscan) stored masked: its length and an HMAC, never the value. Such a URL is quarantined whatever this switch says. No extra searches. |
 | `urlscanSensitiveFiles` | true / false | `true` | settable | Checks the URLs urlscan already returned for files and pages that should never be public: .env, .git, database dumps, backups, private keys, logs, phpinfo, debug pages, leftover installers, web shells, file managers, debug consoles and memory dumps. Each one becomes a finding (Vulnerability source urlscan_leak, type sensitive_file_seen) marked seen on urlscan. With Route Exposure on, the kinds it can prove are handed to it to check whether they are still online. No extra searches. |
 
