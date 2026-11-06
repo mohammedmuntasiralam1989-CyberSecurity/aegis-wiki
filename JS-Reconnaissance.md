@@ -227,7 +227,7 @@ Deep pattern-based parsing extracts multiple endpoint types:
 | **API documentation** | Swagger, OpenAPI, GraphQL Playground paths |
 | **Admin/Debug** | Admin panels, debug endpoints, internal tools (classified as HIGH severity) |
 
-Endpoints are categorized (api, admin_debug, authentication, file_upload, etc.) and deduplicated by signature. Query parameters are extracted from URL patterns.
+Endpoints are categorized and deduplicated by signature. Each one carries two labels: `category` holds the words every RedAmon module writes (`authentication`, `admin`, `api`, `upload`, `file_access`, `search`, `dynamic`, `static`, `other`), so the Priority Board, Route Exposure and the agent read a JS Recon endpoint like a crawler's; `js_recon_category` keeps JS Recon's own label (`api_documentation`, `admin_debug`, `authentication`, `api`, `file_upload`, `graphql`, `websocket`...), which Route Exposure ranks on (`admin_debug` ranks like `admin`). Query parameters are extracted from URL patterns.
 
 The URL may be a single-, double- or backtick-quoted string, after a base the code adds in front: `fetch(API_BASE + "/v2/items")` yields `/v2/items`. A template literal keeps its literal part: `` axios.get(`/api/users/${id}`) `` is stored as path `/api/users/` with `path_template` `/api/users/${id}` on the Endpoint. A path without a leading slash (`api.get("v1/accounts")`) counts only from a call that is HTTP by name (`fetch`, `axios`, `api`, `http`, `client`); from any other receiver, `map.get("key")`, `params.get("q")` or `headers.get("content-type")` is a lookup, not an endpoint. Express-style `app.get` / `router.get` calls stay route definitions.
 
