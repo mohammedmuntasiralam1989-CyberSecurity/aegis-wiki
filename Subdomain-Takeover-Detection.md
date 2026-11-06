@@ -45,8 +45,25 @@ The module assembles two target sets from `combined_result`:
 |-----|---------------------|-------------|
 | **Subdomains** | `dns.subdomains` keys + the flat `subdomains` list + the project apex domain | Subjack, BadDNS |
 | **Alive URLs** | `http_probe.by_url` entries with `status_code < 500`, plus `http_probe.by_host[*].live_urls` | Nuclei takeover templates |
+| **urlscan takeover hosts** | `urlscan.takeover_hosts`: names whose deleted-service page urlscan recorded and this scan's verdict kept (below) | Subjack, BadDNS |
 
 Dead hosts are Subjack and BadDNS territory (CNAME/NS walks do not need a live HTTP response). Alive URLs get the HTTP-fingerprint treatment via Nuclei.
+
+### Deleted-service pages seen on urlscan
+
+A name the DNS list never had can still point to a deleted service: urlscan's history shows it. With **URLScan → Takeover Pages** on (default), the titles, Server headers and statuses urlscan already returned are checked against the provider error pages of the problem-page catalog (`recon/helpers/page_signals.py`, family T): Surge, Ghost, Uberflip, Pingdom, Anima, Read the Docs, Canny, Helpjuice, HatenaBlog, S3 and GitHub Pages, Heroku, Wix, Framer, plus Netlify, Azure App Service, Shopify, Fastly, Pantheon and Zendesk, which now only leave the name dangling (a DNS verification record blocks a claim). No search and no request are added.
+
+History alone proves nothing (a CNAME to the provider is the normal state of a healthy site, and a brief "No such app" during a deploy is not a takeover), so a short step **after the HTTP probe** decides, per host:
+
+| This scan shows | Kept as | Severity |
+|---|---|---|
+| httpx gets the same error page now | the row's outcome | likely high, possible medium, dangling low |
+| no live page, and the CNAME target does not exist (NXDOMAIN) | possible (likely for a likely row) | medium / high |
+| the CNAME points to the provider and the page is normal | nothing (healthy now) | — |
+| no CNAME to that provider (an A record, another CDN) | nothing | — |
+| never probed, and the CNAME target resolves | nothing (unverified) | — |
+
+The CNAME comes from the DNS map; a host only urlscan knows costs one CNAME query and one target lookup, through the circuit breaker (`dns:takeover-verdict`). A kept host is written as `Vulnerability {source: 'urlscan_leak', type: 'takeover_page_seen'}` with `provider`, `outcome`, `cname` and `verdict_basis`, and joins this module's subdomain list when it is on, filtered by the group scope (never in an EXACT group) and the RoE. The live counterpart is the Security Checks' **Takeover Error Pages** check (`type: 'takeover_error_page'`), which flags the same pages on the hosts httpx probed. The Red Zone takeover tab lists all three, with a "Found by" column: takeover scan, urlscan history, live check.
 
 ---
 
@@ -376,7 +393,7 @@ For every finding, the mixin tries three anchor strategies in order and stops on
 
 ## Rules of Engagement
 
-Subdomain Takeover inherits the project-level RoE applied during GROUP 1 (subdomain discovery) and GROUP 4 (HTTP probe). Targets already filtered by `ROE_EXCLUDED_HOSTS` never reach the takeover module because the input lists come straight from `dns.subdomains` and `http_probe.by_url`.
+Subdomain Takeover inherits the project-level RoE applied during GROUP 1 (subdomain discovery) and GROUP 4 (HTTP probe), and applies `ROE_EXCLUDED_HOSTS` again to its own lists in every mode (partial runs included), so a name that reached them another way (a urlscan takeover host, a user-typed subdomain) is still dropped.
 
 ---
 
@@ -408,6 +425,7 @@ Partial-recon run behaviour:
 - `settings_overrides` from the modal bypass stored project settings for that run.
 - User subdomains are resolved via the system resolver; dangling entries (no A/AAAA) are still scanned because they are the prime takeover candidates.
 - Graph-existing targets can be included or excluded via the "Include existing graph targets" checkbox. When both are empty, the run exits with a "no subdomains to scan" message.
+- With graph targets included, the hosts of the graph's unmuted `takeover_page_seen` findings join the list, inside the run's scope and RoE (the partial URLScan run writes them with the same verdict, from the graph's last HTTP probe and a CNAME query).
 - Confirmed findings are written to the graph as if the full pipeline ran, so repeated partial runs converge on the same `Vulnerability.id` instead of duplicating.
 
 See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-recon) for the modal layout.
