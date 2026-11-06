@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **772** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **704** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **773** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **705** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
@@ -1983,10 +1983,11 @@ Passive OSINT enrichment using URLScan.io historical scan data. Runs in the reco
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| URLScan Enabled | false | Master toggle for URLScan.io enrichment |
-| Max Results | 500 | Maximum scan results to fetch per domain (1-10000) |
+| URLScan Enabled | true | Master toggle for URLScan.io enrichment |
+| Max Results | 10000 | The most urlscan visits read per domain. Values above 10,000 are capped at scan start; without a key RedAmon reads at most 1,000. A project saved with the old default (50,000) is read as the cap: nothing is rewritten |
+| Max urlscan searches per scan | 60 | The most searches one scan may send to urlscan, across every domain of the project and every caller (the main search and its pages, the outbound redirect search, Origin Discovery's file fingerprint search). Each domain's first search is reserved first. When it runs out the scan stops asking, records a coverage gap and keeps the earlier urlscan findings. Without a key urlscan allows 30 searches a minute; the free plan allows 1,000 a day, shared by every scan, scheduled ones included |
 
-**API Key:** Optional. Configure in Global Settings → API Keys. Without an API key, only public scan results are available with lower rate limits. With a key, you get access to private scans and higher rate limits.
+**API Key:** Optional. Configure in Global Settings → API Keys. **Without a key urlscan returns only the last 30 days of visits, 100 per search, without urlscan's verdicts**, and RedAmon reads at most 1,000 visits per domain. A key reaches older visits (how far depends on your urlscan plan) and pages of up to 10,000.
 
 **Graph nodes — consumes:** Domain, BaseURL | **produces:** Domain, Subdomain, ExternalDomain, IP, Endpoint, Parameter. URL paths from historical scans are parsed into Endpoint and Parameter nodes (only when a matching BaseURL already exists from httpx). External domains encountered in scans are tracked as ExternalDomain nodes for situational awareness.
 
@@ -1994,7 +1995,7 @@ Passive OSINT enrichment using URLScan.io historical scan data. Runs in the reco
 
 ### How it works
 
-The module hits `urlscan.io/api/v1/search/` with the query `domain:<apex> OR page.domain:<apex>` and **paginates** through results until either `Max Results` is reached or the API runs out (each page returns up to 100 records, with a 60-second per-request timeout). For each historical scan record returned, four data extraction passes run on the JSON envelope:
+The module hits `urlscan.io/api/v1/search/` with the query `page.domain:<root>` (it matches the root and every subdomain, with or without a key) and **pages** with `search_after` until a page comes back empty, the match count is reached or `Max Results` is reached: 100 visits per search without a key, up to 10,000 with one, a 60-second timeout per request. urlscan's `has_more` is not read: it is true only above 10,000 matches. Each search takes one unit of the scan's search budget. The recon JSON's `urlscan.coverage` block records what was read (`visits_read`, `total`, `truncated` and why, `oldest_seen`, `searches_used`, `search_date_limit_days`); a run cut short by a rate limit, a refused page or the spent budget records a coverage gap and keeps the earlier urlscan findings. For each historical scan record returned, four data extraction passes run on the JSON envelope:
 
 1. **Subdomain harvesting** — every `task.url` and `page.url` is parsed; anything ending in `.<apex>` becomes a `Subdomain` candidate. Anything *not* ending in `.<apex>` becomes an `ExternalDomain` (third-party assets the target loaded — useful for supply-chain mapping).
 2. **IP enrichment** — `page.ip` and `task.ip` are extracted and merged with existing IP nodes; new IPs trigger downstream port-scan eligibility.
