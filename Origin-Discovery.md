@@ -114,6 +114,17 @@ Historical A records that reveal the pre-CDN origin. These use two **net-new** k
 | **SecurityTrails** | `GET /v1/history/<domain>/dns/a` (key in the `APIKEY` header) | `securitytrailsApiKey` |
 | **ViewDNS** | `GET /iphistory/?domain=&apikey=&output=json` (key in the query string; the URL is never logged) | `viewdnsApiKey` |
 
+### urlscan group (`originDiscoveryUrlscan`, default on)
+
+Two clues from [urlscan.io](Project-Settings-Reference#urlscanio-enrichment). urlscan only **proposes** suspects; the filter and the live check below decide. It runs **first**, so the candidate cap never pushes its suspects out.
+
+| Clue | Where it comes from | Cost |
+|------|---------------------|------|
+| **Old addresses** (`origin_source: urlscan_history`, method `ip_history`) | The IPs public urlscan visits recorded for exactly this host, from the visits the URLScan module already downloaded in GROUP 1: newest first, CDN ranges, this scan's CDN flags and the host's current addresses removed, at most 5 per host. Before a site moved behind the CDN, its visits recorded the real server | no search, no request |
+| **The same file** (`urlscan_hash` / `urlscan_filename`, methods `file_hash` / `file_name`) | The host's own build JavaScript file, found in the reference page's `<script src>` (then in the crawler's JS list): on the fronted host or another in-scope host, with a build code (`app.8f3a91c2.js`, `index-BXy7a9Qe.js`) and not a shared framework file (`framework`, `webpack`, `runtime`, `vendor`, `jquery`, `react`…). It is downloaded once (no redirect followed, up to 20 MB), fingerprinted (SHA256 of the uncompressed body, what urlscan indexes) and searched: `hash:<sha256>`, then `filename:"<name>"` only when the hash search found nothing. A visit whose page is a bare IP or an in-scope host gives its `page.ip`; other domains are only counted, never stored or probed, and a file more than 5 other domains loaded is ignored as shared | 1 download and 1 search per distinct file, at most **3 searches per scan**, counted against the URLScan section's *Max urlscan searches per scan* and this module's search budget |
+
+The query holds only the fingerprint or the file name: urlscan is not told the target's domain, and RedAmon never submits a urlscan scan. **URLScan off means neither the URLScan module nor Origin Discovery contacts urlscan**, whatever this switch says (the form greys it out; presets and the API are checked in code). Without a urlscan key both clues see only the last 30 days. The hash search has its own circuit breaker (`urlscan:hash`): a refused search does not switch the main urlscan search off, while a rate limit pauses every urlscan call, as the provider asks.
+
 ---
 
 ## The favicon hash
@@ -150,6 +161,10 @@ overall = 0.60 · HTML_similarity
 - The result is clamped to `[0, 1]`, multiplied by 100, and the candidate is **confirmed when the score exceeds `ORIGIN_DISCOVERY_THRESHOLD`** (default 60).
 - A response is discarded before scoring if it is a 5xx or **still carries WAF/CDN response headers** (`cf-ray`, `x-amz-cf-id`, `x-sucuri-id`, `x-served-by: cache-…` (Fastly), `x-cache` or `via` naming CloudFront, `via: 1.1 varnish`, `via: 1.1 google`, any `x-akamai-*` header, a `cloudflare`/`akamai`/… `Server` value, …), which means the request went through the edge, so it is not a bypass. The signatures live in the shared `recon/helpers/cdn_ranges.py`. A generic header such as `x-cache: HIT` alone does not count: an origin's own cache sets it too.
 - **Empty-body / API fronted hosts:** when the fronted host serves no comparable HTML (a JSON API, a 204, an empty redirect target), the 60% HTML weight is unavailable and the score can never reach the threshold. In that case an **exact TLS match** (cert component ≥ 0.5: a serial match, or matching CN plus all SANs) is treated as a definitive same-server signal and confirms the origin on its own. Without this, origins behind non-HTML front-ends would be silently missed.
+
+### The own-file check (every source)
+
+When the fronted host has its own build file, the attempt with the best page score (passing or not) also asks the suspect for that file, once: `GET https://<ip>:<port>/assets/app.8f3a91c2.js` with the file's host in `Host`, no redirect followed. The **same bytes confirm the origin at 85 or more** (`file_match: true`), even when the page differs a little (a cookie banner, another language) and even for a single-page app whose reference page has no text to compare. A missing or different file leaves the page score to decide (`file_match: false`). A response with WAF headers is no file, and the default-certificate check below still caps a shared edge at 79. This helps every source (crt.sh, Shodan, passive DNS…), not only urlscan, and costs one request per suspect, only for hosts with an own file.
 
 ### The default-certificate check (shared edge or dedicated origin)
 
@@ -199,6 +214,7 @@ Set these in **Discovery & OSINT → Origin Discovery**. The name triad is Prism
 | `originDiscoveryKeyless` | `true` | Subdomain probing + SPF/MX + crt.sh + favicon. No key needed. |
 | `originDiscoveryScanners` | `true` | Shodan/Censys/FOFA/ZoomEye/OTX/VT favicon & cert pivots (each still needs its own key). |
 | `originDiscoveryPassiveDns` | `true` | SecurityTrails + ViewDNS DNS history. |
+| `originDiscoveryUrlscan` | `true` | urlscan history and file fingerprint (above). Skipped while URLScan is off. |
 
 ### Tuning
 
@@ -232,8 +248,8 @@ The module writes one entry to the recon result:
       "subdomain": "www.example.com",
       "matched_ip": "203.0.113.42",
       "url": "https://203.0.113.42:443",
-      "origin_discovery_method": "favicon_hash",   // subdomain | email_record | cert_san | favicon_hash | passive_dns
-      "origin_source": "shodan",                    // shodan | censys | fofa | zoomeye | otx | virustotal | securitytrails | viewdns | crtsh | dns
+      "origin_discovery_method": "favicon_hash",   // subdomain | email_record | cert_san | favicon_hash | passive_dns | ip_history | file_hash | file_name
+      "origin_source": "shodan",                    // shodan | censys | fofa | zoomeye | otx | virustotal | securitytrails | viewdns | crtsh | dns | urlscan_history | urlscan_hash | urlscan_filename
       "confidence_score": 91.0,
       "cdn_fronting": "cloudflare",
       "port": 443,
@@ -277,14 +293,14 @@ Origin Discovery **reuses the existing `IP` and `Vulnerability` labels** (no new
 |----------|---------|
 | `origin_confirmed` | `true`, validated as the origin. |
 | `is_origin_candidate`, `origin_discovery_enriched` | provenance markers. |
-| `origin_discovery_method` | `subdomain` / `email_record` / `cert_san` / `favicon_hash` / `passive_dns`. |
+| `origin_discovery_method` | `subdomain` / `email_record` / `cert_san` / `favicon_hash` / `passive_dns` / `ip_history` / `file_hash` / `file_name`. |
 | `origin_source` | the specific source that produced it. |
 | `origin_confidence` | 0-100 score. |
 | `origin_for` | the fronted host it belongs to. |
 | `cdn_fronting` | the CDN name in front. |
 | `first_seen` / `last_seen` / `created_at` / `updated_at` | timestamps (stamped like the sibling recon mixins, so Recon Delta diffs correctly). |
 
-**Vulnerability** node: `type: "waf_bypass"`, `source: "origin_discovery"`, with `matched_ip`, `hostname`, canonical `url`/`matched_at` = `https://<ip>`, the specific `probe_url`, `port`, `confidence_score`, `html_similarity`/`cert_match`/`header_match`, `status_code`, `cdn_fronting`, `evidence`.
+**Vulnerability** node: `type: "waf_bypass"`, `source: "origin_discovery"`, with `matched_ip`, `hostname`, canonical `url`/`matched_at` = `https://<ip>`, the specific `probe_url`, `port`, `confidence_score`, `html_similarity`/`cert_match`/`header_match`, `status_code`, `cdn_fronting`, `evidence`; when the host has its own build file, `file_match` (the suspect served it byte for byte) and `own_file` (its path); for a urlscan source, `urlscan_seen_at` (the date of the visit that showed it). The Priority Board gives a `file_match` origin a confidence of 0.9 ("served the site's own build file byte for byte"), above a page-only match.
 
 ### Relationships
 
@@ -316,7 +332,7 @@ See [Rules of Engagement](Rules-of-Engagement).
 
 ## Recon presets
 
-Origin Discovery is enabled in intent-appropriate [presets](Recon-Presets): **bug-bounty-deep**, **cloud-exposure**, **red-team-operator**, and **infrastructure-mapper**. It is explicitly **off** in **full-passive-scan** and **stealth-recon**, which avoid the active validation probing (stealth-recon can still be customised to run it throttled; see below).
+Origin Discovery is enabled in intent-appropriate [presets](Recon-Presets): **bug-bounty-deep**, **cloud-exposure**, **red-team-operator**, and **infrastructure-mapper**. **bug-bounty-deep** and **infrastructure-mapper** leave URLScan off, so the urlscan group is skipped there; turn URLScan on to use it. It is explicitly **off** in **full-passive-scan** and **stealth-recon**, which avoid the active validation probing (stealth-recon can still be customised to run it throttled; see below).
 
 ---
 
@@ -333,6 +349,7 @@ Origin Discovery can be run on its own from the workflow graph without a full sc
 - **Inputs.** It reads the **CDN-fronted hosts already in the graph**: a Subdomain or IP that a prior HTTP probe classified as fronted (the Endpoint carries `is_cdn` or a favicon hash, or the host resolves to a CDN IP). If the project has no such hosts and you enter no subdomain, the modal blocks the run with a hint to run an HTTP-probe scan first (there is nothing to unmask).
 - **Manual entry.** You may type a **Subdomain** to unmask (it is marked as fronted and processed). **IP is graph-sourced only**: a discovered origin IP is an *output* of this tool, never a manual input, so the modal offers no IP field.
 - **Scope.** The apex-domain toggle (`Include Root Domain`) is honoured identically to the full pipeline, so a partial run never writes apex nodes the engagement's scope excludes.
+- **The urlscan group.** Old addresses come from an earlier URLScan run's `(Subdomain)-[:HISTORICALLY_RESOLVED_TO {source: 'urlscan'}]->(IP)` (never from a current `RESOLVES_TO`), for the graph's fronted hosts and the subdomains you type; the backup file list comes from JS Recon's `js_file` nodes inside the run's scope. A typed subdomain never scanned has no old addresses, so only the file clue can work for it.
 
 ---
 

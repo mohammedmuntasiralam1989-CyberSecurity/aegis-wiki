@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **790** parameters. 722 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **791** parameters. 723 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -64,7 +64,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Nmap](#nmap) (8)
 - [Nuclei](#nuclei) (30)
 - [OpenAPI ingestion](#openapi-ingestion) (6)
-- [Origin discovery](#origin-discovery) (9)
+- [Origin discovery](#origin-discovery) (10)
 - [OSINT enrichment](#osint-enrichment) (1)
 - [ParamSpider](#paramspider) (4)
 - [Path traversal](#path-traversal) (8)
@@ -863,6 +863,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `originDiscoveryScanners` | true / false | `true` | settable | Favicon/cert pivots via Shodan/Censys/FOFA/ZoomEye/OTX/VirusTotal (each uses its own key) In stealth mode this is forced to `false`. |
 | `originDiscoveryThreshold` | 0–100 percent | `60` | settable | Weighted-similarity confidence (0-100) needed to confirm an origin |
 | `originDiscoveryTimeout` | 1–60 seconds | `10` | settable | How long Origin discovery may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `originDiscoveryUrlscan` | true / false | `true` | settable | urlscan history and file fingerprint: two clues from urlscan.io, run first. Old addresses: the IPs public urlscan visits recorded for a fronted host, from the visits the URLScan module already downloaded (no search; in partial recon from the graph's urlscan history). Same file: the host's own build JavaScript file is downloaded once, fingerprinted (SHA256) and searched on urlscan (hash:, then filename: when the hash search finds nothing; at most 3 searches per scan, counted against urlscanMaxSearches and the module's search budget); only bare IPs and in-scope hosts are kept, and a file more than 5 other domains loaded is ignored as shared. Every suspect is checked live like any other. Skipped while URLScan is off. RedAmon never submits a urlscan scan. |
 | `originDiscoveryWorkers` | 1–30 threads | `10` | settable | How many Origin discovery operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
 ### OSINT enrichment
