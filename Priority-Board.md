@@ -162,6 +162,22 @@ Multiplying is the whole point. Risk is likelihood times impact, so something
 harmless can never outrank something devastating just by being easy, and a
 finding nobody can reach cannot outrank one sitting on the open internet.
 
+A few rule rows worth knowing:
+
+- **urlscan history** (`urlscan_leak`): a public record of what someone opened,
+  never confirmed live. Its Real is 0.4, each type has its own class (a leaked
+  reset link or an open console seen on urlscan ranks above a folder listing),
+  and a "false positive" teaches only its own type and kind: one on a folder
+  listing says nothing about leaked reset links.
+- **Page Content checks** (live titles, Server headers and certificates): an
+  open console or an installer anyone can finish is classed like an exposed
+  debug console, a debug page or a listing like a debug error page, a
+  deleted-service page like a takeover (not exploitable when the provider now
+  only leaves the name dangling), a defaced page as someone else's write. The
+  title-based ones are 0.75 Real: a title is strong evidence, not proof.
+- **Origin Discovery**: an origin that served the site's own build file byte for
+  byte is 0.9 Real, above a page-only match.
+
 ### The four tiers
 
 The score is not a band applied afterwards. Fixed rules put each finding in a

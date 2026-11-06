@@ -50,6 +50,8 @@ Represent the application layer:
 | **Endpoint** | path, method, baseurl, status_code, title, server, response_time_ms, resolved_ip, has_parameters, is_form, source, `is_ai_framework_detected`, `ai_framework_name`, `ai_frontend_product_guess` | Discovered URL path with HTTP method + full response metadata. AI-surface annotations live here -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
 | **Parameter** | name, position (query/body/header/path), is_injectable | Input parameter, flagged when vulnerable |
 
+An Endpoint with `quarantined: true` came from an archived URL (urlscan, GAU, ParamSpider) that carried a leaked one-time link, a secret, a state-changing value or a web-shell trace. **It is never a request target**: no tool, agent or MCP client requests it, it has no `full_url`, its Parameters hold no value and a path token is stored as `{token}`. urlscan's own URLs are stored masked (`***` values) and urlscan Parameters keep no sample value.
+
 ### Coverage stamps on BaseURL
 
 "No Secret on app.example.com" can mean that JS Recon read the host's JavaScript and found nothing, that it was switched off, that the crawler handed it no JavaScript, or that the file cap cut the host. To tell those apart, a module that works per web host stamps every `BaseURL` it looked at in its run with five properties. Today [JS Recon](JS-Reconnaissance) (`js_recon_*`) and Nuclei (`nuclei_*`) do:
@@ -83,7 +85,7 @@ Represent security findings and successful attacks:
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **Vulnerability** | id, name, severity (lowercase), source (nuclei/gvm/security_check/nmap_nse/graphql/subdomain_takeover/vhost_sni/cache_poisoning/serialized_scan/route_exposure), curl_command | Scanner finding with evidence. Cache-poisoning findings add `confidence_tier`, `cache_header`, `cache_impact`, `cache_buster`, `poc_link`. [Serialized Object Detection](Serialized-Object-Detection) candidates (`source='serialized_scan'`) add `needs_agent_confirmation` (an `info` lead until the agent confirms it) plus `deser_language`, `deser_format`, `deser_transport`, `deser_location`, `deser_encoding_layers`, `deser_magic`, `evidence_snippet` |
+| **Vulnerability** | id, name, severity (lowercase), source (nuclei/gvm/security_check/nmap_nse/graphql/subdomain_takeover/vhost_sni/cache_poisoning/serialized_scan/route_exposure/urlscan_leak), curl_command | Scanner finding with evidence. Cache-poisoning findings add `confidence_tier`, `cache_header`, `cache_impact`, `cache_buster`, `poc_link`. [Serialized Object Detection](Serialized-Object-Detection) candidates (`source='serialized_scan'`) add `needs_agent_confirmation` (an `info` lead until the agent confirms it) plus `deser_language`, `deser_format`, `deser_transport`, `deser_location`, `deser_encoding_layers`, `deser_magic`, `evidence_snippet` |
 | **CVE** | id, cvss, severity (uppercase), description, published | Known vulnerability from NVD |
 | **MitreData** | cve_id, cwe_id, cwe_name, abstraction | CWE weakness mapping |
 | **Capec** | capec_id, name, likelihood, severity, execution_flow | Common attack pattern |
@@ -207,6 +209,7 @@ Vulnerabilities connect differently depending on their source:
 | **Nmap NSE** (service level) | Linked via `AFFECTS` to Port, `FOUND_ON` to Technology, and `HAS_CVE` to CVE |
 | **Security checks** (DNS/email/headers) | Linked via `HAS_VULNERABILITY` to Subdomain or Domain |
 | **Route exposure** (`route_exposure`) | Leads linked via `HAS_VULNERABILITY` from their Endpoint and BaseURL; signature findings (exposed files, consoles, debug pages) from the BaseURL only, since an exposed file never becomes an Endpoint. See [Route Exposure Scan](Route-Exposure-Scan) |
+| **urlscan history** (`urlscan_leak`) | Linked via `HAS_VULNERABILITY` from the host's Subdomain (the Domain for the org's own name). A public record of what urlscan visits showed (leaked one-time links, sensitive files, open redirects, problem pages, deleted-service pages kept after the HTTP probe), "seen on urlscan", never confirmed by RedAmon and at most high. Secrets found in those URLs are `Secret {source: 'urlscan'}`, stored masked (length and HMAC), from `(Subdomain)-[:HAS_SECRET]->`. The addresses visits recorded are `(Subdomain)-[:HISTORICALLY_RESOLVED_TO {source: 'urlscan', first_seen, last_seen}]->(IP)`: history, not current DNS |
 | **Web cache poisoning** (`cache_poisoning`) | Linked via `HAS_VULNERABILITY` to the Endpoint and its BaseURL (both MERGEd on the fly so the finding always lands in a connected subgraph). See [Web Cache Poisoning](Web-Cache-Poisoning#graph-schema) |
 
 ---

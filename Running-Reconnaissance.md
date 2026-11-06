@@ -202,7 +202,7 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 - **Amass** — OWASP Amass subdomain enumeration using 50+ data sources (certificate logs, DNS databases, web archives, WHOIS). Supports optional active mode (zone transfers, certificate grabs) and DNS brute forcing
 - **Knockpy** — active subdomain brute-forcing (if `useBruteforceForSubdomains` is enabled)
 - **WHOIS Lookup** — registrar, dates, contacts, name servers (runs in parallel with discovery)
-- **URLScan.io** — historical scan data, subdomains, IPs, TLS metadata (runs in parallel with discovery)
+- **URLScan.io** — historical scan data, subdomains, IPs, TLS metadata, and checks on the visits it downloads (runs in parallel with discovery; see below)
 - **DNS Resolution** — A, AAAA, MX, NS, TXT, CNAME, SOA records for every discovered subdomain (20 parallel workers)
 
 **Output:** Domain, Subdomain, IP, and DNSRecord nodes in the graph.
@@ -232,10 +232,11 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 > **No passive CVE on a shared edge.** Shodan's CVEs are written after [IP Attribution](#ip-attribution-after-group-4), and none on an IP it tagged shared edge: a CDN edge's CVEs describe the provider and its other tenants. An earlier scan's CVE on such an IP is removed at the end of the scan. Shodan's reverse-DNS and domain-DNS answers still add Subdomain nodes, but the link they create carries `source: 'shodan_rdns'` or `'shodan_dns'` and is not read as the name's current address.
 
 **URLScan.io enrichment** (runs in GROUP 1 alongside discovery):
-- Queries historical scan data from URLScan.io's Search API
-- Discovers subdomains, IP addresses, URL paths, TLS metadata, server technologies, and domain age
-- Collects external domains encountered in historical scans for situational awareness
-- Works without API key (public results) or with key (higher rate limits)
+- Queries historical scan data from URLScan.io's Search API (`page.domain:<root>`, which covers every subdomain), paging until the visits run out or **Max Results** is reached. **Without an API key urlscan returns only the last 30 days of visits, 100 per search**, and RedAmon reads at most 1,000; a key reaches older visits (how far depends on the urlscan plan). Every search of a scan comes out of one budget, **Max urlscan searches per scan** (60 by default), shared by every domain and caller; a cut-short read is recorded in the report's Coverage Limitations.
+- Discovers subdomains, IP addresses, URL paths, TLS metadata, server technologies, and domain age. An address a visit recorded is history, not current DNS: it is stored as `HISTORICALLY_RESOLVED_TO {source: 'urlscan'}` with its dates. Host names seen in the last 90 days **join the scan** like discovered subdomains (at most 200 per domain, never in an EXACT group or with discovery off), through the group scope, the RoE, the wildcard check and the address guards.
+- Checks the downloaded visits, with no extra search: leaked one-time links and secrets in URLs (stored masked), sensitive files and documents, problem pages (open consoles, debug pages, installers, development servers, listings, defacements, test certificates) and cloud providers' deleted-service pages, the latter kept only after the HTTP probe confirms them. Optionally, one extra search per domain finds the visits that started on the target and were redirected elsewhere (open redirects). Every finding is "seen on urlscan", never confirmed by RedAmon, and at most high.
+- **Never requests a leaked link**: a URL with a one-time token, a secret, a state-changing value or a web-shell trace is quarantined: its Endpoint is flagged `quarantined`, stored masked, and no tool, agent or MCP client requests it.
+- Collects external domains encountered in historical scans for situational awareness (origin only).
 
 > **ExternalDomain nodes:** Throughout the pipeline, multiple modules collect out-of-scope domains (URLScan historical data, HTTP probe redirects, Katana/GAU crawling). At the end of the pipeline, these are aggregated, deduplicated, and stored as ExternalDomain nodes linked to the root Domain.
 

@@ -156,7 +156,7 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 | Tool | Consumes | Produces | Enriches |
 |------|----------|----------|----------|
 | Subdomain Discovery | Domain | Subdomain, IP, DNSRecord, ExternalDomain | Domain |
-| URLScan | Domain | Subdomain, ExternalDomain, Endpoint, Parameter | Domain, IP, BaseURL |
+| URLScan | Domain | Subdomain, ExternalDomain, Endpoint, Parameter, Vulnerability (`urlscan_leak`), Secret (`urlscan`, masked) | Domain, IP (`HISTORICALLY_RESOLVED_TO`), BaseURL |
 | Uncover | Domain | IP, Subdomain, Port, Endpoint | -- |
 
 ### OSINT Stage
