@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **788** parameters. 720 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **790** parameters. 722 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -93,7 +93,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [tlsx](#tlsx) (18)
 - [TruffleHog](#trufflehog) (16)
 - [uncover](#uncover) (3)
-- [urlscan.io](#urlscanio) (10)
+- [urlscan.io](#urlscanio) (12)
 - [Vhost / SNI enumeration](#vhost--sni-enumeration) (11)
 - [VirusTotal](#virustotal) (2)
 - [WAF detection](#waf-detection) (2)
@@ -401,7 +401,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `gauBlacklistExtensions` | `free_text` | `["png","jpg","jpeg","gif","svg","ico","webp","avif","css","woff","woff2","ttf","` | settable | File extensions to skip, e.g. [".jpg", ".css"] |
+| `gauBlacklistExtensions` | `free_text` | `["png","jpg","jpeg","gif","svg","ico","webp","avif","css","woff","woff2","ttf","` | settable | File extensions GAU drops from the archived URLs, e.g. ["jpg", "css"]. The default skips images, fonts and media only, so archived documents, exports and backups (pdf, xlsx, zip...) reach the URL quarantine and the sensitive file checks. A project saved with the older default keeps its own list. |
 | `gauDetectMethods` | true / false | `true` | settable | Detect allowed HTTP methods |
 | `gauDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `sxcurity/gau:latest` | settable | The container image spawned for gau. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `gauEnabled` | true / false | `false` | settable | Whether gau runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `true`. |
@@ -1337,7 +1337,9 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `urlscanDocumentLinks` | true / false | `true` | settable | Marks the URLs urlscan already returned that are documents or data rather than web pages (PDF, Word, Excel, CSV, ZIP, JSON and raw text) with Endpoint.document_type and urlscan_mime_type, for review. No finding and no extra searches. |
 | `urlscanEnabled` | true / false | `true` | settable | Whether urlscan runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `urlscanInjectMaxAgeDays` | 1–3650 count | `90` | settable | Days: a host name urlscan saw under the scan root in the last this-many days joins the scan like a discovered subdomain (resolved, port-scanned, probed, crawled, scanned). Older names stay in the graph as unverified history only. Applies only where subdomain discovery runs: never in filtered mode, in an EXACT group or with discovery off; the group scope, the RoE, the wildcard check and the address guards still apply, and a name urlscan showed as a deleted-service page never joins. |
 | `urlscanLeakedLinks` | true / false | `true` | settable | Checks the URLs urlscan already returned for the target's password-reset, account-setup, invitation, payment and login links. Each one becomes a finding (Vulnerability source urlscan_leak, type leaked_one_time_link), one per host, path and kind. RedAmon never opens them: such a URL is quarantined whatever this switch says. No extra searches. |
+| `urlscanMaxInjectedHosts` | 0–5000 count | `200` | settable | The most urlscan host names that join one scan per domain, newest first; 0 adds none (urlscan names then stay in the graph as unverified history only). Each name that joins is resolved and actively scanned like a discovered subdomain. |
 | `urlscanMaxResults` | 1–50000 count | `10000` | settable | The most urlscan visits read per domain in one scan. Capped at scan start at 10,000 with an API key and 1,000 without one (urlscan returns 100 visits per search without a key and only the last 30 days), so a saved value above that is read as the cap. The memory governor budgets it against available RAM, so the effective value can be below what is written here. In stealth mode this is lowered to at most 100; a quieter value is kept. |
 | `urlscanMaxSearches` | 1–1000 count | `60` | settable | The most searches one scan may send to urlscan, across every domain of the project and every caller (the main search and its pages, the outbound redirect search, Origin Discovery's file fingerprint search). Each domain's first search is reserved first. When it runs out the scan stops asking, records a coverage gap and keeps the earlier urlscan findings. Without a key urlscan allows 30 searches a minute; the free plan allows 1,000 a day, shared by every scan, scheduled ones included. |
 | `urlscanProblemPages` | true / false | `true` | settable | Problem Pages from Titles and Certificates: checks the titles, server names and certificates urlscan already returned for consoles open without login (Jupyter, Jenkins, Spark, Airflow and others), debug pages, unfinished installers, development servers, folder listings, defaced pages and test or default certificates. Each one becomes a finding marked seen on urlscan, at most high. No extra searches. |
