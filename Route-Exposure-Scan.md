@@ -123,9 +123,18 @@ route was ranked high, and the agent reads them to judge the lead:
 ## How a run works
 
 1. **Harvest** every route recon holds: resource enumeration (crawlers, ffuf, kiterunner, arjun,
-   the OpenAPI documents with their security and tags), the JS Recon endpoints, and the probed
-   base URLs with their technologies. An API that a bundle's client-side router page calls is
-   tagged `client_gated` here.
+   the OpenAPI documents with their security and tags), the JS Recon endpoints, the probed
+   base URLs with their technologies, and the sensitive files public urlscan visits opened
+   (URLScan's **Sensitive Files and Pages**, on a base that is live in this scan). An API that a
+   bundle's client-side router page calls is tagged `client_gated` here. A urlscan file is handed
+   over only when a signature can prove it, and requested the way that signature needs: `.env`,
+   `web.config`, phpinfo pages and Symfony's profiler with a GET, a database dump or backup as a
+   backup read (a HEAD, then a short Range read of its first bytes), a Spring heap dump with a
+   HEAD only (never downloaded), a `.git`, `.svn` or `.hg` folder as its own proof files
+   (`.git/HEAD` and `.git/config`...). Installers, private keys, logs and file managers have no
+   signature and are never requested; a web-shell trace is quarantined. When two sources name
+   the same route, the strictest request wins (HEAD, then a backup read, then a GET), whichever
+   came first.
 2. **Generate** routes next to them, one generator per switch (see
    [What it requests](#what-it-requests)), each with its own per-host cap.
 3. **Rank** with a deterministic score whose reasons become `auth_expected_by`. Routes scoring 5
@@ -262,7 +271,9 @@ the Route Exposure node of the [workflow view](Recon-Pipeline-Workflow#partial-r
 ![The Partial Recon: Route Exposure modal: inputs BaseURL, Endpoint and Technology from the graph, outputs Vulnerability and Endpoint, the option to include the existing graph targets, and a box for custom URLs](images/route-exposure-partial-recon.png)
 
 - **Inputs** come from the graph: the BaseURLs, their Endpoints and the hosts' Technologies (which
-  drive the framework paths). The pairing between a JavaScript bundle's router pages and the APIs
+  drive the framework paths). A **quarantined** Endpoint (a leaked one-time link or token from an
+  archived URL) is never read, and an Endpoint urlscan flagged with a sensitive file kind
+  (`urlscan_file_kind`) is requested the way a full run requests it (a heap dump stays HEAD). The pairing between a JavaScript bundle's router pages and the APIs
   it calls is read back too, so a partial run tags `client_gated` exactly as a full one does.
 - **Custom URLs**, one per line, are requested with the routes generated next to them. A URL
   outside the project's scope is refused. Attach them to an existing BaseURL, or to a generic
