@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **773** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **705** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **775** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **707** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
@@ -1986,6 +1986,10 @@ Passive OSINT enrichment using URLScan.io historical scan data. Runs in the reco
 | URLScan Enabled | true | Master toggle for URLScan.io enrichment |
 | Max Results | 10000 | The most urlscan visits read per domain. Values above 10,000 are capped at scan start; without a key RedAmon reads at most 1,000. A project saved with the old default (50,000) is read as the cap: nothing is rewritten |
 | Max urlscan searches per scan | 60 | The most searches one scan may send to urlscan, across every domain of the project and every caller (the main search and its pages, the outbound redirect search, Origin Discovery's file fingerprint search). Each domain's first search is reserved first. When it runs out the scan stops asking, records a coverage gap and keeps the earlier urlscan findings. Without a key urlscan allows 30 searches a minute; the free plan allows 1,000 a day, shared by every scan, scheduled ones included |
+| Leaked One-Time Links | true | **Leak Detection.** Checks the URLs urlscan already returned for the target's password-reset, account-setup, invitation, payment and login links. Each one becomes a finding (`Vulnerability {source: 'urlscan_leak', type: 'leaked_one_time_link'}`, one per host, path and kind, with `link_count`), worded "seen in a public urlscan scan on DATE". No extra searches |
+| Secrets in URLs | true | **Leak Detection.** Checks the same URLs for passwords, API keys, tokens and JWTs written in the address. Each one becomes a `Secret {source: 'urlscan'}` stored masked: its length and an HMAC (`REDAMON_SECRET_HMAC_KEY`, see Global Settings), never the value; a JWT's `alg` and expiry are decoded locally. No extra searches |
+
+**Links containing tokens or passwords are never opened by RedAmon**, whatever these switches say: such a URL is quarantined (never requested by any tool, its Endpoint flagged `quarantined`, its values masked), and so is a state-changing link with a value (unsubscribe, confirm) and a web-shell trace. The switches only decide whether a finding is written. Only public visits of the target's own hosts count. To check whether the risk is real, request a link for your own test account and measure how long it stays valid and whether it works twice.
 
 **API Key:** Optional. Configure in Global Settings → API Keys. **Without a key urlscan returns only the last 30 days of visits, 100 per search, without urlscan's verdicts**, and RedAmon reads at most 1,000 visits per domain. A key reaches older visits (how far depends on your urlscan plan) and pages of up to 10,000.
 

@@ -125,7 +125,7 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 | **PDCP API Key** | AI Agent | `cve_intel` tool — ProjectDiscovery vulnx CVE database (NVD + CISA KEV + EPSS + PoCs + Nuclei templates). **Optional**: works anonymously at 10 req/min; key lifts the rate limit. Free signup at [cloud.projectdiscovery.io](https://cloud.projectdiscovery.io). The key is never written to `docker-compose.yml`, env vars, or build args — it lives only in your user settings and is silently injected per call. |
 | **NVD API Key** | Recon Pipeline | NIST NVD API key — increases CVE lookup rate limit from 5 to 120 requests/30s |
 | **Vulners API Key** | Recon Pipeline | Vulners CVE database — alternative to NVD for vulnerability lookups with richer exploit data |
-| **URLScan API Key** | Recon Pipeline | URLScan.io OSINT enrichment — higher rate limits and access to private scans |
+| **URLScan API Key** | Recon Pipeline | URLScan.io OSINT enrichment. **Without a key urlscan returns only the last 30 days of visits, 100 per search, without its verdicts**, and RedAmon reads at most 1,000 visits per domain; with one it reaches older visits (how far depends on your urlscan plan), where the rare leaked links and old origin IPs are. Origin Discovery's urlscan source uses it too |
 | **GitHub Access Token** | GitHub Secret Hunt, Tradecraft Lookup, Workspace URL import | One Personal Access Token (`ghp_...`) for three features. **Required** by [GitHub Secret Hunting](GitHub-Secret-Hunting), which searches public GitHub for secrets mentioning your target; optional for Tradecraft Lookup fetching a resource from GitHub, and for [importing from GitHub](Agent-Workspace#importing-from-a-url) into the Agent Workspace (private repositories and a higher GitHub rate limit), which the row names beside it. A read-only token is enough; importing a private repository needs the `repo` scope (classic token) or read access to Contents (fine-grained token). Named **GitHub Secret Hunt Token** before 7.6.0. Rendered in the **GitHub & Supply Chain** drawer. |
 | **Supply Chain GitHub Token** | Supply Chain | A SEPARATE `ghp_...` token, used only when [Supply-Chain Scanning](Supply-Chain-Scanning) audits a **private** github.com repository (public repos clone anonymously). Kept apart from the Secret Hunt token so the two can be scoped differently and either can be revoked without stopping the other. Requires `repo` scope, and `read:org` for organization scanning; a **fine-grained token** scoped to the repositories you are allowed to scan is safer. |
 | **Censys API Token** | Recon Pipeline, Uncover | Censys Platform personal access token -- IP host data, open ports, TLS certs, ASN via Platform API v3. Free tier available at search.censys.io |
@@ -180,6 +180,12 @@ These keys are used exclusively by the [Uncover target expansion module](Running
 Each field is a **secret input** with an eye icon to toggle visibility. Signup links are provided next to each field to help you obtain a key. After entering or updating a key, click **Save Settings** to persist the change.
 
 > **Note:** All API keys are stored exclusively in the database via this page (user-scoped). They are **not** read from environment variables or project settings.
+
+### The secret HMAC key (`REDAMON_SECRET_HMAC_KEY`)
+
+Not a field on this page: `./redamon.sh install` and `update` create it in the repository's `.env` when it is missing (32 random bytes) and never overwrite it. The recon container uses it to keep an HMAC of a secret it finds written in a URL urlscan recorded (`Secret.value_hmac`), so the same password or API key is recognised across scans without storing anything reversible. Without it, RedAmon stores only the value's length and keeps one Secret per host, type and parameter.
+
+**Never rotate it casually**: a new key turns every such Secret into a new node at the next scan, and the old ones are pruned with their Priority Board verdicts. A backup of `.env` keeps it.
 
 ### Key Rotation
 
