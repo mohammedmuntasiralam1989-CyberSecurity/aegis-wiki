@@ -259,7 +259,7 @@ Default threshold is **60**, configurable via `TAKEOVER_CONFIDENCE_THRESHOLD`.
 |-----------|:---:|-------------|
 | `NUCLEI_TAKEOVERS_ENABLED` | `true` | Enable the Nuclei takeover layer |
 | `NUCLEI_TAKEOVER_RUN_TIMEOUT` | `1800` | Overall hard cap on the nuclei takeover subprocess (seconds) |
-| `NUCLEI_DOCKER_IMAGE` | `projectdiscovery/nuclei:latest` | Shared with the main Nuclei vuln scanner |
+| `NUCLEI_DOCKER_IMAGE` | `projectdiscovery/nuclei:latest` | Shared with the main Nuclei vuln scanner. Fixed, not a project setting |
 
 The following nuclei settings are **inherited** from the global Nuclei block: `NUCLEI_BULK_SIZE`, `NUCLEI_CONCURRENCY`, `NUCLEI_TIMEOUT`, `NUCLEI_RETRIES`, `NUCLEI_SYSTEM_RESOLVERS`, `NUCLEI_FOLLOW_REDIRECTS`, `NUCLEI_MAX_REDIRECTS`. Global `NUCLEI_EXCLUDE_TAGS` is **not** inherited (would accidentally exclude takeover tags).
 
@@ -277,7 +277,7 @@ The following nuclei settings are **inherited** from the global Nuclei block: `N
 | Parameter | Default | Description |
 |-----------|:---:|-------------|
 | `BADDNS_ENABLED` | `false` | Enable the AGPL-3.0 BadDNS sidecar (opt-in) |
-| `BADDNS_DOCKER_IMAGE` | `redamon-baddns:latest` | Sidecar image tag. Build via `docker compose --profile tools build baddns-scanner` |
+| `BADDNS_DOCKER_IMAGE` | `redamon-baddns:latest` | Sidecar image tag, fixed (not a project setting). Build via `docker compose --profile tools build baddns-scanner` |
 | `BADDNS_MODULES` | `["cname", "ns", "mx", "txt", "spf"]` | Active module list. 10 addressable modules: see table above |
 | `BADDNS_NAMESERVERS` | `[]` | Optional custom DNS resolvers (comma-separated or list); empty = system |
 | `BADDNS_RUN_TIMEOUT` | `1800` | Overall hard cap on the baddns subprocess (seconds). Orphan containers are reaped via `docker kill <container_name>` on timeout |

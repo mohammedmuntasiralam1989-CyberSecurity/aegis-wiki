@@ -464,7 +464,6 @@ These are read from project settings / `/defaults` and tunable via presets or th
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
-| `WEB_CACHE_POISON_DOCKER_IMAGE` | `redamon-wcvs:latest` | The locally-built WCVS image to run |
 | `WEB_CACHE_POISON_TIMEOUT` | `1800` | WCVS subprocess timeout, seconds. WCVS is thorough and slow (hundreds of requests/URL) - budget accordingly |
 | `WEB_CACHE_POISON_TIMEOUT_PER_REQ` | `10` | Native confirmation per-request timeout, seconds |
 | `WEB_CACHE_POISON_CACHE_BUSTER_PARAM` | `rdmncb` | The isolation cache-buster query-param name |

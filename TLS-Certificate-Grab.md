@@ -311,7 +311,6 @@ These have no field in the project form. They can be set through a [recon preset
 | `tlsxScanMode` | `auto` | `-sm` | Which TLS implementation tlsx uses: `ctls` (Go's standard library), `ztls` (the zcrypto library) or `auto`, which lets tlsx choose. With `auto`, RedAmon passes nothing. |
 | `tlsxCipherConcurrency` | 10 | `-cec` | How many cipher checks run at once against one target. Used only when *Enumerate weak ciphers* is on. |
 | `tlsxDelay` | empty | `-delay` | A pause between connections on each tlsx worker, written as a duration such as `200ms` or `1s`. Empty means no pause. Stealth mode does **not** set it for you. |
-| `tlsxDockerImage` | `projectdiscovery/tlsx:latest` | container image | The tlsx image to run. The container is started through the Docker broker, so a replacement image has to be one the broker allows. |
 
 ---
 

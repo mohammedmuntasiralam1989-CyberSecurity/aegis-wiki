@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **791** parameters. 723 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **774** parameters. 706 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -23,9 +23,9 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Agent](#agent) (44)
 - [AI attack-surface recon](#ai-attack-surface-recon) (15)
 - [AlienVault OTX](#alienvault-otx) (2)
-- [Amass](#amass) (7)
+- [Amass](#amass) (6)
 - [Arjun](#arjun) (12)
-- [BadDNS](#baddns) (5)
+- [BadDNS](#baddns) (4)
 - [Banner grab](#banner-grab) (4)
 - [Capture proxy](#capture-proxy) (1)
 - [Censys](#censys) (2)
@@ -40,29 +40,29 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [ffuf](#ffuf) (21)
 - [Fireteam](#fireteam) (8)
 - [FOFA](#fofa) (3)
-- [gau](#gau) (21)
+- [gau](#gau) (19)
 - [GitHub secret hunt](#github-secret-hunt) (7)
-- [GraphQL Cop](#graphql-cop) (17)
+- [GraphQL Cop](#graphql-cop) (16)
 - [GraphQL security](#graphql-security) (13)
 - [GVM vulnerability scan](#gvm-vulnerability-scan) (6)
 - [HackerTarget](#hackertarget) (2)
-- [hakrawler](#hakrawler) (11)
+- [hakrawler](#hakrawler) (10)
 - [HTTP probe AI hints](#http-probe-ai-hints) (5)
-- [httpx](#httpx) (32)
+- [httpx](#httpx) (31)
 - [Hydra](#hydra) (8)
 - [Insecure deserialization](#insecure-deserialization) (7)
 - [IP attribution](#ip-attribution) (2)
 - [JS recon](#js-recon) (32)
-- [jsluice](#jsluice) (14)
-- [Katana](#katana) (13)
+- [jsluice](#jsluice) (13)
+- [Katana](#katana) (12)
 - [Kiterunner](#kiterunner) (18)
 - [knockpy](#knockpy) (2)
 - [masscan](#masscan) (9)
 - [MITRE ATT&CK enrichment](#mitre-attck-enrichment) (7)
-- [naabu](#naabu) (14)
+- [naabu](#naabu) (13)
 - [Netlas](#netlas) (2)
 - [Nmap](#nmap) (8)
-- [Nuclei](#nuclei) (30)
+- [Nuclei](#nuclei) (29)
 - [OpenAPI ingestion](#openapi-ingestion) (6)
 - [Origin discovery](#origin-discovery) (10)
 - [OSINT enrichment](#osint-enrichment) (1)
@@ -73,7 +73,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Pipeline AI master switch](#pipeline-ai-master-switch) (3)
 - [Port scan AI catalog](#port-scan-ai-catalog) (1)
 - [Project identity](#project-identity) (14)
-- [puredns](#puredns) (6)
+- [puredns](#puredns) (5)
 - [Remote code execution](#remote-code-execution) (4)
 - [Resource enum AI hints](#resource-enum-ai-hints) (6)
 - [Route exposure scan](#route-exposure-scan) (22)
@@ -85,22 +85,22 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [SQL injection](#sql-injection) (3)
 - [Subdomain discovery](#subdomain-discovery) (1)
 - [Subdomain takeover](#subdomain-takeover) (8)
-- [subfinder](#subfinder) (3)
+- [subfinder](#subfinder) (2)
 - [subjack](#subjack) (9)
 - [Supply chain recon](#supply-chain-recon) (4)
 - [Supply chain scan](#supply-chain-scan) (14)
 - [Targeting and scope](#targeting-and-scope) (11)
-- [tlsx](#tlsx) (18)
+- [tlsx](#tlsx) (17)
 - [TruffleHog](#trufflehog) (16)
-- [uncover](#uncover) (3)
+- [uncover](#uncover) (2)
 - [urlscan.io](#urlscanio) (12)
 - [Vhost / SNI enumeration](#vhost--sni-enumeration) (11)
 - [VirusTotal](#virustotal) (2)
 - [WAF detection](#waf-detection) (2)
 - [Wappalyzer](#wappalyzer) (6)
-- [Web cache poisoning](#web-cache-poisoning) (19)
+- [Web cache poisoning](#web-cache-poisoning) (18)
 - [WHOIS](#whois) (2)
-- [ZAP Ajax Spider](#zap-ajax-spider) (20)
+- [ZAP Ajax Spider](#zap-ajax-spider) (19)
 - [ZoomEye](#zoomeye) (3)
 
 ---
@@ -196,7 +196,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `amassActive` | true / false | `false` | settable | Amass active probing mode In stealth mode this is forced to `false`. |
 | `amassBrute` | true / false | `false` | settable | Amass DNS brute-force In stealth mode this is forced to `false`. |
 | `amassBruteWordlists` | `json_object` | `["default"]` | settable | Wordlists amass brute-forces with. Only the shipped list names are accepted. |
-| `amassDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `caffix/amass:latest` | settable | The container image spawned for amass. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `amassEnabled` | true / false | `false` | settable | Whether amass runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `amassMaxResults` | 1–50000 count | `50000` | settable | Maximum subdomains taken from an amass run. In stealth mode this is lowered to at most 100; a quieter value is kept. |
 | `amassTimeout` | 1–120 minutes | `10` | settable | How long amass may run, in MINUTES rather than seconds. The name reads like every other timeout in the model and the unit does not match it. |
@@ -226,7 +225,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `baddnsDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `redamon-baddns:latest` | settable | The container image spawned for baddns. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `baddnsEnabled` | true / false | `false` | settable | Whether baddns runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `baddnsModules` | `free_text` | `["cname","ns","mx","txt","spf"]` | settable | Subset of BadDNS modules to run. Valid: cname, ns, mx, txt, spf, dmarc, wildcard, nsec, references, zonetransfer. (MTA-STS exists in baddns 2.1.0 but is not CLI-addressable due to an upstream validator regex bug -- omit.) Default: ["cname","ns","mx","txt","spf"] |
 | `baddnsNameservers` | `free_text` | (empty) | settable | Optional custom DNS resolvers (e.g. ["1.1.1.1","8.8.8.8"]). Empty = system resolvers. A Rules of Engagement document may never set this. |
@@ -403,7 +401,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `gauBlacklistExtensions` | `free_text` | `["png","jpg","jpeg","gif","svg","ico","webp","avif","css","woff","woff2","ttf","` | settable | File extensions GAU drops from the archived URLs, e.g. ["jpg", "css"]. The default skips images, fonts and media only, so archived documents, exports and backups (pdf, xlsx, zip...) reach the URL quarantine and the sensitive file checks. A project saved with the older default keeps its own list. |
 | `gauDetectMethods` | true / false | `true` | settable | Detect allowed HTTP methods |
-| `gauDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `sxcurity/gau:latest` | settable | The container image spawned for gau. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `gauEnabled` | true / false | `false` | settable | Whether gau runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `true`. |
 | `gauFilterDeadEndpoints` | true / false | `true` | settable | Drops archived URLs that no longer respond, so the result reflects the live surface. |
 | `gauMaxUrls` | 1–100000 count | `50000` | settable | The most results gau accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. |
@@ -415,7 +412,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `gauTimeout` | 10–86400 seconds | `60` | settable | How long gau may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `gauVerbose` | true / false | `false` | settable | Emits per-URL progress, which is useful while debugging and noisy otherwise. |
 | `gauVerifyAcceptStatus` | `status_codes` | `[200,201,301,302,307,308,401,403]` | settable | Status codes that indicate a live URL. Include 401/403 for auth-protected endpoints |
-| `gauVerifyDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `projectdiscovery/httpx:latest` | settable | The container image spawned for gau. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `gauVerifyRateLimit` | 1–100000 rps | `100` | settable | Requests per second the gau verification pass sends. gau itself only reads public archives, but verification dials the target, so this is active traffic and the engagement ceiling caps it. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
 | `gauVerifyThreads` | 1–100 threads | `50` | settable | How many gau operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `gauVerifyTimeout` | 1–86400 seconds | `5` | settable | How long gau may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
@@ -444,7 +440,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `graphqlCopDebug` | true / false | `false` | settable | -d flag: adds X-GraphQL-Cop-Test header per request |
-| `graphqlCopDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `dolevf/graphql-cop:1.14` | settable | The container image spawned for GraphQL Cop. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `graphqlCopEnabled` | true / false | `false` | settable | Whether GraphQL Cop runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `graphqlCopForceScan` | true / false | `false` | settable | -f flag: scan even if endpoint doesn't look GraphQL-like |
 | `graphqlCopTestAliasOverloading` | true / false | `true` | settable | HIGH DoS, 101-alias rate-limit bypass (default true, disabled in stealth) In stealth mode this is forced to `false`. |
@@ -511,7 +506,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `hakrawlerCustomHeaders` | `http_header` | (empty) | settable | One header per line (e.g., Cookie: value). Sent with every request |
 | `hakrawlerDepth` | 1–10 depth | `2` | settable | How many links deep to follow |
-| `hakrawlerDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `jauderho/hakrawler:latest` | settable | The container image spawned for hakrawler. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `hakrawlerEnabled` | true / false | `true` | settable | Whether hakrawler runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `hakrawlerIncludeSubs` | true / false | `true` | settable | Follows links onto subdomains of the target rather than staying on one host. |
 | `hakrawlerInsecure` | true / false | `true` | settable | Skip TLS verification |
@@ -540,7 +534,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `httpxCustomHeaders` | `http_header` | `["User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM` | settable | Extra headers sent with every httpx request. Validated: a header may not contain CR or LF, and Host, Authorization, Cookie and Proxy-* are refused, because each would change where the request goes or what it carries rather than annotating it. |
-| `httpxDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `projectdiscovery/httpx:latest` | settable | The container image spawned for httpx. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `httpxEnabled` | true / false | `true` | settable | Whether httpx runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `httpxFilterCodes` | `status_codes` | (empty) | settable | Hide responses with these status codes |
 | `httpxFollowRedirects` | true / false | `true` | settable | Follows a redirect to its destination rather than recording the redirect itself. |
@@ -664,7 +657,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `jsluiceParallelism` | 1–10 threads | `5` | settable | How many jsluice operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `jsluiceTimeout` | 30–86400 seconds | `300` | settable | How long jsluice may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `jsluiceVerifyAcceptStatus` | `status_codes` | `[200,201,301,302,307,308,401,403]` | settable | HTTP status codes treated as "live" by the verifier An empty value is replaced by the default rather than honoured. |
-| `jsluiceVerifyDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `projectdiscovery/httpx:latest` | settable | The container image spawned for jsluice. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `jsluiceVerifyRateLimit` | 1–1000 rps | `50` | settable | Requests per second jsluice sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. |
 | `jsluiceVerifyThreads` | 1–500 threads | `50` | settable | How many jsluice operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `jsluiceVerifyTimeout` | 1–60 seconds | `5` | settable | How long jsluice may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
@@ -679,7 +671,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `katanaConcurrency` | 1–50 threads | `15` | settable | How many katana operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `katanaCustomHeaders` | `http_header` | `["User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM` | settable | Custom HTTP headers for crawler |
 | `katanaDepth` | 1–10 depth | `2` | settable | How many links deep the crawl goes from each seed URL. In stealth mode this is forced to `1`. |
-| `katanaDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `projectdiscovery/katana:latest` | settable | The container image spawned for katana. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `katanaEnabled` | true / false | `true` | settable | Whether katana runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `katanaExcludePatterns` | `free_text` | `["/_next/image","/_next/static","/_next/data","/__nextjs","/_nuxt/","/__nuxt","/` | settable | Regex patterns to exclude from crawling |
 | `katanaJsCrawl` | true / false | `true` | settable | Renders JavaScript with a headless browser, which finds routes a static crawl cannot and costs far more per page. In stealth mode this is forced to `false`. |
@@ -762,7 +753,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `naabuCustomPorts` | `free_text` | (empty) | settable | Custom port list, e.g. "80,443,8080" |
 | `naabuDisplayCdn` | true / false | `true` | settable | Reports CDN-fronted hosts rather than dropping them silently, so the operator can see what was skipped. |
-| `naabuDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `projectdiscovery/naabu:latest` | settable | The container image spawned for naabu. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `naabuEnabled` | true / false | `true` | settable | Whether naabu runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `naabuExcludeCdn` | true / false | `false` | settable | Skips hosts that resolve to a CDN, where a port result describes the CDN rather than the target. |
 | `naabuPassiveMode` | true / false | `false` | settable | Use Shodan InternetDB instead of active scan In stealth mode this is forced to `true`. |
@@ -812,7 +802,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `nucleiConcurrency` | 1–500 threads | `25` | settable | How many nuclei operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `2`. |
 | `nucleiCustomTemplates` | `project_file` | (empty) | settable | Custom template paths |
 | `nucleiDastMode` | true / false | `false` | settable | Dynamic testing mode In stealth mode this is forced to `false`. |
-| `nucleiDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `projectdiscovery/nuclei:latest` | settable | The container image spawned for nuclei. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `nucleiEnabled` | true / false | `true` | settable | Whether nuclei runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `nucleiExcludeTags` | `free_text` | `["dos","fuzz"]` | settable | Template tags to exclude, e.g. ["dos", "fuzz"] |
 | `nucleiExcludeTemplates` | `free_text` | (empty) | settable | Template paths to exclude |
@@ -964,7 +953,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `purednsDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `frost19k/puredns:latest` | settable | The container image spawned for puredns. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `purednsEnabled` | true / false | `true` | settable | Whether puredns runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `purednsRateLimit` | 0–100000 rps | `0` | settable | DNS queries per second puredns sends to its resolvers. ZERO MEANS UNLIMITED, so 0 is the most aggressive value available and not the safest. Under an engagement ceiling a 0 here is rewritten to the ceiling at scan start. **0 means UNLIMITED here, so it is the fastest value and not the safest.** Capped to the engagement rate ceiling at scan start. |
 | `purednsSkipValidation` | true / false | `false` | settable | Skips the wildcard-validation pass, which is much faster and lets wildcard DNS flood the results. |
@@ -1202,7 +1190,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `subfinderDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `projectdiscovery/subfinder:latest` | settable | The container image spawned for subfinder. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `subfinderEnabled` | true / false | `true` | settable | Whether subfinder runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `subfinderMaxResults` | 1–50000 count | `5000` | settable | Maximum subdomains taken from a subfinder run. In stealth mode this is lowered to at most 100; a quieter value is kept. |
 
@@ -1282,7 +1269,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `tlsxCipherEnum` | true / false | `false` | settable | Enumerate weak supported ciphers (extra connections per target). Default false. In stealth mode this is forced to `false`. |
 | `tlsxConcurrency` | 1–300 threads | `50` | settable | How many tlsx operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `5`. |
 | `tlsxDelay` | `free_text` | (empty) | settable | Optional -delay between connections (e.g. "200ms"); stealth only. Default "". |
-| `tlsxDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `projectdiscovery/tlsx:latest` | settable | The container image spawned for tlsx. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `tlsxEnabled` | true / false | `true` | settable | Whether tlsx runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `tlsxIncludeHttpPorts` | true / false | `false` | settable | Also grab certs on HTTP/HTTPS ports httpx already covers (duplicate handshakes). Default false. |
 | `tlsxInjectHostnames` | true / false | `true` | settable | Merge in-scope certificate SAN hostnames into dns.subdomains as new probe targets. Default true. |
@@ -1326,7 +1312,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `uncoverDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `projectdiscovery/uncover:latest` | settable | The container image spawned for uncover. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `uncoverEnabled` | true / false | `false` | settable | Whether uncover runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `uncoverMaxResults` | 1–50000 count | `50000` | settable | The most results uncover accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. An empty value is replaced by the default rather than honoured. |
 
@@ -1415,7 +1400,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `webCachePoisonConfirmWorkers` | 1–16 threads | `6` | settable | How many Web cache poisoning operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `webCachePoisonCrossVantage` | true / false | `false` | settable | Re-confirm from a second network vantage (requires extra egress infra). Default false. |
 | `webCachePoisonDifferential` | true / false | `true` | settable | Non-reflective detection. Beyond looking for a benign canary echoed back, also flag a poison that changes the response *behaviour* (a persisted status code / Location redirect / body) with no echoed marker, guarded against false positives by requiring the affected response dimension to be stable across two clean baselines. Catches CPDoS-style status flips, scheme/redirect poisoning, and cache-key confusion. Adds one extra baseline request per vector. Default true. |
-| `webCachePoisonDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `redamon-wcvs:latest` | settable | The container image spawned for Web cache poisoning. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `webCachePoisonEnabled` | true / false | `false` | settable | Whether Web cache poisoning runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `webCachePoisonMaxRpsPerHost` | 0–1000 rps | `0` | settable | Requests per second the web-cache-poisoning scan sends to any ONE host. ZERO MEANS UNLIMITED, so 0 is the most aggressive value available and not the safest. Under an engagement ceiling a 0 here is rewritten to the ceiling at scan start. **0 means UNLIMITED here, so it is the fastest value and not the safest.** Capped to the engagement rate ceiling at scan start. |
 | `webCachePoisonMinConfidence` | 0–1 ratio | `0.8` | settable | Only findings scoring at or above this (0-1) become Vulnerability nodes. 0.8 keeps Confirmed + Strong. Default 0.8. |
@@ -1443,7 +1427,6 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `zapAjaxSpiderClickDefaultElems` | true / false | `true` | settable | Click default clickable elements |
 | `zapAjaxSpiderClickElemsOnce` | true / false | `true` | settable | Click each element only once |
 | `zapAjaxSpiderCustomHeaders` | `http_header` | (empty) | settable | Header/cookie lines for authenticated crawling |
-| `zapAjaxSpiderDockerImage` | `caffix/amass:latest`, `dolevf/graphql-cop:1.14`, `frost19k/puredns:latest`, `ghcr.io/zaproxy/zaproxy:stable`, `jauderho/hakrawler:latest`, `projectdiscovery/httpx:latest`, `projectdiscovery/katana:latest`, `projectdiscovery/naabu:latest`, `projectdiscovery/nuclei:latest`, `projectdiscovery/subfinder:latest`, `projectdiscovery/tlsx:latest`, `projectdiscovery/uncover:latest`, `redamon-baddns:latest`, `redamon-wcvs:latest`, `sxcurity/gau:latest` | `ghcr.io/zaproxy/zaproxy:stable` | settable | The container image spawned for zap. Any value outside the shipped allowlist is silently pinned back to the default at scan start, with a [guardrail] line recording it, so the field is open and the runtime is the control. |
 | `zapAjaxSpiderEnabled` | true / false | `false` | settable | Whether zap runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `zapAjaxSpiderEventWait` | 0–3600000 milliseconds | `1000` | settable | How long the Ajax Spider waits after firing a DOM event, in MILLISECONDS. Too low and a single-page app has not rendered its new state before the crawler reads it. |
 | `zapAjaxSpiderExcludePatterns` | `free_text` | (empty) | settable | Regex patterns to exclude from Ajax crawling |

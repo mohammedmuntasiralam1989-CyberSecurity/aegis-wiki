@@ -205,7 +205,7 @@ All auth values are **masked** in logs — long values show `xxxx...yyyy`, short
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `GRAPHQL_COP_ENABLED` | `false` | Master toggle for the external scanner |
-| `GRAPHQL_COP_DOCKER_IMAGE` | `dolevf/graphql-cop:1.14` | Docker image (pinned to 1.14 for stable `-e` behaviour) |
+| `GRAPHQL_COP_DOCKER_IMAGE` | `dolevf/graphql-cop:1.14` | Fixed image, not a project setting (pinned to 1.14 for stable `-e` behaviour) |
 | `GRAPHQL_COP_TIMEOUT` | `120` | Per-endpoint container timeout in seconds |
 | `GRAPHQL_COP_FORCE_SCAN` | `false` | Pass `-f` to override the built-in GraphQL detector |
 | `GRAPHQL_COP_DEBUG` | `false` | Pass `-d` to emit `X-GraphQL-Cop-Test` header per request |

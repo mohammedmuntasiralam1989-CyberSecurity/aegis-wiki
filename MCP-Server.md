@@ -839,7 +839,7 @@ The reason is blunt: if a token could set `targetDomain` and switch off the guar
 
 **It cannot switch the limits off while leaving them configured.** There is no master flag to write. The limits apply when there IS a limit to apply — a non-zero ceiling, a non-empty exclusion list, or a window — and that is derived rather than stored, so removing a limit means removing it, visibly, rather than flipping one boolean and leaving every field displaying its old value.
 
-**It cannot spawn an arbitrary container.** Every `*DockerImage` field is a closed list of the shipped images, and a value outside it is refused at the write rather than accepted and silently replaced at scan start.
+**It cannot spawn an arbitrary container.** No container image is a setting: every tool runs the image RedAmon ships, and a write that names one is refused as an unknown setting.
 
 It also cannot reach the other scanners' targets without `project:rescope`, the wordlists, templates, custom headers or out-of-band callbacks beyond their validators, or one stored credential.
 

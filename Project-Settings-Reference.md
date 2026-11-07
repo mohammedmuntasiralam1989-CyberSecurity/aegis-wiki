@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **791** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **723** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **774** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **706** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
@@ -798,7 +798,6 @@ Hakrawler (by hakluke) is a lightweight Go-based crawler run as `jauderho/hakraw
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Enable Hakrawler | true | Master toggle for Hakrawler crawling |
-| Docker Image | jauderho/hakrawler:latest | Docker image to use |
 | Crawl Depth | 2 | How many links deep to follow (1-10) |
 | Threads | 5 | Concurrent crawling threads |
 | Per-URL Timeout | 30 | Timeout per URL in seconds |
@@ -857,7 +856,6 @@ ZAP Ajax Spider runs OWASP ZAP as `ghcr.io/zaproxy/zaproxy:stable` inside a Dock
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Enable ZAP Ajax Spider | false | Master toggle. Off by default — enable explicitly or via a preset |
-| Docker Image | ghcr.io/zaproxy/zaproxy:stable | OWASP ZAP image to use |
 | Seed Mode | base_urls | `base_urls` (BaseURLs only) or `base_urls_and_endpoints` (deep seeding) |
 | Max Duration | 10 | Max minutes per seed URL (also caps wall-clock when nothing more to click) |
 | Max Crawl Depth | 5 | How many clicks deep from the seed page |
@@ -1225,7 +1223,6 @@ An optional Phase 2 scanner that wraps `dolevf/graphql-cop:1.14` and runs 12 add
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Enable graphql-cop | false | Master toggle for graphql-cop (opt-in — requires Docker socket access) |
-| Docker Image | `dolevf/graphql-cop:1.14` | Docker image to execute. Pinned to `1.14` because the `-e` exclusion flag (v1.15+) is not yet on DockerHub — per-test exclusions are applied Python-side |
 | Timeout | 120 | Seconds per endpoint before the container is killed (`subprocess.TimeoutExpired`) |
 | Force Scan | false | Pass the `-f` flag to scan the endpoint even when graphql-cop does not detect it as GraphQL. Useful when the endpoint returns non-standard errors or custom wrappers |
 | Debug Mode | false | Pass the `-d` flag to add `X-GraphQL-Cop-Test` header to every request for correlation with target logs |
@@ -1390,7 +1387,6 @@ Scoring is additive: +30 (confirmed by 2+ tools), +25 (Subjack confirmed), +20 (
 | Parameter | Default | Description |
 |-----------|:---:|-------------|
 | Enable BadDNS | false | Opt-in AGPL sidecar. Requires `docker compose --profile tools build baddns-scanner` once before the first run |
-| Docker Image | `redamon-baddns:latest` | Sidecar image tag. Override only when testing a non-default build |
 | Modules | `cname, ns, mx, txt, spf` | Active module set. Full addressable list: `cname`, `ns`, `mx`, `txt`, `spf`, `dmarc`, `wildcard`, `nsec`, `references`, `zonetransfer`. `nsec` and `zonetransfer` are opt-in because they can be slow on large targets |
 | Nameservers | [] | Optional custom DNS resolvers. Empty = system resolvers |
 | BadDNS Run Timeout | 1800 | Overall hard cap on the baddns subprocess in seconds. Orphan containers are reaped via `docker kill <container_name>` on timeout |
@@ -1524,7 +1520,6 @@ Active scanner for **web cache poisoning** and **web cache deception**. It finds
 | Per-Request Timeout | `10` | - | Native confirmation per-request timeout in seconds |
 | Verify SSL | `true` | - | Verify TLS certificates during native confirmation. Disable for self-signed/untrusted certs |
 | Cache-Buster Param | `rdmncb` | - | The isolation cache-buster query-param name minted fresh for every test |
-| Docker Image | `redamon-wcvs:latest` | - | The locally-built WCVS image to run (`docker compose --profile tools build wcvs`) |
 
 ### Technique toggles
 
@@ -2077,7 +2072,6 @@ ProjectDiscovery's [uncover](https://github.com/projectdiscovery/uncover) querie
 |-----------|---------|-------------|
 | Uncover Enabled | false | Enable/disable multi-engine target expansion |
 | Uncover Max Results | 500 | Maximum results to collect across all engines (1-10,000) |
-| Uncover Docker Image | `projectdiscovery/uncover:latest` | Docker image for the uncover container |
 
 **Key configuration:** Uncover automatically reuses API keys configured for standalone OSINT tools (Shodan, Censys, FOFA, ZoomEye, Netlas, CriminalIP). Additional engines require their own keys configured in **Global Settings > API Keys** under the "Uncover (Multi-Engine Search)" group: Quake, Hunter, PublicWWW, HunterHow, Google Custom Search (key + CX), Onyphe, Driftnet.
 
