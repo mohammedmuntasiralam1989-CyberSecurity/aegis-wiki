@@ -596,6 +596,12 @@ group refuses to start rather than scanning nothing.
   `www.example.com` both hang off `Domain(example.com)`; a deeper scan root that
   is a target is a `Subdomain` marked `is_scan_root`. The run's coverage record
   sits on that Domain, merged across its groups.
+- **Every tool resolves through the same resolver.** The DNS step and the
+  ProjectDiscovery tools it feeds (Naabu, httpx, Katana, tlsx) use the scan
+  container's own resolvers, not ProjectDiscovery's built-in list, which mixes
+  public resolvers in. A name only your resolver knows (an internal or
+  split-horizon zone) therefore resolves the same way at every step instead of
+  dropping out of a tool's run at random.
 - **A DNS outage does not end the batch.** If the DNS resolver stops answering
   during one domain, its remaining lookups are skipped (the log says *Resolver
   appears down*), and the next domain checks the resolver again: *Resolver

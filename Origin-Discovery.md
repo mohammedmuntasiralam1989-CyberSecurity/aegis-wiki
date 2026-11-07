@@ -118,6 +118,8 @@ Historical A records that reveal the pre-CDN origin. These use two **net-new** k
 
 Two clues from [urlscan.io](Project-Settings-Reference#urlscanio-enrichment). urlscan only **proposes** suspects; the filter and the live check below decide. It runs **first**, so the candidate cap never pushes its suspects out.
 
+![The fourth Origin Discovery source switch, urlscan history and file fingerprint, with its description and the urlscan key line](images/origin-discovery-urlscan-source.png)
+
 | Clue | Where it comes from | Cost |
 |------|---------------------|------|
 | **Old addresses** (`origin_source: urlscan_history`, method `ip_history`) | The IPs public urlscan visits recorded for exactly this host, from the visits the URLScan module already downloaded in GROUP 1: newest first, CDN ranges, this scan's CDN flags and the host's current addresses removed, at most 5 per host. Before a site moved behind the CDN, its visits recorded the real server | no search, no request |

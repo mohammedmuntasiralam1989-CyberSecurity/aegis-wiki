@@ -522,11 +522,18 @@ Per-Technology aggregate: CVE count, max CVSS, KEV count, number of BaseURLs / I
 
 #### 6. Subdomain Takeover <sub>(Flag icon)</sub>
 
-Every `Vulnerability{source='takeover_scan'}` with verdict (confirmed / likely / manual_review), provider (github-pages, heroku, aws-s3, fastly, ...), CNAME target, confidence score, evidence snippet, and the tool sources that detected it (subjack, nuclei, baddns). Sorted confirmed -> likely -> manual_review. Empty until Subdomain Takeover Detection has run.
+Every `Vulnerability{source='takeover_scan'}` with verdict (confirmed / likely / manual_review), provider (github-pages, heroku, aws-s3, fastly, ...), CNAME target, confidence score, evidence snippet, and the tool sources that detected it (subjack, nuclei, baddns). Two more kinds of row show the same risk from other modules:
+
+- `Vulnerability{source='urlscan_leak', type='takeover_page_seen'}`: a deleted-service page a public urlscan visit recorded, written only when this scan's DNS or live page confirmed it ([URLScan's Takeover Pages](Project-Settings-Reference#urlscanio-enrichment)).
+- `Vulnerability{source='security_check', type='takeover_error_page'}`: the same page served now, found by the [Page Content](Project-Settings-Reference#security-checks) Security Check.
+
+The **Found by** column says which: *takeover scan*, *urlscan history* or *live check*. A problem-page outcome is placed on the takeover scan's scale (`likely_takeover` -> likely, `possible_takeover` and `dangling_dns` -> manual_review), so the summary counts keep one meaning. Sorted confirmed -> likely -> manual_review. Empty until Subdomain Takeover Detection, URLScan or the Security Checks have found one.
 
 #### 7. Secrets & Credentials <sub>(Key icon)</sub>
 
-Every `:Secret` node whether attached via `BaseURL-[:HAS_SECRET]->` (resource_enum) or `JsReconFinding{js_file}-[:HAS_SECRET]->` (js_recon), plus the Secret Multiscanner, GitHub hunt and agent-recovered credentials. Columns: secret type, key category, redacted sample, entropy, validation status, detection method, source URL, subdomain. A key only JS Recon's TruffleHog engine found reads **TruffleHog (JS Recon)** as its source; a key both of JS Recon's engines found is one row, under JS Recon's own rule ([the TruffleHog engine](JS-Reconnaissance#the-trufflehog-engine)).
+Every `:Secret` node whether attached via `BaseURL-[:HAS_SECRET]->` (resource_enum) or `JsReconFinding{js_file}-[:HAS_SECRET]->` (js_recon), plus the Secret Multiscanner, GitHub hunt and agent-recovered credentials, and the secrets written in URLs that public urlscan scans recorded (`Subdomain-[:HAS_SECRET]->`, `Secret{source='urlscan'}`, source **urlscan history**). A urlscan secret is stored masked, so its row shows a **masked** chip and its length instead of a sample, and its masked URL (`***` for every value) as the source URL.
+
+![Secrets on the urlscan lab: urlscan's secrets, each with a masked chip, its length and its masked URL, source urlscan history](images/red-zone-secrets-urlscan.png) Columns: secret type, key category, redacted sample, entropy, validation status, detection method, source URL, subdomain. A key only JS Recon's TruffleHog engine found reads **TruffleHog (JS Recon)** as its source; a key both of JS Recon's engines found is one row, under JS Recon's own rule ([the TruffleHog engine](JS-Reconnaissance#the-trufflehog-engine)).
 
 The **Validation** chip says what the check learned, in words:
 
@@ -557,7 +564,9 @@ Every `Endpoint{is_graphql=true}` with its graphql-scan flags (introspection, gr
 
 #### 10. Web Initial-Access <sub>(LockKeyhole icon)</sub>
 
-Per-BaseURL view of auth / admin endpoints (`/login`, `/admin/*`, category = auth / admin / login), with a present/missing grid for six security headers (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy), linked web-layer vulnerabilities (`login_no_https`, `basic_auth_no_tls`, `session_no_secure`, `session_no_httponly`, `cache_control_missing`, `csp_unsafe_inline`, `insecure_form_action`, `no_rate_limiting`), and an A-to-F grade. Empty until http_probe + resource_enum + security_checks have run.
+Per-BaseURL view of auth / admin endpoints (`/login`, `/admin/*`, category = auth / admin / login), with a present/missing grid for six security headers (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy), linked web-layer vulnerabilities (`login_no_https`, `basic_auth_no_tls`, `session_no_secure`, `session_no_httponly`, `cache_control_missing`, `csp_unsafe_inline`, `insecure_form_action`, `no_rate_limiting`, and the open doors `open_console` and `unfinished_installer` from the Page Content checks), and an A-to-F grade. A console open without login or an install page anyone can complete grades the base URL **F** whatever its headers. Empty until http_probe + resource_enum + security_checks have run.
+
+![Web Init-Access on the urlscan lab: each base URL with its auth endpoints, security-header grid, vulnerability tags and grade, the install and Jupyter hosts listed first](images/red-zone-web-init-access-open-doors.png)
 
 #### 11. Parameter Matrix <sub>(Bug icon)</sub>
 
@@ -565,7 +574,7 @@ Every `:Parameter{is_injectable=true}` or any Parameter reached by a Nuclei DAST
 
 #### 12. Shared Infrastructure <sub>(Network icon)</sub>
 
-Three cluster kinds unified into one table: Certificate SAN overlap (same cert serves multiple hostnames), ASN grouping (multiple IPs under the same autonomous system), origin-IP sharing (multiple subdomains on the same IP). Surfaces cross-tenant attack pivots and scope-creep during external engagements. Empty until http_probe has collected Certificate nodes and port_scan has enriched IP ASN.
+Three cluster kinds unified into one table: Certificate SAN overlap (same cert serves multiple hostnames), ASN grouping (the subdomains that resolve **now** to IPs of the same autonomous system, and those IPs), origin-IP sharing (multiple subdomains on the same IP). Only current DNS counts: an address seen in history (a public urlscan visit, passive DNS) or an origin candidate is never listed as one the target's names point to. Surfaces cross-tenant attack pivots and scope-creep during external engagements. Empty until http_probe has collected Certificate nodes and port_scan has enriched IP ASN.
 
 #### 13. DNS & Email Posture <sub>(Mail icon)</sub>
 
@@ -599,7 +608,7 @@ For *malicious or vulnerable packages* (MAL- verdicts, CVE/GHSA advisories, Guar
 
 #### 16. Historic DNS Drift <sub>(History icon)</sub>
 
-Per-Domain temporal view combining OTX passive-DNS history (`HISTORICALLY_RESOLVED_TO` edges with `first_seen`, `last_seen`, `record_type`), `:ExternalDomain` sightings from redirect chains (sources, `times_seen`, `countries_seen`, `redirect_from_urls`), and dangling `:Subdomain` nodes (`has_dns_records=false` or `status='no_http'`). Derives ASN drift and country drift by diffing historic vs current resolutions. Empty until OSINT enrichment and domain_recon have both run.
+Per-Domain temporal view combining address history (`HISTORICALLY_RESOLVED_TO` edges with `first_seen`, `last_seen`: the Domain's from OTX passive DNS, with `record_type`, and its Subdomains' from the addresses public urlscan visits recorded, shown as *urlscan history* with the host and dates in the Historic IPs tooltip), current IPs from current DNS only (a urlscan address never counts as one), `:ExternalDomain` sightings from redirect chains (sources, `times_seen`, `countries_seen`, `redirect_from_urls`), and dangling `:Subdomain` nodes (`has_dns_records=false` or `status='no_http'`). Derives ASN drift and country drift by diffing historic vs current resolutions. Empty until OSINT enrichment and domain_recon have both run.
 
 #### 17. AI / LLM Attack Surface <sub>(Bot icon)</sub>
 

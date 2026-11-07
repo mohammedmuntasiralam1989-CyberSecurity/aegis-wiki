@@ -228,7 +228,7 @@ Controls how ports are discovered on target hosts.
 
 ### How it works
 
-Naabu is a Go-based stateless port scanner from ProjectDiscovery, run inside a Docker container (`projectdiscovery/naabu:latest`). Unlike masscan, it accepts hostnames directly and does its own DNS resolution before scanning, which means it can probe both `example.com:443` and `198.51.100.42:443` from the same target file.
+Naabu is a Go-based stateless port scanner from ProjectDiscovery, run inside a Docker container (`projectdiscovery/naabu:latest`). Unlike masscan, it accepts hostnames directly and does its own DNS resolution before scanning, which means it can probe both `example.com:443` and `198.51.100.42:443` from the same target file. It resolves through the scan container's own resolvers (`-r`, the ones the DNS step used), not ProjectDiscovery's built-in list, which mixes public resolvers in: an internal or split-horizon name would otherwise resolve on some lookups and fail on others. httpx, Katana and tlsx do the same; with no resolver to read they keep their default.
 
 The module starts by checking that the Docker daemon is reachable (`is_docker_installed`, `is_docker_running`) and pulling the configured image if missing. `extract_targets_from_recon` then walks the in-progress graph and pulls every IP, Subdomain, and apex Domain into a target file — three sets, written one entry per line.
 
@@ -246,7 +246,7 @@ The module starts by checking that the Docker daemon is reachable (`is_docker_in
 
 **Passive Mode**: when on, naabu is bypassed entirely and the module instead queries `https://internetdb.shodan.io/{ip}` for each IP — Shodan's free, key-less InternetDB endpoint that returns the ports it has cataloged for that IP. Zero packets are sent to the target. Useful for stealth scans, pre-engagement reconnaissance, and any case where you want a port snapshot without burning rate-limit budget on the target's network.
 
-`parse_naabu_output` ingests the JSON-line output and emits `(host, ip, port, service)` tuples. The service guess comes from naabu's IANA service-name table baked into the binary — these are advisory and get refined by httpx's tech detection in the next phase.
+`parse_naabu_output` ingests the JSON-line output and emits `(host, ip, port, service)` tuples. The service guess comes from naabu's IANA service-name table baked into the binary — these are advisory and get refined by httpx's tech detection in the next phase. Naabu reports each open port **once per IP**, so every host name that resolves to that IP gets the port: virtual hosts or names behind one CDN edge each get their Port and Service nodes, and httpx, Nuclei and the Security Checks probe every one of them, not only the name naabu happened to report.
 
 **File ownership fix**: naabu runs as root inside the container, so the output files it writes are owned by root on the host. `fix_file_ownership` chowns them back to the calling user before the parser reads them — without this you'd hit permission errors on subsequent reads.
 
@@ -1871,6 +1871,8 @@ It does NOT fire for:
 
 **Page Content:**
 
+![The Page Content group of the Security Checks tab: eight switches, on by default, that read what httpx and tlsx already collected](images/security-checks-page-content.png)
+
 | Check | Default | Description |
 |-------|---------|-------------|
 | Open Consoles Without Login | true | Live consoles that show their content without asking to log in: Jupyter, Jenkins, Ray, Spark, Flink, Airflow, Mongo Express, phpMyAdmin, Selenium, Prometheus and others (`open_console`) |
@@ -1991,6 +1993,8 @@ After Puredns, the survivor list is passed to a **parallel DNS resolution pass**
 
 Passive OSINT enrichment using URLScan.io historical scan data. Runs in the recon pipeline after domain discovery and before port scanning. Located in the **Discovery & OSINT** tab.
 
+![The URLScan.io Enrichment section: limits, Outbound Redirects, and the Leak Detection, Exposed Files and Problem Pages sub-sections](images/urlscan-settings-section.png)
+
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | URLScan Enabled | true | Master toggle for URLScan.io enrichment |
@@ -2010,7 +2014,7 @@ Passive OSINT enrichment using URLScan.io historical scan data. Runs in the reco
 
 **API Key:** Optional. Configure in Global Settings → API Keys. **Without a key urlscan returns only the last 30 days of visits, 100 per search, without urlscan's verdicts**, and RedAmon reads at most 1,000 visits per domain. A key reaches older visits (how far depends on your urlscan plan) and pages of up to 10,000.
 
-**Graph nodes — consumes:** Domain, BaseURL | **produces:** Domain, Subdomain, ExternalDomain, IP, Endpoint, Parameter. URL paths from historical scans are parsed into Endpoint and Parameter nodes (only when a matching BaseURL already exists from httpx). External domains encountered in scans are tracked as ExternalDomain nodes for situational awareness.
+**Graph nodes — consumes:** Domain, BaseURL | **produces:** Subdomain, ExternalDomain, IP (as history), Endpoint, Parameter, Vulnerability (`source: 'urlscan_leak'`), Secret (`source: 'urlscan'`), and urlscan properties on BaseURL. URL paths from historical scans become Endpoint and Parameter nodes (masked, names only) on the BaseURLs this scan found, whichever module found them. External domains encountered in scans are tracked as ExternalDomain nodes for situational awareness, never scanned.
 
 **GAU deduplication:** When URLScan enrichment runs successfully, the `urlscan` provider is automatically removed from GAU's data sources to avoid redundant API calls.
 
@@ -2018,14 +2022,23 @@ Passive OSINT enrichment using URLScan.io historical scan data. Runs in the reco
 
 The module hits `urlscan.io/api/v1/search/` with the query `page.domain:<root>` (it matches the root and every subdomain, with or without a key) and **pages** with `search_after` until a page comes back empty, the match count is reached or `Max Results` is reached: 100 visits per search without a key, up to 10,000 with one, a 60-second timeout per request. urlscan's `has_more` is not read: it is true only above 10,000 matches. Each search takes one unit of the scan's search budget. The recon JSON's `urlscan.coverage` block records what was read (`visits_read`, `total`, `truncated` and why, `oldest_seen`, `searches_used`, `search_date_limit_days`); a run cut short by a rate limit, a refused page or the spent budget records a coverage gap and keeps the earlier urlscan findings. For each historical scan record returned, four data extraction passes run on the JSON envelope:
 
-1. **Subdomain harvesting** — every `task.url` and `page.url` is parsed; anything ending in `.<apex>` becomes a `Subdomain` candidate. Anything *not* ending in `.<apex>` becomes an `ExternalDomain` (third-party assets the target loaded — useful for supply-chain mapping).
-2. **IP enrichment** — `page.ip` and `task.ip` are extracted and merged with existing IP nodes; new IPs trigger downstream port-scan eligibility.
-3. **Endpoint reconstruction** — the URL path + query string is split into a relative endpoint and individual parameters. **These are only attached when a matching BaseURL already exists in the graph** (i.e. httpx already confirmed the host serves HTTP) — otherwise they're held aside to avoid orphan endpoints. Each parameter gets its own `Parameter` node deduplicated against future Arjun/Katana findings.
-4. **Metadata pulls** — ASN, country, server header, technology fingerprints from `page.server` and the Wappalyzer rollup are merged into existing nodes. Screenshot URLs (`screenshot` field) are stored on the BaseURL for later display in the Insights dashboard.
+1. **Subdomain harvesting** — every `task.url` and `page.url` is parsed; a name under the scan root becomes a `Subdomain` with `source: 'urlscan'` and `status: 'unverified'` until DNS resolves it. A recent one (see *Scan names seen in the last (days)*) joins the scan: it is resolved with the other hosts, port-scanned, probed and crawled. Anything outside the target becomes an `ExternalDomain` (third-party assets the target loaded, useful for supply-chain mapping), recorded and never scanned. A page outside the scan scope, or of a host the Rules of Engagement exclude, writes nothing.
+2. **Address history** — `page.ip` is stored as **history, not as current DNS**: `(Subdomain)-[:HISTORICALLY_RESOLVED_TO {source: 'urlscan', first_seen, last_seen}]->(IP)`, the earliest and latest visit dates. A visit can be years old and the address may belong to someone else now, so it is never port-scanned, probed or counted as an address the host resolves to (the [Red Zone](Red-Zone#16-historic-dns-drift-history-icon)'s DNS Drift shows it as *urlscan history*). Private, reserved and out-of-scope addresses write no IP node. Origin Discovery reads this history as its [old-addresses clue](Origin-Discovery).
+3. **Endpoint reconstruction** — each URL path becomes a relative Endpoint with its Parameters, **masked**: `full_url` keeps every value as `***` and a path token as `{token}`, and a Parameter keeps its name, inferred type and category, never a value. They are written after resource enumeration, on the BaseURLs this scan found (httpx, the crawlers, uncover), so they also exist when httpx is off; and urlscan's addresses join resource enumeration on the bases live in this scan, so they get the same `Endpoint.category` and `Parameter.type` as a crawler's. A URL that carried a leaked link, a secret, a state-changing value or a web-shell trace is written **quarantined** and is never a request target (see *Links containing tokens or passwords* above).
+4. **Metadata pulls** — the newest visit of each BaseURL gives its title, Server header, certificate issuer and validity, and screenshot URL (`urlscan_title`, `urlscan_server`, `urlscan_tls_*`, `urlscan_screenshot_url`); a quarantined visit gives none of them. Leak Detection, Exposed Files and Problem Pages then read these same visits (no extra search) for the findings described in the table above.
 
 **Key rotation** is supported transparently: if multiple URLScan keys are set in Global Settings, requests round-robin across them automatically — useful for large target sets that would otherwise hit per-key quotas mid-scan.
 
-**Why URLScan is run before port scanning**: the IPs and subdomains it surfaces feed into the port-scan target list, expanding coverage to assets that passive DNS/CT logs missed but that someone (the public, a researcher, an automated scan) once submitted to URLScan. This is especially valuable for catching CDN-fronted hosts and short-lived staging environments.
+**Why URLScan is run before port scanning**: the recent host names it surfaces join the port-scan target list once DNS resolves them, expanding coverage to assets that passive DNS/CT logs missed but that someone (the public, a researcher, an automated scan) once submitted to URLScan. This is especially valuable for catching short-lived staging environments. The addresses it saw do not: they are history, and the port scan reaches a host only through its current DNS.
+
+### Data stored by earlier releases (the one-off backfill)
+
+Releases before masking stored urlscan URLs and parameter values in clear, linked visit addresses as if they were current DNS, and kept every past recon JSON file downloadable. `./redamon.sh update` runs `tooling/scripts/urlscan_backfill.py` **once** (markers make it a no-op afterwards) in the recon image:
+
+- in the graph, per project: urlscan `Endpoint.full_url` masked; every `Parameter.sample_value` removed; an Endpoint only urlscan wrote whose URL the quarantine holds deleted (the next scan writes it masked and quarantined), one another tool also wrote flagged `quarantined`; an old `RESOLVES_TO` edge with neither `record_type` nor `source` stamped `source: 'legacy_unknown'`, so it no longer counts as current DNS; an urlscan IP no relationship holds any more deleted; and any leaked link an older scan wrote into a **finding** (the old "No Rate Limiting on Login" check requested reset and login links and kept them in the finding's URL and description) masked wherever it appears;
+- in every recon JSON file of the output folder: the same masking, written in place with no backup copy (a backup would keep the tokens).
+
+It logs counts, never a value. Run it by hand as a dry run first (no `--apply`); `--project <id>` limits it to one project and writes no marker, so the deployment-wide run still happens. A failure never fails the update: it says so and can be run again.
 
 
 

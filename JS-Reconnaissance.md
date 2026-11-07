@@ -320,6 +320,7 @@ JS Recon collects files from two sources:
 
 **Filtering rules:**
 - A JS file is one whose name ends in `.js`, `.mjs`, `.jsx`, `.ts` or `.tsx`, also with a cache-busting suffix (`app.js__v_3fa2`, `bundle.mjs~1`, `main.js-1a2b`; the query string is ignored), but not `app.js.map` or `app.js.gz`. An extensionless name under `/js/` or `/javascript/`, or a URL HTTP probing saw answer with a JavaScript `Content-Type`, counts too
+- Downloads from the target (the scripts, their source maps and the map probes, and the endpoint checks) do not verify the target's TLS certificate, as httpx and the crawlers do not: a self-signed or internal certificate does not hide a host's scripts. The key validators, which call a provider's API, do verify
 - At download, an HTML page is never analyzed: a single-page app answers a missing `.js` with its HTML shell and a 200. A JavaScript or ECMAScript `Content-Type` is accepted on any URL; otherwise the name must say JS (S3 and CDNs serve bundles as `application/octet-stream`)
 - Skipped: `node_modules/`, CDN libraries, jQuery/Bootstrap minified files
 - Optional: framework chunks (`.chunk.js`, `.bundle.js`), archived URLs from GAU/Wayback
