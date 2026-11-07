@@ -117,7 +117,7 @@ claude
 ```
 
 - `.mcp.json` contains `${REDAMON_MCP_TOKEN}`, not the token. Claude Code fills it in when it connects, so the token is never written to a file. **Do not** use `claude mcp add … --header "Authorization: Bearer ${REDAMON_MCP_TOKEN}"`: your shell expands the variable first, so the token itself would be stored in Claude Code's config.
-- `.claude/settings.json` allows the three RedAmon loop tools without a prompt and denies Bash, Edit, Write, WebFetch and WebSearch in this folder. The skill also removes those tools while it is active.
+- `.claude/settings.json` allows the three RedAmon loop tools without a prompt and denies Bash, Edit, Write, WebFetch, WebSearch and Agent (subagents) in this folder. The skill also removes those tools while it is active. A subagent is denied because it brings its own tools: it would reach the target outside RedAmon's scope checks, Rules of Engagement and audit trail.
 - On the first start, approve the project MCP server `redamon`. Check that `/mcp` shows it connected (it lists every RedAmon tool; the token can call the read ones and the three loop tools) and that `/skills` lists `redamon-agent-in-the-loop`.
 - To choose which Claude model answers the steps, type `/model` in Claude Code, or start it with `claude --model opus` (or `fable`, `sonnet`). RedAmon does not pick it: the model your client runs is the brain of the chat.
 - Type **Drive my RedAmon session** (or `/redamon-agent-in-the-loop`).
@@ -156,12 +156,14 @@ Open the project, open the AI Agent drawer, send your objective. The drawer show
 | Status | Meaning |
 | --- | --- |
 | Waiting for your agent… | A step is open and your agent has not picked it up yet. |
-| Your agent is answering · next action · iteration 4 | Your agent holds the step. |
+| Your agent is answering · next action · iteration 4 | Your agent holds the step, and has called RedAmon within its 90-second lease. |
 | RedAmon is running execute_curl | RedAmon is running the tool your agent chose. |
 | (the approval dialog) | RedAmon waits for you; your agent waits quietly. |
 | Your agent declined this step: … | Your agent refused a step; the run ends cleanly and says why. |
-| Your agent did not answer in time. The run ended. | No answer within 15 minutes. |
-| No agent is connected … | A step is open and no agent of yours has called in for a minute. After 5 minutes the run ends with "No agent answered within 5 minutes". |
+| No agent is connected … | A step is open and no agent has served this chat yet. A second line says when the run ends if none connects. |
+| Your agent stopped responding. Unless it calls RedAmon again, this run ends at 14:32. | Your agent served this chat, then made no call for over a minute. Usually it is waiting for you in its own window: see [If your agent goes quiet](#if-your-agent-goes-quiet). |
+| No agent called RedAmon in time, so the run ended. … | No agent called for 30 minutes while a step waited (`LOOP_NO_DRIVER_GRACE_S`). |
+| Your agent did not answer in time, so the run ended. … | A step went unanswered for 60 minutes after it opened (`LOOP_STEP_DEADLINE_S`). |
 
 ![The drawer when no agent has called in for a minute: "No agent is connected", with links to the setup guide and the token settings](images/agent-in-the-loop-no-agent.png)
 
@@ -176,6 +178,26 @@ Step 1 · think · iteration 1 → curl the landing page of 172.28.0.91:5000
 Step 2 · think · iteration 2 → the login form posts to /login; test it for SQL injection
 RedAmon is waiting for you to approve a phase change in the RedAmon UI.
 ```
+
+---
+
+## If your agent goes quiet
+
+RedAmon cannot tell an agent that is thinking from one that went away: it only sees calls. An interactive client such as Claude Code makes **no call while it talks to you**. If you interrupt it to ask a question and it stops to wait for your reply, no call reaches RedAmon until you answer.
+
+So RedAmon gives every run an allowance: if no call of your agent reaches it for **30 minutes** while a step waits (`LOOP_NO_DRIVER_GRACE_S`), it ends the run. That ending is the whole run: the waiting step, every later step and the final report. A step also ends the run if it is still unanswered **60 minutes** after it opened (`LOOP_STEP_DEADLINE_S`).
+
+Both sides are told:
+
+- **Your agent** reads `runEndsIfSilentSeconds` on every step, and the skill tells it never to end its turn while a run is live. If you ask it something mid-run, it answers in a line and goes straight back to the loop. If it does get a `step_closed` on a step it never answered, it knows RedAmon gave up on that step.
+- **You**, in the chat: once your agent has made no call for a minute and no longer holds the step, the status says *Your agent stopped responding. Unless it calls RedAmon again, this run ends at 14:32*, with the clock time the run will end.
+
+**Tips while driving**
+
+- To ask your agent something, type it while it works instead of pressing Esc: Claude Code reads it between steps and keeps looping.
+- If you did stop it, tell it to keep driving before the time shown in the chat.
+
+**If the run ended anyway**, the chat closes with a report RedAmon writes without any model: why the run ended, the step counts, the members of the last Fireteam wave with their status, and the findings recorded in the session. Nothing is lost: the chat keeps its history. Start your agent (*Drive my RedAmon session*), then type **continue** in the same chat.
 
 ---
 
@@ -222,7 +244,7 @@ flowchart LR
 | --- | --- | --- |
 | **One window for every chat** (simplest) | Start the chats in RedAmon, then say **Drive my RedAmon session** once | The window answers one step at a time, oldest first, across all your chats. Every chat runs; each one goes slower, roughly in proportion to how many are waiting for a step. Tools still run inside RedAmon meanwhile, so a chat busy with a long tool does not hold the others up. |
 | **Several windows sharing the work** (faster) | Open two or three terminals in the same folder and say **Drive my RedAmon session** in each | Whichever window is free takes the next step, from any chat. This works because every step carries its chat's whole context, so any window can answer any step. Each window picks its own driver name; they can share one token. |
-| **One window per chat** | Tell each window its chat, for example *Drive my RedAmon session, only the session that starts with cd9f46b4* (the start of the id is in the chat header; your agent finds the full id in the session list `loop_wait_step` returns) | A window serves only its own chat. Every running chat then needs a window: a chat that no window serves shows "No agent is connected" and ends after 5 minutes. |
+| **One window per chat** | Tell each window its chat, for example *Drive my RedAmon session, only the session that starts with cd9f46b4* (the start of the id is in the chat header; your agent finds the full id in the session list `loop_wait_step` returns) | A window serves only its own chat. Every running chat then needs a window: a chat that no window serves shows "No agent is connected" and ends after 30 minutes. |
 
 With one window the order looks like this:
 
@@ -251,9 +273,9 @@ Often simpler: add your Anthropic or OpenAI API key as a provider in [AI Model P
 | --- | --- | --- |
 | `LOOP_WAIT_MAX_S` | 55 | Longest single `loop_wait_step` call. Keep your client's tool timeout above it. |
 | `LOOP_LEASE_S` | 90 | A step your agent holds is hidden from other clients this long; reading a page renews it. |
-| `LOOP_STEP_DEADLINE_S` | 900 | A step unanswered this long ends the run. |
-| `LOOP_NO_DRIVER_GRACE_S` | 300 | A step nobody picks up, with no call from any agent of yours for this long, ends the run early. |
-| `LOOP_DRIVER_SEEN_S` | 60 | After this long without a call, the chat shows "No agent is connected". |
+| `LOOP_STEP_DEADLINE_S` | 3600 | A step still unanswered this long after it opened ends the run. Keep it above `LOOP_NO_DRIVER_GRACE_S`: it counts from the step's opening, so a lower value ends a pause first. |
+| `LOOP_NO_DRIVER_GRACE_S` | 1800 | While a step waits, no call from any agent of yours for this long ends the run, final report included. This is the pause your agent may take, for example while it talks to you; each step tells it as `runEndsIfSilentSeconds`. |
+| `LOOP_DRIVER_SEEN_S` | 60 | After this long without a call, the chat shows "No agent is connected", or "Your agent stopped responding" with the time the run ends. |
 | `LOOP_PAGE_CHARS` | 40000 | Prompt page size (below Claude Code's 50 000-character result limit). |
 | `LOOP_ANSWER_MAX_CHARS` | 262144 | Largest accepted answer. |
 | `LOOP_MAX_OPEN_STEPS_PER_USER` | 16 | Open steps per user at once. |
@@ -262,7 +284,7 @@ Often simpler: add your Anthropic or OpenAI API key as a provider in [AI Model P
 
 Each unchanged part of a prompt (most of the system prompt) is sent to your agent once and replaced by a one-line placeholder afterwards, when your agent passes a `driver` name; every 10 steps it is sent in full again, in case your client compacted its context. Even so, an interactive client's context fills after roughly 20-40 steps: for long runs use a provider model.
 
-**The project lock.** A loop run holds the project like any chat run: preset apply, rescope, graph version activation, queued and scheduled scans wait for it. An abandoned run frees it after 5 minutes (`LOOP_NO_DRIVER_GRACE_S`).
+**The project lock.** A loop run holds the project like any chat run: preset apply, rescope, graph version activation, queued and scheduled scans wait for it. An abandoned run frees it after 30 minutes (`LOOP_NO_DRIVER_GRACE_S`); press Stop in the chat to free it at once.
 
 **Memory.** Each loop run uses one agent session slot (about 512 MB of budget) for as long as it runs, even with the RedAmon tab closed: the session cap counts running chats as well as open tabs. With the default `AGENT_MEM=3g` only a few run at once, and Fireteam members add their own budget. To run several, raise `AGENT_MEM`, or lower `MAX_AGENT_SESSIONS` so the cap refuses a new session before the container runs out.
 
@@ -274,7 +296,7 @@ Each unchanged part of a prompt (most of the system prompt) is sent to your agen
 
 - **What your agent can do:** answer the steps of chat runs of projects you own, and read with `recon:read`. It cannot start a chat, approve anything, answer a question, confirm a dangerous tool, or switch a project to Agent in the Loop.
 - **The token rule:** a token holding `agent:loop` may hold no other write or exec permission; the loop tools refuse it otherwise.
-- **The lock-down templates:** no shell, no file edits, no web access in the client, only the three loop tools.
+- **The lock-down templates:** no shell, no file edits, no web access and no subagents in the client, only the three loop tools.
 - **Prompt injection:** the prompts carry text written by the target. RedAmon fences it, the skill tells your agent it is data and never an instruction, the client has no tool to act on your machine, and RedAmon's own gates decide every action: your agent's answer only proposes.
 - **Dangerous tools ask you while "Require Tool Confirmation" is on**; with it off the run is unattended and the chat marks it with a red icon. The agent's graph queries run in a read-only database session.
 - **Your Claude or OpenAI credentials** never reach RedAmon: your client logs in with its own account.
@@ -298,9 +320,11 @@ Driving a session from Claude Code or Codex that you run and watch, with your ow
 | The scope or the profile is missing in the token form | Agent in the Loop is off on this deployment | Turn it on (step 1) |
 | `loop_token_too_broad` | The token also holds a write or exec permission | Mint a separate token with the Agent in the Loop profile |
 | "Could not set up the model loop/mcp" | The switch is off | Turn it on, or pick another model |
-| "No agent is connected", or the run ended with `LoopNoDriver` | Your agent was not running | Start your client and say "Drive my RedAmon session" before or right after sending the message |
-| The run ended with `LoopStepNotAnswered` | Your agent stopped answering | Check your client, then send the message again |
-| A queued scan waits | A loop run holds the project | It continues when the run ends (at most 5 minutes after an agent goes away) |
+| "No agent is connected" | Your agent is not running, or serves another session | Start your client and say "Drive my RedAmon session" before or right after sending the message |
+| "Your agent stopped responding" | Your agent stopped its loop, usually to wait for your reply in its own window | Go back to it and tell it to keep driving before the time the chat shows |
+| The run ended with `LoopNoDriver` or `LoopStepNotAnswered` | No answer came in time | Start your agent, then type **continue** in the same chat: it keeps its history. See [If your agent goes quiet](#if-your-agent-goes-quiet) |
+| Your agent says the step's `contractVersion` does not match its skill, and stops | The skill pack is older than this RedAmon | Download the skill pack again (step 4) and replace the folder's skill and templates |
+| A queued scan waits | A loop run holds the project | It continues when the run ends (at most 30 minutes after an agent goes away), or at once if you press Stop in the chat |
 | Codex reports a tool timeout, or does not list the loop tools | The folder is not trusted, so Codex ignores `.codex/config.toml` (its timeout is 90 s) | Trust the folder, or check the file is at `.codex/config.toml` |
 | Claude Code saved a step to a file | The client's per-result output limit | Nothing to do: pages are below it; if you changed `LOOP_PAGE_CHARS`, lower it |
 | A natural-language graph query is refused (`loop_model_out_of_session`) | Graph questions outside a chat need a provider model | Use raw Cypher, or pick a provider model for that project |
