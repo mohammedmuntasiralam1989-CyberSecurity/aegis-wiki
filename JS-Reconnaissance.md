@@ -682,7 +682,7 @@ RETURN s.secret_type, s.validation_status, s.source_url, s.line_number, s.altern
 
 ## Security Measures
 
-- **Secret redaction** -- plaintext secret values are never stored; only redacted form (first 6 + last 4 characters) persists in output and graph
+- **Secret values** -- the full key is kept (`secret_value`; for a key pair such as AWS, the other half in `paired_secret`; the code around it unmasked in `raw_context`) and shown in the tables as its last four characters with a button that copies the whole value. The `context` that reviewers and models read stays masked, and the agent's graph queries never return the display-only fields
 - **Rate limiting** -- per-service 1 req/sec rate limit during secret validation
 - **File size limits** -- 10 MB per JS file download, 10 MB per manual upload
 - **Project isolation** -- uploaded files stored in `/data/js-recon-uploads/{projectId}/`
