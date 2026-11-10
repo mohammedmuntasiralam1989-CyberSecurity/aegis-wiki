@@ -548,6 +548,10 @@ Findings reuse the shared **`Vulnerability`** node (no new label) with `source="
 cache_{user_id}_{project_id}_{technique}_{baseurl}_{path}_{vector}   (sanitised)
 ```
 
+Every part of the id is the same on every run that finds the same problem, which is what keeps a mute, a verdict or a fix item attached to the finding. A native deception finding is keyed on the **page** that leaked (`https://shop.example/account`) and on the URL shape that leaked it, stored as `cache_param` (`static-suffix:/.css` or `static-suffix:;.js`). The plant URL, which carries a random per-run marker (`…/account/rdmn1a2b3c.css`), is the reproduction in `poc_link` and `curl_verify`, and the finding hangs off the page's Endpoint.
+
+> **Upgrading:** deception findings written by earlier releases were keyed on the plant URL, so each run created a new one. Run `tooling/scripts/cache_deception_rekey.py --all` (a dry run), then `--apply` with the agent, webapp and recon orchestrator stopped, before the first scan on the new release. It moves each old finding to its stable id along with its mute, Priority Board layers and references. Run it again after importing or restoring an older graph.
+
 **Persisted properties:** `source`, `vulnerability_type`, `name`, `description`, `severity`, `cvss_score`, `confidence`, `confidence_tier`, `cache_header`, `cache_param`, `cache_vector_type`, `cache_impact`, `cache_technique`, `cache_buster`, `cache_signals[]`, `source_engine` (`wcvs` | `hypothesis`), `cross_vantage`, `evidence` (JSON), plus hoisted `poc_link` / `curl_verify`. A schema-contract guard logs a warning if the scanner ever emits a field the mixin doesn't map (a data-loss tripwire).
 
 **Example Cypher** (what the AI agent can run):

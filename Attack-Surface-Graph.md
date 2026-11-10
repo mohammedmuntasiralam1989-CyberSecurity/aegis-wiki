@@ -74,7 +74,7 @@ Represent detected software and security posture:
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **Technology** | name, version, categories, confidence, detected_by, known_cve_count | Framework, library, or server. `category` values starting with `ai-` (`ai-runtime`, `ai-vector-db`, `ai-framework`, `ai-proxy`, `ai-frontend`, `ai-sdk-client`) flag AI-surface technologies; `detected_by` values starting with `httpx-ai-` or `*-ai-port` identify the AI signal channel -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
+| **Technology** | name, version, categories, confidence, detected_by, known_cve_count | Framework, library, or server. `detected_by` is a comma-joined list of every tool that detected it (`httpx,wappalyzer,gvm`), with `gvm` always last; a later detection adds to the list rather than replacing it. `category` values starting with `ai-` (`ai-runtime`, `ai-vector-db`, `ai-framework`, `ai-proxy`, `ai-frontend`, `ai-sdk-client`) flag AI-surface technologies; `detected_by` values starting with `httpx-ai-` or `*-ai-port` identify the AI signal channel -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
 | **Header** | name, value, is_security_header | HTTP response header |
 | **Certificate** | subject_cn, issuer, not_after, san, tls_version | TLS certificate details |
 | **DNSRecord** | type (A/AAAA/MX/NS/TXT/SOA), value, ttl | DNS record |

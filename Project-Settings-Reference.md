@@ -547,6 +547,8 @@ The crucial filter is what comes next: every returned URL is parsed and **only U
 
 For each surviving URL, ParamSpider replaces every parameter value with the string `FUZZ` (or whatever placeholder is configured). So `https://example.com/api/users?id=42&debug=true` becomes `https://example.com/api/users?id=FUZZ&debug=FUZZ`. This makes the output drop-in compatible with downstream fuzzers — Nuclei DAST, FFuf, sqlmap, ffuf wordlists, etc. all consume FUZZ-templated URLs natively.
 
+The archive answers for every host under the domain, so a URL is kept only when its host is one this scan targets and the RoE does not exclude, the same rule GAU's URLs pass. The rest are counted as out of scope and never reach the graph, Nuclei or its DAST list.
+
 The **Workers** setting controls how many domains are queried concurrently. Each worker is a separate request to web.archive.org's CDX API — increasing this past ~10 hits the archive's per-IP rate limits, which return slow/empty responses rather than HTTP 429.
 
 **Why this is so effective in practice**: developers tend to **rotate parameters less than they rotate URLs**. A debug parameter (`?debug=1`, `?test=true`, `?admin=1`) added once during development frequently survives across years of refactoring even when the URL it was on gets renamed. ParamSpider catches these "ghost params" by mining the historical record.
@@ -1138,7 +1140,7 @@ GraphQL is fundamentally different from REST: a single endpoint accepts a query 
 
 | Source | Signal |
 |--------|--------|
-| **User-specified** | Custom Endpoints field in the project form — explicit operator input, highest priority |
+| **User-specified** | Custom Endpoints field in the project form — explicit operator input, highest priority. An entry on a host outside the project's scope is refused with no request and no credential sent |
 | **HTTP probe** | Endpoints with `application/graphql` Content-Type or GraphQL indicators in httpx response bodies |
 | **Resource enum** | Endpoints from Katana/Hakrawler/FFuf/GAU whose path contains `graphql`/`gql`/`query` (POST only — GET on these paths usually means a query string with the GraphQL document) — plus endpoints with `query`, `mutation`, `variables`, or `operationName` parameters |
 | **JS Recon** | Findings of type `graphql` or `graphql_introspection` extracted from JS analysis |
@@ -1179,8 +1181,8 @@ The reason for pinning to `1.14`: v1.15+ added an `-e` flag for excluding tests,
 | Introspection Depth Limit | 10 | Recursion depth for the TypeRef fragment in the full introspection query (clamped 1-20). Higher values extract more info on deeply-wrapped types (`NON_NULL → LIST → NON_NULL → NAMED`). Lower values avoid server-side query rejection on limit-aware GraphQL engines |
 | Retry Count | 3 | HTTP retry attempts on transient failures (clamped 0-10). Targets `429`, `500`, `502`, `503`, `504` and connection-level errors |
 | Retry Backoff | 2.0 | Base backoff factor in seconds between retries (clamped 0-10). Uses exponential backoff via urllib3 `Retry(backoff_factor=)` |
-| Verify SSL | true | Verify TLS certificates on all GraphQL probes. Disable to test endpoints with self-signed or untrusted certificates |
-| Custom Endpoints | — | Comma-separated GraphQL endpoint URLs to test explicitly, in addition to auto-discovered ones (e.g. `https://api.example.com/graphql,https://app.example.com/v1/query`) |
+| Verify SSL | true | Verify TLS certificates on all GraphQL probes. Disable to test endpoints with self-signed or untrusted certificates. With it on, a host whose certificate is refused gets no GraphQL check and keeps its earlier GraphQL findings; the host is not marked unreachable for the other modules |
+| Custom Endpoints | — | Comma-separated GraphQL endpoint URLs to test explicitly, in addition to auto-discovered ones (e.g. `https://api.example.com/graphql,https://app.example.com/v1/query`). Only entries on a host in the project's scope are tested |
 
 **Endpoint Discovery:**
 
@@ -1188,7 +1190,7 @@ The module auto-discovers GraphQL endpoints from five sources, deduplicated and 
 
 | Source | How It Discovers |
 |--------|-----------------|
-| **User-specified** | Values in the *Custom Endpoints* setting |
+| **User-specified** | Values in the *Custom Endpoints* setting that are on a host in the project's scope (its scope groups, or its target IPs and CIDRs). An entry outside it is refused with no request, logged once per run and noted as a `roe_excluded` coverage gap; in a Domain batch, an entry on another group's host is tested in that group's run |
 | **HTTP probe** | Endpoints with `application/graphql` Content-Type or GraphQL indicators in response |
 | **Resource enum** | Katana/Hakrawler/FFuf/GAU endpoints whose path contains `graphql`, `gql`, or `query` (POST only) — plus endpoints with `query`, `mutation`, `variables`, or `operationName` parameters |
 | **JS Recon** | Findings of type `graphql` or `graphql_introspection` extracted from JavaScript analysis |
@@ -1781,7 +1783,7 @@ It does NOT fire for:
 - **SPF Missing** — no `v=spf1 ...` TXT record
 - **DMARC Missing** — no `v=DMARC1` record at `_dmarc.<domain>`
 - **DNSSEC Missing** — no DS/DNSKEY records
-- **Zone Transfer** — attempts AXFR against the apex's nameservers; if the transfer succeeds, the entire zone is publicly disclosed (high-severity, classic misconfig)
+- **Zone Transfer** — resolves each of the apex's nameservers to its addresses and sends a real AXFR request to each address, one at a time; if a transfer succeeds, the entire zone is publicly disclosed (high-severity, classic misconfig). The nameservers can belong to a third party (a DNS host). A nameserver name or address the RoE excludes is never asked, and stealth mode switches the check off
 
 **Exposed Services** — uses the existing port-scan output to check for common misconfigured services:
 - **Admin Port Exposed** — port 22 (SSH), 23 (Telnet), 3389 (RDP), 5985/5986 (WinRM), 8089 (Splunk), &hellip; reachable from the public internet
@@ -1789,6 +1791,8 @@ It does NOT fire for:
 - **Redis No Auth** — opens a TCP connection to Redis port and sends `INFO\r\n` — if the response includes `redis_version:` (rather than `NOAUTH`), Redis is unauthenticated
 - **Kubernetes API Exposed** — checks 6443 (kube-apiserver) and 10250 (kubelet) for unauthenticated `/healthz` and `/api` responses
 - **SMTP Open Relay** — connects to port 25 and runs the classic relay test (`MAIL FROM: <off-domain>` → `RCPT TO: <off-domain>` — if the server accepts both, it's an open relay)
+
+**Finding, clean, or no verdict.** The DNS checks, the zone transfer, Redis No Auth and SMTP Open Relay each end in one of three outcomes. A finding and a clean answer are both verdicts: NXDOMAIN and an empty answer are answers, a refused transfer is clean, and a refused connection is a closed port. A resolver timeout or SERVFAIL, a reset, an empty reply or an SMTP 4xx is **no verdict**: the check says nothing about that host, so a finding an earlier scan reported there is kept rather than pruned, and the Domain's coverage gaps record why (`source: security_check`, `module: security_checks`, naming the check and the host). The end-of-run prune deletes a stale finding of these checks only on the hosts (the org for DNS, the IP for Redis and SMTP) the check reached a verdict on this run. A check that is switched off records nothing, and its old findings are pruned like any other. An org whose DNS checks ran in none of the run's groups (no live URL, an RoE refusal) keeps its DNS findings, and only those.
 
 **Application** — `Insecure Form Action` looks for forms with `action="http://..."` (not just login forms). `No Rate Limiting` opens a tight loop of 100 requests against a representative endpoint over ~10 seconds and checks whether any 429 / Retry-After response was returned — absence of throttling is a finding.
 

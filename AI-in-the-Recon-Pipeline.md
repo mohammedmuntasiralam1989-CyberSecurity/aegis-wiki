@@ -160,6 +160,13 @@ LLM whether the page is a real third-party unclaimed page or a WAF block, so a
 gated subdomain doesn't become a false takeover. Falls back to "not a WAF block"
 (keeps the candidate for review).
 
+The page it judges comes from a single request to the candidate (HTTPS, falling
+back to HTTP), and that request never follows a redirect: the candidate may be a host
+someone else controls, so its `Location` must not choose where the scan connects
+next. A 3xx is judged as it is, with its `Location` header passed to the model as
+data. A response with an empty body, a bare 3xx included, gets the fallback
+without an LLM call.
+
 ---
 
 ## Turning it on

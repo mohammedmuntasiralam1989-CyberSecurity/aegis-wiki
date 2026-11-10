@@ -95,7 +95,9 @@ The same key is used by every scanner that writes certificates (httpx, tlsx, Cen
 
 #### Recognising a CDN
 
-The certificate issuer often names the CDN outright. RedAmon matches the issuer against a table of known CDN certificate authorities and, on a match, marks the IP as a CDN edge with `cdn_source: tls_certificate`.
+The certificate issuer often names the CDN outright. RedAmon matches the issuer against a table of known CDN certificate authorities and, on a match, marks the IP as a CDN edge: the IP node gets `is_cdn`, `cdn_name` and `cdn_source: tlsx`.
+
+A Cloudflare **Origin CA** issuer ("CloudFlare Origin SSL Certificate Authority", its ECC twin, or "CloudFlare Origin CA") is the exception, and it is never tagged. Cloudflare signs that certificate for the origin server to present to its edge, and the edge never serves it to the public, so it marks an origin rather than an edge. Tagging it would hide the origin from origin discovery and suppress its direct-IP findings.
 
 This fills a real gap: the port scanner only attributes a CDN when its own fingerprinting recognises one, and the HTTP-based check needs an HTTP response, so neither works on a non-HTTP TLS port. The certificate only ever fills a **blank** value, never overriding the port scanner's own attribution. JARM is deliberately not used here: a JARM-to-CDN table is only as good as the hashes in it, and there is no verified source to build one from.
 
@@ -334,7 +336,7 @@ The grab itself is one phase, but the certificate it captures is read in many pl
 | **Virtual host / SNI enumeration** | SAN names become SNI candidates, so a shared frontend can be asked for each certificate it holds. |
 | **Subdomain takeover scoring** | A certificate naming the host is evidence the provider is serving the real customer; its absence raises the takeover score. |
 | **TLS hygiene checks** | Six checks derive findings from certificate data already in memory, at zero extra network cost. They read tlsx's certificates when present and the HTTP probe's 443 certificates otherwise. |
-| **CDN attribution** | The issuer is matched against known CDN certificate authorities to classify the IP. |
+| **CDN attribution** | The issuer is matched against known CDN certificate authorities to classify the IP. A Cloudflare Origin CA issuer marks an origin and is never tagged. |
 | **Service enrichment** | The negotiated version, cipher and a service hint are added to the existing Service node as advisory properties. |
 
 **Consuming the data, after the scan**

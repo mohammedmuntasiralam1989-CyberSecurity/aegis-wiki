@@ -125,6 +125,8 @@ Import a previously exported project:
 
 > **An imported RoE is checked like an upload.** Each superseded document is held to the upload limits and its hashes are recomputed from its bytes. Every stored parse, the current document's and each superseded one's, is re-checked against this install's settings registry, so a bundle cannot plant a setting that a document may not set. The person who superseded each document belonged to the exporting install, so the import records you instead.
 
+> **Imported findings are pruned like any others.** Their timestamps are restored as real dates, so the first scan of the imported project removes a finding it no longer reports, or marks it stale when someone muted or judged it, as it would for a finding it wrote itself.
+
 > **Note:** On import, a new project ID is generated. The imported project will not conflict with existing projects even if the original still exists.
 
 ---

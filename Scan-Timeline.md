@@ -132,7 +132,7 @@ Open it from **Manage versions…** in the switcher, or the **Manage** entry poi
 Under the hood, activation is safe and atomic:
 
 1. It **freezes the outgoing current version from the live graph first** (not from old stored bytes, because partial recon may have edited the graph since). If this freeze fails, the whole activation aborts and nothing is deleted (fail-closed).
-2. It clears the live recon graph (keeping agent session nodes) and restores the target snapshot.
+2. It clears the live recon graph (keeping agent session nodes) and restores the target snapshot. Its timestamps come back as real dates, so the next scan prunes a restored finding it no longer reports, or marks it stale when you muted or judged it, like any other.
 3. It moves the "current" pointer in a single database transaction. The newly-active version sheds its stored snapshot bytes, because from now on it renders straight from the live graph.
 4. It invalidates the graph cache so every panel reflects the swap.
 
@@ -284,7 +284,7 @@ The **Run history** table records every scan that touched this project, whatever
 | Column | Meaning |
 |--------|---------|
 | **Type** | The scan type: `Full recon`, `Partial recon`, `GVM`, `GitHub hunt`, `Secret Multiscanner`, `Supply chain`, `Supply chain (repo)` or `AI attack surface`. |
-| **Trigger** | `manual` or `scheduled`. |
+| **Trigger** | `manual`, or `scheduled` for a schedule's run and for any run the [Scan queue](#scan-queue) started. |
 | **Mode** | `new`, `overwrite`, or `—` (only full recon versions the graph). |
 | **Status** | The outcome (see below). |
 | **Version** | The version the run produced (`v{seq}`) or `—`. |

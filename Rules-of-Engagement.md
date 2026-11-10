@@ -69,19 +69,21 @@ Applied as `min(tool_rate, roeGlobalMaxRps)` to every rate field at scan start, 
 
 Filtered in three places: expanded IPs, discovered subdomains, and the target domain itself, which is refused outright if it appears here.
 
+An entry is a host or IP, a CIDR (`10.0.0.0/24`), a domain, which also excludes its subdomains, or `*.domain`, which excludes its subdomains only. A scheme, port or path is ignored, because an exclusion is per host: `admin.example.com/login` and `https://admin.example.com/login` both exclude all of `admin.example.com`. An entry that would exclude nothing, such as `10.0.0.0/33` or `0.5`, is refused with a reason when it is written through MCP, a preset or a parsed RoE document.
+
 ### Scanning time window
 
 | Parameter | Default | Description |
 |---|---|---|
 | `roeTimeWindowEnabled` | false | Restrict scanning to agreed days and hours |
-| `roeTimeWindowTimezone` | UTC | The IANA timezone the times are read in |
+| `roeTimeWindowTimezone` | UTC | The IANA timezone the times are read in. An unknown name refuses the scan rather than being read as UTC |
 | `roeTimeWindowDays` | Mon–Fri | Days of the week, lower-case English names |
 | `roeTimeWindowStartTime` | 09:00 | HH:MM |
-| `roeTimeWindowEndTime` | 18:00 | HH:MM. An end before the start reads as a window crossing midnight |
+| `roeTimeWindowEndTime` | 18:00 | HH:MM. The end minute is inside the window: with 18:00, a scan can start until 18:00:59. An end before the start reads as a window crossing midnight (22:00–06:00) |
 
 The one limit that **refuses** a scan rather than slowing it: outside the window the orchestrator returns HTTP 403 and the scan does not start. A nightly job scheduled outside the window will not run.
 
-The scan container checks the window again before it touches anything, in domain and IP projects alike, so a scan whose container started late (images still downloading when the window closed) stops without scanning.
+The scan container checks the window again before it touches anything, in domain and IP projects alike, by the same rules as the orchestrator, so a scan whose container started late (images still downloading when the window closed) stops without scanning.
 
 **Resume is checked too.** A scan paused inside the window cannot be resumed after it closes: the resume gets the same 403 as a start, and the scan stays paused until the window opens again (or you stop it). Pause freezes the scan's tool containers as well, so a paused scan sends nothing.
 
@@ -337,6 +339,13 @@ The panel distinguishes four states, and the difference between two of them is
 the point: **a failed fetch is not the same as "no record"**. An internal
 engagement legitimately has none. A third-party engagement with none **cannot
 start**, and the panel says so rather than leaving a blank.
+
+The same holds for a third-party engagement with no rate ceiling
+(`roeGlobalMaxRps` 0). Every start that reaches the target applies the rule and
+refuses with HTTP 422 and the same message: a full scan, whether started by
+hand, over MCP or by a schedule; every run the queue dispatches; and a manual
+start of a partial recon, GVM, the AI Gauntlet, the supply-chain scan, GitHub
+Hunt or TruffleHog.
 
 When a project is deleted, its authorization records are copied to a retention
 table first. The relation is `Restrict` rather than `Cascade` precisely so that

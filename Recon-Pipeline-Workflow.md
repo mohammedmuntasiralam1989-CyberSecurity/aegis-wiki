@@ -461,7 +461,7 @@ Both controls are bound to the same form field, so flipping either updates the o
 | FFuf: AI for Extensions | FFuf (resource enumeration) | Per-target, cached by tech fingerprint | The static `ffufExtensions` list |
 | Nuclei: AI for Tag Selection | Nuclei (vulnerability scan) | Per-scan, aggregated tech fingerprint | The static `nucleiTags` include list |
 | WAF AI Classifier | Security Checks (`check_waf_bypass`, `_has_cdn_markers`) | Per-response, cached by response fingerprint | Augments the static header-token list |
-| Nuclei: AI Response Filter | Nuclei (`is_false_positive`) | Per-finding, cached by response fingerprint | Augments the static WAF/rate-limit keyword list |
+| Nuclei: AI Response Filter | Nuclei (`is_false_positive`) | Per-finding, cached by response fingerprint | Augments the static WAF block keyword list, for injection findings |
 | Takeover AI Classifier | Subdomain Takeover (`_apply_ai_waf_disambiguation`) | Per-finding, cached by response fingerprint | Disambiguates static fingerprint matches from WAF block pages |
 
 Every hook except the Nuclei response filter can run on a second engine, **[TypeSafe Jev](TypeSafe-Jev)**, a typed decision model, instead of the LLM. The Jev path takes the same request body on a `/jev/*` endpoint and returns the same shape, so the cache, validation and fallback below are unchanged.

@@ -44,7 +44,7 @@ Before testing, the scanner builds a candidate list of GraphQL endpoints from si
 
 | Source | Extraction Logic |
 |--------|-----------------|
-| **User-specified** | Comma-separated URLs from the `GRAPHQL_ENDPOINTS` setting, kept as given |
+| **User-specified** | Comma-separated URLs from the `GRAPHQL_ENDPOINTS` setting. Each must be on a host in the project's scope (its scope groups, or its target IPs and CIDRs): an entry outside it is refused with no request and no credential sent, logged once per run and noted as a `roe_excluded` coverage gap. In a Domain batch, an entry on another group's host is tested in that group's run |
 | **HTTP probe** | Live URLs whose response `Content-Type` names GraphQL |
 | **Resource enumeration** | Endpoints the crawlers found (Katana, Hakrawler, FFuf, GAU, Kiterunner, any method) whose path contains `graphql`, `gql` or `query`, and any endpoint that takes `query`, `mutation`, `variables` or `operationName` as a parameter (that endpoint, not its site root) |
 | **JS Reconnaissance** | GraphQL endpoints JS Recon found in the bundles; a relative path is joined to the site that served the script |
@@ -153,7 +153,7 @@ A `graphql_cop_ran = true` flag is also set after the container exits, regardles
 
 ## Authentication
 
-The scanner attaches auth headers to every request (native introspection + graphql-cop). Five auth types are supported, all configured via three settings:
+The scanner attaches auth headers to every request (native introspection + graphql-cop), so it tests only endpoints in the project's scope: a typed `GRAPHQL_ENDPOINTS` entry on any other host is refused before a request is sent. Five auth types are supported, all configured via three settings:
 
 | Setting | Values |
 |---------|--------|
@@ -189,8 +189,8 @@ All auth values are **masked** in logs — long values show `xxxx...yyyy`, short
 | `GRAPHQL_DEPTH_LIMIT` | `10` | 1-20 | TypeRef fragment recursion depth |
 | `GRAPHQL_RETRY_COUNT` | `3` | 0-10 | Retry attempts for 429/5xx and network errors |
 | `GRAPHQL_RETRY_BACKOFF` | `2.0` | 0-10 | urllib3 `backoff_factor` (exponential) |
-| `GRAPHQL_VERIFY_SSL` | `true` | — | Verify TLS certificates |
-| `GRAPHQL_ENDPOINTS` | `""` | — | Comma-separated custom endpoint URLs |
+| `GRAPHQL_VERIFY_SSL` | `true` | — | Verify TLS certificates. On a host whose certificate is refused (self-signed, expired, mismatched), GraphQL checks nothing and keeps its earlier findings there, noting a `graphql_scan` coverage gap "TLS certificate refused". The host is not marked unreachable, so other modules still scan it |
+| `GRAPHQL_ENDPOINTS` | `""` | — | Comma-separated custom endpoint URLs. Only entries on a host in the project's scope are tested; the rest are refused with no request |
 
 ### Authentication
 
