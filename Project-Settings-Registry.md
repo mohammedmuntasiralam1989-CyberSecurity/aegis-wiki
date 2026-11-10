@@ -440,12 +440,12 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
 | `graphqlCopDebug` | true / false | `false` | settable | -d flag: adds X-GraphQL-Cop-Test header per request |
-| `graphqlCopEnabled` | true / false | `false` | settable | Whether GraphQL Cop runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `graphqlCopEnabled` | true / false | `false` | settable | Whether GraphQL Cop runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. Off in stealth mode: its image cannot leave out a single test, so its four denial-of-service probes would run whatever their own switches say. In stealth mode this is forced to `false`. |
 | `graphqlCopForceScan` | true / false | `false` | settable | -f flag: scan even if endpoint doesn't look GraphQL-like |
-| `graphqlCopTestAliasOverloading` | true / false | `true` | settable | HIGH DoS, 101-alias rate-limit bypass (default true, disabled in stealth) In stealth mode this is forced to `false`. |
-| `graphqlCopTestBatchQuery` | true / false | `true` | settable | HIGH DoS, array-based batch queries (default true, disabled in stealth) In stealth mode this is forced to `false`. |
-| `graphqlCopTestCircularIntrospection` | true / false | `true` | settable | HIGH DoS, deep nested introspection (default true, disabled in stealth) In stealth mode this is forced to `false`. |
-| `graphqlCopTestDirectiveOverloading` | true / false | `true` | settable | HIGH DoS (default true, disabled in stealth) In stealth mode this is forced to `false`. |
+| `graphqlCopTestAliasOverloading` | true / false | `true` | settable | HIGH DoS, 101-alias rate-limit bypass (default true). Off skips GraphQL Cop entirely: its image cannot leave out a single test. In stealth mode this is forced to `false`. |
+| `graphqlCopTestBatchQuery` | true / false | `true` | settable | HIGH DoS, array-based batch queries (default true). Off skips GraphQL Cop entirely: its image cannot leave out a single test. In stealth mode this is forced to `false`. |
+| `graphqlCopTestCircularIntrospection` | true / false | `true` | settable | HIGH DoS, deep nested introspection (default true). Off skips GraphQL Cop entirely: its image cannot leave out a single test. In stealth mode this is forced to `false`. |
+| `graphqlCopTestDirectiveOverloading` | true / false | `true` | settable | HIGH DoS (default true). Off skips GraphQL Cop entirely: its image cannot leave out a single test. In stealth mode this is forced to `false`. |
 | `graphqlCopTestFieldSuggestions` | true / false | `true` | settable | LOW info-leak check (default true) |
 | `graphqlCopTestGetMethod` | true / false | `true` | settable | MEDIUM CSRF, GET-method queries allowed (default true) |
 | `graphqlCopTestGetMutation` | true / false | `true` | settable | MEDIUM CSRF, GET-based mutations (default true) |
@@ -469,7 +469,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `graphqlDepthLimit` | 1–50 depth | `10` | settable | Max introspection query nesting depth (default 10) |
 | `graphqlEndpoints` | `free_text` | (empty) | settable | Comma-separated custom GraphQL endpoints (empty = auto-discover) A Rules of Engagement document may never set this. |
 | `graphqlIntrospectionTest` | true / false | `true` | settable | Probe __schema to detect exposed introspection (default true) In stealth mode this is forced to `true`. |
-| `graphqlRateLimit` | 0–100 rps | `10` | settable | Requests per second graphql sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
+| `graphqlRateLimit` | 0–100 rps | `10` | settable | Requests per second graphql sends. ZERO MEANS UNLIMITED, so 0 is the most aggressive value available and not the safest. Under an engagement ceiling a 0 here, or a value above the ceiling, is rewritten to the ceiling at scan start rather than refused. **0 means UNLIMITED here, so it is the fastest value and not the safest.** Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
 | `graphqlRetryBackoff` | 0–60 ratio | `2` | settable | Exponential backoff base seconds between retries (default 2.0) |
 | `graphqlRetryCount` | 0–10 count | `3` | settable | How many times graphql retries a failed request before giving up on it. |
 | `graphqlSecurityEnabled` | true / false | `false` | settable | Whether graphql runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `true`. |
