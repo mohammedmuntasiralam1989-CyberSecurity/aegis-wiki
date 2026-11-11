@@ -156,7 +156,7 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 | Tool | Consumes | Produces | Enriches |
 |------|----------|----------|----------|
 | Subdomain Discovery | Domain | Subdomain, IP, DNSRecord, ExternalDomain | Domain |
-| URLScan | Domain | Subdomain, ExternalDomain, Endpoint, Parameter, Vulnerability (`urlscan_leak`), Secret (`urlscan`, masked) | Domain, IP (`HISTORICALLY_RESOLVED_TO`), BaseURL |
+| URLScan | Domain | Subdomain, ExternalDomain, Endpoint, Parameter, Vulnerability (`urlscan_leak`), Secret (`urlscan`: keyed by an HMAC, value and full link kept for display) | Domain, IP (`HISTORICALLY_RESOLVED_TO`), BaseURL |
 | Uncover | Domain | IP, Subdomain, Port, Endpoint | -- |
 
 ### OSINT Stage
@@ -195,8 +195,8 @@ IP Attribution creates no node: it writes each existing IP's ownership tag (shar
 | Hakrawler | BaseURL | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
 | jsluice | BaseURL, Endpoint | Endpoint, Parameter, BaseURL, Secret, ExternalDomain | -- |
 | FFuf | BaseURL, Endpoint | Endpoint, BaseURL, ExternalDomain | -- |
-| GAU | Domain, Subdomain | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
-| ParamSpider | Domain, Subdomain | Endpoint, Parameter, BaseURL, ExternalDomain | -- |
+| GAU | Domain, Subdomain | Endpoint, Parameter, BaseURL, ExternalDomain, Vulnerability and Secret (`url_archive`: the leaked links and secrets of the URLs the quarantine holds) | -- |
+| ParamSpider | Domain, Subdomain | Endpoint, Parameter, BaseURL, ExternalDomain, Vulnerability and Secret (`url_archive`) | -- |
 | Kiterunner | BaseURL | Endpoint, BaseURL | -- |
 | OpenAPI | BaseURL | Endpoint, BaseURL, Parameter | -- |
 | Arjun | BaseURL, Endpoint | Parameter | -- |

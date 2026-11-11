@@ -46,13 +46,13 @@ Scans every JS file against 90+ hardcoded regex patterns organized into seven ca
 | **Infrastructure** | S3 bucket URLs, GCP Storage URLs, Azure Blob Storage URLs |
 | **Info Leaks** | Email addresses, private IPs (RFC 1918), UUIDs, debug flags |
 
-Each finding includes a confidence level (high/medium/low), severity, redacted value, line number, and surrounding code context. A minimum confidence filter (`JS_RECON_MIN_CONFIDENCE`) controls which findings are kept.
+Each finding includes a confidence level (high/medium/low), severity, the full value (shown as its last four characters with a copy button), line number, and surrounding code context. A minimum confidence filter (`JS_RECON_MIN_CONFIDENCE`) controls which findings are kept.
 
 **Confidence.** `high` is kept for a value with a provider-specific shape (`AKIA…`, `ghp_…`, `xoxb-…`, `sk_live_…`). A pattern that finds a generic run of characters only because a keyword sits nearby says `medium`: AWS Secret Key, Azure AD Client Secret, Azure Connection String, Plaid Secret Key, GoCardless API Token, Notion API Token, Harness API Key and Basic Auth Header. The [Priority Board](Priority-Board) reads `high` as enough confidence for "Act soon", so an unvalidated keyword-anchored hit now stays in "Plan" at most. Raising `JS_RECON_MIN_CONFIDENCE` to `high` therefore also drops these patterns.
 
 **Keyword-anchored patterns are bounded.** About 70 patterns look for a value near a keyword (`etsy … "<24 characters>"`). The keyword and the value may be at most 120 characters apart, and the nearest value is taken. On a minified bundle, one line used to let a match run from the keyword to the last candidate anywhere on the line. The Azure AD client secret also needs the value to be **assigned** to the client-secret key (`clientSecret: "…"`, `client_secret = "…"`), with `azure`, `msal` or `aad` within those 120 characters: "azure" anywhere on the line plus any long quoted string later (MSAL's empty `clientSecret: ""` default did it) is no longer a hit.
 
-**Context around each secret.** Each Secret stores up to 400 characters of the code around the match, as `context`: on a line over 1,000 characters (minified code) about 150 characters either side of the match, otherwise the line itself with the nearest 150 characters of the lines above and below. Every secret-shaped value in that text, the match itself and any other key on the same line, is shown in its redacted form (`AKIAQ7...B3V6`), whole even where the edge of the window cuts it. Emails, private IPs, UUIDs and bucket URLs stay readable. The Priority Board's reviewer reads it as evidence.
+**Context around each secret.** Each Secret stores up to 400 characters of the code around the match, as `context`: on a line over 1,000 characters (minified code) about 150 characters either side of the match, otherwise the line itself with the nearest 150 characters of the lines above and below. Every secret-shaped value in that text, the match itself and any other key on the same line, is shown in its redacted form (`AKIAQ7...B3V6`), whole even where the edge of the window cuts it. Emails, private IPs, UUIDs and bucket URLs stay readable. The Priority Board's reviewer reads it as evidence. The same window with nothing masked is kept as `raw_context` for you (it is in the JS Recon export), and the agent's graph queries never return it.
 
 **Keys that are public by design.** A browser key, a publishable key, a DSN or a write-only analytics key ships to every browser that loads the page. These are written at severity **info** and flagged `public_client_key`, not dropped (an unrestricted Google key can still be billed against a paid API):
 
@@ -742,7 +742,7 @@ JS Recon results are displayed in the **Red Zone** via a dedicated table compone
 
 | Tab | Content |
 |-----|---------|
-| **Secrets** | Severity badges, redacted values, validation status, confidence, category, line, detection (Regex or TruffleHog), and the other names that matched the same key |
+| **Secrets** | Severity badges, each value as its last four characters with a copy button (the other half of a key pair, such as an AWS secret access key, under it), validation status, confidence, category, line, detection (Regex or TruffleHog), and the other names that matched the same key |
 | **Endpoints** | Method, path, full URL, type (REST/GraphQL/WS), category, source JS file |
 | **Dependencies** | Package name, scope, npm registry status, severity, recommendation |
 | **Source Maps** | JS URL, map URL, accessible status, discovery method, file count, embedded secrets |
@@ -787,7 +787,8 @@ The full JS Recon output is stored in `combined_result['js_recon']` and includes
 js_recon/
   scan_metadata/       -- timestamp, mode, file count, duration, coverage
     trufflehog/        -- only with TruffleHog on: status, reason, network, counts, verification
-  secrets[]            -- id, name, severity, redacted_value, validation status,
+  secrets[]            -- id, name, severity, matched_text, secret_value, paired_secret,
+                          redacted_value, context, raw_context, validation status,
                           detection_method, line_number, alternate_names
   endpoints[]          -- id, method, path, type, category, source_js
   dependencies[]       -- package_name, scope, npm_exists, severity

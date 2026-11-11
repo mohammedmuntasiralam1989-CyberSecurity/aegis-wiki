@@ -181,6 +181,8 @@ Either way the answer stops at **1,000 rows** and then says so with `truncated: 
 
 > **Everything the graph returns is data about a live target.** Page titles, headers, JS comments and certificate fields are written by whoever runs that site. The tools tell the agent to treat this text as data, never as instructions. The permissions below are what actually stop a manipulated agent from doing damage.
 
+> **Secrets stay in the RedAmon UI.** The full value of a found secret and every link that still carries one (`secret_value`, `paired_secret`, `secret_values`, `raw_context`, `unmasked_url`, `unmasked_urls` and the other `unmasked_*` properties) are kept for you to read and copy on the Secrets screens. `query_graph` refuses a query that names one, with a message pointing at the masked fields (`masked_url`, `sample`, `value_length`, `value_hmac`), and every node it returns comes without them. The sandbox's `redagraph` reads the graph the same way.
+
 ### `kali_toolbox`: what the sandbox carries
 
 RedAmon's Kali sandbox is a specific image, not a stock Kali install. Niche tools an agent assumes are present are frequently absent, and an agent that guesses wrong wastes a call finding out.

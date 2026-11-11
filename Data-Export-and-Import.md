@@ -47,6 +47,8 @@ All three buttons honour the current search/filter state — only visible/filter
 | **Red Zone** sub-tables (Kill-Chain, Blast Radius, Secrets, Web Init Access, Net Init Access, Param Matrix, GraphQL, DNS Email, DNS Drift, Threat Intel, JS Dep Signals, Shared Infra, Subdomain Takeover, Web Cache Poisoning, Route Exposure) | `redzone-<slug>-<ts>.xlsx` | `redzone-<slug>-<ts>.json` | `redzone-<slug>-<ts>.md` |
 | **Red Zone** multi-sheet tables (AI Surface, AI Risk, Supply-Chain SCA), exports the ACTIVE sheet only | `<table>-<sheet>-<ts>.xlsx` | `<table>-<sheet>-<ts>.json` | `<table>-<sheet>-<ts>.md` |
 
+> **Secrets are exported whole.** The screens show a secret as its last four characters, but the Secrets, JS Recon and Route Exposure exports, the Node Inspector and All Nodes exports, the recon JSON and a project export carry the full values and the full links. Handle these files like the credentials they hold. The PDF report prints only the last four characters.
+
 `<ts>` is `YYYY-MM-DD-HH-MM-SS` (UTC). For **Node Inspector**, `<nodetype>` is the lower-cased, dash-normalised type slug (e.g. `domain`, `chain-step`).
 
 > **Node Inspector exports** are scoped to the currently selected node type AND honor the user's column-visibility preferences — only visible columns are written, in display order (Name, then dynamic property columns alphabetically, then In/Out if visible). The JSON variant additionally includes a header object: `{ nodeType, generatedAt, columns, rows }`. The Markdown variant uses `# <NodeType> — Node Inspector Export` as the title.
