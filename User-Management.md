@@ -184,7 +184,7 @@ If the update took a tool away from people who need it before you can review, se
 - **Passwords** need at least 12 characters when they are set or changed (on the Users page, by their owner, by `create-admin` / `reset-password`, or by the server deploy's `ADMIN_PASSWORD`). Existing shorter passwords keep working until they are changed.
 - Acting as, resetting, demoting or deleting another admin asks for your own password, and the last admin with a password cannot be demoted or deleted.
 - Other accounts' settings, model providers, skills and MCP servers are shown masked and are no longer changed by an admin, except for passwordless managed accounts.
-- Changing where a stored secret is sent (an LLM provider's base URL, the GitHub Enterprise host, the chisel server URL, an MCP server's URL) asks you to type that secret again.
+- Changing where a stored secret is sent (an LLM provider's base URL, the GitHub Enterprise host, the chisel server URL, an MCP server's URL) asks you to type that secret again and to confirm with your password.
 - Only admins add, test or load **stdio** MCP Tool Plugins; a member's saved stdio servers are kept but not run (see [MCP Tool Plugins](MCP-Tool-Plugins#who-can-run-what)).
 
 `./redamon.sh update --preview` prints what the update would change for your accounts (who keeps which grant, the tunnel rows, members' stdio servers) without applying it; a plain `./redamon.sh update` prints the same report and, when something changes and it runs in a terminal, asks before it restarts anything.

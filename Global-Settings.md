@@ -6,7 +6,7 @@
 
 Global Settings is the personal configuration page for the current user. Settings configured here apply **across all projects**. It is accessible from the **gear icon** in the top navigation bar (far right).
 
-Only you change your Global Settings. An admin acting as you sees them with every secret masked and cannot save them (a passwordless managed account excepted; see [User Management](User-Management#admin)). Changing where a stored secret is sent asks you to type that secret again: an LLM provider's base URL or type, the GitHub Enterprise host, the chisel server URL, an MCP Tool Plugin's URL (its token and Extra Headers). A secret you leave masked is never sent to an address it was not typed for.
+Only you change your Global Settings. An admin acting as you sees them with every secret masked and cannot save them (a passwordless managed account excepted; see [User Management](User-Management#admin)). Changing where a stored secret is sent asks you to type that secret again: an LLM provider's base URL or type, the GitHub Enterprise host, the chisel server URL, an MCP Tool Plugin's URL (its token and Extra Headers) or a stdio plugin's command (its `env` values). A secret you leave masked is never sent to an address it was not typed for. Re-pointing a saved provider, MCP Tool Plugin, Enterprise host or chisel server also asks for your own password, since your prompts and tool calls follow it.
 
 <!-- Screenshot: global-settings-topbar.png — The top navigation bar with the gear icon highlighted on the far right -->
 ![Top bar — Global Settings icon](images/global-settings-topbar.png)
@@ -144,7 +144,7 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 
 ### Tunneling
 
-The **ngrok Authtoken**, **Chisel Server URL** and **Chisel Auth** fields, and the tunnel switch, configure the one reverse-shell tunnel of the whole instance (setup: [Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat)). Only admins, and members who kept the **Tunnel settings** legacy grant at the update ([Shared Tools and Legacy Access](User-Management#shared-tools-and-legacy-access)), see and change them. Everyone else sees **Tunnel status** (*On (ngrok)*, *On (chisel)*, *Off*, or *Status unavailable*) with *"The tunnel is managed by an administrator."*; their saves and key imports leave the tunnel fields out. A changed Chisel Server URL needs the Chisel Auth typed again.
+The **ngrok Authtoken**, **Chisel Server URL** and **Chisel Auth** fields, and the tunnel switch, configure the one reverse-shell tunnel of the whole instance (setup: [Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat)). Only admins, and members who kept the **Tunnel settings** legacy grant at the update ([Shared Tools and Legacy Access](User-Management#shared-tools-and-legacy-access)), see and change them. Everyone else sees **Tunnel status** (*On (ngrok)*, *On (chisel)*, *Off*, or *Status unavailable*) with *"The tunnel is managed by an administrator."*; their saves and key imports leave the tunnel fields out. A changed Chisel Server URL needs the Chisel Auth typed again and your password.
 
 #### Secret Multiscanner
 

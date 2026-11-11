@@ -187,7 +187,7 @@ Only admins can use the stdio transport (see [Who can run what](#who-can-run-wha
 - The token is **stored as-is in the DB** alongside your other API keys (`UserSettings.tavilyApiKey`, etc.) — same pattern.
 - After Save, the form re-loads it as `••••••••<last4>` (masked). To rotate, type the new value over the mask.
 - Extra Headers values are masked the same way.
-- **Changing the server's URL asks for the token (and the header values) again**: a masked secret is never sent to a URL it was not typed for. The form puts the message under the field to fill.
+- **Changing the server's URL asks for the token (and the header values) again**, and then for your own password: a masked secret is never sent to a URL it was not typed for, and your tool calls follow the URL. The form puts the message under the field to fill. For a stdio server, a new command, arguments or working directory asks for its `env` values again in the same way.
 
 > **Security note**: never paste tokens into chat or commit them. They live only in your user row in Postgres — same trust boundary as Tavily/Shodan/SerpAPI keys you already store there.
 
@@ -411,7 +411,7 @@ The same prompt-shape works for any source-aware MCP — swap in **GitLab MCP** 
 | **Chat says "Another user's agent run is using a different set of MCP Tool Plugins"** | Another user's run on a different set is live. Send again when it ends. |
 | **Save refused: "stdio servers run inside the agent..."** | You are not an admin: use an HTTP server, or ask an admin to add the stdio one. |
 | **Save refused: "auth.token_env_var ... is not accepted"** | Paste the token itself in the bearer field. |
-| **Save asks for the token again** | You changed the URL of a server with a saved token or Extra Headers: type them again, or clear them. |
+| **Save asks for the token again, then your password** | You re-pointed a saved server (its URL, or a stdio server's command, arguments or working directory): type its secrets again or clear them, then confirm with your password. |
 
 ---
 
@@ -425,7 +425,7 @@ zod (form / API route) and pydantic (agent) enforce identical rules — these wi
 - All four tool fields (`name`, `purpose`, `when_to_use`, `args_format`, `description`) must be non-empty.
 - `auth` (when present) must carry a literal `token`. `token_env_var` is refused (422 `token_env_var_refused`) on every server you add; only RedAmon's own system servers resolve one.
 - `transport: stdio` is refused for a non-admin owner (403 `stdio_admin_only`).
-- A changed `url` with a masked token or header value is refused until they are typed again (400 `secret_reentry_required`).
+- A changed `url` (or stdio `command`, `args`, `cwd`) with a masked secret is refused until it is typed again (400 `secret_reentry_required`); re-pointing a saved server then needs your password (403 `step_up_required`).
 
 Cross-server uniqueness is enforced after individual schemas pass.
 
