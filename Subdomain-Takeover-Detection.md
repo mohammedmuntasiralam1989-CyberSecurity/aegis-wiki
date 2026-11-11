@@ -425,7 +425,7 @@ Subjack and BadDNS resolve each name themselves, and the Nuclei takeover templat
 
 An excluded name is logged as `[-][RoE] takeover: not sent to N target(s) the Rules of Engagement exclude: ...`, and every refusal is recorded as a coverage gap under the source `roe_excluded`. An IP-mode project keeps its own rule: a name goes only when every address it has is one of the scan's targets. With no IP or CIDR entry, the lists are filtered by name only.
 
-In a partial run, a name read from the graph with one excluded and one allowed address is still sent: the graph builder leaves the excluded address out, so the name looks allowed. A typed subdomain is resolved when the run starts and refused like any other name.
+In a partial run, a name read from the graph is checked the same way: the graph builder keeps every address the graph resolved it to, an excluded one included, so a name with one excluded and one allowed address is not sent. A typed subdomain is resolved when the run starts and refused like any other name.
 
 ---
 

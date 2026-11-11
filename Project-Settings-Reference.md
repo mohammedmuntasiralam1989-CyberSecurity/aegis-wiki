@@ -1745,6 +1745,8 @@ These XML files are parsed (`xml.etree.ElementTree`) and converted into JSON dat
 
 Security Checks runs **after every other recon module** so it has the full graph (Subdomains, IPs, BaseURLs, Certificates, DNS records) to query. Each check is a small focused Python function that hits a specific configuration question — no Docker, no external tools, just `requests` + `socket` + `ssl` + `dns.resolver` calls done in parallel via a `ThreadPoolExecutor` sized by `Max Workers`.
 
+In a domain project a check reaches a host only on a web port (:80, :443) that this run's port scan or httpx found live there; a name counts as live on a port that is live on its address. A host with no such evidence is not probed and keeps its earlier security-check findings, and a run whose port and URL data show nothing live at all probes every host on both ports. A host the [Rules of Engagement](Rules-of-Engagement#never-touch-hosts) refuse is never probed, and neither is a name with any excluded address, whose allowed addresses are still checked as bare IPs. In a partial run the graph's open ports and BaseURLs are that evidence, and a subdomain or IP typed into the modal that the graph has no live row for is probed on both ports.
+
 Each category targets a specific class of misconfiguration:
 
 **Network Exposure**: checks whether origin IPs leak past a CDN / WAF (the classic WAF-bypass primitive). `check_direct_ip_http` and `check_direct_ip_https` open raw IP-based connections (`http://198.51.100.42/`), but emit a finding only when the IP exposure is a real risk. Without filtering, every cloud-hosted site's load balancer would generate findings; three layers suppress that noise.

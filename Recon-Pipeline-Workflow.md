@@ -334,6 +334,8 @@ Similarly, when adding custom URLs for resource enumeration tools, you can selec
 
 In a domain project, TLS Grab handshakes each typed IP at that IP. tlsx resolves any name it is given and connects wherever the name points, so the attach name is sent for a typed IP only when that IP is the one address the name resolves to. Every other typed IP is handshaken by address, without a name; when no typed IP gets the name, the log says `Typed IPs are handshaken by address, without SNI: ...`.
 
+In a domain project, Security Checks probe a graph host only on a web port the graph shows live (an open `Port` node or a `BaseURL`), as a full run does with its own port scan and httpx data; a graph host with nothing live is not probed. A subdomain or IP you type that the graph has no live row for is probed on both :80 and :443, and one the graph has a row for follows that row. When the graph holds no open port and no BaseURL at all, every host is probed on both ports. The [Rules of Engagement](Rules-of-Engagement#never-touch-hosts) still apply: a typed address they exclude, or a typed name with any excluded address, is not probed.
+
 #### Nuclei-Specific Options
 
 The Nuclei modal includes three additional toggles that override project settings for the partial run:
