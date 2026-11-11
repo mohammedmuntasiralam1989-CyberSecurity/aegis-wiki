@@ -396,7 +396,7 @@ The classifier runs as its own node in the workflow diagram (right of the URL di
 | **AI Prompt-Injectable Param Flag** | On | Stamps `Parameter.is_ai_prompt_injectable = true` when the parameter name is in the prompt-injection catalogue and the parent Endpoint is AI-classified. |
 | **AI Tool-Arg Path Resolver** | On | Reserved for the future central probe module. No-op today. |
 
-The classifier is also exposed as a **partial recon** entry from the workflow graph. An operator can right-click the Endpoint AI Classifier node, choose Run, and the classifier re-tags every existing Endpoint in the graph without re-running the URL discovery tools.
+The classifier is also exposed as a **partial recon** entry from the workflow graph. An operator can right-click the Endpoint AI Classifier node, choose Run, and the classifier re-tags the existing Endpoints without re-running the URL discovery tools. It reads only the hosts the run covers (its scan roots and groups, minus the hosts the Rules of Engagement exclude) and writes only its AI fields (`ai_interface_type`, `is_ai_rag_ingest`, `Parameter.is_ai_prompt_injectable`): crawl data such as `urls_found`, `source` and a parameter's sample values stay as they were, and its `non-llm` never replaces a type AI Surface Recon's probe found. No new traffic is sent.
 
 ### Path classifier
 
@@ -616,7 +616,7 @@ only if a passive phase already saw an AI signal on it — a classified chat/MCP
 endpoint, an AI header/title/favicon, or an AI/vector-DB port. Surviving
 candidates (minus RoE-excluded hosts) are fanned across a thread pool: **hosts run
 in parallel, workloads run sequentially within a host.** Vector-DB confirmation
-runs after the pool drains. Heavy libraries (`mcp`, `yara`, `prance`, `jq`,
+runs after the pool drains. Heavy libraries (`mcp`, `yara`, `jq`,
 `PyYAML`) are lazy-imported, so a missing dependency degrades one workload, not
 the whole run.
 
@@ -626,7 +626,7 @@ the whole run.
 |---|----------|------------------------------|
 | 1 | **Chat-shape probe** | Confirms an LLM chat endpoint *without a key* — a `401`/`422` with an OpenAI-style `{"error":…}` body proves the protocol. Records dialect, streaming, and p50 latency. |
 | 2 | **MCP handshake + `tools/list` + YARA** | Performs an MCP `initialize`, enumerates the full tool/resource/prompt surface (unauthenticated, where the server allows it), and statically scans every tool description + the server instructions with Cisco MCP YARA rules for **tool-poisoning / prompt-injection**. Hashes the tool set as a rug-pull pin. |
-| 3 | **OpenAPI / manifest / model listing** | Passive GETs of `/openapi.json`, `ai-plugin.json`, `/v1/models`, `/api/tags`, … → tool/vision/streaming support, deployed model ids + family, and a cached spec on disk. |
+| 3 | **OpenAPI / manifest / model listing** | Passive GETs of `/openapi.json`, `ai-plugin.json`, `/v1/models`, `/api/tags`, … → tool/vision/streaming support, deployed model ids + family, and a cached spec on disk. Only in-document `#/...` `$ref`s are inlined; a remote or `file:` `$ref` is kept as text and never fetched, and the flags read the served document. |
 | 4 | **Julius probe pack** | A declarative YAML fingerprint engine (Praetorian Julius, reimplemented) that nails runtimes the others miss (vLLM, Ollama, TGI) by banner/response shape. New service = new YAML, zero code. |
 | 5 | **Vector-DB confirmation reads** | A benign unauthenticated GET to a distinctive endpoint (qdrant `/collections`, weaviate `/v1/meta`, chroma `/api/v2/heartbeat`, milvus `/healthz`). A 200 confirms the DB *and* that its data API is anonymously readable — a real exposure. |
 | 6 / 7 | **Latency baseline + summary glue** | p50 latency baseline (piggybacks on #1) and the cross-workload merge (model-family guess, summary counters). |

@@ -78,9 +78,9 @@ The gap between the two numbers is not a restriction on you: it is row identity,
 | Target IPs / CIDRs | [] | IP addresses and CIDR ranges to scan (IP mode only). Accepts IPv4, IPv6, and CIDR notation up to /24 (256 hosts) |
 | Subdomain List | [] | Specific subdomain prefixes to scan (empty = discover all). Domain mode only |
 | Verify Domain Ownership | false | Require DNS TXT record proof before scanning. Domain mode only |
-| Ownership Token | (auto) | Unique token for TXT record verification |
+| Ownership Token | (generated) | Token for TXT record verification. Left empty, a new project gets its own random token on save; a token you enter is kept. An existing project keeps its stored token, and the form warns while it still holds the old shared placeholder `your-secret-token-here`, which proves nothing |
 | Ownership TXT Prefix | `_redamon-verify` | DNS record name prefix. The record is accepted at `<prefix>.<scan root>` or `<prefix>.<registrable domain>` |
-| Stealth Mode | false | Forces passive-only techniques — disables active scanning, brute force, and GVM |
+| Stealth Mode | false | Forces passive-only techniques — disables active scanning, brute force, and GVM. A partial recon of a tool stealth switches off (Masscan, Hakrawler, ZAP Ajax Spider, FFuf, Kiterunner, OpenAPI, Route Exposure, VHost & SNI, Web Cache Poisoning) is refused (`<tool> is off in stealth mode`); a tool stealth only throttles (Katana, Naabu, httpx, Nuclei, GAU, ParamSpider, GraphQL, ...) runs on the stealth values |
 | Use Bruteforce | true | Enable Knockpy active subdomain bruteforcing. Domain mode only |
 
 ---
@@ -785,7 +785,7 @@ Hakrawler (by hakluke) is a lightweight Go-based crawler run as `jauderho/hakraw
 
 **Crawl Depth** controls link-follow recursion: depth=2 (the default) means hakrawler crawls the start URL, then every URL discovered there, then stops. Higher depths exponentially increase crawl time and rarely find more attack surface than depth 2-3 on typical web apps.
 
-**Include Subdomains toggle**: when on, hakrawler will follow links to subdomains of the apex (e.g. crawling `app.example.com` discovers a link to `api.example.com` and follows it). When off, it stays on the exact host of the start URL. Even when on, the discovered URLs are still scope-filtered before merge — anything outside the project apex set is recorded as ExternalDomain rather than crawled deeper.
+**Include Subdomains toggle**: when on, hakrawler will follow links to subdomains of the apex (e.g. crawling `app.example.com` discovers a link to `api.example.com` and follows it). When off, it stays on the exact host of the start URL. A group that lists its hosts exactly turns it off, in full and partial runs alike (one such group in a partial run turns it off for the whole run, since one flag serves every seed). Even when on, the discovered URLs are still scope-filtered before merge — anything outside the project apex set is recorded as ExternalDomain rather than crawled deeper.
 
 **Skip TLS Verify**: the default is on because targets in scope frequently have self-signed or mis-issued certs (staging hosts, internal CAs). Without this flag, hakrawler would refuse to crawl those targets and you'd silently lose coverage.
 
@@ -804,7 +804,7 @@ Hakrawler (by hakluke) is a lightweight Go-based crawler run as `jauderho/hakraw
 | Threads | 5 | Concurrent crawling threads |
 | Per-URL Timeout | 30 | Timeout per URL in seconds |
 | Max URLs | 500 | Maximum URLs to discover |
-| Include Subdomains | true | Allow crawler to follow links to subdomains. Results are still scope-filtered |
+| Include Subdomains | true | Allow crawler to follow links to subdomains. Results are still scope-filtered. Forced off on a group that lists its hosts exactly |
 | Skip TLS Verify | true | Skip TLS certificate verification |
 | Custom Headers | [] | Custom HTTP headers for requests |
 | Parallelism | 4 | Number of URLs to crawl in parallel Docker containers (1-10) |
@@ -1157,13 +1157,13 @@ The evidence-gating on secondary paths matters because blind-probing every BaseU
 
 **graphql-cop sidecar** (when enabled): runs `dolevf/graphql-cop:1.14` in Docker-in-Docker against each discovered endpoint. graphql-cop is the canonical GraphQL misconfig scanner with 12 tests covering alias overloading (DoS), batch-query DoS, directive overloading, circular query introspection, GraphiQL/Playground IDE exposure, GET-method support (CSRF surface), trace mode (Apollo timing leakage), GET-based mutations (full CSRF), POST url-encoded CSRF, field suggestions, unhandled-error stack traces, and a redundant introspection probe (off by default to dedupe with the native test).
 
-The reason for pinning to `1.14`: v1.15+ added an `-e` flag for excluding tests, but that flag isn't yet on DockerHub. Per-test exclusions are applied **post-execution** in Python by filtering the JSON output — heavier-traffic DoS tests (alias/batch/directive/circular) still hit the target if the master toggle is on, but the findings are filtered out before merge. For genuine stealth, use the master `Enable graphql-cop` toggle.
+The reason for pinning to `1.14`: v1.15+ added an `-e` flag for excluding tests, but that flag isn't yet on DockerHub. Per-test exclusions of non-DoS tests are applied **post-execution** in Python by filtering the JSON output. Since a single test cannot be left out, graphql-cop runs only while all four DoS tests (alias/batch/directive/circular) are on: excluding any of them skips graphql-cop for the run, and its earlier findings are pruned like a switched-off tool's.
 
 **Endpoint capability flags**: beyond emitting Vulnerability nodes for positive findings, graphql-cop sets boolean flags directly on the Endpoint node — `graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, `graphql_field_suggestions_enabled`, `graphql_batching_enabled`, `graphql_cop_ran`. These flags are recorded *even when the test result is negative* (e.g. `graphql_graphiql_exposed: false`), so the AI agent can reason about confirmed-safe vs unprobed.
 
 **RoE filtering**: discovered endpoints are filtered against `ROE_EXCLUDED_HOSTS` (with `*.example.com` wildcards supported) before testing. Out-of-scope endpoints are skipped and counted in the `endpoints_skipped` summary field.
 
-**Stealth mode overrides**: rate limit forced to 2 req/s, concurrency forced to 1 (sequential), per-request timeout extended to 60s, and the four DoS-class graphql-cop tests forced off. The native introspection probe still runs because it's passive (a single read query).
+**Stealth mode overrides**: rate limit forced to 2 req/s, concurrency forced to 1 (sequential), per-request timeout extended to 60s, the four DoS-class graphql-cop tests forced off, and graphql-cop switched off. The native introspection probe still runs because it's passive (a single read query).
 
 
 
@@ -1231,7 +1231,7 @@ An optional Phase 2 scanner that wraps `dolevf/graphql-cop:1.14` and runs 12 add
 
 > **Network mode:** graphql-cop always runs with `--network host` so it can reach loopback and local-lab targets (e.g. `127.0.0.1`, RFC1918 ranges).
 
-> **Heavy-traffic tests:** `alias_overloading`, `batch_query`, `directive_overloading`, and `circular_query_introspection` send DoS-class probes. In stealth mode the four DoS toggles are automatically forced to `false`. Because graphql-cop 1.14 doesn't honor `-e`, those probes still hit the target if the master toggle is on — use the master `Enable graphql-cop` toggle for true stealth.
+> **Heavy-traffic tests:** `alias_overloading`, `batch_query`, `directive_overloading`, and `circular_query_introspection` send DoS-class probes. In stealth mode the four DoS toggles are forced to `false` and graphql-cop is switched off. Because graphql-cop 1.14 doesn't honor `-e`, turning any of the four off skips graphql-cop for the run rather than sending the other tests alone.
 
 **Per-Test Toggles (12 tests — all run by default except introspection):**
 
@@ -1280,7 +1280,7 @@ Scan-wide summary at `combined_result.graphql_scan.summary`: `endpoints_discover
 
 > **Engagement exclusions:** discovered endpoints are filtered by `roeExcludedHosts` (supports `*.example.com` wildcards) before testing. Out-of-scope endpoints are skipped and counted in `endpoints_skipped`.
 
-> **Stealth mode overrides:** `GRAPHQL_RATE_LIMIT=2`, `GRAPHQL_CONCURRENCY=1` (sequential only), `GRAPHQL_TIMEOUT=60`, and the four DoS-class graphql-cop tests (alias/batch/directive/circular) forced to `false`. The native introspection test still runs because it is passive.
+> **Stealth mode overrides:** `GRAPHQL_RATE_LIMIT=2`, `GRAPHQL_CONCURRENCY=1` (sequential only), `GRAPHQL_TIMEOUT=60`, the four DoS-class graphql-cop tests (alias/batch/directive/circular) forced to `false`, and `GRAPHQL_COP_ENABLED=false`. The native introspection test still runs because it is passive.
 
 > **Partial recon:** GraphQL scanning is available as a Partial Recon tool. The modal accepts custom URLs (validated against project scope) that are injected via `GRAPHQL_ENDPOINTS` and expanded by the same discovery pipeline. `GRAPHQL_SECURITY_ENABLED` is force-set to `true` for partial runs regardless of the project toggle. See [Recon Pipeline Workflow — Partial Recon](Recon-Pipeline-Workflow#partial-recon).
 
@@ -1489,9 +1489,9 @@ If both layers are off the module exits with `{ "skipped_reason": "all_layers_di
 
 > **Hostname injection safety:** the candidate pipeline ends with an RFC-1123 validator anchored with `\Z` (not `$`, which would let `evil\n.example.com` slip past). Colons, newlines, spaces, quotes, backticks, dollar signs, NUL bytes, underscores, and labels longer than 63 chars are all rejected before reaching `curl --resolve`. Subprocess calls use `subprocess.run([...], shell=False)` — defense in depth even though shell metacharacters can never reach a shell.
 
-> **Stealth tuning:** there is no automatic stealth-mode override at the runtime layer. Stealth is handled at the preset layer instead — `red-team-operator` sets `VHOST_SNI_TEST_L4=false`, `VHOST_SNI_USE_DEFAULT_WORDLIST=false`, `VHOST_SNI_CONCURRENCY=5`. `stealth-recon` disables the module entirely (2,380 probes would be catastrophically slow and noisy).
+> **Stealth tuning:** stealth mode switches VHost & SNI off (`VHOST_SNI_ENABLED=false`), and a partial run on a stealth project is refused. For a quieter run outside stealth mode, use the preset layer — `red-team-operator` sets `VHOST_SNI_TEST_L4=false`, `VHOST_SNI_USE_DEFAULT_WORDLIST=false`, `VHOST_SNI_CONCURRENCY=5`. `stealth-recon` disables the module entirely (2,380 probes would be catastrophically slow and noisy).
 
-> **Partial recon:** VHost & SNI is a Partial Recon tool. The modal accepts custom subdomains (added as candidate hostnames, must be in scope) and custom IPs (added as extra targets, validated as IPv4 or CIDR /24-/32). `VHOST_SNI_ENABLED` is force-set to `true` for partial runs. Rescans converge on the same `Vulnerability.id` (deterministic `vhost_sni_<host>_<ip>_<port>_<layer>`) instead of duplicating. When both graph and custom inputs are empty, the run exits with a "no IP targets" message. See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-recon).
+> **Partial recon:** VHost & SNI is a Partial Recon tool. The modal accepts custom subdomains (added as candidate hostnames, must be in scope) and custom IPs (added as extra targets, validated as IPv4 or CIDR /24-/32). `VHOST_SNI_ENABLED` is force-set to `true` for partial runs. Rescans converge on the same `Vulnerability.id` (deterministic `vhost_sni_<20 hex>`, a hash of the hostname, IP, port and layer) instead of duplicating. When both graph and custom inputs are empty, the run exits with a "no IP targets" message. See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-recon).
 
 ---
 
@@ -1774,9 +1774,9 @@ It does NOT fire for:
 
 **TLS / Certificate** — `get_ssl_certificate` opens a TLS handshake (`ssl.create_default_context`, `verify_mode=CERT_NONE` to allow self-signed) and pulls the cert. `parse_cert_date` parses the validity range, `check_tls_expiring_soon` computes days-to-expiry against the configurable threshold (default 30 days). Note that `verify_mode=CERT_NONE` is intentional: scanning self-signed staging hosts is a common need; cert chain verification is a separate concern handled by the broader Certificate node analysis.
 
-**Security Headers** — `check_security_headers` makes a single `HEAD` (or `GET` if HEAD is rejected) request and checks for the presence of: `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` (COOP), `Cross-Origin-Resource-Policy` (CORP), `Cross-Origin-Embedder-Policy` (COEP). `check_cache_control_missing` is split out because it's about caching/sensitive-data leakage, not the cross-origin posture. `CSP Unsafe Inline` parses the Content-Security-Policy header and looks for `'unsafe-inline'` directives that defeat XSS protections.
+**Security Headers** — `check_security_headers` makes a single `GET` request and checks for the presence of: `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` (COOP), `Cross-Origin-Resource-Policy` (CORP), `Cross-Origin-Embedder-Policy` (COEP). `check_cache_control_missing` is split out because it's about caching/sensitive-data leakage, not the cross-origin posture. `CSP Unsafe Inline` parses the Content-Security-Policy header and looks for `'unsafe-inline'` directives that defeat XSS protections. The header, cookie, CSP and form checks follow a redirect only while it stays on the probed host (http to https on the same name is followed): a page another host serves after a redirect is not this host's, and that host gets no request. An apex that only redirects to `www` gets no header findings of its own.
 
-**Authentication** — `check_login_no_https` walks every BaseURL looking for forms with `<input type="password">` and verifies the form action submits to HTTPS (forms posting passwords to HTTP is a credential-exposure issue). `check_session_cookies` parses Set-Cookie headers from BaseURL responses and flags missing `Secure` and `HttpOnly` flags on session-shaped cookies. `check_basic_auth_no_tls` looks for `WWW-Authenticate: Basic` responses on HTTP-only endpoints.
+**Authentication** — `check_login_no_https` requests the common login paths over HTTP and reports a page only when it holds an `<input type="password">` (a search form or the word "login" is not enough). Each hit is compared with a made-up path next to it: a host that answers that path the same way (a catch-all) says nothing about the login path, so the hit is skipped; the finding records the comparison as `control_check` (`passed`, or `failed` when the made-up path got no answer). `check_session_cookies` parses Set-Cookie headers from BaseURL responses and flags missing `Secure` and `HttpOnly` flags on session-shaped cookies. An anti-CSRF cookie (`csrftoken`, `XSRF-TOKEN`, `_csrf`, `__RequestVerificationToken`) gets no `HttpOnly` finding, because the page's JavaScript must read it; it still needs `Secure`. `check_basic_auth_no_tls` looks for `WWW-Authenticate: Basic` responses on HTTP-only endpoints.
 
 **DNS Security** — uses `dns.resolver` to query each domain's DNS records:
 - **SPF Missing** — no `v=spf1 ...` TXT record
@@ -1791,9 +1791,11 @@ It does NOT fire for:
 - **Kubernetes API Exposed** — checks 6443 (kube-apiserver) and 10250 (kubelet) for unauthenticated `/healthz` and `/api` responses
 - **SMTP Open Relay** — connects to port 25 and runs the classic relay test (`MAIL FROM: <off-domain>` → `RCPT TO: <off-domain>` — if the server accepts both, it's an open relay)
 
-**Finding, clean, or no verdict.** The DNS checks, the zone transfer, Redis No Auth and SMTP Open Relay each end in one of three outcomes. A finding and a clean answer are both verdicts: NXDOMAIN and an empty answer are answers, a refused transfer is clean, and a refused connection is a closed port. A resolver timeout or SERVFAIL, a reset, an empty reply or an SMTP 4xx is **no verdict**: the check says nothing about that host, so a finding an earlier scan reported there is kept rather than pruned, and the Domain's coverage gaps record why (`source: security_check`, `module: security_checks`, naming the check and the host). The end-of-run prune deletes a stale finding of these checks only on the hosts (the org for DNS, the IP for Redis and SMTP) the check reached a verdict on this run. A check that is switched off records nothing, and its old findings are pruned like any other. An org whose DNS checks ran in none of the run's groups (no live URL, an RoE refusal) keeps its DNS findings, and only those.
+**Finding, clean, or no verdict.** The DNS checks, the zone transfer, Redis No Auth and SMTP Open Relay each end in one of three outcomes. A finding and a clean answer are both verdicts: NXDOMAIN and an empty answer are answers, a refused transfer is clean, and a refused connection is a closed port. A resolver timeout or SERVFAIL, a reset, an empty reply or an SMTP 4xx is **no verdict**: the check says nothing about that host, so a finding an earlier scan reported there is kept rather than pruned, and the Domain's coverage gaps record why (`source: security_check`, `module: security_checks`, naming the check and the host). The end-of-run prune deletes a stale finding of these checks only on the hosts (the org for DNS, the IP for Redis and SMTP) the check reached a verdict on this run. A check that is switched off records nothing, and its old findings are pruned like any other. An org whose DNS checks ran in none of the run's groups (the RoE refused it) keeps its DNS findings, and only those.
 
-**Application** — `Insecure Form Action` looks for forms with `action="http://..."` (not just login forms). `No Rate Limiting` opens a tight loop of 100 requests against a representative endpoint over ~10 seconds and checks whether any 429 / Retry-After response was returned — absence of throttling is a finding.
+**With no live URL.** When httpx finds no live URL the rest of the module is skipped, but the checks that do not need a web server still run, under the same settings, stealth rules and RoE exclusions: the Exposed Services checks (a host down on both :80 and :443 is skipped and keeps its findings), the org DNS checks (each org once per run; IP mode has no org) and the certificate checks, which read the certificates already collected. The skipped web checks keep their earlier findings on the group's hosts.
+
+**Application** — `Insecure Form Action` looks for forms with `action="http://..."` (not just login forms). `No Rate Limiting` sends, to each login URL of the host (from recon, or a list of common login paths when recon found none), one GET and then up to 10 login POSTs in a row. It reports the URL only when all 10 were processed attempts (a 2xx, a 3xx or a 401) with no sign of throttling: a 429, a `Retry-After` header, `X-RateLimit-Remaining: 0`, or throttling text such as "too many requests" on the page. Redirects are followed only on the same host; a POST redirected to another host (an SSO provider, the apex's `www`) is not a processed attempt, and that host gets no request.
 
 **Page Content** — checks the live page titles, Server headers and certificate issuers httpx and tlsx already collected against one catalog of problem pages (the same one URLScan's Problem Pages switches read from urlscan's history). **No extra request.** A title is read from the page's last redirect hop, so a path rule and the finding's URL use the page httpx ended on; the console rules need status 200 (a protected console answers 401 without its title). A server or certificate is one finding per host. These run in the full scan, in IP mode and in partial Security Checks (which read titles, the real status and certificates from the graph); the certificate rule also runs when the active scans are skipped.
 
@@ -1963,7 +1965,7 @@ After the five engines complete, results are unioned and **deduplicated** into a
 2. **DNS-poisoned entries** — open-resolver poisoning attacks return injected IPs for unrelated domains. Puredns cross-validates against multiple resolvers and discards inconsistent answers.
 3. **NXDOMAIN false positives** that some passive sources report stale for.
 
-After Puredns, the survivor list is passed to a **parallel DNS resolution pass** (`ThreadPoolExecutor` with up to `DNS Max Workers` threads — default 50, max 200). Each subdomain is queried for **all 7 record types simultaneously** (A, AAAA, MX, NS, TXT, SOA, CNAME) using a per-hostname inner thread pool when **DNS Record Parallelism** is on. Each record-type query has its own retry budget (default 3) with exponential backoff.
+After Puredns, the survivor list is passed to a **parallel DNS resolution pass** (`ThreadPoolExecutor` with up to `DNS Max Workers` threads — default 80, max 200). Each subdomain is queried for **all 7 record types simultaneously** (A, AAAA, MX, NS, TXT, SOA, CNAME) using a per-hostname inner thread pool when **DNS Record Parallelism** is on. Each record-type query has its own retry budget (default 3) with exponential backoff.
 
 **Domain ownership verification**: a `verify_domain_ownership` helper publishes a TXT record under `_redamon-verify.<domain>` and queries for it — used during scan setup to confirm the operator actually controls the target apex before active mode is allowed.
 
@@ -1987,7 +1989,7 @@ After Puredns, the survivor list is passed to a **parallel DNS resolution pass**
 | Puredns Rate Limit | 0 | DNS queries per second (0 = unlimited). Capped by RoE global rate limit when enabled |
 | WHOIS Max Retries | 3 | Retry attempts for WHOIS lookups |
 | DNS Max Retries | 3 | Retry attempts for DNS resolution |
-| DNS Max Workers | 50 | Parallel DNS resolution worker threads (was hardcoded at 20) (1-200) |
+| DNS Max Workers | 80 | Parallel DNS resolution worker threads (1-200) |
 | DNS Record Parallelism | Enabled | Query all 7 DNS record types (A, AAAA, MX, NS, TXT, SOA, CNAME) in parallel per hostname |
 
 ---

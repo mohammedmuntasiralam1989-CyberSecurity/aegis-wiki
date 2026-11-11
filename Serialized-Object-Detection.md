@@ -92,7 +92,10 @@ the agent's job.
    `evidence_snippet`, plus Jev's `deser_jev_*` reading when the project
    [ranks them with Jev](#optional-jev-ranking). The candidate's id is its sink and format,
    so a later run that sees the same sink matched by another marker updates it rather
-   than adding a twin.
+   than adding a twin. A scan that errors, or whose input phases (HTTP probe, resource
+   enumeration) failed in that run, keeps every earlier candidate at the end-of-run prune
+   and shows as a `serialized_scan` gap in the report's Coverage Limitations; what the
+   other input still gave is written.
 2. On the [Priority Board](Priority-Board) the `info` severity pins it to **T4 "Track"** —
    the bottom of the list. It is a quiet lead, not noise at the top.
 3. The agent's **Insecure Deserialization** skill reads pending candidates (read-only

@@ -101,7 +101,7 @@ Optional feature to prove you own the target domain before scanning:
 | Field | Default | Description |
 |-------|---------|-------------|
 | **Verify Domain Ownership** | false | Require a DNS TXT record proof before scanning starts |
-| **Ownership Token** | (auto) | A unique token to place in a TXT record |
+| **Ownership Token** | (generated) | The token to place in a TXT record. Left empty, a new project gets its own random token on save; a token you enter is kept. An existing project keeps its stored token: one still holding the old shared placeholder `your-secret-token-here` proves nothing (anyone can publish it), so the form warns until you enter a new one |
 | **TXT Record Prefix** | `_redamon-verify` | The DNS record name prefix (e.g., `_redamon-verify.example.com`) |
 
 The record may sit on the target itself or on its registrable domain: for a
@@ -213,7 +213,9 @@ reason and is never saved:
 **What happens when you run a Domain batch:**
 - It is **one scan**, not many. The batch takes a single row in the scan queue,
   one memory reservation and one container. Stopping it stops the whole batch.
-- The graph is cleared **once**, before the first group. Each group then completes
+- The graph is cleared **once**, before the first group, and only when at least
+  one group's scan root passes the Rules of Engagement and ownership checks (a run
+  where every root is refused ends failed and clears nothing). Each group then completes
   its whole pipeline and writes its results **before the next group starts**, so
   every group accumulates into a single graph. The run produces **one** new
   version covering every domain, exactly as a single-domain scan produces one.

@@ -166,7 +166,7 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 | Shodan | IP | Port, Service, Subdomain, ExternalDomain, DNSRecord, Vulnerability, CVE | IP |
 | OSINT Enrichment | IP, Domain | Subdomain, Port, Service, ExternalDomain, DNSRecord, Certificate, Vulnerability, CVE | IP, Domain |
 
-The passive CVEs these produce (Shodan, InternetDB, Netlas, CriminalIP) are checked against the port scan's results and pruned at the end of a full scan when the provider no longer reports them; IPs a provider could not be asked about keep theirs. A Port only Shodan reported carries `passive_only: true` until the port scan finds it. See [Running Reconnaissance](Running-Reconnaissance).
+The passive CVEs these produce (Shodan, InternetDB, Netlas, CriminalIP) are checked against the port scan's results and pruned at the end of a full scan when the provider no longer reports them, on the IPs it was asked about (or that were dropped before asking as CDN edges or private addresses). IPs a provider could not be asked about keep theirs, and so does an IP the scan no longer covers, until a scan asks about it again. A Port only Shodan reported carries `passive_only: true` until the port scan finds it. See [Running Reconnaissance](Running-Reconnaissance).
 
 ### Port Scanning Stage
 
@@ -283,7 +283,7 @@ hosts). Partial recon covers **every scan root** in one run:
 
 - **The modal lists the scan roots it will scan.** Past three, the list collapses to a count.
 - **Graph counts cover every current scan root.** The graph has one domain node per registrable domain, and the counts keep only hosts a current group admits (the longest scan root a host sits under decides). Hosts of a scan root you removed from the batch are not counted or scanned; the next full recon removes them. A scan root with no recon data yet is marked *no recon data yet*.
-- **Custom inputs must be in scope.** A typed subdomain or URL host is accepted only if a group admits it: strictly under an enumerated scan root, or one of a listed group's hosts, and a scan root itself only with **Root** on. IPs and CIDRs are limited to /24 (IPv4) and /120 (IPv6). The modal checks this, and the orchestrator and the recon container check it again; anything refused is dropped with a log line, and a run whose typed targets were all refused (and that reads no graph targets) is refused.
+- **Custom inputs must be in scope.** A typed subdomain or URL host is accepted only if a group admits it: strictly under an enumerated scan root, or one of a listed group's hosts, and a scan root itself only with **Root** on. IPs and CIDRs are limited to /24 (IPv4) and /120 (IPv6). A typed host, URL host, IP or attach target the [Rules of Engagement](Rules-of-Engagement) exclude is dropped too, and a typed CIDR holding an excluded address is scanned as its other hosts. The modal checks scope, and the orchestrator and the recon container check scope and the exclusions again; anything refused is dropped with a log line, and a run whose typed targets were all refused (and that reads no graph targets) is refused.
 - **Each group keeps its scope.** A **wildcard** group is scanned in full under its scan root. A **listed** group is scanned exactly as uploaded: only its listed hostnames, and its scan root only if you listed it (or ticked **Root**). A single-domain project with a subdomain prefix list is a listed group too.
 - **Subdomain Discovery enumerates wildcard scan roots only.** The modal shows a checklist of the scan roots allowed to enumerate. A listed group is skipped, because it is scanned exactly as uploaded.
 - **URLScan, Uncover, Shodan, OSINT Enrichment and Subdomain Discovery run once per scan root**, one after another. If one fails or is rate-limited, the others still run, and a rate-limited one is retried once.
@@ -291,7 +291,11 @@ hosts). Partial recon covers **every scan root** in one run:
 
 The orchestrator derives the scan roots from the saved project, never from the request, and the container checks each one again before scanning. A scan root is **refused** if the Rules of Engagement exclude it or, when ownership verification is on, if neither `<prefix>.<scan root>` nor `<prefix>.<registrable domain>` holds the token (a resolver failure refuses it too, with the resolver's error). The run's log ends with a report: the scan roots scanned, then every other one with its reason (`refused-roe`, `refused-ownership`, `no_results`, `rate_limited`, `failed`, or not scanned). The run is marked as failed only when **no** scan root ran.
 
+A full recon makes the same Rules of Engagement and ownership checks **before** it clears the previous recon data. When every scan root is refused, the run ends failed and the graph is left exactly as it was (`Nothing was cleared` in the log); when at least one passes, the graph is cleared once and the refused roots are skipped in the run.
+
 Deleting a project also stops its running partial recons.
+
+**Stealth mode refuses the tools it switches off.** On a stealth project, a partial run of a tool stealth mode turns off (Masscan, Hakrawler, ZAP Ajax Spider, FFuf, Kiterunner, OpenAPI, Route Exposure, VHost & SNI, Web Cache Poisoning) is refused before it reads the graph or starts a container: the log says `Refusing to run: <tool> is off in stealth mode`, and the run ends with an error. A tool stealth mode only throttles runs on the stealth values, as in a full scan.
 
 ### The Partial Recon Modal
 
@@ -399,9 +403,11 @@ Partial recon never duplicates data. Every graph update uses `MERGE` statements:
 - If the node does not exist, it is **created**
 - Relationships are similarly merged -- running the same tool twice produces the same graph, not a doubled graph
 
-When you provide custom inputs, the system creates a **UserInput** node in the graph linked to the results via `PRODUCED` relationships. This lets you trace which findings came from manual input vs. automated discovery. Orphan UserInput nodes (with no produced results) are automatically cleaned up.
+When you provide custom inputs, the system creates a **UserInput** node in the graph linked to the results via `PRODUCED` relationships. This lets you trace which findings came from manual input vs. automated discovery. The node reads `running` while its run works, then `completed` (with `completed_at`) when the run ends normally, or `error` when the tool recorded a failure; a run that crashed or was stopped leaves it `running`. Orphan UserInput nodes (with no produced results) are cleaned up at the end of a run, but only the run's own ones and those of runs that have already ended: a node another partial run of the project is still filling is left alone.
 
 Partial recon never removes findings: only a full scan prunes what it stopped reporting. A partial Shodan run marks a CVE's port as confirmed when the graph already holds that port as found by a port scan, and otherwise leaves the CVE's earlier verdict as it was.
+
+Partial Shodan and OSINT Enrichment skip every IP an earlier run flagged as a CDN edge in the graph (`is_cdn`), as the full pipeline does, not only the addresses in the published CDN ranges: an edge's data describes the provider and its other tenants, not the target.
 
 ### Empty Graph Warnings
 

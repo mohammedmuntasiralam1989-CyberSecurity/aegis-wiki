@@ -32,7 +32,7 @@ GROUP 6 Phase A  - Nuclei  ||  GraphQL Security  ||  Subdomain Takeover  ||  VHo
 GROUP 6 Phase B  - MITRE enrichment (consumes Nuclei CVEs)
 ```
 
-Phase A tools are launched via `ThreadPoolExecutor`. Each scanner uses an `_isolated` wrapper that deep-copies the shared `combined_result` so the four threads never race on the same dict. VHost & SNI pulls inputs from earlier groups (port_scan IPs/ports, http_probe TLS SAN data, DNS resolver map, ExternalDomain co-residency).
+Phase A tools are launched via `ThreadPoolExecutor`. Every scanner is handed one deep copy of the shared `combined_result`, taken before the first one starts, and its `_isolated` wrapper copies it again, so no scanner reads the dict while finished answers are merged into it. VHost & SNI pulls inputs from earlier groups (port_scan IPs/ports, http_probe TLS SAN data, DNS resolver map, ExternalDomain co-residency).
 
 Wall-time cost when added to a full scan: typically zero. Nuclei dominates this group at 5-30 minutes, while VHost & SNI completes in 5-15 seconds for a single-IP target with the default wordlist.
 
@@ -87,6 +87,8 @@ curl -sk -o /dev/null -w "%{http_code} %{size_download}" \
 ```
 
 If this fails (TCP refused, TLS handshake fails, curl status code 0), the entire (IP, port) is **skipped** with a warning. There is no point comparing candidate responses against a missing baseline.
+
+A skipped port is not "checked, nothing hidden": it is listed in the recon JSON under `vhost_sni.unchecked_ports`, and its earlier VHost & SNI findings are kept (other tools' findings there still prune as usual). The report's **Coverage Limitations** shows the gap (source `vhost_sni_enum`, reason "baseline probe failed or probing errored"). An IP whose probing raised an error keeps the findings on every one of its ports the same way, and a run with no `curl` binary keeps every earlier VHost & SNI finding.
 
 ### Step 2 — L7 probe (Host header trick)
 
@@ -302,7 +304,7 @@ Results live under `combined_result.vhost_sni`:
   },
   "findings": [
     {
-      "id": "vhost_sni_admin_example_com_1_2_3_4_443_l7",
+      "id": "vhost_sni_3f9c2a7b1e04d58c6a21",
       "name": "Hidden Virtual Host: admin.example.com",
       "type": "hidden_vhost",
       "severity": "medium",
@@ -351,7 +353,9 @@ Results live under `combined_result.vhost_sni`:
 }
 ```
 
-`finding.id` is a deterministic hash of `(hostname, IP, port, layer)` so reruns update the same `Vulnerability` node instead of duplicating.
+`finding.id` is a deterministic hash of `(hostname, IP, port, layer)` (`vhost_sni_<20 hex>`, the IP canonicalised) so reruns update the same `Vulnerability` node instead of duplicating, and two names that differ only in punctuation (`dev-api` and `dev.api`) stay two findings.
+
+**Upgrading from the older id form** (`vhost_sni_<hostname>_<ip>_<port>_<layer>` with punctuation folded to `_`): run `python tooling/scripts/vhost_finding_rekey.py --all` (a dry run), then again with `--apply` while the agent, webapp and recon orchestrator are stopped, before the first scan. It moves the mute, the Priority Board layers and the fix items to the new ids. Without it, the next scan writes new ids, prunes the old nodes and keeps muted or judged ones as stale duplicates.
 
 ---
 
@@ -442,7 +446,7 @@ For every finding, the mixin tries three anchor strategies in order:
 
 | Property | Value |
 |----------|-------|
-| `id` | deterministic `vhost_sni_<host_sanitised>_<ip>_<port>_<layer>` |
+| `id` | deterministic `vhost_sni_<20 hex>`: a hash of the hostname, the canonical IP, the port and the layer |
 | `user_id`, `project_id` | tenant isolation |
 | `source` | `"vhost_sni_enum"` |
 | `type` | `"hidden_vhost"` (L7-only, or both layers serving the same page) / `"hidden_sni_route"` (L4-only) / `"host_header_bypass"` (L7 and L4 serve different pages) |
@@ -513,7 +517,7 @@ The decision matrix above is enforced by a content test in `webapp/src/lib/recon
 
 ## Stealth mode
 
-VHost & SNI does not currently apply automatic stealth-mode overrides at the runtime layer. Stealth tuning is handled at the **preset** layer instead — the `red-team-operator` preset sets `VHOST_SNI_TEST_L4=false`, `VHOST_SNI_USE_DEFAULT_WORDLIST=false`, and `VHOST_SNI_CONCURRENCY=5` to keep noise low. The `stealth-recon` preset disables the module entirely.
+Stealth mode switches VHost & SNI off (`VHOST_SNI_ENABLED=false`), and a partial VHost & SNI run on a stealth project is refused (`VhostSni is off in stealth mode`). For a quieter run outside stealth mode, tune it at the **preset** layer — the `red-team-operator` preset sets `VHOST_SNI_TEST_L4=false`, `VHOST_SNI_USE_DEFAULT_WORDLIST=false`, and `VHOST_SNI_CONCURRENCY=5` to keep noise low. The `stealth-recon` preset disables the module entirely.
 
 If you build a custom stealth preset, the recommended quiet configuration is:
 
@@ -538,7 +542,7 @@ VHost & SNI is available as a **Partial Recon** tool (`tool_id="VhostSni"`). The
 
 Partial-recon run behaviour:
 
-- `VHOST_SNI_ENABLED` is force-set to `true` for the run, overriding the project toggle.
+- `VHOST_SNI_ENABLED` is force-set to `true` for the run, overriding the project toggle. On a stealth project the run is refused instead: stealth mode switches the tool off.
 - `settings_overrides` from the modal bypass stored project settings for that run.
 - Custom subdomains are resolved via the system resolver; resolved IPs are added as additional targets.
 - Custom IPs without an attachment subdomain become a `UserInput` node with `tool="VhostSni"` and a `PRODUCED` edge to each IP.

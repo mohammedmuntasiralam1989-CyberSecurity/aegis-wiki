@@ -184,7 +184,7 @@ A parse can take a couple of minutes. You can switch tabs or leave the RoE page 
 | Where traffic and payloads call back | `agentLhost`, `agentLport`, `agentBindPortOnTarget`, `agentPayloadUseHttps`, the out-of-band providers for SSRF, path traversal and deserialization, the SSRF internal ranges and targets, the BadDNS resolvers |
 | The models | The agent model, the recon pipeline model, the CypherFix model |
 | Code and credentials | The CypherFix repository and branches, the GraphQL auth header and value, the phishing SMTP configuration, the packages the agent may install in Kali |
-| The project itself | Its name and description, the Katana crawl scope, the GraphQL endpoints, the Wappalyzer package version |
+| The project itself | Its name and description, the GraphQL endpoints, the Wappalyzer package version |
 
 **It can only tighten the safety switches.** A document may turn these on, or off, only in the safe direction; the opposite value is refused with the reason:
 
@@ -267,6 +267,7 @@ Four independent layers, and the split matters: three of them enforce, one of th
 ### Recon pipeline
 
 - **Excluded hosts** are filtered from expanded IPs, from discovered subdomains, and from the target domain itself
+- **Typed partial-recon targets** are filtered too: a host, URL host, IP or attach target typed into a partial recon's modal that an excluded entry covers is dropped by the orchestrator before the container starts, and again by the container, each with a log line naming the Rules of Engagement. A typed CIDR that holds an excluded address is scanned as its other hosts. A run whose typed targets were all dropped, and that reads no graph targets, is refused
 - **Rate ceiling** rewrites every tool's rate at settings load, with a `[guardrail]` log line for each
 - **Time window** blocks a scan start, and a resume, outside the window (HTTP 403)
 - **Scope check on named targets** applies to the [Secret Multiscanner](Secret-Multiscanner): every source's target is checked against the project's declared scope before the container is spawned. For a name-only target this is the only applicable check, so it composes with rather than replaces the internal-address egress guard

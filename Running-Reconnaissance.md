@@ -109,7 +109,7 @@ coverage notes list them.
 While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds**. You'll see nodes appearing and connecting in real-time:
 
 - First, **Domain** and **Subdomain** nodes appear (GROUP 1 -- parallel: WHOIS + 5 discovery tools + URLScan)
-- Then **IP** nodes connect to subdomains (GROUP 1 -- DNS with 20 parallel workers)
+- Then **IP** nodes connect to subdomains (GROUP 1 -- DNS with 80 parallel workers by default)
 - **ExternalDomain** nodes appear from URLScan enrichment (GROUP 1)
 - New **Subdomain**, **IP**, **Port**, and **Endpoint** nodes appear from multi-engine search (GROUP 2b -- Uncover queries up to 13 search engines)
 - **Port** nodes attach to IPs, Shodan enrichment data merges in (GROUP 3 -- parallel: Naabu + Shodan)
@@ -142,7 +142,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | **Discovery & OSINT** | **Subdomain Discovery** | crt.sh, HackerTarget, Subfinder, Amass, Knockpy | Passive* | 5 tools parallel |
 | | **Wildcard Filtering** | Puredns, then RedAmon's wildcard control | Active | Sequential |
 | | **WHOIS + URLScan** | python-whois, URLScan.io API | Passive | Parallel |
-| | **DNS Resolution** | dnspython | Passive | 20 parallel workers |
+| | **DNS Resolution** | dnspython | Passive | 80 parallel workers by default (DNS Max Workers) |
 | | **OSINT Enrichment** | Shodan / InternetDB | Passive | Parallel with port scan |
 | | **Uncover Expansion** | ProjectDiscovery Uncover (13 engines) | Passive | Before port scan (GROUP 2b) |
 | | **Threat Intel Enrichment** | Censys, FOFA, OTX (AlienVault), Netlas, VirusTotal, ZoomEye, CriminalIP | Passive | 7 tools parallel (GROUP 3b) |
@@ -203,7 +203,7 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 - **Knockpy** — active subdomain brute-forcing (if `useBruteforceForSubdomains` is enabled)
 - **WHOIS Lookup** — registrar, dates, contacts, name servers (runs in parallel with discovery)
 - **URLScan.io** — historical scan data, subdomains, IPs, TLS metadata, and checks on the visits it downloads (runs in parallel with discovery; see below)
-- **DNS Resolution** — A, AAAA, MX, NS, TXT, CNAME, SOA records for every discovered subdomain (20 parallel workers)
+- **DNS Resolution** — A, AAAA, MX, NS, TXT, CNAME, SOA records for every discovered subdomain (80 parallel workers by default)
 
 **Output:** Domain, Subdomain, IP, and DNSRecord nodes in the graph.
 
@@ -225,9 +225,9 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 - **Domain DNS** — subdomain enumeration via Shodan's DNS records (paid plan required)
 - **Passive CVEs** — extract known CVEs from host data without active scanning
 
-> **Passive CVEs are checked against the port scan, and pruned.** Shodan's data comes from its own scans, sometimes weeks old. Each Shodan CVE records `port_confirmed`: `true` when this run's port scan found its port open, `false` when the scan looked at that IP and port and did not find it open, and no value when the scan did not look (a port outside the scanned list, a top-100/1000 list, no port scan, a UDP service). A CVE whose port was found closed moves to the Priority Board's resolved section. No extra traffic is sent: the check reads the port scan's own results. A partial Shodan run has no port scan, so it can only confirm a port that an earlier scan found open.
+> **Passive CVEs are checked against the port scan, and pruned.** Shodan's data comes from its own scans, sometimes weeks old. Each Shodan CVE records `port_confirmed`: `true` when this run's port scan found its port open (including a port only Nmap confirmed: the check runs after the Nmap merge, right before the CVEs are written), `false` when the scan looked at that IP and port and did not find it open, and no value when the scan did not look (a port outside the scanned list, a top-100/1000 list, no port scan, a UDP service). A CVE whose port was found closed moves to the Priority Board's resolved section. No extra traffic is sent: the check reads the port scan's own results. A partial Shodan run has no port scan, so it can only confirm a port that an earlier scan found open.
 >
-> Like every scanner's findings, passive CVEs (Shodan, InternetDB, Netlas, CriminalIP) are now removed at the end of a full scan when the provider no longer reports them, for example after DNS stopped pointing at the IP. Muted and human-judged ones are kept and marked resolved. A provider you switched off, or one without an API key, is removed the same way. A lookup that could not ask about some IPs keeps those IPs' CVEs; one that could ask about nothing (a refused key, an error) keeps all of its CVEs, and the run's coverage notes say so.
+> Like every scanner's findings, passive CVEs (Shodan, InternetDB, Netlas, CriminalIP) are removed at the end of a full scan when the provider no longer reports them, but only on the IPs the provider was asked about in that scan (or that the scan dropped before asking, as a CDN edge or a private address). A CVE on an IP the scan no longer covers, for example after DNS stopped pointing at it, is kept until a scan asks about that IP again. Muted and human-judged ones are kept and marked resolved. A provider you switched off, or one without an API key, has all its CVEs removed. A lookup that could not ask about some IPs keeps those IPs' CVEs; one that could ask about nothing (a refused key, an error) keeps all of its CVEs, and the run's coverage notes say so.
 
 > **No passive CVE on a shared edge.** Shodan's CVEs are written after [IP Attribution](#ip-attribution-after-group-4), and none on an IP it tagged shared edge: a CDN edge's CVEs describe the provider and its other tenants. An earlier scan's CVE on such an IP is removed at the end of the scan. Shodan's reverse-DNS and domain-DNS answers still add Subdomain nodes, but the link they create carries `source: 'shodan_rdns'` or `'shodan_dns'` and is not read as the name's current address.
 
@@ -298,9 +298,9 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 
 ---
 
-### GROUP 3b: Threat Intelligence Enrichment (parallel with GROUP 3)
+### GROUP 3b: Threat Intelligence Enrichment (after GROUP 3.6)
 
-**Purpose:** Passively enrich discovered IPs and domains with threat intelligence from seven specialized OSINT platforms. All seven tools run concurrently via `ThreadPoolExecutor(max_workers=5)`. This group runs in parallel with GROUP 3 (port scanning) — neither blocks the other.
+**Purpose:** Passively enrich discovered IPs and domains with threat intelligence from seven specialized OSINT platforms. The enabled tools run concurrently, at most five at a time (`ThreadPoolExecutor(max_workers=5)`), each on the same deep copy of the run's results. The group starts after the port scan (GROUP 3), Nmap (GROUP 3.5) and the TLS certificate grab (GROUP 3.6) have finished.
 
 **Tools (all concurrent):**
 
@@ -339,7 +339,7 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 **Graph enrichment:**
 - Port nodes enriched with `product`, `version`, `cpe`, `nmap_scanned` flag
 - Technology nodes created from detected services (`(Service)-[:USES_TECHNOLOGY]->(Technology)`, `(Port)-[:HAS_TECHNOLOGY]->(Technology)`)
-- Vulnerability nodes created from NSE findings (`(Vulnerability)-[:AFFECTS]->(Port)`, `(Vulnerability)-[:FOUND_ON]->(Technology)`)
+- Vulnerability nodes created from NSE findings (`(Vulnerability)-[:AFFECTS]->(Port)`, `(Vulnerability)-[:FOUND_ON]->(Technology)`). A host-level script result (such as `smb-vuln-ms17-010`) has no port: it hangs off its IP (`(IP)-[:HAS_VULNERABILITY]->(Vulnerability)`, `host_level: true`, port 0)
 - CVE nodes created from NSE-detected CVEs (`(Vulnerability)-[:HAS_CVE]->(CVE)`, `(Technology)-[:HAS_KNOWN_CVE]->(CVE)`)
 
 **Output:** Enriched Port and Service nodes, new Technology/Vulnerability/CVE nodes from Nmap. Detected service versions also feed into the CVE lookup pipeline (GROUP 6) for NVD/Vulners enrichment.
@@ -366,6 +366,8 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 - Protocol-specific probe strings for version extraction
 
 **Output:** BaseURL, Service, Technology, Certificate, Header nodes.
+
+> **No live URL.** When httpx finds no live URL, the active scans that need one are skipped: resource enumeration, Nuclei and the custom web checks, and the Phase A tools that read URLs (GraphQL, VHost & SNI, Web Cache Poisoning, Origin Discovery, Route Exposure). Subdomain Takeover still runs, and so do the checks that do not need a web server: the port and service checks (admin and database ports, Redis without auth, SMTP open relay, Kubernetes API), the org DNS checks (SPF, DMARC, DNSSEC, zone transfer) and certificate hygiene, under the same settings, stealth rules and RoE exclusions. A skipped tool that was switched on keeps its earlier findings on the group's hosts and shows as a coverage gap ("not run: no live HTTP URL"); one you switched off prunes as usual.
 
 ---
 
@@ -487,7 +489,7 @@ Results are merged, deduplicated, and classified:
 
 ### GROUP 6 Phase A: Nuclei + GraphQL Security + Subdomain Takeover + VHost & SNI + Web Cache Poisoning (parallel)
 
-**Purpose:** Test discovered endpoints for security vulnerabilities and uncover hidden infrastructure. All five scanners read from the same `combined_result` dict (each pulls a different slice - `BaseURL`/`Endpoint`/`Technology` for Nuclei + GraphQL + Web Cache Poisoning, `Subdomain`/`DNS`/`alive URLs` for Takeover, `IP`/`Port`/`SAN list` for VHost & SNI) and write `Vulnerability` nodes, but have zero data dependency on each other - so they run concurrently via `ThreadPoolExecutor` using `_isolated` wrappers that deep-copy the shared result dict to avoid race conditions. Wall-time is dominated by Nuclei (5-30 min) and Web Cache Poisoning (WCVS is thorough and slow - hundreds of requests/URL, 1800 s default budget); the other three complete within minutes (Takeover) or seconds (VHost & SNI).
+**Purpose:** Test discovered endpoints for security vulnerabilities and uncover hidden infrastructure. All five scanners read from the same `combined_result` dict (each pulls a different slice - `BaseURL`/`Endpoint`/`Technology` for Nuclei + GraphQL + Web Cache Poisoning, `Subdomain`/`DNS`/`alive URLs` for Takeover, `IP`/`Port`/`SAN list` for VHost & SNI) and write `Vulnerability` nodes, but have zero data dependency on each other - so they run concurrently via `ThreadPoolExecutor`. Every scanner is handed one deep copy of the shared result dict, taken before the first one starts, and its `_isolated` wrapper copies it again, so no scanner reads the dict while finished answers are merged into it. Wall-time is dominated by Nuclei (5-30 min) and Web Cache Poisoning (WCVS is thorough and slow - hundreds of requests/URL, 1800 s default budget); the other three complete within minutes (Takeover) or seconds (VHost & SNI).
 
 **Nuclei capabilities:**
 - **9,000+ community templates** for known CVEs, misconfigurations, exposed panels
@@ -522,7 +524,7 @@ Results are merged, deduplicated, and classified:
 
 **Output:** Vulnerability and CVE nodes linked to Endpoints and Parameters. GraphQL adds: introspection findings (with sensitive field lists), graphql-cop misconfiguration findings, and capability flags on the Endpoint nodes. Web Cache Poisoning adds: scored `cache_poisoning` Vulnerability nodes carrying the unkeyed vector, cache signals, impact, and a clickable PoC link + `curl` verification command.
 
-> **Stealth mode overrides (GraphQL):** rate limit forced to 2/s, concurrency to 1 (sequential), timeout to 60s, and the four DoS-class graphql-cop tests (alias overloading, batch query, directive overloading, circular introspection) are forced off.
+> **Stealth mode overrides (GraphQL):** rate limit forced to 2/s, concurrency to 1 (sequential), timeout to 60s, the four DoS-class graphql-cop tests (alias overloading, batch query, directive overloading, circular introspection) forced off, and graphql-cop itself switched off. Outside stealth too, graphql-cop runs only while all four DoS tests are on: the pinned image cannot leave out a single test, so excluding any of them skips graphql-cop for the run (the log says so) and its earlier findings are pruned like a switched-off tool's.
 
 > **Stealth mode (Web Cache Poisoning):** the module is **disabled entirely** - active poisoning probes are loud and high-volume, incompatible with stealth. CPDoS stays force-off regardless.
 
@@ -577,7 +579,9 @@ group refuses to start rather than scanning nothing.
 - **It is one scan, not many.** The batch takes a single row in the Scan queue,
   one memory reservation and one container. Stop it and the whole batch stops.
 - **The graph fills in as it goes.** The previous recon data is cleared once, at
-  the start. Each group then finishes its whole pipeline and writes to the graph
+  the start, and only after at least one group's scan root passed the Rules of
+  Engagement and ownership checks: a run where every root is refused ends failed
+  and clears nothing. Each group then finishes its whole pipeline and writes to the graph
   before the next one begins, so every group accumulates into one graph.
 - **You get one new version** covering all the domains, exactly as a
   single-domain scan produces one version. Run it again for a second version.

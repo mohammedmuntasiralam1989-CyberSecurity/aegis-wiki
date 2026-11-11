@@ -34,7 +34,7 @@ GROUP 6 Phase A  → Nuclei  ||  GraphQL Security Testing     ← parallel fan-o
 GROUP 6 Phase B  → MITRE enrichment (consumes Nuclei CVEs)
 ```
 
-Phase A is fanned out via `ThreadPoolExecutor`, and each scanner uses an `_isolated` wrapper that deep-copies the shared `combined_result` so the two threads never race on the same dict.
+Phase A is fanned out via `ThreadPoolExecutor`. Every scanner is handed one deep copy of the shared `combined_result`, taken before the first one starts, and its `_isolated` wrapper copies it again, so no scanner reads the dict while finished answers are merged into it.
 
 ---
 
@@ -133,7 +133,7 @@ docker run --rm --network host  dolevf/graphql-cop:1.14 \
 
 The `introspection` test is **disabled by default** — the native introspection test above already covers it without spawning a container. Everything else runs by default.
 
-> **DoS note:** Stealth mode forces the four DoS tests (alias, batch, directive, circular) off. Because the `1.14` image on DockerHub does not honor the `-e` exclusion flag (it was added in `v1.15` main but not yet released), the scanner still executes those probes and then filters the findings Python-side. For true zero-traffic suppression, use the master `Enable graphql-cop` toggle.
+> **DoS note:** the `1.14` image on DockerHub does not honor the `-e` exclusion flag (it was added in `v1.15` main but not yet released), so graphql-cop cannot leave out a single test. It runs only while all four DoS tests (alias, batch, directive, circular) are on: excluding any of them skips graphql-cop for the run (the log says so, and its earlier findings are pruned like a switched-off tool's). Excluding only non-DoS tests still runs it, and those findings are filtered Python-side. Stealth mode switches graphql-cop off.
 
 ### Endpoint capability flags
 
@@ -184,7 +184,7 @@ All auth values are **masked** in logs — long values show `xxxx...yyyy`, short
 | `GRAPHQL_SECURITY_ENABLED` | `false` | — | Master toggle |
 | `GRAPHQL_INTROSPECTION_TEST` | `true` | — | Run the native introspection probe |
 | `GRAPHQL_TIMEOUT` | `30` | 1-600 | Request timeout in seconds |
-| `GRAPHQL_RATE_LIMIT` | `10` | 0-100 | Global max requests per second (0 = unlimited) |
+| `GRAPHQL_RATE_LIMIT` | `10` | 0-100 | Global max requests per second (0 = unlimited; with an engagement rate ceiling set, 0 is raised to the ceiling) |
 | `GRAPHQL_CONCURRENCY` | `5` | 1-20 | Parallel endpoint-testing threads |
 | `GRAPHQL_DEPTH_LIMIT` | `10` | 1-20 | TypeRef fragment recursion depth |
 | `GRAPHQL_RETRY_COUNT` | `3` | 0-10 | Retry attempts for 429/5xx and network errors |
@@ -227,7 +227,7 @@ All auth values are **masked** in logs — long values show `xxxx...yyyy`, short
 | `GRAPHQL_COP_TEST_POST_CSRF` | `true` | — |
 | `GRAPHQL_COP_TEST_UNHANDLED_ERROR` | `true` | — |
 
-Stealth mode forces the four DoS tests off.
+Stealth mode forces the four DoS tests off and switches graphql-cop off. Excluding any DoS test skips graphql-cop for the run (see the DoS note above).
 
 ---
 
@@ -306,8 +306,10 @@ When stealth mode is enabled on the project:
 | `GRAPHQL_COP_TEST_BATCH_QUERY` | `false` |
 | `GRAPHQL_COP_TEST_DIRECTIVE_OVERLOADING` | `false` |
 | `GRAPHQL_COP_TEST_CIRCULAR_INTROSPECTION` | `false` |
+| `GRAPHQL_COP_ENABLED` | `false` |
+| `GRAPHQL_SECURITY_ENABLED` | `true` |
 
-Other GraphQL settings (`GRAPHQL_SECURITY_ENABLED`, `GRAPHQL_INTROSPECTION_TEST`) stay unchanged — passive introspection probing is still valuable in stealth mode.
+`GRAPHQL_INTROSPECTION_TEST` stays unchanged — passive introspection probing is still valuable in stealth mode.
 
 ---
 

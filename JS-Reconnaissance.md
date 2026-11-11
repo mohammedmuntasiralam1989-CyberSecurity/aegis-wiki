@@ -86,6 +86,8 @@ An Algolia key is the public search-only key only when its label says so (`searc
 
 **Loose shapes need their provider's word or a boundary.** Yandex AWS Access Token (`YC` + 38 characters, also the shape of a webpack chunk id) reports only with "yandex" in the 120 characters before the match. Resend (`re_…`) and Databricks (`dapi…`) need a left boundary: no letter, digit or underscore just before the prefix, so `configure_…` / `prepare_…` identifiers and integrity hashes no longer match. A generic match whose value is a bare UUIDv4 (a config, feature-flag or object id) is kept at severity **low**.
 
+**A vendor prefix needs a left boundary.** Every rule that starts with a vendor's literal prefix (`AKIA`, `ghp_`, `glpat-`, `xoxb-`, `sk_live_`, ...) reports only when no letter or digit sits right before the prefix: `foosk_live_…` or `xghp_…` is the tail of a longer string, not a key the vendor issued. Anything else is a boundary, an underscore included, and so are quotes, `=`, `/` and an escape ending in a letter or digit (`\n`, `%22`, `\x22`, `"`), so a key inside an encoded string still fires. A real key keeps its id; a match inside a longer identifier is pruned at the next scan.
+
 **Rules added:** AWS Session Key (`ASIA…`, high, medium confidence), Stripe Webhook Secret (`whsec_…`, high), Credentials in URL (an `http(s)`, `ftp`, `amqp(s)` or `smtp` URL with a username and password before the host, high; placeholders such as `user:password@`, `${PASS}` or `<pass>` stay silent) and JDBC with password (a `jdbc:` URL with a `password=` or `pwd=` parameter, high).
 
 None of these changes alters a surviving finding's name or matched text, so its id, mute, verdict and node-filter rules still attach. A finding that disappears (a generic overlap, a private-key marker with no key) is pruned at the next scan; a muted or judged one is kept with `stale_since`. [GitHub Secret Hunting](GitHub-Secret-Hunting) applies the same key-data and Yandex checks to its own rules of the same names.
@@ -205,11 +207,16 @@ Each scoped package is checked against the public npm registry:
 | Condition | Severity | Risk |
 |-----------|----------|------|
 | Package **not on public npm** | Critical | Attacker can register the package name and inject malicious code |
-| Package exists but marked "internal" | High | Verify ownership -- could be a squatted name |
+| Package exists, and the internal-package list names it | High | Verify ownership -- could be a squatted name |
+| Registry gave no answer (timeout, connection error, rate limit, npm circuit breaker open) | No finding | Not checked this run (see below) |
 
-Well-known public scopes (100+) are automatically filtered to reduce noise.
+32 well-known public scopes (`@types`, `@babel`, `@angular`, ...) are skipped to reduce noise.
 
-**Custom packages:** Upload a TXT file listing known internal package names to skip.
+**Where the finding sits:** a package imported by several files gives one finding. Its `source_urls` lists the first five importing files in sorted order, and the finding hangs off the first of them, on that file's host.
+
+**Registry gave no answer:** the package is not checked, not "published". The hosts of the files that import it keep their earlier JS Recon findings (when only an upload or the internal-package list names the package, every JS Recon finding is kept), and the report's Coverage Limitations lists an `npm` gap and a JS Recon gap "npm registry did not answer".
+
+**Custom packages:** upload a TXT file listing known internal package names ([Upload 3](#upload-3-internal-package-names)). Each is checked even when no file imports it; one that exists on public npm is reported as High.
 
 ---
 
@@ -515,7 +522,7 @@ One scoped package name per line:
 
 - File must contain at least one non-comment line
 - Every line must use the `@scope/name` format (must start with `@` and contain `/`)
-- Well-known public scopes (`@types`, `@babel`, `@angular`, `@vue`, `@react`, etc. -- 100+ scopes) are automatically skipped during scanning
+- Well-known public scopes (`@types`, `@babel`, `@angular`, `@vue`, `@react`, etc. -- 32 scopes) are automatically skipped during scanning
 
 #### How It Works
 
@@ -525,6 +532,7 @@ For each package name, the scanner makes a GET request to `https://registry.npmj
 |-----------------------|-----------------|---------|
 | **404** (not found) | **Critical** | Package does not exist on public npm. An attacker could register it and inject malicious code when the target runs `npm install` |
 | **200** (exists) | **High** | Package exists but is listed as "internal." Verify ownership -- could be a squatted name |
+| No answer (timeout, connection error, rate limit, npm circuit breaker open) | No finding | Not checked this run: earlier JS Recon findings are kept and the report's Coverage Limitations names the gap |
 
 Results appear in the **Dependencies** tab of the JS Recon dashboard.
 
@@ -791,7 +799,7 @@ js_recon/
                           redacted_value, context, raw_context, validation status,
                           detection_method, line_number, alternate_names
   endpoints[]          -- id, method, path, type, category, source_js
-  dependencies[]       -- package_name, scope, npm_exists, severity
+  dependencies[]       -- package_name, scope, npm_exists, severity, source_urls
   source_maps[]        -- js_url, map_url, accessible, source_files
   dom_sinks[]          -- type, pattern, severity, line
   frameworks[]         -- name, version, confidence

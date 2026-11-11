@@ -33,7 +33,9 @@ GROUP 6 Phase A  - Nuclei  ||  GraphQL Security  ||  Subdomain Takeover     <- p
 GROUP 6 Phase B  - MITRE enrichment (consumes Nuclei CVEs)
 ```
 
-Phase A tools are launched via `ThreadPoolExecutor`. Each scanner uses an `_isolated` wrapper that deep-copies the shared `combined_result` so the three threads never race on the same dict. The module pulls its inputs from GROUP 1 (DNS subdomains) and GROUP 4 (httpx alive URLs), so it needs the DNS + HTTP probe stages to have already completed.
+Phase A tools are launched via `ThreadPoolExecutor`. Every scanner is handed one deep copy of the shared `combined_result`, taken before the first one starts, and its `_isolated` wrapper copies it again, so no scanner reads the dict while finished answers are merged into it. The module pulls its inputs from GROUP 1 (DNS subdomains) and GROUP 4 (httpx alive URLs), so it needs the DNS + HTTP probe stages to have already completed.
+
+It runs even when httpx found no live URL and the other active scans are skipped: Subjack and BadDNS read names and CNAMEs, not URLs, so a group of dangling names, the case the module exists for, is still checked. The Nuclei takeover layer then has no URL to probe.
 
 ---
 
@@ -93,7 +95,7 @@ subjack -w <targets.txt> -t <threads> -timeout <sec> -o <results.json> \
 
 Subjack has no `-c` flag; fingerprints are compiled into the binary. A vulnerable row in `subjack_results.json` is normalized into the canonical finding shape with `source_tool="subjack"`.
 
-**Run bound:** `SUBJACK_RUN_TIMEOUT` (default 900 s) hard-caps the whole subjack invocation so a pathological target set cannot stall the pipeline.
+**Run bound:** `SUBJACK_RUN_TIMEOUT` (default 900 s) hard-caps the whole subjack invocation so a pathological target set cannot stall the pipeline. On a timeout the rows Subjack already wrote are kept as findings, and since it never says which names it reached, every subdomain counts as not checked (see [When a layer fails](#when-a-layer-fails)).
 
 ---
 
@@ -124,7 +126,7 @@ Only findings whose `tags` or `template-id` include `takeover`, `dangling`, or `
 ```bash
 docker compose --profile tools build baddns-scanner
 ```
-The image is not pulled automatically. If it is missing on the host, the BadDNS layer is skipped with a warning instead of aborting the run.
+The image is not pulled automatically. If it is missing on the host, the BadDNS layer is skipped with a warning instead of aborting the run, and its subdomains count as not checked (see [When a layer fails](#when-a-layer-fails)).
 
 **Container invocation:**
 ```bash
@@ -160,6 +162,10 @@ BadDNS ships 11 modules; 10 are CLI-addressable (MTA-STS is excluded because the
 Default enabled subset: **cname, ns, mx, txt, spf**. `nsec` and `zonetransfer` are opt-in because they can be slow on large targets. Unknown module strings are silently filtered at command-build time to prevent argparse-level baddns failures.
 
 **Nameservers:** `BADDNS_NAMESERVERS` is an optional comma-separated resolver list passed to baddns via `-n`. Empty = system resolvers.
+
+## When a layer fails
+
+A layer that times out, raises or cannot start (no Docker, no binary, no BadDNS image), or a Nuclei or BadDNS run that exits non-zero, is not a clean run with no findings. The hosts it did not check keep their earlier takeover findings at the end-of-run prune, and the report's **Coverage Limitations** names the layer and the reason. Subjack and BadDNS failures cover every subdomain they were given, a Nuclei failure the hosts of its live URLs, and a BadDNS per-target timeout only that name. The other layers' results still count, and a layer switched off by configuration prunes as usual.
 
 ---
 

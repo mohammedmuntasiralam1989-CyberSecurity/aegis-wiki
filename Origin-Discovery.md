@@ -51,7 +51,7 @@ Origin Discovery is a **post-HTTP-probe active scanner**. It needs two things ht
 1. the **CDN classification** (`is_cdn`, the CDN name) so it knows *which* hosts are fronted and worth unmasking, and
 2. the **favicon hash** for the Shodan/FOFA/ZoomEye favicon pivots.
 
-Each Phase A tool runs on its own deep-copied snapshot of the shared recon result (`run_origin_discovery_enrichment_isolated`), so the parallel threads never race on the same dict. In **IP-mode** scans the security-checks producer runs sequentially *before* Phase A, so Origin Discovery and `check_waf_bypass` never overlap; in **domain-mode** they run as sibling Phase A threads and their graph writes are serialised through a single-worker executor.
+Every Phase A tool is handed one deep copy of the shared recon result, taken before the first one starts, and its `_isolated` wrapper (`run_origin_discovery_enrichment_isolated`) copies it again, so no tool reads the dict while finished answers are merged into it. In **IP-mode** scans the security-checks producer runs sequentially *before* Phase A, so Origin Discovery and `check_waf_bypass` never overlap; in **domain-mode** they run as sibling Phase A threads and their graph writes are serialised through a single-worker executor.
 
 ---
 
@@ -199,7 +199,7 @@ Origin Discovery's validator (`_score_candidate`) is a **standalone scorer**: it
 ## Concurrency, rate, and safety model
 
 - **Concurrency.** Fronted hosts are processed one at a time; within a host, candidate validation fans out through a bounded `ThreadPoolExecutor` sized by `ORIGIN_DISCOVERY_WORKERS` (default 10).
-- **Rate.** All active traffic (validation probes, subdomain resolution, the favicon self-fetch) passes through a per-module rate limiter. Under **Rules of Engagement** with a global RPS cap, the module's rate key is capped alongside Naabu/httpx/Nuclei by the same governor. Under **stealth mode** the workers drop to 1, the rate to ~1 rps, and the loud keyed scanner searches are turned off.
+- **Rate.** All active traffic (the TCP port checks, the validation fetches, the TLS handshakes of the certificate comparison, subdomain resolution, the favicon self-fetch) passes through a per-module rate limiter (`ORIGIN_DISCOVERY_RATE`). The fronted host's reference certificate is dialled once per host and port per run, not once per candidate. Under **Rules of Engagement** with a global RPS cap, the module's rate key is capped alongside Naabu/httpx/Nuclei by the same governor. Under **stealth mode** the workers drop to 1, the rate to ~1 rps, and the loud keyed scanner searches are turned off.
 - **Trust boundaries.** The dangerous crossing is *recon container → candidate IP*: target- and third-party-controlled data becomes a probe destination. That crossing is gated by the fail-closed SSRF filter above. Candidate probes **never follow redirects** (a 3xx could point at an internal host the IP filter never saw); only the in-scope reference fetch follows its canonical redirects. IPv6 candidates are bracketed so their URLs are well-formed. Third-party responses are treated as untrusted: bodies are byte-capped, cert SANs are stored via parameterised Cypher (never interpolated), and no untrusted content reaches an LLM prompt.
 - **Secrets.** The SecurityTrails and ViewDNS keys live in per-user Global Settings, ride the existing config path into the scan, and are never logged or sent to the frontend; the ViewDNS URL (which embeds the key) is never written to a log line.
 
@@ -384,6 +384,7 @@ The mechanism is a faithful Python re-implementation of **[`unwaf`](https://gith
 - `recon/tests/test_cdn_edge_list.py`: the shared CDN list: one sample address per provider, edge ASNs (never a generic cloud ASN), every header signature, and a scanner-flagged edge dropped as a candidate.
 - `recon/tests/test_origin_discovery.py`: source parsing, the SSRF/RoE/CDN/current-resolution filter, weighted-scoring confirm/reject, the WAF-header rejection, the empty-reference cert path, IPv6 bracketing, the per-domain cache, budget, never-raise, and the isolated-wrapper no-mutate contract.
 - `recon/tests/test_origin_discovery_settings.py`: the settings cascade, the reused-key delivery gate, and the stealth-mode throttle.
+- `recon/tests/test_regression_origin_discovery_probe_rate.py`: every TCP connect and TLS handshake waits on the module's rate limiter, and the reference certificate is dialled once per fronted host and port.
 - `recon/tests/test_partial_recon.py::TestRunOriginDiscovery`: the partial-recon entry, force-enable, graph-fronted injection, and IP-input rejection.
 - `recon/tests/test_regression_origin_discovery_unchecked_hosts.py`: a host the run could not fully search (budget refused, a source with no answer, no reference page, a failed candidate check, a crash) is noted as a coverage gap for `origin_discovery` alone and keeps its findings, while a host checked to the end prunes as before.
 - `tests/test_origin_discovery_graph_live.py`: a live-Neo4j proof of the graph write: node creation, idempotent re-run, cross-tenant isolation, convergence with the security-check producer, orphan-free project wipe, and the fronted-host count.
