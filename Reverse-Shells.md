@@ -29,6 +29,16 @@ The left panel displays all active sessions grouped by type:
 
 Each session card shows the session ID, type (meterpreter/shell), connection details, and the chat session that created it. Action buttons allow you to **kill** a session or **upgrade** a raw shell to meterpreter.
 
+### Who sees which session
+
+The Kali sandbox runs one Metasploit console for every user, so the list is filtered per person:
+
+- **Members** see the sessions and listeners opened by agent runs of **their own projects**, each naming its project. Nothing about anyone else's appears, not even a count.
+- **Admins**, and members who kept **All shell sessions** at the update (see [Shared Tools and Legacy Access](User-Management#shared-tools-and-legacy-access)), see every session, every background job and the sessions no chat opened (for example one opened by hand in the Kali terminal).
+- Typing into or killing a session, or killing a job, outside your view answers *not found* before anything reaches the console. Each interaction and kill is recorded in the audit log with the session and project, never the command.
+
+An admin acting as a member keeps the admin's view. When a session closes or Metasploit restarts, its link to the chat is dropped, so a reused session number never shows under the previous session's project.
+
 ---
 
 ## Interactive Terminal

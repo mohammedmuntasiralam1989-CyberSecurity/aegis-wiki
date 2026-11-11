@@ -71,9 +71,9 @@ The toolbar is organized into **two rows** with action groups. The **Render**, *
 | **Stealth Indicator** | Shows if stealth mode is active (passive-only scanning) |
 | **Limits badge** | Shown while the engagement's limits are live: a rate ceiling, an excluded host or a scanning window. See [Rules of Engagement](Rules-of-Engagement#when-limits-are-active) |
 | **Version selector** | `Scan N — <date> UTC`. Switches the graph to a saved [Scan Timeline](Scan-Timeline) version. While a past version is being viewed, every scan's Start is disabled |
-| **PAUSE ALL** | Emergency button (red/yellow) — instantly freezes **all** running pipelines (Recon, GVM, GitHub Hunt) and stops all AI agent conversations. The [Secret Multiscanner](Secret-Multiscanner) and partial recon have no pause, so their live runs are **stopped** instead. Disabled when nothing is running. Shows "PAUSING..." with a spinner while the operation is in progress |
+| **PAUSE ALL** | Emergency button (red/yellow) — instantly freezes this project's running pipelines (Recon, GVM, GitHub Hunt) and stops AI agent runs: **every user's** when an admin presses it, **only your own** when a member does (the tooltip says which). The [Secret Multiscanner](Secret-Multiscanner) and partial recon have no pause, so their live runs are **stopped** instead. CypherFix triage and CodeFix runs are not stopped. Disabled when nothing is running. Shows "PAUSING..." with a spinner while the operation is in progress, then how many runs it stopped |
 
-> **When to use PAUSE ALL:** If you notice the recon, GVM scanner, or AI agent are targeting something unintended, click this button immediately. It freezes containers via Docker cgroups (no data loss) and cancels all running agent tasks. You can resume individual pipelines afterwards using their respective Resume buttons.
+> **When to use PAUSE ALL:** If you notice the recon, GVM scanner, or AI agent are targeting something unintended, click this button immediately. It freezes containers via Docker cgroups (no data loss) and cancels the agent runs in its scope together with their running tools. You can resume individual pipelines afterwards using their respective Resume buttons. A member's press leaves other users' runs going; stopping everyone's is an admin's (or, under the [escape hatch](User-Management#the-escape-hatch), a pre-update account's). Every press is recorded in the audit log with its scope and the number of runs stopped.
 
 ### Row 2 — Action Groups
 
@@ -164,6 +164,12 @@ All three are saved per user, per project.
 ## RedAmon Terminal
 
 The **RedAmon Terminal** tab provides full interactive shell access to the **kali-sandbox** Docker container directly from the browser. It uses [xterm.js](https://xtermjs.org/) with a WebSocket-based PTY connection, giving you a real Kali Linux terminal with all pre-installed pentesting tools.
+
+### Who can open it
+
+The sandbox is one container shared by every user and the shell runs as root, so other users' files are reachable from it. The terminal opens for **admins** and for members who kept the **Kali terminal** at the update ([Shared Tools and Legacy Access](User-Management#shared-tools-and-legacy-access)); for anyone else the tab says *"Terminal not available: The Kali terminal is open to administrators and to accounts that kept it at the upgrade."* An admin acting as a member uses the admin's own access, never the member's. Every open is recorded in the audit log. While connected, a permanent banner reads *"Shared environment: other projects' files are visible here."* When an admin removes a member's terminal grant, that member's open terminals close.
+
+The shell has no service keys in its environment (no `INTERNAL_API_KEY`, `SCANNER_API_KEY`, `MCP_AUTH_TOKEN` or other `*_KEY`/`*_TOKEN`/`*_SECRET`), and it runs as the user and project of the signed ticket the webapp issued for this socket, whatever the browser sends afterwards.
 
 ### Architecture
 
@@ -285,6 +291,10 @@ For every Cypher query, `redagraph`:
 4. Passes `tenant_user_id` and `tenant_project_id` as parameters to Neo4j.
 
 You never type the tenant filter, and you cannot accidentally query a different project from the terminal. To target a different project, switch projects in the top-right project switcher; the terminal reconnects with the new tenant context.
+
+### The terminal's graph credential
+
+`redagraph` holds no key of the agent. When the terminal opens, the agent hands its shell a **graph credential** for your user and project (`REDAMON_RUN_CREDENTIAL`), and `redagraph` presents it on every query. It is valid for 12 hours and only while that terminal connection is open: closing the tab ends it. When it has expired, `redagraph` says *"the terminal session expired: reopen the terminal."*, and a shell started any other way (for example `docker exec`) has none and cannot query the graph. The credential sits in the shell's environment, so in the shared sandbox other root processes could read it while the terminal is open (see [Security posture §20](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.SECURITY_POSTURE.md#20-documented-residual-risks)).
 
 ### Output formats
 

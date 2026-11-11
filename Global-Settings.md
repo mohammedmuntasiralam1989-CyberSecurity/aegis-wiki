@@ -6,6 +6,8 @@
 
 Global Settings is the personal configuration page for the current user. Settings configured here apply **across all projects**. It is accessible from the **gear icon** in the top navigation bar (far right).
 
+Only you change your Global Settings. An admin acting as you sees them with every secret masked and cannot save them (a passwordless managed account excepted; see [User Management](User-Management#admin)). Changing where a stored secret is sent asks you to type that secret again: an LLM provider's base URL or type, the GitHub Enterprise host, the chisel server URL, an MCP Tool Plugin's URL (its token and Extra Headers). A secret you leave masked is never sent to an address it was not typed for.
+
 <!-- Screenshot: global-settings-topbar.png — The top navigation bar with the gear icon highlighted on the far right -->
 ![Top bar — Global Settings icon](images/global-settings-topbar.png)
 
@@ -139,6 +141,10 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 
 <!-- Screenshot: api-keys-github-access-token.png — The GitHub & Supply Chain drawer: GitHub Access Token marked Required with "+ Tradecraft Lookup, Workspace URL import" and its hint, the separate Supply Chain GitHub Token, and the GitHub Enterprise group; values masked -->
 ![The GitHub & Supply Chain drawer: one GitHub Access Token for Secret Hunt, Tradecraft Lookup and Workspace URL import, beside the separate Supply Chain and Enterprise tokens](images/api-keys-github-access-token.png)
+
+### Tunneling
+
+The **ngrok Authtoken**, **Chisel Server URL** and **Chisel Auth** fields, and the tunnel switch, configure the one reverse-shell tunnel of the whole instance (setup: [Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat)). Only admins, and members who kept the **Tunnel settings** legacy grant at the update ([Shared Tools and Legacy Access](User-Management#shared-tools-and-legacy-access)), see and change them. Everyone else sees **Tunnel status** (*On (ngrok)*, *On (chisel)*, *Off*, or *Status unavailable*) with *"The tunnel is managed by an administrator."*; their saves and key imports leave the tunnel fields out. A changed Chisel Server URL needs the Chisel Auth typed again.
 
 #### Secret Multiscanner
 
@@ -533,7 +539,9 @@ Two paths to add a plugin:
 - **Quick add** — pick from 39 prefilled preset cards (DeepWiki, GitHub, Hugging Face, Shodan, VirusTotal, Censys, mitmproxy, Burp Suite, …). Click → form opens prefilled with everything except your API key.
 - **Add MCP** (red button, top right) — manual form for custom / internal MCPs. Three transports supported: `stdio` (subprocess), `streamable_http` (recommended HTTP), `sse` (legacy HTTP).
 
-Each saved plugin's tools are auto-injected into the agent's system prompt within ~1 second of Save. The orange **Discover and add new tools** button on the form runs a live MCP `list_tools()` against your draft and auto-imports the discovered tool list into your form — names, descriptions, and JSON-schema-derived `args_format` all populated automatically.
+**`stdio` servers are for admins only.** A stdio server runs its command inside the agent container, which holds every user's data, so only an admin can add, test or load one. For a member the stdio presets and the `stdio` transport are greyed out, and a stdio server they saved before the update stays in their list, marked *"stdio servers run inside the agent with every user's data; ask an administrator"*, and is not run. HTTP servers (`streamable_http`, `sse`) work for everyone.
+
+Each saved plugin's tools are auto-injected into the agent's system prompt within ~1 second of Save (or at your next agent run, if another user's run on a different set of servers is using the agent: the save then says so). The orange **Discover and add new tools** button on the form runs a live MCP `list_tools()` against your draft and auto-imports the discovered tool list into your form — names, descriptions, and JSON-schema-derived `args_format` all populated automatically.
 
 > **Full operator manual** — every form field, every preset, the auth flow, the discovery workflow, the validation rules, troubleshooting, and the storage / security model: see the **[MCP Tool Plugins wiki page](MCP-Tool-Plugins)**.
 

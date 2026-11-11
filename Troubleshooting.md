@@ -87,10 +87,13 @@ Create the admin at any time once the stack is running:
 ./redamon.sh create-admin  # waits for the webapp, then prompts for name/email/password
 ```
 
-`create-admin` is safe to re-run: it upserts on email, so reusing an existing
-admin's email resets that password, while a new email adds another admin. Use it
-(not `reset-password`) when no admin exists yet: `reset-password` only updates a
-user that already exists.
+`create-admin` is safe to re-run: a new email adds another admin, and an existing
+admin's email resets that admin's password (and revokes its MCP Server tokens). An
+existing **member's** email is refused (*"account exists as a member; set
+FORCE_PROMOTE=1 to promote it"*): run `FORCE_PROMOTE=1 ./redamon.sh create-admin`
+to promote that member on purpose. Use it (not `reset-password`) when no admin exists
+yet: `reset-password` only updates a user that already exists and never promotes.
+Both need a password of at least 12 characters.
 
 ### Out of memory
 

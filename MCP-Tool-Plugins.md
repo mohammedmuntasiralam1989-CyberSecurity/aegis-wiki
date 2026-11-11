@@ -40,6 +40,16 @@ You'll see three areas:
 
 ---
 
+## Who can run what
+
+- **HTTP servers** (`streamable_http`, `sse`) work for every user.
+- **stdio servers are an admin's.** A stdio server runs its `command` inside the agent container, which holds every user's data and RedAmon's own keys, so only an admin (role read from the database) can save, test or load one. For a member, the stdio preset cards and the `stdio` transport are greyed out, and saving or testing one answers *"stdio servers run inside the agent with every user's data; ask an administrator"* (recorded in the audit log). A stdio server a member saved before the update stays in their list with that sentence and is never run; the update's preview and the admins' *What changed* card list those members.
+- **`auth.token_env_var` is not accepted** on any server you add: it named one of the agent's own environment variables, whose value the agent then sent to your server's URL. Paste the token itself instead (the save answers *"auth.token_env_var names one of the agent's own environment variables and is not accepted: paste the token instead"*, and a server stored with one before the update loads without that header).
+- **Your servers are yours.** An admin sees another account's servers with tokens and header values masked and cannot change them (a passwordless managed account excepted). The agent's own copy of your servers, tokens included, is never sent to a browser.
+- **One set of user servers at a time.** The agent process serves every user, so it holds one user's MCP Tool Plugins at a time. A run starts once its owner's set is loaded; while another user's run on a different set is live, your run is refused with *"Another user's agent run is using a different set of MCP Tool Plugins. Start again when it has finished."* (a paused run waiting for an approval does not hold the agent), and an answer you give a paused run in that time is not applied: the chat shows the question again. A disabled server does not count, and a user with no servers has a set too (the empty one).
+
+---
+
 ## Quick add — the easy path
 
 The 33 preset cards cover the most useful MCP servers (i.e., MCP Tool Plugins) for pentest work, all verified live with correct install commands.
@@ -167,13 +177,17 @@ When you pick **stdio**:
 | `command` | yes | Binary to launch — `npx`, `uvx`, `python`, `docker`, etc. |
 | `args` | no, but usually yes | One per line. Often `-y @some/mcp-package` for npx. |
 | `cwd` | no | Working directory for the subprocess |
-| `env` | no | Key/value env vars passed verbatim to the subprocess. |
+| `env` | no | Key/value env vars passed verbatim to the subprocess. It starts with only these plus `PATH`, `HOME` and `LANG`: none of the agent's own environment, and no `${VAR}` expansion. |
+
+Only admins can use the stdio transport (see [Who can run what](#who-can-run-what)).
 
 ### Auth: bearer token field (HTTP transports only)
 
 - Paste the literal token (e.g. `ghp_abcd1234...`) into the password input.
 - The token is **stored as-is in the DB** alongside your other API keys (`UserSettings.tavilyApiKey`, etc.) — same pattern.
 - After Save, the form re-loads it as `••••••••<last4>` (masked). To rotate, type the new value over the mask.
+- Extra Headers values are masked the same way.
+- **Changing the server's URL asks for the token (and the header values) again**: a masked secret is never sent to a URL it was not typed for. The form puts the message under the field to fill.
 
 > **Security note**: never paste tokens into chat or commit them. They live only in your user row in Postgres — same trust boundary as Tavily/Shodan/SerpAPI keys you already store there.
 
@@ -260,7 +274,7 @@ Click the red **Save** button at the top of the form. The webapp:
 1. Re-validates the entire server with zod — strict; rejects half-filled tool specs with field-level errors.
 2. Performs cross-server uniqueness checks (server `id`, tool names) against your existing saved servers.
 3. Persists the row into `UserSettings.mcpServers` (a JSON column).
-4. Fires `POST /mcp/reload` against the agent (fire-and-forget) so the running agent re-registers the new tools.
+4. Asks the agent to reload **your** servers (a member's stdio servers are left out) and waits for its answer. If another user's run on a different set is using the agent, the save succeeds with the warning *"Your MCP Tool Plugins load at your next agent run: another user's run is using the agent now"*; if the set could not be loaded (a server unreachable), it warns too, and your next run tries again.
 
 You return to the list view. Your new server appears in the saved-servers table with: name, transport pill, tool count, an **Enabled** toggle, and edit / delete buttons.
 
@@ -276,11 +290,12 @@ Within ~1 second of Save, the next chat / scan message you send uses an updated 
 - Each tool's `args_format` in the args reference section
 - Each tool's `description` in the detailed-guidance block (every phase where the tool is allowed)
 
-Verify any time:
+Verify any time from the host (the agent's routes take the internal key):
 ```bash
-curl -s http://localhost:8090/mcp/manifest | python3 -m json.tool
+curl -s -H "X-Internal-Key: $(grep -m1 '^INTERNAL_API_KEY=' .env | cut -d= -f2-)" \
+  http://localhost:8090/mcp/manifest | python3 -m json.tool
 ```
-The `servers[].tools[]` array shows what the agent currently has loaded.
+The `servers[].tools[]` array shows what the agent currently has loaded (the set of the last owner whose run loaded it). From the browser, `GET /api/mcp/manifest` answers your own saved servers, masked.
 
 ---
 
@@ -391,7 +406,12 @@ The same prompt-shape works for any source-aware MCP — swap in **GitLab MCP** 
 | **Test → "UnicodeEncodeError"** | Should not happen anymore. If it does, your auth token contains non-ASCII chars — paste a fresh token. |
 | **`agent_tool_phase_map` orphaned keys after deletion** | When you delete an MCP server with tools, the project's per-tool phase overrides for those tools stay in the DB but are hidden in the UI. They self-heal if you re-add the server with the same id. No action needed. |
 | **stdio MCP doesn't start** | The `command` binary must exist in the agent container. `uvx` (Python ecosystem) and `npx` (Node) are both pre-installed. Anything else needs an agent-image rebuild. |
-| **Reload didn't fire after save** | The webapp's fire-and-forget POST to `/mcp/reload` is best-effort. Hit `POST http://localhost:8090/mcp/reload` manually from a terminal as a fallback. |
+| **Save warns "load at your next agent run"** | Another user's run on a different set of servers is using the agent. Nothing to do: your next run loads your set before it starts. |
+| **Save warns the reload failed** | A server was unreachable, so the agent loaded no user tool for this set. Fix or disable that server and save again; your next run also retries. |
+| **Chat says "Another user's agent run is using a different set of MCP Tool Plugins"** | Another user's run on a different set is live. Send again when it ends. |
+| **Save refused: "stdio servers run inside the agent..."** | You are not an admin: use an HTTP server, or ask an admin to add the stdio one. |
+| **Save refused: "auth.token_env_var ... is not accepted"** | Paste the token itself in the bearer field. |
+| **Save asks for the token again** | You changed the URL of a server with a saved token or Extra Headers: type them again, or clear them. |
 
 ---
 
@@ -403,7 +423,9 @@ zod (form / API route) and pydantic (agent) enforce identical rules — these wi
 - Tool names must not collide with built-in tool names (`query_graph`, `execute_nmap`, `kali_shell`, etc.) or with another tool name across your saved servers.
 - HTTP transports require a non-empty `url`. stdio requires a non-empty `command`.
 - All four tool fields (`name`, `purpose`, `when_to_use`, `args_format`, `description`) must be non-empty.
-- `auth` (when present) must specify either `token` (literal) or `token_env_var` (env var name) — at least one.
+- `auth` (when present) must carry a literal `token`. `token_env_var` is refused (422 `token_env_var_refused`) on every server you add; only RedAmon's own system servers resolve one.
+- `transport: stdio` is refused for a non-admin owner (403 `stdio_admin_only`).
+- A changed `url` with a masked token or header value is refused until they are typed again (400 `secret_reentry_required`).
 
 Cross-server uniqueness is enforced after individual schemas pass.
 
@@ -417,6 +439,8 @@ Cross-server uniqueness is enforced after individual schemas pass.
 - **Token at the boundary**: the agent forwards it as `Authorization: Bearer <token>` verbatim when calling the upstream MCP.
 - **Display**: API responses always mask the token (`••••••••<last4>`). The mask never reaches the upstream MCP — the proxy substitutes it back from DB before forwarding.
 - **Defense in depth**: the agent rejects bearer tokens containing non-ASCII chars (catches the masked placeholder ever leaking through, returns a clean error instead of crashing httpx).
+- **stdio**: only an admin's stdio server ever runs, as root in the agent container, with a cleared environment (its own `env` plus `PATH`, `HOME`, `LANG`). Its command is trusted as the admin typed it.
+- **Reloads**: only an admin can ask the agent to reload from the API (`POST /api/mcp/reload`), and the request body is never forwarded; a save reloads only its owner's own servers.
 
 ---
 

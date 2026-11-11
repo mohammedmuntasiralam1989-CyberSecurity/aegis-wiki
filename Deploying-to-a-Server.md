@@ -118,7 +118,7 @@ ADMIN_PASSWORD=<a-long-strong-password>
 That's enough for a secure, TLS-protected instance. A few notes on the important fields:
 
 - **`OPERATOR_ALLOW_CIDRS`** is your access list. Only these IP ranges can even see the login page. Set it to your office/home IP (e.g. `203.0.113.10/32` for a single address). You can list several, comma-separated. Leave it wide (`0.0.0.0/0`) only if you deliberately want the login page reachable from anywhere.
-- **`ADMIN_PASSWORD`** must be strong. There is **no lockout after failed logins** in the app itself (only a rate-limit at the edge), so a weak admin password is a real risk. Use a long, random one.
+- **`ADMIN_PASSWORD`** must be at least 12 characters (`init` refuses a shorter one), and should be long and random. The app locks an email after 5 failed sign-ins in 15 minutes, and nginx rate-limits the login route, but a weak admin password is still a real risk.
 - **`SSH_KEY_PATH`** stays on your laptop and is never copied to the server.
 
 Every other variable has a sensible default. When you need to tune something - extra features, custom TLS, tighter hardening, a non-standard SSH port - the **[Complete `.env` reference](#complete-env-reference-every-variable)** further down this page explains every single variable in detail.
@@ -281,7 +281,7 @@ This is the full configuration surface, grouped exactly as it appears in `.env.e
 |---|---|---|
 | `ADMIN_NAME` | *(required)* | Display name of the first admin user, created automatically during `init`. |
 | `ADMIN_EMAIL` | *(required)* | Login email of the first admin. |
-| `ADMIN_PASSWORD` | *(required)* | The first admin's password. **There is no app-layer login lockout** - nginx's `limit_req` rate limit is the only brute-force brake - so this must be long and random. |
+| `ADMIN_PASSWORD` | *(required)* | The first admin's password: at least 12 characters (`init` refuses a shorter one); make it long and random. The app locks an email for 15 minutes after 5 failed sign-ins, and nginx's `limit_req` rate-limits the login route. |
 
 ### Optional app config - appended to the server-side `.env`
 
@@ -333,6 +333,8 @@ All of these run from your laptop, from the same `tooling/deploy/single-host` di
 **What update does under the hood:** the deploy applies three small code changes to the checkout on the server at deploy time (they aren't committed to the app source): the baked single-origin WebSocket URL, a WebSocket-origin fix for CypherFix, and the Secure-cookie flip for HTTPS. Before pulling, `update` restores those files so the tree fast-forwards cleanly, runs the pull + selective rebuild, then re-applies the patches **and** rebuilds the webapp image so the single-origin URL and Secure-cookie behavior survive. Finally it re-renders the nginx config.
 
 **One-off data fixes run with the update.** When a release changes how something is stored, `update` brings the data already in your volumes up to date, once: for example the [urlscan backfill](Project-Settings-Reference#data-stored-by-earlier-releases-the-one-off-backfill) masks the urlscan tokens earlier releases stored in clear, in the graph and in every recon JSON file. Each job logs counts, never a value, and a failed one never fails the update: it says so and can be run again by hand. An update with nothing new to pull does not retry it, so check the update log for "urlscan backfill skipped" or "did not finish".
+
+**The update shows what it changes for your accounts.** When an update rebuilds the webapp, `redamon.sh update` prints a read-only report before anything restarts: which members keep which shared tool as a legacy grant, the tunnel rows, members' stdio MCP servers that will stop running, and whether `SCANNER_API_KEY` is set (see [Shared Tools and Legacy Access](User-Management#shared-tools-and-legacy-access)). `./deploy.sh update` runs without a terminal, so it prints the report and goes on; to read it first, run `./redamon.sh update --preview` in the checkout on the server, which pulls and builds but restarts nothing. Scan containers no longer receive `INTERNAL_API_KEY`: they need `SCANNER_API_KEY`, which the update generates when it is missing, and a scan start answers 503 `scanner_key_missing` without it. A scan that was running during the update may fail its next call back to the webapp: start it again.
 
 **Docker Engine 28.0.0 or newer.** RedAmon refuses to build or start on an older engine. `./deploy.sh update` brings Docker Engine and Compose up to date itself, before the pull (the same step `init` and `harden` run, and a no-op on a current server), so a server set up on an older Docker needs nothing extra.
 

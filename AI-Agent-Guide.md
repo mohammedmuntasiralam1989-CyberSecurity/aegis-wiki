@@ -311,6 +311,8 @@ If the default-route interface is not the one that reaches the target (for examp
 
 If your attacker machine is behind NAT or in a cloud environment, you can route reverse shell traffic through a **TCP tunnel** instead of manually configuring LHOST/LPORT. RedAmon supports two tunnel providers:
 
+> **Admins manage the tunnel.** There is one tunnel per RedAmon instance (it runs in the shared Kali sandbox), so only an admin, or a member who kept the **Tunnel settings** legacy grant at the update (see [Shared Tools and Legacy Access](User-Management#shared-tools-and-legacy-access)), can change the ngrok authtoken, the chisel server URL and auth, or turn the tunnel on and off. Other members see its status (*On (ngrok)*, *On (chisel)*, *Off*) and *"The tunnel is managed by an administrator."*; their saves and key imports leave the tunnel fields alone, and a request that changes one is refused. Changing the chisel server URL asks for the chisel auth again, so a saved credential is never sent to a new server. When more than one account has saved a tunnel, the sandbox uses the enabled one saved most recently. Each change is recorded in the audit log (which fields, never their values).
+
 ##### Option 1: ngrok (Single Port — Free, No VPS)
 
 Best for quick testing. Only tunnels port 4444 (handler). Web delivery / HTA attacks are **not** supported. Stageless payloads required.
