@@ -174,7 +174,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `aiSurfaceReconModelListEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `aiSurfaceReconOpenapiDiscoveryEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `aiSurfaceReconProbePackVersion` | `free_text` | `latest` | settable | Pinned probe-pack identifier recorded on every annotation (default "latest"). |
-| `aiSurfaceReconTimeout` | 1–86400 seconds | `10` | settable | How long AI attack-surface recon may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `aiSurfaceReconTimeout` | 1–86400 seconds | `10` | settable | Per-request timeout, in seconds: how long each AI attack-surface probe waits for its answer (the chat-shape POSTs, the MCP handshake, the OpenAPI and model-list fetches, the Julius probe pack, the vector-database reads), NOT a cap on the whole run; listing an MCP server's tools, resources and prompts may take four times this value. A request that times out is skipped. |
 | `aiSurfaceReconUserAgent` | `free_text` | `RedAmon-AISurfaceRecon/1.0` | settable | User-Agent sent on every probe. |
 | `aiSurfaceReconVectorDbReadEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 
@@ -214,10 +214,10 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `arjunMethods` | `free_text` | `["GET","POST"]` | settable | HTTP methods: ["GET", "POST", "PUT", "DELETE", "PATCH"] |
 | `arjunPassive` | true / false | `false` | settable | Passive mode (no requests) In stealth mode this is forced to `true`. |
 | `arjunRateLimit` | 0–100000 rps | `0` | settable | Requests per second arjun sends while probing for parameters. ZERO MEANS UNLIMITED, so 0 is the most aggressive value available and not the safest. Under an engagement ceiling a 0 here is rewritten to the ceiling at scan start. **0 means UNLIMITED here, so it is the fastest value and not the safest.** Capped to the engagement rate ceiling at scan start. |
-| `arjunScanTimeout` | 60–86400 seconds | `600` | settable | How long arjun may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `arjunScanTimeout` | 60–86400 seconds | `600` | settable | Wall-clock cap, in seconds, on one Arjun run (one HTTP method against every target endpoint, in full and partial recon; the methods in arjunMethods run side by side): Arjun is stopped once this value plus 60 seconds have passed. A run that hits it keeps the parameters Arjun had saved for the endpoints it finished, since it rewrites its JSON output after each endpoint where it finds some, and the scan goes on. |
 | `arjunStable` | true / false | `false` | settable | Stability mode (slower but more reliable) |
 | `arjunThreads` | 1–20 threads | `2` | settable | How many arjun operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
-| `arjunTimeout` | 1–86400 seconds | `15` | settable | How long arjun may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `arjunTimeout` | 1–86400 seconds | `15` | settable | Per-request timeout, in seconds: how long Arjun waits for the answer to one request (arjun's -T), NOT a cap on the whole run. The wall-clock cap for a run is arjunScanTimeout. |
 
 ### BadDNS
 
@@ -228,7 +228,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `baddnsEnabled` | true / false | `false` | settable | Whether baddns runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `baddnsModules` | `free_text` | `["cname","ns","mx","txt","spf"]` | settable | Subset of BadDNS modules to run. Valid: cname, ns, mx, txt, spf, dmarc, wildcard, nsec, references, zonetransfer. (MTA-STS exists in baddns 2.1.0 but is not CLI-addressable due to an upstream validator regex bug -- omit.) Default: ["cname","ns","mx","txt","spf"] |
 | `baddnsNameservers` | `free_text` | (empty) | settable | Optional custom DNS resolvers (e.g. ["1.1.1.1","8.8.8.8"]). Empty = system resolvers. A Rules of Engagement document may never set this. |
-| `baddnsRunTimeout` | 1–86400 seconds | `1800` | settable | How long baddns may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `baddnsRunTimeout` | 1–86400 seconds | `1800` | settable | Wall-clock cap, in seconds, on the takeover scan's one BadDNS run over every name; a value under 120 counts as 120. A run that hits it is stopped with its container and keeps the findings BadDNS had printed. Every name from the last one with a printed finding on (every name, when it printed none) is recorded as not checked, so its earlier takeover findings are kept rather than pruned, and the scan goes on. |
 
 ### Banner grab
 
@@ -239,7 +239,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `bannerGrabEnabled` | true / false | `true` | settable | Whether Banner grab runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `bannerGrabMaxLength` | 100–5000 bytes | `1000` | settable | Truncate banners longer than this (chars) |
 | `bannerGrabThreads` | 1–500 threads | `20` | settable | How many Banner grab operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
-| `bannerGrabTimeout` | 1–86400 seconds | `5` | settable | How long Banner grab may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `bannerGrabTimeout` | 1–86400 seconds | `5` | settable | Per-connection timeout, in seconds: how long banner grabbing waits to connect to one non-HTTP port (and to finish the TLS handshake on a TLS port), and for the answer to the probe it sends when the service has not spoken first (it waits a fixed 3 seconds for that greeting), NOT a cap on the whole run. A port that does not answer in time gets no banner. |
 
 ### Capture proxy
 
@@ -365,7 +365,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `ffufSmartFuzz` | true / false | `true` | settable | Picks extensions and wordlist entries from what the target has already revealed rather than fuzzing blind. |
 | `ffufSmartFuzzMaxBasePaths` | 1–50 count | `20` | settable | The most crawler-discovered directory prefixes smart fuzz runs the whole wordlist under, on every target. Each one adds a full wordlist pass per target, so this multiplies the request count. When crawlers find more, a random sample of this size is fuzzed. |
 | `ffufThreads` | 1–200 threads | `40` | settable | How many ffuf operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
-| `ffufTimeout` | 1–86400 seconds | `10` | settable | How long ffuf may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `ffufTimeout` | 1–86400 seconds | `10` | settable | Per-request timeout, in seconds: how long ffuf waits for the answer to one request (ffuf's -timeout), NOT a cap on the whole run. The wall-clock cap for a run is ffufMaxTime. |
 | `ffufWordlist` | `project_file` | `/usr/share/seclists/Discovery/Web-Content/common.txt` | settable | Path to wordlist file |
 
 ### Fireteam
@@ -409,7 +409,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `gauMethodDetectTimeout` | 1–86400 seconds | `5` | settable | Per-request timeout, in seconds: how long httpx waits for one OPTIONS probe of gau's method detection, or for its GET fallback (httpx's -timeout), NOT a cap on the whole detection run. |
 | `gauProviders` | `free_text` | `["wayback","commoncrawl","otx","urlscan"]` | settable | Sources: "wayback", "commoncrawl", "otx", "urlscan" |
 | `gauThreads` | 1–20 threads | `5` | settable | How many gau operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
-| `gauTimeout` | 10–86400 seconds | `60` | settable | How long gau may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `gauTimeout` | 10–86400 seconds | `60` | settable | Per-request timeout, in seconds: how long gau waits for one answer from an archive provider (gau's --timeout), NOT a cap on the whole run. It also sizes gau's wall-clock cap for one domain, this value times the number of gauProviders plus 120 seconds: a domain whose run outlives it is stopped with its container and keeps the URLs gau had printed for it, and the scan goes on. |
 | `gauVerbose` | true / false | `false` | settable | Emits per-URL progress, which is useful while debugging and noisy otherwise. |
 | `gauVerifyAcceptStatus` | `status_codes` | `[200,201,301,302,307,308,401,403]` | settable | Status codes that indicate a live URL. Include 401/403 for auth-protected endpoints |
 | `gauVerifyRateLimit` | 1–100000 rps | `100` | settable | Requests per second the gau verification pass sends. gau itself only reads public archives, but verification dials the target, so this is active traffic and the engagement ceiling caps it. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
@@ -473,7 +473,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `graphqlRetryBackoff` | 0–60 ratio | `2` | settable | Exponential backoff base seconds between retries (default 2.0) |
 | `graphqlRetryCount` | 0–10 count | `3` | settable | How many times graphql retries a failed request before giving up on it. |
 | `graphqlSecurityEnabled` | true / false | `false` | settable | Whether graphql runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `true`. |
-| `graphqlTimeout` | 1–600 seconds | `30` | settable | How long graphql may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. In stealth mode this is forced to `60`. |
+| `graphqlTimeout` | 1–600 seconds | `30` | settable | Per-request timeout, in seconds: how long the GraphQL scanner waits for the answer to each request it sends, retries included (the `{ __typename }` probe and the introspection queries), NOT a cap on the whole scan. GraphQL Cop's runs have their own cap, graphqlCopTimeout. In stealth mode this is forced to `60`. |
 | `graphqlVerifySsl` | true / false | `true` | settable | Reject invalid / self-signed TLS certs (default true) |
 
 ### GVM vulnerability scan
@@ -487,7 +487,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `gvmPortList` | `free_text` | `All TCP and Nmap top 100 UDP` | settable | Which ports GVM probes on every target. The full IANA UDP range is the single biggest driver of scan time: closed UDP ports answer with silence and must each be timed out, and GVM reports no progress percentage until that finishes. |
 | `gvmScanConfig` | `free_text` | `Full and fast` | settable | GVM scan configuration preset. &ldquo;Full and fast&rdquo; is recommended for most targets. |
 | `gvmScanTargets` | `both`, `ips_only`, `hostnames_only` | `both` | create-only | Which targets from recon data to scan: both, ips_only or hostnames_only. Both provides the most thorough coverage. An unknown value makes the GVM scan select nothing, so the value set is closed. Fixed at project creation; refused on an existing project. |
-| `gvmTaskTimeout` | 0–86400 seconds | `14400` | settable | How long gvm may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `gvmTaskTimeout` | 0–86400 seconds | `14400` | settable | Wall-clock cap, in seconds, on one GVM scan task; every IP and every hostname is scanned as a task of its own. 0 means no limit. A task that outlives it gets no report: that target adds no findings and counts as a failed one (three failed targets in a row abort the scan), its earlier GVM findings are kept rather than pruned, and the scan goes on to the next target. |
 
 ### HackerTarget
 
@@ -513,7 +513,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `hakrawlerMaxUrls` | 1–100000 count | `50000` | settable | The most results hakrawler accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. |
 | `hakrawlerParallelism` | 1–10 threads | `5` | settable | How many hakrawler operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
 | `hakrawlerThreads` | 1–20 threads | `5` | settable | How many hakrawler operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. Capped to the engagement rate ceiling at scan start. |
-| `hakrawlerTimeout` | 5–86400 seconds | `30` | settable | How long hakrawler may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `hakrawlerTimeout` | 5–86400 seconds | `30` | settable | Per-seed cap, in seconds: how long hakrawler may crawl one seed URL (hakrawler's -timeout), NOT a cap on the whole crawl. A seed still running after twice this value plus 60 seconds is stopped with its container and keeps the URLs it had printed; the wait for the whole crawl is sized from that per-seed budget, with the seeds crawled hakrawlerParallelism at a time. |
 
 ### HTTP probe AI hints
 
@@ -571,7 +571,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `hydraConnectionTimeout` | 5–120 seconds | `32` | settable | How long hydra may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `hydraConnectionTimeout` | 5–120 seconds | `32` | settable | How long hydra waits for a response, in seconds (hydra's -w), NOT a cap on the whole attack. It reaches hydra only through the flags the brute-force skill's prompt tells the agent to pass, and only when it differs from hydra's own default of 32. |
 | `hydraEnabled` | true / false | `true` | settable | Whether hydra runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `hydraExtraChecks` | `free_text` | `nsr` | settable | Additional protocol-specific checks run alongside the credential attempts. |
 | `hydraMaxWordlistAttempts` | 1–10 count | `3` | settable | How many wordlist strategies to try before giving up. |
@@ -634,13 +634,13 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `jsReconSourceMaps` | true / false | `true` | settable | Retrieves source maps when they are published, which recovers the original source rather than the bundle. |
 | `jsReconStandaloneCrawlDepth` | 0–50 depth | `3` | closed | Retired: nothing reads it. JS recon has no standalone crawl; it analyses the JavaScript the pipeline's crawlers found. The column is kept so an upgrade or a rollback never drops data; it is closed on every surface and has no input. |
 | `jsReconStandaloneCrawlScope` | `free_text` | `subdomain` | closed | Retired: nothing reads it. JS recon has no standalone crawl; it analyses the JavaScript the pipeline's crawlers found. The column is kept so an upgrade or a rollback never drops data; it is closed on every surface and has no input. |
-| `jsReconTimeout` | 60–86400 seconds | `900` | settable | How long JS recon may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `jsReconTimeout` | 60–86400 seconds | `900` | settable | Wall-clock budget, in seconds, for analyzing the downloaded JS files: source-map discovery may spend half of it, and the analyzers must finish within it, except TruffleHog, which gets what is left of it (at most 600 seconds) as a budget of its own. An analyzer still running when it runs out adds nothing (the ones that finished are kept), and the hosts of the files it was analyzing keep their earlier JS recon findings rather than having them pruned. It also sizes each JS download's timeout (a tenth of it, at most 30 seconds) and each source-map fetch's (a sixtieth, at least 10 seconds). |
 | `jsReconTrufflehogEnabled` | true / false | `true` | settable | Runs TruffleHog over local copies of the JavaScript JS recon analyses, in an isolated container, and merges its findings with JS recon's: one finding per key. With key validation on, TruffleHog also checks the keys it finds with their providers (never a host named in the JavaScript); with it off the container has no network. |
 | `jsReconTrufflehogResults` | `verified`, `unknown`, `unverified` | `["verified","unknown","unverified"]` | settable | Which keys found only by TruffleHog are kept when key validation is on: verified (the provider accepted it), unknown (the check errored) and unverified (not shown live, or not checkable). A key JS recon also found is always kept. Ignored when key validation is off; empty means all three. An empty value is replaced by the default rather than honoured. |
 | `jsReconUploadedFiles` | `free_text` | (empty) | closed | JavaScript files uploaded for analysis rather than fetched from the target. Written only by the upload endpoint, which also places each file on disk. Written only by /api/js-recon/[projectId]/upload. |
 | `jsReconValidateEndpoints` | true / false | `false` | settable | Probe extracted endpoints and drop confirmed-dead ones before graph ingestion (default off) |
 | `jsReconValidateKeys` | true / false | `true` | settable | Validate discovered API keys by sending each one to its provider (and, with TruffleHog on, letting TruffleHog check the keys it finds the same way): a live key is confirmed, but every key found is used against a third-party service. A Rules of Engagement document can only turn it off. A Rules of Engagement document may only set it to `false`. In stealth mode this is forced to `false`. |
-| `jsReconValidationTimeout` | 1–30 seconds | `5` | settable | How long JS recon may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `jsReconValidationTimeout` | 1–30 seconds | `5` | settable | Per-request timeout, in seconds, for JS recon's live checks: each request that tests a found key with its provider, each probe of an endpoint found in the JS, and the time TruffleHog gives each detector, verification included (its --detector-timeout), NOT a cap on the whole run. A key check that times out leaves the key's status unknown, never dead; an endpoint probe that times out marks the endpoint not hittable. |
 
 ### jsluice
 
@@ -655,11 +655,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `jsluiceExtractUrls` | true / false | `true` | settable | Extracts URLs jsluice finds in JavaScript. |
 | `jsluiceMaxFiles` | 1–10000 count | `10000` | settable | The most results jsluice accumulates in one pass. The memory governor budgets it against available RAM, so the effective value can be below what is written here. In stealth mode this is forced to `20`. |
 | `jsluiceParallelism` | 1–10 threads | `5` | settable | How many jsluice operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
-| `jsluiceTimeout` | 30–86400 seconds | `300` | settable | How long jsluice may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `jsluiceTimeout` | 30–86400 seconds | `300` | settable | Wall-clock cap, in seconds, on one jsluice run, NOT on the whole analysis: jsluice runs once to extract URLs and once to extract secrets from each site's downloaded JS files, and each run has this cap. A run that hits it is killed and adds nothing: a cut URL run contributes no URLs for that site, and a cut secrets run keeps every earlier jsluice secret finding rather than pruning it. The scan goes on. |
 | `jsluiceVerifyAcceptStatus` | `status_codes` | `[200,201,301,302,307,308,401,403]` | settable | HTTP status codes treated as "live" by the verifier An empty value is replaced by the default rather than honoured. |
 | `jsluiceVerifyRateLimit` | 1–1000 rps | `50` | settable | Requests per second jsluice sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. |
 | `jsluiceVerifyThreads` | 1–500 threads | `50` | settable | How many jsluice operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. |
-| `jsluiceVerifyTimeout` | 1–60 seconds | `5` | settable | How long jsluice may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `jsluiceVerifyTimeout` | 1–60 seconds | `5` | settable | Per-request timeout, in seconds: how long httpx waits for one URL check when jsluice's URLs are verified (httpx's -timeout), NOT a cap on the whole verification run. |
 | `jsluiceVerifyUrls` | true / false | `true` | settable | After extraction, run extracted URLs through httpx and a deny-list filter so only live, non-asset URLs reach the graph. Disable to keep all extracted URLs (legacy behavior). |
 
 ### Katana
@@ -679,7 +679,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `katanaParamsOnly` | true / false | `false` | settable | Only extract parameterized URLs |
 | `katanaRateLimit` | 1–100000 rps | `50` | settable | Requests per second katana sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
 | `katanaScope` | `free_text` | `dn` | closed | Retired: nothing reads it. Katana always crawls with field scope fqdn (see the katana tool's footgun). The column is kept so an upgrade or a rollback never drops data; it is closed on every surface and has no input. |
-| `katanaTimeout` | 60–86400 seconds | `3600` | settable | How long katana may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `katanaTimeout` | 60–86400 seconds | `3600` | settable | How long katana may crawl, in seconds: passed as katana's -crawl-duration (its limit for crawling a target), and the whole Katana run, every seed included, is stopped with its container once this value plus 60 seconds have passed, or after 5 minutes with no output. A run that hits it keeps the URLs katana had printed, and the scan goes on. |
 
 ### Kiterunner
 
@@ -782,10 +782,10 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `nmapAiVersionRegexEnabled` | true / false | `true` | settable | Whether nmap runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `nmapEnabled` | true / false | `true` | settable | Whether nmap runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `nmapHostTimeout` | 30–86400 seconds | `300` | settable | How long nmap may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `nmapHostTimeout` | 30–86400 seconds | `300` | settable | nmap's own per-IP limit, in seconds (its --host-timeout): nmap gives up on an IP it has spent this long on. That IP is recorded as not scanned to completion, so its earlier NSE findings are kept rather than pruned, and whatever nmap wrote about it is still read. RedAmon's wall-clock cap on an nmap run is nmapTimeout. |
 | `nmapParallelism` | 1–10 threads | `5` | settable | How many nmap operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `nmapScriptScan` | true / false | `true` | settable | Run NSE vuln scripts In stealth mode this is forced to `false`. |
-| `nmapTimeout` | 60–86400 seconds | `600` | settable | How long nmap may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `nmapTimeout` | 60–86400 seconds | `600` | settable | Wall-clock cap, in seconds, on one nmap run, which scans one IP (nmapParallelism IPs at a time). A run that hits it is killed and adds nothing for that IP: its output is not read, and the IP is recorded as not scanned, so its earlier NSE findings are kept rather than pruned. The scan goes on. |
 | `nmapTimingTemplate` | `free_text` | `T3` | settable | Nmap's timing template, T0 to T5. Higher is faster and noisier; the stealth pass forces T2. Not a wordlist despite once being classified with them. In stealth mode this is forced to `"T2"`. |
 | `nmapVersionDetection` | true / false | `true` | settable | Detect service versions |
 
@@ -820,7 +820,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `nucleiSystemResolvers` | true / false | `true` | settable | Uses the container's own DNS resolvers rather than nuclei's defaults. |
 | `nucleiTags` | `free_text` | `["cve","xss","sqli","rce","lfi","ssrf","xxe","ssti"]` | settable | Template tags to include |
 | `nucleiTagsAiUseJev` | true / false | `false` | settable | Engine for the Nuclei tag selector: false uses the LLM in aiPipelineModel, true uses TypeSafe AI Jev (model jev-1.13.0). Takes effect only when aiInPipeline is true, and aiInPipeline does not reset it. Needs a Jev provider selected for the project (jevProviderId); without one the hook uses its static fallback. |
-| `nucleiTakeoverRunTimeout` | 1–86400 seconds | `1800` | settable | How long nuclei may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `nucleiTakeoverRunTimeout` | 1–86400 seconds | `1800` | settable | Wall-clock cap, in seconds, on the takeover scan's one nuclei run (the takeover and DNS templates against every candidate URL); a value under 120 counts as 120. A run that hits it is stopped with its container and keeps the findings nuclei had already written, and every URL it was given is recorded as not checked by that layer, so their hosts' earlier takeover findings are kept rather than pruned. The scan goes on. |
 | `nucleiTakeoversEnabled` | true / false | `true` | settable | Whether nuclei runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `false`. |
 | `nucleiTemplates` | `free_text` | (empty) | settable | Specific template paths to include |
 | `nucleiTimeout` | 1–86400 seconds | `10` | settable | Per-request timeout, in seconds: how long nuclei waits for one template's HTTP request (nuclei's -timeout), NOT a cap on the whole run. The wall-clock ceiling for a pass is nucleiMaxRuntime. |
@@ -851,7 +851,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `originDiscoveryPassiveDns` | true / false | `true` | settable | SecurityTrails + ViewDNS DNS history |
 | `originDiscoveryScanners` | true / false | `true` | settable | Favicon/cert pivots via Shodan/Censys/FOFA/ZoomEye/OTX/VirusTotal (each uses its own key) In stealth mode this is forced to `false`. |
 | `originDiscoveryThreshold` | 0–100 percent | `60` | settable | Weighted-similarity confidence (0-100) needed to confirm an origin |
-| `originDiscoveryTimeout` | 1–60 seconds | `10` | settable | How long Origin discovery may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `originDiscoveryTimeout` | 1–60 seconds | `10` | settable | Per-request timeout, in seconds: how long origin discovery waits for each request it sends, to its candidate sources and to the candidate origin addresses it checks, NOT a cap on the whole run. Each TLS handshake gets at most 5 seconds of it and each open-port pre-check a fifth of it (2 to 5 seconds). A source lookup that times out counts as a miss for that host rather than an answer, and a candidate whose check times out is not confirmed. |
 | `originDiscoveryUrlscan` | true / false | `true` | settable | urlscan history and file fingerprint: two clues from urlscan.io, run first. Old addresses: the IPs public urlscan visits recorded for a fronted host, from the visits the URLScan module already downloaded (no search; in partial recon from the graph's urlscan history). Same file: the host's own build JavaScript file is downloaded once, fingerprinted (SHA256) and searched on urlscan (hash:, then filename: when the hash search finds nothing; at most 3 searches per scan, counted against urlscanMaxSearches and the module's search budget); only bare IPs and in-scope hosts are kept, and a file more than 5 other domains loaded is ignored as shared. Every suspect is checked live like any other. Skipped while URLScan is off. RedAmon never submits a urlscan scan. |
 | `originDiscoveryWorkers` | 1–30 threads | `10` | settable | How many Origin discovery operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
@@ -871,7 +871,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | --- | --- | --- | --- | --- |
 | `paramspiderEnabled` | true / false | `false` | settable | Whether paramspider runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. In stealth mode this is forced to `true`. |
 | `paramspiderPlaceholder` | `free_text` | `FUZZ` | settable | Replacement value for parameter values (e.g., FUZZ for fuzzing tools) |
-| `paramspiderTimeout` | 10–86400 seconds | `120` | settable | How long paramspider may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `paramspiderTimeout` | 10–86400 seconds | `120` | settable | Wall-clock cap, in seconds, on one ParamSpider run, which covers one domain (paramspiderWorkers domains at a time). A run that hits it is killed and adds nothing for that domain: what it had printed is dropped and the run is recorded as a ParamSpider failure. The scan goes on. |
 | `paramspiderWorkers` | 1–10 threads | `8` | settable | How many paramspider operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 
 ### Path traversal
@@ -886,7 +886,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `pathTraversalOobProvider` | `free_text` | `oast.fun` | settable | interactsh-client server. Use a self-hosted instance if oast.fun is blocked. Only used when the OOB callback workflow is enabled. A Rules of Engagement document may never set this. |
 | `pathTraversalPayloadReferenceEnabled` | true / false | `true` | settable | Whether Path traversal runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `pathTraversalPhpWrappersEnabled` | true / false | `true` | settable | Whether Path traversal runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `pathTraversalRequestTimeout` | 1–120 seconds | `10` | settable | How long Path traversal may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `pathTraversalRequestTimeout` | 1–120 seconds | `10` | settable | Per-request timeout, in seconds, that the path traversal skill's prompt gives the agent: its example curl probes use it as --max-time. It is guidance the agent follows when it writes its commands, not a cap a tool enforces, and NOT a limit on the whole attack. |
 | `pathTraversalValidateSecretsEnabled` | true / false | `false` | settable | Lets the path_traversal skill check a secret found in an exposed file with one identity-only call to its provider (AWS, GitHub, GitLab, Slack). The provider sees the call, and a canary token alerts its owner. Takes effect only while route exposure is on. Off by default. |
 
 ### Phishing
@@ -1098,7 +1098,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `securityCheckSpfMissing` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckTakeoverErrorPages` | true / false | `true` | settable | Whether the Page Content check Takeover Error Pages: live hosts showing a cloud provider's deleted-service page (GitHub Pages, Heroku, Surge, S3 and others), recognised by title, Server header and status; severity from the provider's outcome. Subdomain Takeover gives the full verdict (takeover_error_page). It reads what httpx and tlsx already collected and sends no request; off removes this finding class without affecting the other checks. |
 | `securityCheckTestCertificates` | true / false | `true` | settable | Whether the Page Content check Test or Default Certificates: live hosts using a Let's Encrypt staging certificate or the default certificate of Kubernetes Ingress or Traefik, a test deployment or a host the ingress does not know; read from the certificate issuer, one finding per host, also when the active scans are skipped (test_certificate). It reads what httpx and tlsx already collected and sends no request; off removes this finding class without affecting the other checks. |
-| `securityCheckTimeout` | 1–86400 seconds | `10` | settable | How long Security checks may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `securityCheckTimeout` | 1–86400 seconds | `10` | settable | Per-request timeout, in seconds: how long a security-check probe waits for its answer (each HTTP request, TLS handshake, zone-transfer query and Redis or SMTP probe), NOT a cap on the whole pass. A probe that times out produces no finding from that check. |
 | `securityCheckTlsExpired` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckTlsExpiringSoon` | true / false | `true` | settable | Whether this individual check runs during the security-check pass. Each check is one condition tested against what the earlier phases already found; turning it off removes that finding class without affecting the rest. |
 | `securityCheckTlsExpiryDays` | 1–365 count | `30` | settable | How many days before expiry a certificate starts being reported as expiring soon. |
@@ -1136,7 +1136,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `ssrfOobProvider` | `free_text` | `oast.fun` | settable | interactsh-client server. Use a self-hosted instance if oast.fun is blocked. A Rules of Engagement document may never set this. |
 | `ssrfPayloadReferenceEnabled` | true / false | `true` | settable | Whether ssrf runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `ssrfPortScanPorts` | `free_text` | `22,80,443,2375,3306,5432,6379,8080,8500,9200,27017` | settable | Comma-separated ports to probe via SSRF. Trim for quieter scans, extend for thorough coverage. |
-| `ssrfRequestTimeout` | 1–120 seconds | `10` | settable | How long ssrf may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `ssrfRequestTimeout` | 1–120 seconds | `10` | settable | Per-request timeout, in seconds, that the SSRF skill's prompt gives the agent: its example curl probes use it as --max-time, and its internal port sweep as --connect-timeout. It is guidance the agent follows when it writes its commands, not a cap a tool enforces, and NOT a limit on the whole attack. |
 
 ### Shodan
 
@@ -1204,10 +1204,10 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `subjackCheckMail` | true / false | `false` | settable | Check SPF include + MX takeovers In stealth mode this is forced to `true`. |
 | `subjackCheckNs` | true / false | `false` | settable | Detect NS takeovers (expired nameservers / dangling cloud DNS delegations) In stealth mode this is forced to `true`. |
 | `subjackEnabled` | true / false | `true` | settable | Whether subjack runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
-| `subjackRunTimeout` | 1–86400 seconds | `900` | settable | How long subjack may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `subjackRunTimeout` | 1–86400 seconds | `900` | settable | Wall-clock cap, in seconds, on the takeover scan's one subjack run over every name; a value under 60 counts as 60. A run that hits it is killed and keeps the rows subjack had already written; subjack never says which names it reached, so every name is recorded as not checked and keeps its earlier takeover findings rather than having them pruned. The scan goes on. |
 | `subjackSsl` | true / false | `true` | settable | Force HTTPS probing for higher accuracy (default true) |
 | `subjackThreads` | 1–100 threads | `10` | settable | How many subjack operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `3`. |
-| `subjackTimeout` | 1–86400 seconds | `30` | settable | How long subjack may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `subjackTimeout` | 1–86400 seconds | `30` | settable | Per-connection timeout, in seconds: how long subjack waits for one connection (subjack's -timeout), NOT a cap on the whole run. The wall-clock cap for the run is subjackRunTimeout. |
 
 ### Supply chain recon
 
@@ -1278,9 +1278,9 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `tlsxProbeJarm` | true / false | `false` | settable | Compute JARM + JA3 fingerprints (~10 extra handshakes per target, loud). Default false. In stealth mode this is forced to `false`. |
 | `tlsxRetries` | 0–10 count | `1` | settable | How many times tlsx retries a failed request before giving up on it. |
 | `tlsxRevPtrSni` | true / false | `false` | settable | Reverse-PTR to derive an SNI for bare IPs (extra DNS lookups). Default false. |
-| `tlsxRunTimeout` | 1–86400 seconds | `900` | settable | How long tlsx may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `tlsxRunTimeout` | 1–86400 seconds | `900` | settable | Wall-clock cap, in seconds, on the one tlsx run over every TLS target. A run that hits it is abandoned: the certificates tlsx had printed are kept, and every target it had not answered is recorded as not checked, so its earlier security-check findings are kept rather than pruned. The scan goes on. |
 | `tlsxScanMode` | `free_text` | `auto` | settable | TLS stack: ctls\|ztls\|openssl\|auto. Default auto. |
-| `tlsxTimeout` | 1–60 seconds | `5` | settable | How long tlsx may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `tlsxTimeout` | 1–60 seconds | `5` | settable | Per-connection timeout, in seconds: how long tlsx waits for one TLS connection (tlsx's -timeout), NOT a cap on the whole run. The wall-clock cap for the run is tlsxRunTimeout. |
 | `tlsxVersionEnum` | true / false | `false` | settable | Enumerate every supported TLS version (extra connections per target). Default false. In stealth mode this is forced to `false`. |
 
 ### TruffleHog
@@ -1348,7 +1348,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `vhostSniMaxCandidatesPerIp` | 10–50000 count | `2000` | settable | Hard cap on candidates per IP to bound run time. Default 2000. |
 | `vhostSniTestL4` | true / false | `true` | settable | Run the TLS SNI trick via curl --resolve (catches modern reverse proxies, k8s ingress, Cloudflare). Default true. |
 | `vhostSniTestL7` | true / false | `true` | settable | Run the HTTP Host header trick (catches classic Apache/Nginx vhosts). Default true. |
-| `vhostSniTimeout` | 1–30 seconds | `3` | settable | How long Vhost / SNI enumeration may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `vhostSniTimeout` | 1–30 seconds | `3` | settable | Per-probe timeout, in seconds: how long each virtual-host probe waits to connect (curl's --connect-timeout), with three times this value for the whole request (--max-time), NOT a cap on the whole run. A probe that times out counts as no answer for that candidate name. |
 | `vhostSniUseDefaultWordlist` | true / false | `true` | settable | Use the bundled vhost-common.txt wordlist (~2,300 admin/dev/staging/internal/modern-stack prefixes, expanded as {prefix}.{target_apex}). Default true. |
 | `vhostSniUseGraphCandidates` | true / false | `true` | settable | Pull hostnames from existing Subdomain, ExternalDomain, TLS SAN list, CNAME targets and reverse-DNS PTR records resolving to each target IP. Highest signal source. Default true. |
 
@@ -1404,7 +1404,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `webCachePoisonMaxRpsPerHost` | 0–1000 rps | `0` | settable | Requests per second the web-cache-poisoning scan sends to any ONE host. ZERO MEANS UNLIMITED, so 0 is the most aggressive value available and not the safest. Under an engagement ceiling a 0 here is rewritten to the ceiling at scan start. **0 means UNLIMITED here, so it is the fastest value and not the safest.** Capped to the engagement rate ceiling at scan start. |
 | `webCachePoisonMinConfidence` | 0–1 ratio | `0.8` | settable | Only findings scoring at or above this (0-1) become Vulnerability nodes. 0.8 keeps Confirmed + Strong. Default 0.8. |
 | `webCachePoisonScanProfile` | `free_text` | `safe-confirm` | settable | "safe-confirm" (production, benign canaries, always isolated), "extended" (owned test targets), or "research" (lab only, enables CPDoS if allowed). Default "safe-confirm". |
-| `webCachePoisonTimeout` | 1–86400 seconds | `1800` | settable | How long Web cache poisoning may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
+| `webCachePoisonTimeout` | 1–86400 seconds | `1800` | settable | Wall-clock cap, in seconds, on the WCVS breadth sweep over every target URL, NOT on the native confirmation that follows (its per-request timeout is webCachePoisonTimeoutPerReq). A sweep that hits it is stopped with its container; the candidates in whatever report WCVS had written still go on to confirmation, and every target host keeps its earlier cache-poisoning findings rather than having them pruned. |
 | `webCachePoisonTimeoutPerReq` | 1–86400 seconds | `10` | settable | Native confirmation per-request timeout in seconds. Default 10. |
 | `webCachePoisonVerifySsl` | true / false | `true` | settable | Verify TLS certificates during native confirmation. Default true. |
 
