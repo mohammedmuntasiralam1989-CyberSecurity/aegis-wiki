@@ -187,6 +187,8 @@ When a source map is accessible, JS Recon:
 - Hands each of the target's own sources with text (not `node_modules` or the bundler runtime, which are public code full of example keys) to **every** module, as a file of its own named `<map URL>#<source path>` (for example `https://app.example.com/static/js/main.js.map#src/config.ts`). A key in `src/config.ts` becomes a Secret with that `source_url`, under its own JS file node, and goes through validation like any other; a `fetch("/api/v2/orders")` there becomes an Endpoint; DOM sinks and developer comments are found in the readable code. A source over 2 MB, and anything past 50 MB of recovered sources in one run, is not analyzed (the run records it). A framework that every original file imports is reported once per map
 - Reports the map itself as `source_map_exposure`: **low** when it embeds the target's own source text, **info** when it lists only file paths, **low** when every source is a library. `secrets_in_source` counts the Secrets found in its sources. Discovery has at most half of the JS Recon timeout, so the other modules always get their share
 - Reports a map that is referenced but not served as `source_map_reference` (info) only when that says something: an access refusal (401 or 403), or a map on another host it could not or may not reach. A **403 needs corroboration**, because S3 without ListBucket, and CloudFront in front of it, refuse keys that do not exist: a 403 carrying S3 markers (`<Code>AccessDenied</Code>`, `Server: AmazonS3`, an `x-amz-*` header) is not reported, and otherwise one made-up sibling (`<map URL>.<random>`) is requested; if it is refused alike the row is dropped. A sibling check that gets no answer keeps the row, marked `control_check: failed`. No map is fetched from a host the Rules of Engagement exclude
+- Fetches a map only on a host of the run: one of its targets (a map on a target that served no script included), a host it fetched JavaScript from, or, in a full-discovery run, any subdomain of a scanned root. A map URL on any other host is never requested and is reported as an info `source_map_reference` with `fetch_result: out_of_scope`
+- Fetches the map URL and every redirect it answers with **hop by hop** (at most 5 redirects), checking each hop, the first included, before it is sent: the Rules of Engagement (the name and, with IP or CIDR entries, every address it resolves to), the scope above, then the guard that refuses internal and cloud-metadata addresses. A refused hop is not requested; a redirect loop reads as unreachable. Credential headers are dropped on a hop to another host
 
 **Custom probe paths:** Upload a TXT file with additional URL templates to test.
 
@@ -212,7 +214,9 @@ Each scoped package is checked against the public npm registry:
 
 32 well-known public scopes (`@types`, `@babel`, `@angular`, ...) are skipped to reduce noise.
 
-**Where the finding sits:** a package imported by several files gives one finding. Its `source_urls` lists the first five importing files in sorted order, and the finding hangs off the first of them, on that file's host.
+**Where the finding sits:** a package imported by several files gives one finding. Its `source_urls` lists the first five importing files in sorted order, and the finding hangs off the first of them, on that file's host. At the end-of-run prune it counts as on every host its `source_urls` name: when any of those hosts could not be re-checked this run (the JS Recon file cap, an unreachable host), the finding is kept.
+
+**What the finding stores:** `package_name`, `package_scope` (the `@scope`; `scope` in the recon JSON), `npm_exists` (the registry's own yes or no; absent when the registry gave no answer, shown as `-` in the Dependencies table) and `recommendation`.
 
 **Registry gave no answer:** the package is not checked, not "published". The hosts of the files that import it keep their earlier JS Recon findings (when only an upload or the internal-package list names the package, every JS Recon finding is kept), and the report's Coverage Limitations lists an `npm` gap and a JS Recon gap "npm registry did not answer".
 
@@ -685,6 +689,7 @@ RETURN s.secret_type, s.validation_status, s.source_url, s.line_number, s.altern
 - `cloud_asset` -> `cloud_provider` (aws/gcp/azure), `cloud_asset_type`
 - `external_domain` -> `times_seen`, `sample_urls`
 - `object_reference` -> `potential_idor` (boolean; heuristic flag, not actual IDOR detection -- only means the value matched a UUID v4 pattern and could be worth testing manually)
+- `dependency_confusion` -> `package_name`, `package_scope`, `npm_exists` (absent when the registry gave no answer), `recommendation`, `source_urls`
 
 ---
 
@@ -692,6 +697,7 @@ RETURN s.secret_type, s.validation_status, s.source_url, s.line_number, s.altern
 
 - **Secret values** -- the full key is kept (`secret_value`; for a key pair such as AWS, the other half in `paired_secret`; the code around it unmasked in `raw_context`) and shown in the tables as its last four characters with a button that copies the whole value. The `context` that reviewers and models read stays masked, and the agent's graph queries never return the display-only fields
 - **Rate limiting** -- per-service 1 req/sec rate limit during secret validation
+- **Target-controlled URLs are fetched hop by hop** -- a JS download, a source map and each redirect they answer with are sent with redirects off and checked one hop at a time, the first URL included. Every hop passes the Rules of Engagement (the name and, with IP or CIDR entries, every address it resolves to; a refusal is logged `[-][RoE] js_recon: not sent to ...`) and the guard that refuses internal and cloud-metadata addresses (the run's own private hosts are still read). A JS download applies no scope of its own, so a bundle redirected to a public CDN still loads; a source map must sit on a host of the run (see [Source Map Discovery](#3-source-map-discovery))
 - **File size limits** -- 10 MB per JS file download, 10 MB per manual upload
 - **Project isolation** -- uploaded files stored in `/data/js-recon-uploads/{projectId}/`
 - **Regex DoS prevention** -- lines exceeding 500k characters are skipped
@@ -728,7 +734,7 @@ The list is `TRUFFLEHOG_EXCLUDED_DETECTORS` in `recon/helpers/js_recon/truffleho
 
 The host's coverage status does not change, since JS Recon's own analysis of those files is complete, and the TruffleHog-only findings of an earlier run stay (see [Graph Integration](#graph-integration)). A scan that is being stopped (`stopped`) adds nothing. Every status, `ran` included, is recorded in `scan_metadata.trufflehog` ([Output Structure](#output-structure)).
 
-**The staged copies are temporary.** The stage directory holds copies of the target's JavaScript and is removed when the TruffleHog run ends. If the recon container is killed first, the orchestrator removes it when it reaps the run's containers or the run completes, its startup sweep removes the ones whose run has no live recon container (sparing a run it re-adopts), and `./redamon.sh purge` removes all of them.
+**The staged copies are temporary.** The stage directory holds copies of the target's JavaScript and is removed when the TruffleHog run ends. If the recon container is killed first, the orchestrator removes it when it reaps the run's containers or the run completes, its startup sweep removes the ones whose run has no running recon or partial-recon container (a run whose container outlived an orchestrator restart keeps its copies), and `./redamon.sh purge` removes all of them.
 
 ---
 
@@ -799,7 +805,7 @@ js_recon/
                           redacted_value, context, raw_context, validation status,
                           detection_method, line_number, alternate_names
   endpoints[]          -- id, method, path, type, category, source_js
-  dependencies[]       -- package_name, scope, npm_exists, severity, source_urls
+  dependencies[]       -- package_name, scope, npm_exists, recommendation, severity, source_urls
   source_maps[]        -- js_url, map_url, accessible, source_files
   dom_sinks[]          -- type, pattern, severity, line
   frameworks[]         -- name, version, confidence

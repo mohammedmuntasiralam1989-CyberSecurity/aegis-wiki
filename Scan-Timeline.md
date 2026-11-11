@@ -67,6 +67,8 @@ You can also snapshot the live graph at any time from the **Version Manager** wi
 
 You cannot save an empty graph ("The graph is empty, there is nothing to save as a version."), and you cannot save while a scan or activation is writing to the graph (to avoid capturing a half-written state).
 
+A scan start, a save and a version activation take one lock on the project's graph, held from their check until their last write (for a start, until the orchestrator accepts the scan), so none of them can slip in between another's check and its change. A save never waits for it: while a scan start or an activation holds it, the save is refused with HTTP 409 naming the holder ("Cannot save a version while a scan is being started for this project. Try again once it finishes.").
+
 ---
 
 ## Switching between versions (read-only viewing)
@@ -140,6 +142,7 @@ Guards you may encounter:
 
 - A version **with no snapshot** cannot be activated (it predates Scan Timeline or its capture failed).
 - You **cannot activate while another writer is running**: a full or partial recon, a GVM, secret, supply-chain or AI attack-surface scan, a triage run, a Mute Rules apply, or an agent session. Stop it first. An agent session counts only while the agent confirms it is running, so one left marked as running by an agent that restarted mid-run does not block you (see [Troubleshooting](Troubleshooting#an-agent-session-is-running-but-none-is)).
+- You **cannot activate while a scan is being started or the graph is being saved as a version**: the activation is refused with HTTP 409 naming the holder, and it never waits. The other way round, while a save or an activation holds the project's graph lock, every scan start whose run writes the graph (full or partial recon, GVM, GitHub hunt, TruffleHog, supply chain, AI attack surface; by button, schedule, queue or MCP) is refused as busy with HTTP 409, and the job queue retries it later. Two starts on one project wait for each other instead.
 
 ---
 

@@ -114,7 +114,7 @@ The module reuses the existing Nuclei Docker image but forces `-t http/takeovers
 | Rate limit | `NUCLEI_RATE_LIMIT` | `TAKEOVER_RATE_LIMIT` |
 | Run timeout | `NUCLEI_RUN_TIMEOUT` | `NUCLEI_TAKEOVER_RUN_TIMEOUT` (default 1800 s) |
 
-Only findings whose `tags` or `template-id` include `takeover`, `dangling`, or `detect-dangling-cname` are kept; other categories (CVE, misconfig) are discarded by the normalizer. HTTP templates map to `method="cname"`, DNS templates map to `method="dns"`. The first `extracted_results` entry becomes `cname_target`.
+Only findings whose `tags` or `template-id` include `takeover`, `dangling`, or `detect-dangling-cname` are kept; other categories (CVE, misconfig) are discarded by the normalizer. `dns-saas-service-detection`, tagged `dns,service,discovery`, is never kept. HTTP templates map to `method="cname"`, DNS templates map to `method="dns"`. The first `extracted_results` entry becomes `cname_target`.
 
 ---
 
@@ -130,7 +130,7 @@ The image is not pulled automatically. If it is missing on the host, the BadDNS 
 
 **Container invocation:**
 ```bash
-docker run --rm --name redamon-baddns-<pid>-<ts> \
+docker run --rm --name baddns-<run id>-<8 hex> \
     -v <work_dir_host>:/work:ro \
     redamon-baddns:latest \
     /work/baddns_targets.txt \
@@ -165,19 +165,23 @@ Default enabled subset: **cname, ns, mx, txt, spf**. `nsec` and `zonetransfer` a
 
 ## When a layer fails
 
-A layer that times out, raises or cannot start (no Docker, no binary, no BadDNS image), or a Nuclei or BadDNS run that exits non-zero, is not a clean run with no findings. The hosts it did not check keep their earlier takeover findings at the end-of-run prune, and the report's **Coverage Limitations** names the layer and the reason. Subjack and BadDNS failures cover every subdomain they were given, a Nuclei failure the hosts of its live URLs, and a BadDNS per-target timeout only that name. The other layers' results still count, and a layer switched off by configuration prunes as usual.
+A layer that times out, raises or cannot start (no Docker, no binary, no BadDNS image), or a Nuclei or BadDNS run that exits non-zero, is not a clean run with no findings. The hosts it did not check keep their earlier takeover findings at the end-of-run prune, and the report's **Coverage Limitations** names the layer and the reason. Subjack and BadDNS failures cover every subdomain they were given, a Nuclei failure the hosts of its live URLs, and a BadDNS per-target timeout only that name. A BadDNS run stopped by `BADDNS_RUN_TIMEOUT` keeps the findings it printed: BadDNS checks the names in order and prints a name's findings once it is done with it, so only the names from the last one with a printed finding onwards count as not checked (all of them when it printed nothing). The other layers' results still count, and a layer switched off by configuration prunes as usual.
 
 ---
 
 ## Provider fingerprinting
 
-Each normalized finding is tagged with a canonical `takeover_provider` slug (e.g. `github-pages`, `heroku`, `aws-s3`). The provider is inferred in this precedence order:
+Each normalized finding is tagged with a canonical `takeover_provider` slug (e.g. `github-pages`, `heroku`, `aws-s3`). The provider is part of the finding's id (see [Dedupe key](#dedupe-key)), and it is taken from the first of these that names one:
 
-1. **Subjack `service` field** (e.g. `"GitHub"` -> `github-pages`)
-2. **Nuclei `template-id` substring** (e.g. `heroku-takeover` -> `heroku`)
-3. **BadDNS `signature` or `indicator`** strings
-4. **Fallback CNAME resolution** against the DNS map (e.g. `foo.herokuapp.com` -> `heroku`)
-5. **BadDNS module name** as last resort (e.g. `ns` -> `ns`) for otherwise-unknown matches
+1. **The tool's own signal.** Subjack's `service` field (`"GitHub"` -> `github-pages`); a Nuclei `template-id` substring (`heroku-takeover` -> `heroku`); BadDNS's `signature` or `indicator`, else the CNAME it reported, else its module name (`ns` -> `ns`).
+2. **The CNAME**, from the DNS map (`foo.herokuapp.com` -> `heroku`).
+3. **A certificate SAN on a provider's own edge domain** (`*.herokuapp.com`, `*.s3.amazonaws.com`) in the host's 443 certificate. This works with no CNAME at all.
+
+Steps 2 and 3 replace only a placeholder: an empty value, `unknown`, `none`, or the name of what a generic Nuclei DNS template detects rather than a service (`dangling-cname`, from `detect-dangling-cname`). A finding none of the three names keeps its placeholder; `unknown` scores -10.
+
+**A certificate's issuer never names the provider.** The issuer says who signed the certificate, not which edge serves the host: Google Trust Services also signs Cloudflare's certificates, and Amazon (ACM) and Cloudflare sign their customers' own names. The finding records what the certificate names as `cert_provider` (the SAN's edge, else the issuer, an Amazon issuer as `aws`, never `aws-s3`), but an issuer neither sets `takeover_provider` nor contradicts it.
+
+**A disagreement costs 25 points.** A tool's provider that the CNAME names as another known provider is a `provider_mismatch`, and one that a SAN on another provider's edge domain names is a `cert_provider_mismatch`. A provider and its own sub-slugs agree (`azure` with `azure-app-service`, `aws` with `aws-s3`); `aws-s3` and `aws-cloudfront` do not. A CNAME or SAN the provider table does not know proves nothing.
 
 **Auto-exploitable providers** (single-step claim, no verification challenge) receive a +20 confidence bonus:
 
@@ -214,6 +218,16 @@ Every deduped finding is scored 0-100 using additive rules:
 | Method = `cname` (most reliable) | +10 |
 | Method = `stale_a` or `mx` (probabilistic) | -15 |
 | Provider = `unknown` | -10 |
+| `provider_mismatch`: the CNAME names another known provider | -25 |
+| The CNAME target resolves and the provider is not auto-exploitable (the edge serves the customer) | -30 |
+| The AI classifier read the page as a WAF block page | -40 |
+| `cert_provider_mismatch`: a SAN names another provider's edge domain | -25 |
+| A valid certificate (not expired, self-signed or mismatched) names the host, for every provider | -35 |
+| `cert_provider_default`: a SAN names the provider's own edge domain and the certificate does not name the host (the edge's default certificate) | +20 |
+| The 443 handshake fails entirely | +10 |
+| The host served a normal 2xx page and the CNAME target is not NXDOMAIN | -30 |
+
+The certificate rows read the SANs only: an issuer alone never sets a mismatch or the default-certificate bonus.
 
 Score is clamped to `[0, 100]`, then mapped to a **verdict**:
 
@@ -286,7 +300,7 @@ The following nuclei settings are **inherited** from the global Nuclei block: `N
 | `BADDNS_DOCKER_IMAGE` | `redamon-baddns:latest` | Sidecar image tag, fixed (not a project setting). Build via `docker compose --profile tools build baddns-scanner` |
 | `BADDNS_MODULES` | `["cname", "ns", "mx", "txt", "spf"]` | Active module list. 10 addressable modules: see table above |
 | `BADDNS_NAMESERVERS` | `[]` | Optional custom DNS resolvers (comma-separated or list); empty = system |
-| `BADDNS_RUN_TIMEOUT` | `1800` | Overall hard cap on the baddns subprocess (seconds). Orphan containers are reaped via `docker kill <container_name>` on timeout |
+| `BADDNS_RUN_TIMEOUT` | `1800` | Overall hard cap on the BadDNS run (seconds, at least 120). On timeout the container `baddns-<run id>-<8 hex>` is killed by name and the findings it printed are kept |
 
 ---
 
@@ -334,6 +348,8 @@ Results live under `combined_result.subdomain_takeover`:
 ```
 
 `id` is a deterministic SHA1-based hash of `hostname|provider|method` so rescans update the same graph node instead of duplicating.
+
+> **Upgrading:** findings written by earlier releases may carry a provider the scan no longer derives: one an issuer alone named (`aws-s3` or `aws` for an Amazon certificate, `google`, `cloudflare`, ...), or `dangling-cname` / `dns-saas` where the CNAME or a certificate SAN names the real one. Their id changes with it. Run `python tooling/scripts/takeover_finding_rekey.py --all` (a dry run), then `--all --apply` with the agent, webapp and recon orchestrator stopped, before the first takeover scan on the new release, then rescan. It moves each finding to its new id with its mute, Priority Board layers and references. Run it again after importing or restoring an older graph. A mute rule matching `takeover_provider` on one of the old values no longer matches a moved finding.
 
 ---
 
@@ -443,7 +459,7 @@ See [Recon Pipeline Workflow -- Partial Recon](Recon-Pipeline-Workflow#partial-r
 - **Subjack install path:** baked into the recon image as a pure-Go binary from `github.com/haccer/subjack` (built with Go 1.25 in a separate Docker stage). Upstream has no release tarball, so the image pins `@latest` at build time.
 - **BadDNS upstream version:** pinned to `baddns==2.1.0`. Bump in `scanners/baddns_scan/Dockerfile` only after verifying the normalizer in `recon/helpers/takeover_helpers.py::normalize_baddns_finding` still matches the Finding JSON schema.
 - **Shared work directory:** the runner uses `/tmp/redamon/redamon_takeover_*/` which is bind-mounted between the recon container and the host, so Docker-in-Docker siblings (nuclei, baddns) see the same paths. The directory is chmod 755 so the non-root baddns user in the sidecar can read target files.
-- **Orphan container reaping:** the baddns invocation passes `--name redamon-baddns-<pid>-<ts>` so a Python `TimeoutExpired` can `docker kill` the named container instead of leaving a daemon-owned orphan.
+- **Orphan container reaping:** the BadDNS container is named `baddns-<run id>-<8 hex>`, so a run timeout kills it by name instead of leaving a daemon-owned container scanning on.
 - **Never `--amend`:** rescans produce the same `finding_id` by design, so `MERGE (v:Vulnerability {id: $id})` in the mixin updates in place (`first_seen` sticks, `last_seen` moves).
 
 ---

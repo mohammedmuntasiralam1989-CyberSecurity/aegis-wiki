@@ -184,7 +184,7 @@ All auth values are **masked** in logs — long values show `xxxx...yyyy`, short
 | `GRAPHQL_SECURITY_ENABLED` | `false` | — | Master toggle |
 | `GRAPHQL_INTROSPECTION_TEST` | `true` | — | Run the native introspection probe |
 | `GRAPHQL_TIMEOUT` | `30` | 1-600 | Request timeout in seconds |
-| `GRAPHQL_RATE_LIMIT` | `10` | 0-100 | Global max requests per second (0 = unlimited; with an engagement rate ceiling set, 0 is raised to the ceiling) |
+| `GRAPHQL_RATE_LIMIT` | `10` | 0-100 | How many endpoints the scan starts testing per second (0 = unlimited; with an engagement rate ceiling set, 0 is raised to the ceiling). It spaces the start of each endpoint's test, not the requests inside one (the `__typename` probe, the introspection queries, their retries), which the `GRAPHQL_CONCURRENCY` workers send as fast as the target answers. Under an engagement rate ceiling every one of those requests, retries and redirect hops included, also takes a slot of the ceiling shared by recon's own requests; graphql-cop runs in its own container and is not paced by it |
 | `GRAPHQL_CONCURRENCY` | `5` | 1-20 | Parallel endpoint-testing threads |
 | `GRAPHQL_DEPTH_LIMIT` | `10` | 1-20 | TypeRef fragment recursion depth |
 | `GRAPHQL_RETRY_COUNT` | `3` | 0-10 | Retry attempts for 429/5xx and network errors |
@@ -206,7 +206,7 @@ All auth values are **masked** in logs — long values show `xxxx...yyyy`, short
 |-----------|---------|-------------|
 | `GRAPHQL_COP_ENABLED` | `false` | Master toggle for the external scanner |
 | `GRAPHQL_COP_DOCKER_IMAGE` | `dolevf/graphql-cop:1.14` | Fixed image, not a project setting (pinned to 1.14 for stable `-e` behaviour) |
-| `GRAPHQL_COP_TIMEOUT` | `120` | Per-endpoint container timeout in seconds |
+| `GRAPHQL_COP_TIMEOUT` | `120` | Per-endpoint container timeout in seconds. On a timeout the container (`graphql-cop-<run id>-<8 hex>`) is stopped. graphql-cop prints its report only after its last test, so a timeout usually leaves none: the host then keeps its earlier graphql-cop findings, as it does when graphql-cop could not start or returned no report, and the coverage gap names `graphql_cop` and the reason |
 | `GRAPHQL_COP_FORCE_SCAN` | `false` | Pass `-f` to override the built-in GraphQL detector |
 | `GRAPHQL_COP_DEBUG` | `false` | Pass `-d` to emit `X-GraphQL-Cop-Test` header per request |
 
@@ -289,7 +289,7 @@ Ingestion is gated by a **schema contract** in [graph_db/mixins/graphql_mixin.py
 
 Discovered endpoints are filtered by `ROE_EXCLUDED_HOSTS` before testing, with the same matching the rest of the pipeline uses: a domain excludes itself and its subdomains, `*.staging.example.com` excludes the subdomains of `staging.example.com` only, an IP or a CIDR excludes those addresses, and case and port are ignored. Filtered endpoints are counted under `summary.endpoints_skipped` for visibility.
 
-More sources mean more candidates, so a scan sends more introspection requests than before; they all run under `GRAPHQL_RATE_LIMIT`, which the engagement's rate ceiling caps, and stealth mode keeps GraphQL at 2 requests per second.
+More sources mean more candidates, so a scan sends more introspection requests than before. `GRAPHQL_RATE_LIMIT` spaces the endpoints they start on, and under an engagement rate ceiling every request also takes a slot of that ceiling. Stealth mode starts at most 2 endpoints per second, with one worker.
 
 ---
 

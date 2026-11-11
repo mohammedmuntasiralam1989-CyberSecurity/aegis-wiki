@@ -225,7 +225,7 @@ so the form and the API enforce the same ones.
 
 | Setting | Default | Bounds | What it does |
 | --- | --- | --- | --- |
-| **Max rps** (`routeExposureMaxRps`) | 5 | 1-50 | Requests per second across all hosts, shared by every worker and counting control requests, logged-in comparisons and backup reads. One clock serves the whole run, so a Domain batch's groups never reset it. It runs at the same time as the other Phase A scanners, so the load on a target is the sum of their rates. Capped to the engagement rate ceiling at scan start. |
+| **Max rps** (`routeExposureMaxRps`) | 5 | 1-50 | Requests per second across all hosts, shared by every worker and counting control requests, logged-in comparisons and backup reads. One clock serves the whole run, so a Domain batch's groups never reset it. Capped to the engagement rate ceiling at scan start. With no ceiling it runs at the same time as the other Phase A scanners, so the load on a target is the sum of their rates; under a ceiling every request also takes a slot of the ceiling that recon's other in-process requests share, and Phase A runs its scanners one at a time. |
 | **Workers** (`routeExposureWorkers`) | 4 | 1-16 | How many routes are requested at once. The rate stays capped by Max rps whatever this is; the memory governor scales it down when the host is short of RAM. |
 | **Timeout** (`routeExposureTimeout`) | 10 s | 2-60 | How long to wait for one answer. A timeout costs that route only; a host is skipped once it stops answering altogether. |
 | **Max routes per host** (`routeExposureMaxRoutesPerHost`) | 300 | 10-5000 | The most routes requested on one host, per scope group of a Domain batch. High-scoring routes and every version-control or env guess go first; the rest are cut and counted as `budget_cut`. |
@@ -254,8 +254,11 @@ there is refused unless the project has a Jev provider selected on its owner's a
   scanned, cloud metadata is not); a host named only in a JavaScript bundle must be in scope
   AND pass the stricter rule for attacker-influenced URLs. RoE-excluded hosts are never
   requested; the RoE time window is re-checked and fails closed.
-- **One clock** paces every request, control request and logged-in comparison, capped to the
-  engagement ceiling.
+- **Two clocks** pace every request, control request and logged-in comparison, the connect
+  retry included: the scan's own (Max rps, capped to the engagement ceiling), then the ceiling's,
+  which the security checks, the cache scan, the GraphQL scan and the other in-process requesters
+  share, so together they stay under it. A `429` pushes both back by its `Retry-After` (at most
+  30 seconds). With no ceiling only the scan's own clock applies.
 - **Personal data** is stored as its kinds and one count, never a value. Evidence snippets are
   masked (e-mails, long digit runs and tokens replaced) and, for JSON, are the key names only.
 - **A `.git` is proven, not cloned**: the walk stops at the commit object and inflates at most

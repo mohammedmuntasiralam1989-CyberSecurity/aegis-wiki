@@ -231,7 +231,7 @@ How long tlsx waits for one connection and handshake before giving up on that at
 
 Raise it for slow, distant or rate-limited hosts. Lower it to get through a large address space faster, at the risk of missing slow servers.
 
-**Size it against the run ceiling.** The whole tlsx run is killed after 900 seconds (`tlsxRunTimeout`), and a killed run records **no results at all**, not the ones gathered so far. The worst case, when no target answers, is roughly:
+**Size it against the run ceiling.** The whole tlsx run is stopped after 900 seconds (`tlsxRunTimeout`). It keeps the answers tlsx printed before the stop, but every target not answered by then counts as **not checked** (see [When tlsx fails](#when-tlsx-fails)). The worst case, when no target answers, is roughly:
 
 ```
 targets x timeout x (retries + 1) / concurrency
@@ -309,7 +309,7 @@ These have no field in the project form. They can be set through a [recon preset
 |---|---|---|---|
 | `tlsxMaxHostnamesPerIp` | 1 | target list | When RedAmon knows several hostnames for one IP, how many to try on each port, each presented as its own SNI. Names are sorted alphabetically and the first ones are used. A frontend can present a different certificate for each name, and RedAmon keeps every distinct certificate it gets. Every hostname on every port counts toward *Max targets*. |
 | `tlsxRetries` | 1 | `-retry` | Extra attempts after a failed connection. tlsx's own default is 3; RedAmon uses 1 to stay quiet. |
-| `tlsxRunTimeout` | 900 | RedAmon only | The ceiling for the whole tlsx run, in seconds. A run that exceeds it is killed and **records no results**. See *Handshake timeout* for how to size it. |
+| `tlsxRunTimeout` | 900 | RedAmon only | The ceiling for the whole tlsx run, in seconds. A run that exceeds it is stopped and keeps the answers it printed; the targets it had not answered count as not checked. See *Handshake timeout* for how to size it. |
 | `tlsxScanMode` | `auto` | `-sm` | Which TLS implementation tlsx uses: `ctls` (Go's standard library), `ztls` (the zcrypto library) or `auto`, which lets tlsx choose. With `auto`, RedAmon passes nothing. |
 | `tlsxCipherConcurrency` | 10 | `-cec` | How many cipher checks run at once against one target. Used only when *Enumerate weak ciphers* is on. |
 | `tlsxDelay` | empty | `-delay` | A pause between connections on each tlsx worker, written as a duration such as `200ms` or `1s`. Empty means no pause. Stealth mode does **not** set it for you. |
@@ -347,6 +347,10 @@ The grab itself is one phase, but the certificate it captures is read in many pl
 | **Red Zone shared infrastructure** | Certificates are clustered by SAN overlap to reveal hosts that share a deployment. |
 | **Report** | A TLS Certificate Posture section summarises the population and lists the worst offenders first. |
 | **Export and import** | Certificates survive a graph export and restore with their identity intact. |
+
+### When tlsx fails
+
+A tlsx run that times out, exits with an error or cannot start is not a clean run with no certificate problems. On a port that is not HTTP, tlsx's answer is the only source of the TLS hygiene findings (an expired or self-signed certificate on 993 or 636, say), so a target it did not answer keeps those findings (source `security_check`) at the end-of-run prune, for that source alone: the other tools re-checked the host. The run's coverage gaps name module `tlsx` and the reason, for example `tlsx timed out after 900s`, and a run that answered nothing at all also records a phase error. A failed handshake is an answer: that target was checked and found closed or not TLS. A run with no eligible target is not a gap.
 
 ---
 

@@ -57,8 +57,17 @@ That is a deliberate change from how this used to work, and the safety it replac
 
 Applied as `min(tool_rate, roeGlobalMaxRps)` to every rate field at scan start, including the ones whose own value means "unlimited" — those come *down* to the ceiling rather than being left alone.
 
+No single mechanism reaches every request, so a ceiling is held in four ways at once, in a full scan and a partial recon run alike:
+
+- **External tools through their own rate flags.** That is the `min` above, plus `--max-rate` for nmap, which has no rate setting of its own.
+- **Recon's own requests on one clock.** The requests the recon process sends itself (the security checks, OpenAPI discovery, the cache-poisoning confirmation, the GraphQL scan, Route Exposure and the takeover scan's AI probe) each take a slot of one process-wide clock set to the ceiling, so together they stay under it whatever their number of workers. Retries and redirect hops take a slot too, and a `429` pushes every requester's next slot back by its `Retry-After` (one second without one, 30 at most). Route Exposure also keeps its own rate: each of its requests waits for both. The scan log says `[*][RoE] In-process requests paced to the N rps ceiling, across every module`.
+- **Tools that would stack run one at a time.** The GROUP 6 Phase A scanners, which otherwise run together, run one after another (`GROUP 6 Phase A: ... (one at a time under the RoE ceiling: ...)`), and so do the crawlers Katana, Hakrawler, GAU and ParamSpider.
+- **What cannot hold a ceiling does not run.** The no-rate-limiting security check needs a burst of logins the ceiling forbids, so it is skipped (`[-][SecurityCheck] Rate Limiting check skipped`) and recorded as a coverage gap; its earlier findings are kept, not read as fixed. Kiterunner has no setting that bounds its request rate (`kr` ignores its delay flag), so it does not run either (`[-][Kiterunner] Not run`), and the gap is recorded under `kiterunner`. With no ceiling, both run as before.
+
+Two rules on how the cap combines with other settings:
+
 - **The ceiling wins over stealth mode.** Stealth sets some rates to fixed values (naabu 10, nuclei 5, httpx 2 requests per second); with a lower ceiling those come down to the ceiling too, because the cap is applied again after the stealth profile.
-- **It applies per process.** A tool that runs several processes at once multiplies it: FFuf runs up to its **Parallelism** setting in processes, Kiterunner up to its own **Parallelism**, and Arjun one per HTTP method it tests, each at the ceiling. Lower those settings too when the client's limit is a total.
+- **An external tool is held per process.** A tool that runs several processes at once multiplies it: FFuf runs up to its **Parallelism** setting in processes, and Arjun one per HTTP method it tests, each at the ceiling. Lower those settings too when the client's limit is a total.
 
 ### Never-touch hosts
 
@@ -70,6 +79,19 @@ Applied as `min(tool_rate, roeGlobalMaxRps)` to every rate field at scan start, 
 Filtered in three places: expanded IPs, discovered subdomains, and the target domain itself, which is refused outright if it appears here.
 
 An entry is a host or IP, a CIDR (`10.0.0.0/24`), a domain, which also excludes its subdomains, or `*.domain`, which excludes its subdomains only. A scheme, port or path is ignored, because an exclusion is per host: `admin.example.com/login` and `https://admin.example.com/login` both exclude all of `admin.example.com`. An entry that would exclude nothing, such as `10.0.0.0/33` or `0.5`, is refused with a reason when it is written through MCP, a preset or a parsed RoE document.
+
+**An IP or CIDR entry also covers the names that resolve into it.** A name is checked on every address it resolved to, so a name pointing into an excluded range is not reached through that address:
+
+- **Port scanning.** naabu, masscan and nmap are never handed an excluded address. A name with one excluded and one allowed address is scanned on the allowed one only. While an IP or CIDR entry is set, naabu is handed addresses only, since it would resolve a name itself, and each name still gets the ports found on its addresses.
+- **Tools that resolve a name themselves.** httpx, Nuclei, the crawlers and fuzzers (Katana, Hakrawler, ZAP Ajax Spider, FFuf, Kiterunner), the cache-poisoning scan and JS Recon's downloads and source maps are not sent a name with any excluded address. JS Recon checks every redirect hop the same way.
+- **The banner grab** never connects to an excluded address, nor to an address reached only through an excluded name.
+- **Partial recon** applies the rule to the URLs and names it reads from the graph, on every address the graph resolved the name to: a URL an earlier run stored for such a name is no seed for the partial crawlers, FFuf, Kiterunner, httpx, Nuclei or any other partial module that reads graph URLs.
+
+While an IP or CIDR entry is set, a name with no known address is refused too, because nothing says where it lands. It is recorded as not checked, so the findings an earlier run made on it are kept.
+
+Each refusal is logged once per run, as `[-][RoE] <module>: not sent to N target(s) the Rules of Engagement exclude: ...`, and recorded as a coverage gap under the source `roe_excluded`.
+
+The address check does not yet cover the IP targets of VHost & SNI enumeration, the names the TLS certificate grab connects to, GVM, and, in a partial run, ZAP Ajax Spider's endpoint seeds and the hosts GAU and ParamSpider read from the graph.
 
 ### Scanning time window
 
@@ -267,8 +289,9 @@ Four independent layers, and the split matters: three of them enforce, one of th
 ### Recon pipeline
 
 - **Excluded hosts** are filtered from expanded IPs, from discovered subdomains, and from the target domain itself
+- **Excluded addresses** are checked again on each tool's target list, against every address a name resolved to (see [Never-touch hosts](#never-touch-hosts))
 - **Typed partial-recon targets** are filtered too: a host, URL host, IP or attach target typed into a partial recon's modal that an excluded entry covers is dropped by the orchestrator before the container starts, and again by the container, each with a log line naming the Rules of Engagement. A typed CIDR that holds an excluded address is scanned as its other hosts. A run whose typed targets were all dropped, and that reads no graph targets, is refused
-- **Rate ceiling** rewrites every tool's rate at settings load, with a `[guardrail]` log line for each
+- **Rate ceiling** rewrites every tool's rate at settings load, with a `[guardrail]` log line for each, and paces the requests recon sends itself (see [Rate ceiling](#rate-ceiling))
 - **Time window** blocks a scan start, and a resume, outside the window (HTTP 403)
 - **Scope check on named targets** applies to the [Secret Multiscanner](Secret-Multiscanner): every source's target is checked against the project's declared scope before the container is spawned. For a name-only target this is the only applicable check, so it composes with rather than replaces the internal-address egress guard
 

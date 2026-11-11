@@ -147,6 +147,12 @@ says the address may not be the target's own:
   DNS name of the target points at: the IP may have left the target. Never for
   an IP-mode target, which you listed by address.
 
+The same 0.5 cap holds a passive CVE whose IP is no longer in the graph. A full
+scan rebuilds the IP nodes from its own targets, and a passive CVE on an IP it
+no longer covers is kept until a scan asks about that IP again, so nothing in
+the current graph says whether it is reachable. Its Reach evidence says the IP
+is no longer among this run's targets.
+
 An IP scanned before IP Attribution existed has no tag and keeps the reach it
 had. Its "gone host" check also ignores a link Shodan's reverse DNS created: a
 PTR record does not say the name points at that IP today.
@@ -333,7 +339,7 @@ tier.
 
 | Gate | It asks | How the run answers | Blocker when no | Blocker when unknown |
 | --- | --- | --- | --- | --- |
-| **Reachable now** | Is it live today? | The finding's reach is at least 0.7 ("Act soon"'s bar): a live endpoint, a port an active scan found open. No on a gone host or a vector that needs local or adjacent access. A passive CVE (Shodan, Netlas, …) answers only by the port scan that found its port again. | not reachable now | unknown: reachable now (a host the run skipped, or no reach evidence at all) |
+| **Reachable now** | Is it live today? | The finding's reach is at least 0.7 ("Act soon"'s bar): a live endpoint, a port an active scan found open. No on a gone host or a vector that needs local or adjacent access. A passive CVE (Shodan, Netlas, …) answers only by the port scan that found its port again, and unknown when its IP is no longer in the graph, whatever port an earlier run found open. | not reachable now | unknown: reachable now (a host the run skipped, or no reach evidence at all) |
 | **Attributed** | Is it on the target's own server? | The [IP attribution](Running-Reconnaissance#ip-attribution-after-group-4) tag of its IP: no on a **shared edge**, yes on **dedicated** or **unknown** (unknown is the step finding no edge, all a cloud server or an IP-mode target can show). A name takes the tags of the IPs it resolves to, and yes when its origin behind a CDN was confirmed. | shared edge | unknown: attributed (an IP no run has attributed yet, or a name on edge and non-edge addresses at once) |
 | **Controlled** | Does a made-up request get a different answer? | The finding's control check (security checks, source-map references, cache poisoning). A control that got no answer is no evidence either way. | failed its control check | unknown: controlled (the scanner has no control check) |
 | **Impactful** | Did we get data or change state? | Proof (an exploit, a working credential). No when the matched URL only answered 401/403: the login is the protection working. | no impact shown | unknown: impactful |
@@ -424,7 +430,9 @@ Everything it says is checked in code before it counts:
   Real factor to 95%. For a Shodan, InternetDB, Netlas or CriminalIP CVE the
   only evidence is the provider's own banner, so "real" lifts it to 60% at
   most, the same as Shodan's own verification, unless this scan's port scan
-  found the CVE's port open. Without proof such a CVE stays below Act soon.
+  found the CVE's port open. An open port an earlier scan found on an IP that
+  is no longer in the graph does not count. Without proof such a CVE stays
+  below Act soon.
 - **Your own decisions are never touched,** and a finding you decided is never
   sent for review.
 - **Its review lasts until the evidence changes.** The next run keeps it rather
