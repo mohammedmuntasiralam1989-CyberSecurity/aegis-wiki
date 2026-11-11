@@ -47,7 +47,7 @@ Every limit below is an ordinary project setting: it has an input in the project
 
 That is a deliberate change from how this used to work, and the safety it replaces is not the one it appears to remove. There used to be a write-time rule that a ceiling could only fall and an exclusion list could only grow. It bought the *appearance* of a guarantee rather than the guarantee: five of the fields it covered — the entire time window — accepted a widening while reporting that they had been tightened, because there is no machine-checkable direction for "09:00–17:00 on weekdays".
 
-**What actually holds is that every limit is enforced at scan start, whatever the setting says.** A ceiling of 3 still rewrites all 17 rate fields; an excluded host is still dropped in three separate places in the pipeline. Lowering a ceiling and raising one are now equally permitted and equally auditable, which is how every other setting on this surface already works. `preflight_scope_check` reports the **resolved** configuration, which is the check worth reading.
+**What actually holds is that every limit is enforced at scan start, whatever the setting says.** A ceiling of 3 still rewrites every rate field the settings registry marks `roe_capped`; an excluded host is still dropped in three separate places in the pipeline. Lowering a ceiling and raising one are now equally permitted and equally auditable, which is how every other setting on this surface already works. `preflight_scope_check` reports the **resolved** configuration, which is the check worth reading.
 
 ### Rate ceiling
 
@@ -60,8 +60,17 @@ Applied as `min(tool_rate, roeGlobalMaxRps)` to every rate field at scan start, 
 No single mechanism reaches every request, so a ceiling is held in four ways at once, in a full scan and a partial recon run alike:
 
 - **External tools through their own rate flags.** That is the `min` above, plus `--max-rate` for nmap, which has no rate setting of its own.
-- **Recon's own requests on one clock.** The requests the recon process sends itself (the security checks, OpenAPI discovery, the cache-poisoning confirmation, the GraphQL scan, Route Exposure and the takeover scan's AI probe) each take a slot of one process-wide clock set to the ceiling, so together they stay under it whatever their number of workers. Retries and redirect hops take a slot too, and a `429` pushes every requester's next slot back by its `Retry-After` (one second without one, 30 at most). Route Exposure also keeps its own rate: each of its requests waits for both. The scan log says `[*][RoE] In-process requests paced to the N rps ceiling, across every module`.
-- **Tools that would stack run one at a time.** The GROUP 6 Phase A scanners, which otherwise run together, run one after another (`GROUP 6 Phase A: ... (one at a time under the RoE ceiling: ...)`), and so do the crawlers Katana, Hakrawler, GAU and ParamSpider.
+- **Recon's own requests on one clock.** Every request the recon process sends itself takes a slot of one process-wide clock set to the ceiling, so together they stay under it whatever their number of workers:
+  - the security checks, their raw connections included: the certificate handshake of the TLS checks, the Redis check, each command of the SMTP relay check and the zone-transfer query
+  - OpenAPI discovery, the cache-poisoning confirmation, the GraphQL scan, Route Exposure and the takeover scan's AI probe
+  - every curl probe of VHost & SNI enumeration
+  - Origin Discovery's connections, handshakes and requests to the target (its search-engine API calls keep only their own rate)
+  - IP attribution's TLS handshakes and the wildcard-DNS control's random-name queries
+  - AI Surface Recon's probes, its Julius probe packs and its MCP server listing
+  - JS Recon's downloads and source maps, its endpoint validation with the catch-all controls, its key validators and its npm registry lookups
+
+  Retries and redirect hops take a slot too. A target's `429`, read by the security checks, the cache-poisoning and GraphQL scans, Route Exposure, Origin Discovery, AI Surface Recon or JS Recon, pushes every requester's next slot back by its `Retry-After`: 1 second without one, 30 at most. A key validator's or the npm registry's `429` is that service's own limit and moves nothing. Route Exposure, Origin Discovery and IP attribution also keep their own rate: each of their requests waits for both. The scan log says `[*][RoE] In-process requests paced to the N rps ceiling, across every module`.
+- **Tools that would stack run one at a time.** The GROUP 6 Phase A scanners, which otherwise run together, run one after another (`GROUP 6 Phase A: ... (one at a time under the RoE ceiling: ...)`), and so do the crawlers Katana, Hakrawler, GAU and ParamSpider. nmap scans one IP at a time whatever its **Parallelism** setting, because each nmap process gets the whole ceiling as its `--max-rate` (`[*][Nmap] Parallelism: 1 IP at a time under the RoE ceiling`).
 - **What cannot hold a ceiling does not run.** The no-rate-limiting security check needs a burst of logins the ceiling forbids, so it is skipped (`[-][SecurityCheck] Rate Limiting check skipped`) and recorded as a coverage gap; its earlier findings are kept, not read as fixed. Kiterunner has no setting that bounds its request rate (`kr` ignores its delay flag), so it does not run either (`[-][Kiterunner] Not run`), and the gap is recorded under `kiterunner`. With no ceiling, both run as before.
 
 Two rules on how the cap combines with other settings:
@@ -83,15 +92,16 @@ An entry is a host or IP, a CIDR (`10.0.0.0/24`), a domain, which also excludes 
 **An IP or CIDR entry also covers the names that resolve into it.** A name is checked on every address it resolved to, so a name pointing into an excluded range is not reached through that address:
 
 - **Port scanning.** naabu, masscan and nmap are never handed an excluded address. A name with one excluded and one allowed address is scanned on the allowed one only. While an IP or CIDR entry is set, naabu is handed addresses only, since it would resolve a name itself, and each name still gets the ports found on its addresses.
-- **Tools that resolve a name themselves.** httpx, Nuclei, the crawlers and fuzzers (Katana, Hakrawler, ZAP Ajax Spider, FFuf, Kiterunner), the cache-poisoning scan and JS Recon's downloads and source maps are not sent a name with any excluded address. JS Recon checks every redirect hop the same way.
+- **Tools that resolve a name themselves.** httpx, Nuclei, the crawlers and fuzzers (Katana, Hakrawler, ZAP Ajax Spider, FFuf, Kiterunner), the cache-poisoning scan and JS Recon's downloads and source maps are not sent a name with any excluded address. JS Recon checks every redirect hop the same way. Nuclei checks the URLs the crawlers and httpx found once more before it starts, the DAST pass's crawled URLs included, so a link or a redirect to such a name is not scanned; when nothing is left, Nuclei does not start.
 - **The banner grab** never connects to an excluded address, nor to an address reached only through an excluded name.
+- **VHost & SNI enumeration** never probes an excluded address, whichever source brought it: an address a name resolved to, a graph row or an IP typed into a partial run.
 - **Partial recon** applies the rule to the URLs and names it reads from the graph, on every address the graph resolved the name to: a URL an earlier run stored for such a name is no seed for the partial crawlers, FFuf, Kiterunner, httpx, Nuclei or any other partial module that reads graph URLs.
 
 While an IP or CIDR entry is set, a name with no known address is refused too, because nothing says where it lands. It is recorded as not checked, so the findings an earlier run made on it are kept.
 
 Each refusal is logged once per run, as `[-][RoE] <module>: not sent to N target(s) the Rules of Engagement exclude: ...`, and recorded as a coverage gap under the source `roe_excluded`.
 
-The address check does not yet cover the IP targets of VHost & SNI enumeration, the names the TLS certificate grab connects to, GVM, and, in a partial run, ZAP Ajax Spider's endpoint seeds and the hosts GAU and ParamSpider read from the graph.
+The address check does not yet cover GVM in a domain project, the names the TLS certificate grab sends in a domain project (tlsx resolves them itself, and they are checked by name only), and, in a partial run, ZAP Ajax Spider's endpoint seeds and the hosts GAU and ParamSpider read from the graph.
 
 ### Scanning time window
 

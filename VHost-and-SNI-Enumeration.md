@@ -191,9 +191,11 @@ A malformed entry — whether it landed via the user's custom wordlist, a corrup
 | IP iteration | Sequential | No (deliberate — preserves ordering for deterministic logging) |
 | Port iteration per IP | Sequential | No |
 | Candidate × layer probes per port | Concurrent via `ThreadPoolExecutor` | Yes (`VHOST_SNI_CONCURRENCY`, default 20) |
-| Phase A fan-out | Concurrent (vhost_sni runs alongside Nuclei, GraphQL, Takeover) | No (handled by the orchestrator) |
+| Phase A fan-out | Concurrent (vhost_sni runs alongside Nuclei, GraphQL, Takeover); one tool at a time under an RoE rate ceiling | No (handled by the orchestrator) |
 
 The per-IP serial design is deliberate: a typical scan has a handful of IPs, so the savings from inter-IP parallelism are small, while the deterministic single-IP reporting makes log triage easier. Within an IP, candidate-level concurrency dominates the total wall time.
+
+**Under an engagement [rate ceiling](Rules-of-Engagement#rate-ceiling) the ceiling sets the pace, not the worker pool.** Every curl probe (baseline, control and candidate) is one request and takes a slot of the clock all of recon's own requests share, so an IP takes about its probe count divided by the ceiling, in seconds. With the default wordlist (capped at 2,000 candidates per IP) on ports 80 and 443, that is some 6,000 probes, about 50 minutes per IP at 2 requests per second.
 
 A test pinned at `VHOST_SNI_CONCURRENCY=8` confirms the module never exceeds the configured cap (max inflight ≤ concurrency + 2 thread-scheduling buffer).
 
@@ -472,7 +474,7 @@ For every finding, the mixin tries three anchor strategies in order:
 
 ## Rules of Engagement
 
-VHost & SNI inherits the project-level RoE applied during GROUP 1 (subdomain discovery) and GROUP 3 (port scanning). Targets already filtered by `ROE_EXCLUDED_HOSTS` never reach this module because the input lists come straight from `port_scan.by_host` and `dns.subdomains`.
+VHost & SNI inherits the project-level RoE applied during GROUP 1 (subdomain discovery) and GROUP 3 (port scanning), and checks every IP it collected once more before probing it: an address an IP or CIDR entry excludes is never probed, whether it came from `port_scan.by_host`, an address a name in `dns.subdomains` resolved to, a graph row or an IP typed into a partial run. The refusal is logged as `[-][RoE] vhost_sni: not sent to ...` and recorded as a coverage gap under the source `roe_excluded`.
 
 The module sends real HTTP traffic to the target, so it is treated as **active** and respects the same in-scope/out-of-scope rules as the rest of the active-scan tools.
 

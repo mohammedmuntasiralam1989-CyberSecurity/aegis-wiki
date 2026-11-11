@@ -350,7 +350,7 @@ The grab itself is one phase, but the certificate it captures is read in many pl
 
 ### When tlsx fails
 
-A tlsx run that times out, exits with an error or cannot start is not a clean run with no certificate problems. On a port that is not HTTP, tlsx's answer is the only source of the TLS hygiene findings (an expired or self-signed certificate on 993 or 636, say), so a target it did not answer keeps those findings (source `security_check`) at the end-of-run prune, for that source alone: the other tools re-checked the host. The run's coverage gaps name module `tlsx` and the reason, for example `tlsx timed out after 900s`, and a run that answered nothing at all also records a phase error. A failed handshake is an answer: that target was checked and found closed or not TLS. A run with no eligible target is not a gap.
+A tlsx run that times out, exits with an error or cannot start is not a clean run with no certificate problems. A run that reaches `tlsxRunTimeout` has its container killed by its name (`tlsx-<run id>-<8 hex>`), so no handshake goes out after the cut, and the answers it printed before it are kept. On a port that is not HTTP, tlsx's answer is the only source of the TLS hygiene findings (an expired or self-signed certificate on 993 or 636, say), so a target it did not answer keeps those findings (source `security_check`) at the end-of-run prune, for that source alone: the other tools re-checked the host. The run's coverage gaps name module `tlsx` and the reason, for example `tlsx timed out after 900s`, and a run that answered nothing at all also records a phase error. A failed handshake is an answer: that target was checked and found closed or not TLS. A run with no eligible target is not a gap.
 
 ---
 

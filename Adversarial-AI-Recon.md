@@ -620,6 +620,15 @@ runs after the pool drains. Heavy libraries (`mcp`, `yara`, `jq`,
 `PyYAML`) are lazy-imported, so a missing dependency degrades one workload, not
 the whole run.
 
+**Under an engagement [rate ceiling](Rules-of-Engagement#rate-ceiling) the ceiling
+sets the pace.** Every probe takes a slot of the clock all of recon's own requests
+share, the Julius probe packs included, and so does every request the MCP SDK sends
+while it lists a server (the handshake, the listings, the event stream, the closing
+request, each redirect hop). A target's `429` holds every requester back by its
+`Retry-After`. The chat probe's latency is timed after its slot, so the p50
+baseline never counts a wait, and the MCP listing's deadline moves by each wait,
+since that queue is the ceiling's, not a slow server's.
+
 ### The seven workloads
 
 | # | Workload | What it confirms / extracts |

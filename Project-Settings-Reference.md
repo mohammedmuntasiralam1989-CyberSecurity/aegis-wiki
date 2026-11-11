@@ -220,11 +220,11 @@ Controls how ports are discovered on target hosts.
 | Threads | 25 | Parallel scanning threads |
 | Timeout | 10000 | Per-port timeout in milliseconds |
 | Run Timeout | 1800 | Cap on the whole naabu run, in seconds. A run that reaches it is stopped with its container and the scan goes on: the open ports found so far are kept, and the targets naabu had not finished are recorded as not checked (their earlier findings kept, none of their ports read as closed). A low rate limit or engagement ceiling slows the run, so a long target list may need more |
-| Retries | 3 | Retry attempts for unresponsive ports |
-| Exclude CDN | true | Skip CDN-hosted IPs (Cloudflare, Akamai, etc.) |
+| Retries | 1 | Retry attempts for unresponsive ports |
+| Exclude CDN | false | Skip CDN-hosted IPs (Cloudflare, Akamai, etc.) |
 | Display CDN | true | Show CDN info but don't scan deeper |
-| Skip Host Discovery | false | Skip ping-based host check |
-| Verify Ports | false | Double-check ports with TCP handshake |
+| Skip Host Discovery | true | Skip ping-based host check |
+| Verify Ports | true | Double-check ports with TCP handshake |
 | Passive Mode | false | Use Shodan InternetDB instead of active scanning (zero packets) |
 
 ### How it works
@@ -243,7 +243,7 @@ The module starts by checking that the Docker daemon is reachable (`is_docker_in
 - `-retries <N>` retry budget per port
 - `-Pn` when Skip Host Discovery is on (skips the ping/ARP check, recommended for web-host targets that block ICMP)
 - `-verify` when Verify Ports is on (does a follow-up TCP handshake on every claimed-open port to weed out false positives — adds 10-20% scan time but eliminates the SYN-ACK reflection misclassification class)
-- `-exclude-cdn` and `-display-cdn` toggle CDN-IP behaviour: by default naabu **skips deep scanning of CDN-fronted IPs** (since you'd just be scanning Cloudflare's datacenters) but still records that the IP belongs to a CDN
+- `-exclude-cdn` and `-display-cdn` toggle CDN-IP behaviour: with Exclude CDN on (off by default), naabu **skips deep scanning of CDN-fronted IPs** (since you'd just be scanning Cloudflare's datacenters); with Display CDN on (the default), it records that the IP belongs to a CDN
 
 **Passive Mode**: when on, naabu is bypassed entirely and the module instead queries `https://internetdb.shodan.io/{ip}` for each IP — Shodan's free, key-less InternetDB endpoint that returns the ports it has cataloged for that IP. Zero packets are sent to the target. Useful for stealth scans, pre-engagement reconnaissance, and any case where you want a port snapshot without burning rate-limit budget on the target's network.
 
@@ -269,9 +269,9 @@ Deep service version detection (`-sV`) and NSE vulnerability scripts (`--script 
 | Timing Template | T3 | Nmap timing template: T1 (Sneaky), T2 (Polite), T3 (Normal), T4 (Aggressive), T5 (Insane) |
 | Total Timeout | 600 | Maximum total scan duration in seconds |
 | Per-Host Timeout | 300 | Maximum time per target host in seconds |
-| Parallelism | 2 | Number of IPs to scan concurrently. Higher values speed up scanning but increase network load (1-10) |
+| Parallelism | 5 | Number of IPs to scan concurrently, one nmap process each. Higher values speed up scanning but increase network load (1-10). Under an RoE rate ceiling it is forced to 1 |
 
-> **Stealth mode overrides:** timing forced to T2 (Polite), NSE scripts disabled.
+> **Stealth mode overrides:** timing forced to T2 (Polite), NSE scripts disabled, Parallelism 1.
 
 ### How it works
 
@@ -284,7 +284,7 @@ Unlike Naabu/Masscan which discover open ports, nmap is run **only against the o
 - `--host-timeout <sec>` — Per-Host Timeout. Caps the time spent on any single IP to prevent a slow/blackholed host from dragging the whole scan.
 - `-oX <path>` writes XML output, which is what the parser consumes.
 
-**Concurrent scanning**: instead of one big nmap invocation against all IPs (which would be a single slow process), the module runs `Parallelism` separate nmap subprocesses concurrently — one per IP. Each subprocess has its own per-host timeout. This is significantly faster for multi-host scans because nmap's own `--max-parallelism` is per-process and doesn't leverage multiple cores well.
+**Concurrent scanning**: instead of one big nmap invocation against all IPs (which would be a single slow process), the module runs `Parallelism` separate nmap subprocesses concurrently — one per IP. Each subprocess has its own per-host timeout. This is significantly faster for multi-host scans because nmap's own `--max-parallelism` is per-process and doesn't leverage multiple cores well. Under an engagement [rate ceiling](Rules-of-Engagement#rate-ceiling) the subprocesses run one at a time (`[*][Nmap] Parallelism: 1 IP at a time under the RoE ceiling`): each gets the whole ceiling as its `--max-rate`, so two at once would double it.
 
 **XML parsing**: `parse_nmap_xml` reads the per-IP XML output via `xml.etree.ElementTree`. Three things get extracted:
 1. **Service version data** for each port (`<service>` elements with name, product, version, extrainfo) — feeds Port and Service node enrichment plus a Technology node when the service is a recognized stack (apache, nginx, openssh, etc.).
@@ -2443,7 +2443,7 @@ Configure THC Hydra password cracking (50+ protocols: SSH, FTP, RDP, SMB, HTTP f
 |-----------|---------|-------------|
 | Hydra Enabled | true | Enable/disable Hydra brute force |
 | Threads (-t) | 16 | Parallel connections per target. Protocol limits: SSH max 4, RDP max 1, VNC max 4 |
-| Wait Between Connections (-W) | 0 | Seconds between each connection. 0 = no delay |
+| Wait Between Connections (-W) | 0 | Seconds each of hydra's parallel tasks waits between one connection and its next, so the attack opens at most Threads ÷ this value new connections a second. 0 = no wait (the flag is not passed) |
 | Connection Timeout (-w) | 32 | Max seconds to wait for a response |
 | Stop On First Found (-f) | true | Stop when valid credentials are found |
 | Extra Password Checks (-e) | nsr | Additional checks: n=null, s=username-as-password, r=reversed username |

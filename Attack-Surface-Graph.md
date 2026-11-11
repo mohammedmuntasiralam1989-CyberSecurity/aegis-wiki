@@ -50,6 +50,8 @@ Represent the application layer:
 | **Endpoint** | path, method, baseurl, status_code, title, server, response_time_ms, resolved_ip, has_parameters, is_form, source, `is_ai_framework_detected`, `ai_framework_name`, `ai_frontend_product_guess` | Discovered URL path with HTTP method + full response metadata. AI-surface annotations live here -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
 | **Parameter** | name, position (query/body/header/path), is_injectable | Input parameter, flagged when vulnerable |
 
+Several tools write the same Endpoint and Parameter, and a tool that did not observe a fact keeps the stored one: `has_parameters` only turns true, a parameter count of 0 (a tool such as FFuf or Kiterunner counts none) keeps the stored count, a Parameter's `input_type` and `required` stay when the tool states none, and `source` is the first writer's.
+
 An Endpoint with `quarantined: true` came from an archived URL (urlscan, GAU, ParamSpider) that carried a leaked one-time link, a secret, a state-changing value or a web-shell trace. **It is never a request target**: no tool, agent or MCP client requests it, it has no `full_url`, its Parameters hold no value and a path token is stored as `{token}`. urlscan's own URLs are stored masked (`***` values) where scanners read them, and urlscan Parameters keep no sample value; the full link is kept for the operator in `unmasked_url` / `unmasked_urls`, which opens from the node and which no tool requests.
 
 ### Coverage stamps on BaseURL
