@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **774** parameters. 702 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 53 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **775** parameters. 703 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 53 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -59,7 +59,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [knockpy](#knockpy) (2)
 - [masscan](#masscan) (9)
 - [MITRE ATT&CK enrichment](#mitre-attck-enrichment) (7)
-- [naabu](#naabu) (13)
+- [naabu](#naabu) (14)
 - [Netlas](#netlas) (2)
 - [Nmap](#nmap) (8)
 - [Nuclei](#nuclei) (29)
@@ -578,7 +578,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `hydraStopOnFirstFound` | true / false | `true` | settable | Stop immediately when valid credentials are found. |
 | `hydraThreads` | 1–64 threads | `16` | settable | How many connections hydra opens in parallel against one target (hydra's -t). It reaches hydra only through the flags the brute-force skill's prompt tells the agent to pass, and that prompt lowers it for the protocols that break under parallel logins (at most 4 for SSH and VNC, 1 for RDP), so the value used there can be below what is written here. |
 | `hydraVerbose` | true / false | `true` | settable | Show each login attempt in output for progress tracking. |
-| `hydraWaitBetweenConnections` | 0–300 threads | `0` | settable | How long, in seconds, each of hydra's parallel tasks waits between one connection and its next (hydra's -W): the attack then opens at most hydraThreads / this value new connections a second. 0 means no wait, and the flag is not passed. It reaches hydra only through the flags the brute-force skill's prompt tells the agent to pass. |
+| `hydraWaitBetweenConnections` | 0–300 seconds | `0` | settable | How long, in seconds, each of hydra's parallel tasks waits between one connection and its next (hydra's -W): the attack then opens at most hydraThreads / this value new connections a second. 0 means no wait, and the flag is not passed. It reaches hydra only through the flags the brute-force skill's prompt tells the agent to pass. |
 
 ### Insecure deserialization
 
@@ -758,10 +758,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `naabuPassiveMode` | true / false | `false` | settable | Use Shodan InternetDB instead of active scan In stealth mode this is forced to `true`. |
 | `naabuRateLimit` | 1–100000 rps | `1000` | settable | Packets per second naabu sends, across all hosts combined. The engagement ceiling caps it at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `10`. |
 | `naabuRetries` | 0–10 count | `1` | settable | How many times naabu retries a failed request before giving up on it. |
+| `naabuRunTimeout` | 1–86400 seconds | `1800` | settable | Wall-clock cap, in seconds, on one naabu run over every port-scan target (the CONNECT scan naabu falls back to after a failed SYN scan gets its own). A run that hits it is stopped with its container (not just the docker client) and is not retried: the open ports naabu had written by then are kept, and every target it wrote none for is recorded as not checked, so its earlier findings are kept rather than pruned and none of its ports is read as closed. A run cut before it wrote any port leaves no port data, as a failed scan does. The scan goes on. A low naabuRateLimit, or the engagement ceiling that caps it, makes the run slower, so a long target list may need more than the default. |
 | `naabuScanType` | `free_text` | `s` | settable | "s" (SYN) or "c" (connect) In stealth mode this is forced to `"c"`. |
 | `naabuSkipHostDiscovery` | true / false | `true` | settable | Skips the ping sweep and scans every listed host directly, which is slower but finds hosts that do not answer ICMP. In stealth mode this is forced to `true`. |
 | `naabuThreads` | 1–100 threads | `25` | settable | How many naabu operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
-| `naabuTimeout` | 1000–3600000 milliseconds | `10000` | settable | How long naabu waits for a port to answer, in MILLISECONDS. At the default of 10000 a full sweep of an unresponsive host is slow; below about 1000 a distant host starts reading as closed. |
+| `naabuTimeout` | 1000–3600000 milliseconds | `10000` | settable | How long naabu waits for a port to answer, in MILLISECONDS. At the default of 10000 a full sweep of an unresponsive host is slow; below about 1000 a distant host starts reading as closed. NOT a cap on the whole run: that is naabuRunTimeout. |
 | `naabuTopPorts` | `free_text` | `1000` | settable | Top N ports, e.g. "1000" |
 | `naabuVerifyPorts` | true / false | `true` | settable | Re-probes each discovered port before reporting it, which removes the false positives a fast SYN scan produces. |
 

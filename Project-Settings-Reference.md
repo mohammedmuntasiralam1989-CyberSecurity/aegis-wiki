@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **774** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **702** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **775** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **703** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
@@ -219,6 +219,7 @@ Controls how ports are discovered on target hosts.
 | Rate Limit | 1000 | Packets per second |
 | Threads | 25 | Parallel scanning threads |
 | Timeout | 10000 | Per-port timeout in milliseconds |
+| Run Timeout | 1800 | Cap on the whole naabu run, in seconds. A run that reaches it is stopped with its container and the scan goes on: the open ports found so far are kept, and the targets naabu had not finished are recorded as not checked (their earlier findings kept, none of their ports read as closed). A low rate limit or engagement ceiling slows the run, so a long target list may need more |
 | Retries | 3 | Retry attempts for unresponsive ports |
 | Exclude CDN | true | Skip CDN-hosted IPs (Cloudflare, Akamai, etc.) |
 | Display CDN | true | Show CDN info but don't scan deeper |
