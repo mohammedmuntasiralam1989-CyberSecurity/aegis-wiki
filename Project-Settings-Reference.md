@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **774** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **706** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **774** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **702** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
@@ -1574,7 +1574,6 @@ Gated on its own master toggle (not `SCAN_MODULES`). Probes only hosts that a pa
 | `aiSurfaceReconVectorDbReadEnabled` | bool | `true` | **Workload 5** — benign unauthenticated reads to confirm qdrant / chroma / weaviate / milvus. |
 | `aiSurfaceReconJuliusProbePackEnabled` | bool | `true` | **Workload 4** — declarative YAML fingerprint engine (vLLM, Ollama, TGI, …). |
 | `aiSurfaceReconLatencyBaselineEnabled` | bool | `true` | **Workload 6** — record p50 latency baseline (piggybacks on Workload 1). |
-| `aiSurfaceReconCacheEnabled` | bool | `true` | Cache probe results to avoid re-hitting the same surface within a run. |
 | `aiSurfaceReconProbePackVersion` | string | `latest` | Which vendored Julius probe-pack version to load. |
 
 > **Stealth tuning:** stealth mode keeps the passive/marginal probes on but quiets the noisy actives — `aiSurfaceReconMaxWorkers` → `2`, `aiSurfaceReconMcpListToolsEnabled` → `false` (extra JSON-RPC calls), `aiSurfaceReconVectorDbReadEnabled` → `false` (one GET per service). The chat-shape probe, MCP handshake detection, OpenAPI GETs, and Julius packs stay on.

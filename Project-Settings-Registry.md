@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **774** parameters. 706 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 49 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **774** parameters. 702 are settable over the MCP surface at any time, 19 are fixed when a project is created, and 53 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -162,7 +162,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 | Field | Accepts | Default | MCP | Meaning |
 | --- | --- | --- | --- | --- |
-| `aiSurfaceReconCacheEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
+| `aiSurfaceReconCacheEnabled` | true / false | `true` | closed | Retired: nothing reads it. AI attack-surface recon has no probe cache, and one that skipped re-testing would leave earlier findings unchecked. The column is kept so an upgrade or a rollback never drops data; it is closed on every surface and has no input. |
 | `aiSurfaceReconChatShapeProbeEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `aiSurfaceReconEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
 | `aiSurfaceReconJuliusProbePackEnabled` | true / false | `true` | settable | Whether AI attack-surface recon runs. Configuration is two levels: this flag decides whether the tool runs INSIDE its phase, and scanModules decides whether the phase runs at all. Setting one without the other is a silent no-op. |
@@ -632,8 +632,8 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `jsReconMinConfidence` | `free_text` | `low` | settable | "low", "medium", "high" |
 | `jsReconRegexPatterns` | true / false | `true` | settable | Additional regular expressions applied to retrieved JavaScript, on top of the shipped set. |
 | `jsReconSourceMaps` | true / false | `true` | settable | Retrieves source maps when they are published, which recovers the original source rather than the bundle. |
-| `jsReconStandaloneCrawlDepth` | 0–50 depth | `3` | settable | How many links deep a standalone JS recon run crawls from its seed. |
-| `jsReconStandaloneCrawlScope` | `free_text` | `subdomain` | settable | How far a standalone JS recon run may crawl from its seed: same host, same domain, or anywhere. |
+| `jsReconStandaloneCrawlDepth` | 0–50 depth | `3` | closed | Retired: nothing reads it. JS recon has no standalone crawl; it analyses the JavaScript the pipeline's crawlers found. The column is kept so an upgrade or a rollback never drops data; it is closed on every surface and has no input. |
+| `jsReconStandaloneCrawlScope` | `free_text` | `subdomain` | closed | Retired: nothing reads it. JS recon has no standalone crawl; it analyses the JavaScript the pipeline's crawlers found. The column is kept so an upgrade or a rollback never drops data; it is closed on every surface and has no input. |
 | `jsReconTimeout` | 60–86400 seconds | `900` | settable | How long JS recon may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 | `jsReconTrufflehogEnabled` | true / false | `true` | settable | Runs TruffleHog over local copies of the JavaScript JS recon analyses, in an isolated container, and merges its findings with JS recon's: one finding per key. With key validation on, TruffleHog also checks the keys it finds with their providers (never a host named in the JavaScript); with it off the container has no network. |
 | `jsReconTrufflehogResults` | `verified`, `unknown`, `unverified` | `["verified","unknown","unverified"]` | settable | Which keys found only by TruffleHog are kept when key validation is on: verified (the provider accepted it), unknown (the check errored) and unverified (not shown live, or not checkable). A key JS recon also found is always kept. Ignored when key validation is off; empty means all three. An empty value is replaced by the default rather than honoured. |
@@ -678,7 +678,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `katanaParallelism` | 1–50 threads | `8` | settable | How many katana operations run at once. The memory governor scales it down when the host is short of RAM, so the effective value can be below what is written here. In stealth mode this is forced to `1`. |
 | `katanaParamsOnly` | true / false | `false` | settable | Only extract parameterized URLs |
 | `katanaRateLimit` | 1–100000 rps | `50` | settable | Requests per second katana sends. Capped to the engagement ceiling at scan start, so a value above the ceiling is rewritten rather than refused. Capped to the engagement rate ceiling at scan start. In stealth mode this is forced to `2`. |
-| `katanaScope` | `free_text` | `dn` | settable | Scope filter: "dn" (domain), "rdn" (root domain), etc. A Rules of Engagement document may never set this. |
+| `katanaScope` | `free_text` | `dn` | closed | Retired: nothing reads it. Katana always crawls with field scope fqdn (see the katana tool's footgun). The column is kept so an upgrade or a rollback never drops data; it is closed on every surface and has no input. |
 | `katanaTimeout` | 60–86400 seconds | `3600` | settable | How long katana may spend before it is abandoned, in seconds. A run that hits it contributes whatever it found so far rather than failing the scan. |
 
 ### Kiterunner
