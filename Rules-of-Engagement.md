@@ -93,15 +93,29 @@ An entry is a host or IP, a CIDR (`10.0.0.0/24`), a domain, which also excludes 
 
 - **Port scanning.** naabu, masscan and nmap are never handed an excluded address. A name with one excluded and one allowed address is scanned on the allowed one only. While an IP or CIDR entry is set, naabu is handed addresses only, since it would resolve a name itself, and each name still gets the ports found on its addresses.
 - **Tools that resolve a name themselves.** httpx, Nuclei, the crawlers and fuzzers (Katana, Hakrawler, ZAP Ajax Spider, FFuf, Kiterunner), the cache-poisoning scan and JS Recon's downloads and source maps are not sent a name with any excluded address. JS Recon checks every redirect hop the same way. Nuclei checks the URLs the crawlers and httpx found once more before it starts, the DAST pass's crawled URLs included, so a link or a redirect to such a name is not scanned; when nothing is left, Nuclei does not start.
+- **The TLS certificate grab** sends tlsx a name, which tlsx resolves itself, only when every address the run knows for it is allowed. Otherwise the name's allowed address is handshaken as a bare IP, without the name.
+- **Subdomain Takeover** does not hand Subjack or BadDNS a name, nor the Nuclei takeover templates a URL, with any excluded address. Its AI probe fetches only hosts those tools were handed, so it never reaches a host they were not.
 - **The banner grab** never connects to an excluded address, nor to an address reached only through an excluded name.
 - **VHost & SNI enumeration** never probes an excluded address, whichever source brought it: an address a name resolved to, a graph row or an IP typed into a partial run.
-- **Partial recon** applies the rule to the URLs and names it reads from the graph, on every address the graph resolved the name to: a URL an earlier run stored for such a name is no seed for the partial crawlers, FFuf, Kiterunner, httpx, Nuclei or any other partial module that reads graph URLs.
+- **Partial recon** applies the rule to the URLs and names it reads from the graph, on every address the graph resolved the name to: a URL an earlier run stored for such a name is no seed for the partial crawlers (ZAP Ajax Spider's endpoint seeds included), FFuf, Kiterunner, httpx, Nuclei or any other partial module that reads graph URLs, and such a name is no host for partial GAU and ParamSpider. When the graph cannot be read, GAU and ParamSpider get no host. Names typed into the partial recon modal are checked on the addresses they resolve to when the run starts (see [Recon pipeline](#recon-pipeline)).
 
-While an IP or CIDR entry is set, a name with no known address is refused too, because nothing says where it lands. It is recorded as not checked, so the findings an earlier run made on it are kept.
+While an IP or CIDR entry is set, a name with no known address is refused too, because nothing says where it lands. It is recorded as not checked, so the findings an earlier run made on it are kept. For Subdomain Takeover this includes a dangling CNAME, the case the takeover scan looks for: while an IP or CIDR entry is set, a name with no address of its own is not checked for takeover.
 
 Each refusal is logged once per run, as `[-][RoE] <module>: not sent to N target(s) the Rules of Engagement exclude: ...`, and recorded as a coverage gap under the source `roe_excluded`.
 
-The address check does not yet cover GVM in a domain project, the names the TLS certificate grab sends in a domain project (tlsx resolves them itself, and they are checked by name only), and, in a partial run, ZAP Ajax Spider's endpoint seeds and the hosts GAU and ParamSpider read from the graph.
+**Crawlers stay on the hosts they were given.** Katana follows a redirect, and Hakrawler a link or a redirect into any subdomain of its seed, before RedAmon can check where it leads. So while any exclusion is in force (a name entry as much as an IP or CIDR one), and in every IP-mode project, in full and partial runs:
+
+- Katana follows no redirect (`-dr`). The log says `[*][Katana] Redirects not followed: RoE exclusions or the IP target list are in force`.
+- Hakrawler crawls each seed's own host only, whatever its **Include Subdomains** setting says, so it follows no link or redirect into a sibling subdomain (`[*][Hakrawler] Seed hosts only ...`).
+- The form fetch, which requests the pages both crawlers found to read their forms, follows a redirect only on the same host.
+
+This costs coverage: Katana does not reach the target of a same-host redirect either, and Hakrawler finds no sibling subdomains. With no exclusion, outside IP mode, the crawlers run as configured.
+
+The address check does not yet cover:
+
+- **GVM** in a domain project.
+- **The security checks** in a domain project: their direct-IP checks, WAF bypass included, go to every address in the DNS data, and their hostname checks to every name with DNS records, so they can reach an excluded address or a name that resolves to one. A partial run reads the DNS data from the graph without its excluded addresses, so there only the hostname checks reach such a name.
+- **Partial Nuclei and partial Subdomain Takeover** on a graph name with one excluded and one allowed address. The graph builder they read drops the excluded address, so the name looks allowed and is sent; Nuclei, Subjack and BadDNS then resolve it themselves. A graph name whose only address is excluded is refused.
 
 ### Scanning time window
 
@@ -300,7 +314,7 @@ Four independent layers, and the split matters: three of them enforce, one of th
 
 - **Excluded hosts** are filtered from expanded IPs, from discovered subdomains, and from the target domain itself
 - **Excluded addresses** are checked again on each tool's target list, against every address a name resolved to (see [Never-touch hosts](#never-touch-hosts))
-- **Typed partial-recon targets** are filtered too: a host, URL host, IP or attach target typed into a partial recon's modal that an excluded entry covers is dropped by the orchestrator before the container starts, and again by the container, each with a log line naming the Rules of Engagement. A typed CIDR that holds an excluded address is scanned as its other hosts. A run whose typed targets were all dropped, and that reads no graph targets, is refused
+- **Typed partial-recon targets** are filtered too: a host, URL host, IP or attach target typed into a partial recon's modal that an excluded entry covers is dropped by the orchestrator before the container starts, and again by the container, each with a log line naming the Rules of Engagement. A typed CIDR that holds an excluded address is scanned as its other hosts. While an IP or CIDR entry is set, a typed name (a host, a URL's host, or the name typed IPs attach to) is also resolved and dropped when any address it resolves to is excluded, a name with one excluded and one allowed address included, because the tools are handed the name and resolve it themselves. The container also drops a typed name with no address, and records it as a coverage gap. The orchestrator resolves from its own network rather than the scan's, so it leaves a name it gets no answer for to the container, and its lookups take at most 5 seconds together. A run whose typed targets were all dropped, and that reads no graph targets, is refused
 - **Rate ceiling** rewrites every tool's rate at settings load, with a `[guardrail]` log line for each, and paces the requests recon sends itself (see [Rate ceiling](#rate-ceiling))
 - **Time window** blocks a scan start, and a resume, outside the window (HTTP 403)
 - **Scope check on named targets** applies to the [Secret Multiscanner](Secret-Multiscanner): every source's target is checked against the project's declared scope before the container is spawned. For a name-only target this is the only applicable check, so it composes with rather than replaces the internal-address egress guard

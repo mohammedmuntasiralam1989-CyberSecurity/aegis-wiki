@@ -417,6 +417,16 @@ For every finding, the mixin tries three anchor strategies in order and stops on
 
 Subdomain Takeover inherits the project-level RoE applied during GROUP 1 (subdomain discovery) and GROUP 4 (HTTP probe), and applies `ROE_EXCLUDED_HOSTS` again to its own lists in every mode (partial runs included), so a name that reached them another way (a urlscan takeover host, a user-typed subdomain) is still dropped.
 
+Subjack and BadDNS resolve each name themselves, and the Nuclei takeover templates each URL's host, so they can land on any address the name has. While `ROE_EXCLUDED_HOSTS` holds an IP or CIDR entry, the module checks every name and URL host on every address the run knows for it ([Never-touch hosts](Rules-of-Engagement#never-touch-hosts)):
+
+- **A name with any excluded address is not sent** to any layer, a name with one excluded and one allowed address included.
+- **A name with no known address is not sent either**, because nothing shows where it lands. A dangling CNAME is such a name, so while an IP or CIDR entry is set the takeover scan does not check it. It is recorded as not checked, and the findings an earlier run made on it are kept (`[-][RoE] takeover: not sent to N name(s) with no known address while RoE IP/CIDR exclusions are set (kept as not checked): ...`).
+- **The AI probe** fetches only a host one of the layers was handed. A candidate on any other host, such as a Nuclei match reached through a redirect, keeps its static signal and is still scored and reported, without a probe (`[-][Takeover-AI] N candidate(s) on a host this run did not admit -- not probed, their static signal stands`).
+
+An excluded name is logged as `[-][RoE] takeover: not sent to N target(s) the Rules of Engagement exclude: ...`, and every refusal is recorded as a coverage gap under the source `roe_excluded`. An IP-mode project keeps its own rule: a name goes only when every address it has is one of the scan's targets. With no IP or CIDR entry, the lists are filtered by name only.
+
+In a partial run, a name read from the graph with one excluded and one allowed address is still sent: the graph builder leaves the excluded address out, so the name looks allowed. A typed subdomain is resolved when the run starts and refused like any other name.
+
 ---
 
 ## Stealth mode
@@ -445,7 +455,7 @@ Partial-recon run behaviour:
 
 - `SUBDOMAIN_TAKEOVER_ENABLED` is force-set to `true` for the run, overriding the project toggle.
 - `settings_overrides` from the modal bypass stored project settings for that run.
-- User subdomains are resolved via the system resolver; dangling entries (no A/AAAA) are still scanned because they are the prime takeover candidates.
+- User subdomains are resolved via the system resolver; dangling entries (no A/AAAA) are still scanned because they are the prime takeover candidates. While the [Rules of Engagement](#rules-of-engagement) hold an IP or CIDR exclusion, a typed name is refused when the run starts if it has no address or resolves to an excluded one, with a log line and a coverage gap.
 - Graph-existing targets can be included or excluded via the "Include existing graph targets" checkbox. When both are empty, the run exits with a "no subdomains to scan" message.
 - With graph targets included, the hosts of the graph's unmuted `takeover_page_seen` findings join the list, inside the run's scope and RoE (the partial URLScan run writes them with the same verdict, from the graph's last HTTP probe and a CNAME query).
 - Confirmed findings are written to the graph as if the full pipeline ran, so repeated partial runs converge on the same `Vulnerability.id` instead of duplicating.

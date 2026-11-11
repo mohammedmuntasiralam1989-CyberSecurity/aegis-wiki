@@ -147,7 +147,7 @@ graphql-cop always records five capability flags on the GraphQL `Endpoint` node 
 | `graphql_field_suggestions_enabled` | `field_suggestions` | "Did you mean..." responses enabled |
 | `graphql_batching_enabled` | `batch_query` | Server responds to array-batched requests |
 
-A `graphql_cop_ran = true` flag is also set after the container exits, regardless of individual test results.
+In the recon JSON, `graphql_cop_ran: true` marks an endpoint graphql-cop ran on, whatever its tests found. The graph does not store that flag: the `Endpoint` gets `graphql_cop_scanned_at`, the time graphql-cop last ran on it, and an endpoint graphql-cop never ran on has none. Query `graphql_cop_scanned_at IS NOT NULL` to find the endpoints it covered.
 
 ---
 

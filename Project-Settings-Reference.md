@@ -438,7 +438,7 @@ Katana is the primary discovery engine in the resource-enumeration phase. It run
 - **Standard (HTML parser)** — parses HTML statically with goquery, follows `<a href>`, `<form action>`, `<script src>`, `<link href>`, and a few less-common element references. Fast, lightweight, no browser overhead. Misses anything that requires JavaScript execution to render.
 - **Headless mode (`-jc`)** — spins up a headless Chromium inside the container, loads each page, waits for JS execution, and crawls the rendered DOM. Resolves SPA routes (React Router, Vue Router, Next.js dynamic routes), client-side `fetch()`/`axios` calls, and dynamically-injected forms. Significantly slower (5-10x) and uses more memory, but catches modern apps where the standard parser would just see a `<div id="root"></div>` shell.
 
-**Scope control**: the `--scope` flag is set to the comma-separated list of allowed apex domains (the project apex plus any explicitly added scope domains). This stops katana from wandering off into third-party CDN URLs and Google Analytics endpoints. Anything *outside* scope still gets recorded — but as `ExternalDomain` nodes for situational awareness, never crawled deeper.
+**Scope control**: katana runs with `-fs fqdn`, so it queues links on the seed URLs' exact hosts only, and RedAmon keeps only the URLs on those hosts. This stops katana from wandering off into third-party CDN URLs and Google Analytics endpoints. Anything *outside* scope still gets recorded — but as `ExternalDomain` nodes for situational awareness, never crawled deeper. Katana follows a redirect before any scope check, so while the [Rules of Engagement](Rules-of-Engagement#never-touch-hosts) exclude any host, and in an IP-mode project, it runs with `-dr` and follows no redirect, a same-host one included (`[*][Katana] Redirects not followed: RoE exclusions or the IP target list are in force`).
 
 **Form parsing**: when katana hits a `<form>` element, the `parse_forms_from_html` helper extracts the action URL, method, and every named input field. Each input becomes a `Parameter` node attached to the form's endpoint. This is one of the highest-signal sources of parameter data in the whole pipeline because form fields are guaranteed to be backend-recognized (vs Arjun's brute-forced names which might or might not be read).
 
@@ -786,7 +786,7 @@ Hakrawler (by hakluke) is a lightweight Go-based crawler run as `jauderho/hakraw
 
 **Crawl Depth** controls link-follow recursion: depth=2 (the default) means hakrawler crawls the start URL, then every URL discovered there, then stops. Higher depths exponentially increase crawl time and rarely find more attack surface than depth 2-3 on typical web apps.
 
-**Include Subdomains toggle**: when on, hakrawler will follow links to subdomains of the apex (e.g. crawling `app.example.com` discovers a link to `api.example.com` and follows it). When off, it stays on the exact host of the start URL. A group that lists its hosts exactly turns it off, in full and partial runs alike (one such group in a partial run turns it off for the whole run, since one flag serves every seed). Even when on, the discovered URLs are still scope-filtered before merge — anything outside the project apex set is recorded as ExternalDomain rather than crawled deeper.
+**Include Subdomains toggle**: when on, hakrawler will follow links to subdomains of the apex (e.g. crawling `app.example.com` discovers a link to `api.example.com` and follows it). When off, it stays on the exact host of the start URL. A group that lists its hosts exactly turns it off, in full and partial runs alike (one such group in a partial run turns it off for the whole run, since one flag serves every seed). It is also off while the [Rules of Engagement](Rules-of-Engagement#never-touch-hosts) exclude any host and in an IP-mode project, because hakrawler follows a link or a redirect into any subdomain of the seed before RedAmon can check it, an excluded sibling included. Even when on, the discovered URLs are still scope-filtered before merge — anything outside the project apex set is recorded as ExternalDomain rather than crawled deeper.
 
 **Skip TLS Verify**: the default is on because targets in scope frequently have self-signed or mis-issued certs (staging hosts, internal CAs). Without this flag, hakrawler would refuse to crawl those targets and you'd silently lose coverage.
 
@@ -805,7 +805,7 @@ Hakrawler (by hakluke) is a lightweight Go-based crawler run as `jauderho/hakraw
 | Threads | 5 | Concurrent crawling threads |
 | Per-URL Timeout | 30 | Timeout per URL in seconds |
 | Max URLs | 500 | Maximum URLs to discover |
-| Include Subdomains | true | Allow crawler to follow links to subdomains. Results are still scope-filtered. Forced off on a group that lists its hosts exactly |
+| Include Subdomains | true | Allow crawler to follow links to subdomains. Results are still scope-filtered. Forced off on a group that lists its hosts exactly, while RoE exclusions are in force, and in IP mode |
 | Skip TLS Verify | true | Skip TLS certificate verification |
 | Custom Headers | [] | Custom HTTP headers for requests |
 | Parallelism | 4 | Number of URLs to crawl in parallel Docker containers (1-10) |
@@ -1160,7 +1160,7 @@ The evidence-gating on secondary paths matters because blind-probing every BaseU
 
 The reason for pinning to `1.14`: v1.15+ added an `-e` flag for excluding tests, but that flag isn't yet on DockerHub. Per-test exclusions of non-DoS tests are applied **post-execution** in Python by filtering the JSON output. Since a single test cannot be left out, graphql-cop runs only while all four DoS tests (alias/batch/directive/circular) are on: excluding any of them skips graphql-cop for the run, and its earlier findings are pruned like a switched-off tool's.
 
-**Endpoint capability flags**: beyond emitting Vulnerability nodes for positive findings, graphql-cop sets boolean flags directly on the Endpoint node — `graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, `graphql_field_suggestions_enabled`, `graphql_batching_enabled`, `graphql_cop_ran`. These flags are recorded *even when the test result is negative* (e.g. `graphql_graphiql_exposed: false`), so the AI agent can reason about confirmed-safe vs unprobed.
+**Endpoint capability flags**: beyond emitting Vulnerability nodes for positive findings, graphql-cop sets boolean flags directly on the Endpoint node — `graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, `graphql_field_suggestions_enabled`, `graphql_batching_enabled`. These flags are recorded *even when the test result is negative* (e.g. `graphql_graphiql_exposed: false`), so the AI agent can reason about confirmed-safe vs unprobed. The Endpoint also gets `graphql_cop_scanned_at`, the time graphql-cop last ran on it; an Endpoint graphql-cop never ran on has none. That time is set from the recon JSON's `graphql_cop_ran: true`, a flag the graph does not store.
 
 **RoE filtering**: discovered endpoints are filtered against `ROE_EXCLUDED_HOSTS` (with `*.example.com` wildcards supported) before testing. Out-of-scope endpoints are skipped and counted in the `endpoints_skipped` summary field.
 
@@ -1264,7 +1264,7 @@ Beyond creating `Vulnerability` nodes on positive findings, graphql-cop also set
 | `graphql_get_allowed` | get_method_support | Endpoint accepts GET queries |
 | `graphql_field_suggestions_enabled` | field_suggestions | "Did you mean..." responses enabled |
 | `graphql_batching_enabled` | batch_query | Server responds to array-batched requests |
-| `graphql_cop_ran` | — | Set to `true` after graphql-cop completes |
+| `graphql_cop_scanned_at` | — | When graphql-cop last ran on the endpoint, whatever its tests found; absent when it never ran. The recon JSON's `graphql_cop_ran: true` is not stored in the graph |
 
 **Output:**
 

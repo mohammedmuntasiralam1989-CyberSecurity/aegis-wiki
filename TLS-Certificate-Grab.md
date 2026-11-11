@@ -409,3 +409,5 @@ The number of injected names is capped, and the whole path **fails closed** when
 TLS Certificate Grab can be run on its own from the workflow graph, with the play button on its node or the **Run partial recon** button in its settings panel. It reads IPs and their open ports from the existing graph, optionally merged with IPs and ports you type in, grabs the certificates, and merges the results back through the same code path the full pipeline uses.
 
 This is the quickest way to refresh certificate data after a re-issue, or to grab certificates on a host you added by hand, without re-running a whole scan.
+
+In a domain project a typed IP is handshaken at that IP. tlsx resolves any name it is given, so the subdomain the typed IPs are attached to is presented as SNI only on the IP that is that name's one address; every other typed IP is handshaken by address, without SNI. While the [Rules of Engagement](Rules-of-Engagement#never-touch-hosts) hold an IP or CIDR exclusion, a name read from the graph is sent only when none of its addresses is excluded, as in a full scan; otherwise its allowed address is handshaken as a bare IP.
