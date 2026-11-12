@@ -1519,7 +1519,7 @@ Active scanner for **web cache poisoning** and **web cache deception**. It finds
 | Min Confidence | `0.8` | 0–1 | Finding gate. Only findings scoring at or above this become `Vulnerability` nodes. `0.8` keeps **Confirmed + Strong** and drops Tentative/Rejected |
 | WCVS Threads (`CONCURRENCY`) | `10` | 1–50 | Parallelism for the WCVS breadth sweep (`-t`). Higher = faster, louder. Forced to 1 under an engagement rate ceiling |
 | Confirmation Workers | `6` | 1–16 | How many URLs the native confirmation tests in parallel (bounds in-flight requests; speed + stealth knob). `1` = fully sequential. Vectors within one URL are always confirmed sequentially |
-| Max Requests/sec per Host | `0` | 0–1000 | Rate cap passed to WCVS (`-rr`): one rate for the whole WCVS process, shared by every thread and URL, not per host. `0` = unlimited. Low values stay under WAF thresholds. Under an engagement [rate ceiling](Rules-of-Engagement#rate-ceiling) WCVS runs below the ceiling, or at this value when it is lower |
+| Max Requests/sec, Whole WCVS Sweep | `0` | 0–1000 | Rate cap passed to WCVS (`-rr`): one rate for the whole WCVS process, shared by every thread and URL, not per host. `0` = unlimited. Low values stay under WAF thresholds. Under an engagement [rate ceiling](Rules-of-Engagement#rate-ceiling) WCVS runs below the ceiling, or at this value when it is lower |
 | Custom Cache Header | `""` | - | Override the cache hit/miss header if the target uses a non-standard one (WCVS `-ch`). Blank = auto-detect |
 | WCVS Timeout | `1800` | - | WCVS subprocess timeout in seconds. WCVS is thorough and slow (hundreds of requests/URL) - budget accordingly |
 | Per-Request Timeout | `10` | - | Native confirmation per-request timeout in seconds |
