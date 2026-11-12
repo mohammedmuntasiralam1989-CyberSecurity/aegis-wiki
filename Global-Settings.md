@@ -146,6 +146,8 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 
 The **ngrok Authtoken**, **Chisel Server URL** and **Chisel Auth** fields, and the tunnel switch, configure the one reverse-shell tunnel of the whole instance (setup: [Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat)). Only admins, and members who kept the **Tunnel settings** legacy grant at the update ([Shared Tools and Legacy Access](User-Management#shared-tools-and-legacy-access)), see and change them. Everyone else sees **Tunnel status** (*On (ngrok)*, *On (chisel)*, *Off*, or *Status unavailable*) with *"The tunnel is managed by an administrator."*; their saves and key imports leave the tunnel fields out. A changed Chisel Server URL needs the Chisel Auth typed again and your password.
 
+With `RBAC_IDENTITY_ENABLED` on, the tunnel is an **instance setting** rather than a field of your account: the section has its own **Save tunnel settings** button, separate from the page's keys, and saves the tunnel for the whole instance whoever you act as. The same people may change it (admins, and members who kept the **Tunnel settings** grant). The update copied the tunnel in force from the accounts' settings, and a save from the page's main button no longer changes it.
+
 #### Secret Multiscanner
 
 The [Secret Multiscanner](Secret-Multiscanner) has its **own key group**, one key per source, rendered under the heading **Secret Multiscanner** on this page. They are deliberately separate from the github.com tokens above. A source whose key is mandatory cannot start until it is set, and the scan card names the missing one. Keys are stored per user and are never included in a project export.

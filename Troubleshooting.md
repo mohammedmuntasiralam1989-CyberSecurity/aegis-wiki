@@ -93,7 +93,32 @@ existing **member's** email is refused (*"account exists as a member; set
 FORCE_PROMOTE=1 to promote it"*): run `FORCE_PROMOTE=1 ./redamon.sh create-admin`
 to promote that member on purpose. Use it (not `reset-password`) when no admin exists
 yet: `reset-password` only updates a user that already exists and never promotes.
-Both need a password of at least 12 characters.
+Both need a password of at least 12 characters, and both sign the account out of
+every browser and enable it again if it was disabled.
+
+### Root's account is lost, or nobody can manage the admins
+
+With `RBAC_IDENTITY_ENABLED` on, only a confirmed [Root](User-Management#root) manages
+other admins. If Root's account is lost, its password forgotten, or the banner says
+*"This instance has no Root"*, or that Root was *chosen automatically* and nobody
+confirmed it, fix it from the host:
+
+```bash
+docker compose exec webapp node scripts/check-root.mjs   # who is Root, confirmed or not, and the candidates
+./redamon.sh set-root you@example.com                   # make that account the confirmed Root
+```
+
+`set-root` makes the account an admin and the confirmed Root, enables it if it was
+disabled, signs it and the previous Root out and revokes the new Root's MCP Server
+tokens. The account needs a password: set one first with `./redamon.sh reset-password`.
+Confirming the current Root signs nobody out.
+
+### "You must change your password" on every page
+
+An admin set your password with **Require a change at first sign-in** (the default
+with `RBAC_IDENTITY_ENABLED` on), or Root asks accounts with a short password for a
+new one. Every page opens **My account** until you choose your own password; every
+other API call answers 403 `must_change_password`.
 
 ### Out of memory
 

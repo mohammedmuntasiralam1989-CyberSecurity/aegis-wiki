@@ -121,6 +121,12 @@ capture-config writes from non-admins (defense in depth).
 > guard **propagate to all of them**. A change here applies to everyone, and the
 > last save wins. The one exception is the **per-project routing** matrix, which is
 > per-project (see below).
+>
+> With `RBAC_IDENTITY_ENABLED` on they are stored as **instance settings**, no longer
+> in the account of the admin who saved them last: the update copied the values in
+> force (from the admin account saved most recently), and an admin who acts as a
+> member saves them for the instance, never into that member's account. See
+> [Identity Controls](User-Management#identity-controls-rbac_identity_enabled).
 
 | Setting | Default | What it controls |
 |---|---|---|
