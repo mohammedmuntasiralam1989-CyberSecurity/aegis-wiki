@@ -314,6 +314,10 @@ Below that, a description explains what the tool does and how targets are loaded
 
 The **"Include existing graph targets"** checkbox (enabled by default) controls whether the tool operates on data already in the graph. When unchecked, the tool only scans your custom inputs. This is useful when you want to scan a specific IP or URL without re-scanning everything.
 
+Unchecked, partial Nuclei and the partial Security Checks add no project root: the root is a target only if you typed it. The Security Checks check a typed IP that is not attached to a subdomain as its own host.
+
+While the [Rules of Engagement](Rules-of-Engagement#never-touch-hosts) hold an IP or CIDR entry, these two tools resolve a typed URL's host once when the graph gives them no address for it (with the box unchecked, every typed host), and refuse the host if any address it resolves to is excluded or if it does not resolve.
+
 #### Custom Input Sections
 
 Different tools expose different input fields. Each field accepts one value per line and validates in real time:
