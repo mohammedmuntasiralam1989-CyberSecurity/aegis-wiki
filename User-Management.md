@@ -45,21 +45,21 @@ After 5 failed attempts within 15 minutes, sign-in for that email is locked for 
 
 ## Roles
 
-RedAmon has two user roles:
+RedAmon has two user roles. With the [permissions switch](#permissions-rbac_permissions_enabled) on, what each account may do is also narrowed (or, for a member, widened with an override) by its permissions; the lists below are the defaults.
 
 ### Admin
 
 Admins have full control over the platform:
 
-- **Switch users (impersonation)** -- use the user dropdown in the header to act as any user, including users without a password. Switching to another **admin** asks for your own password. While you are simulating a user, RedAmon scopes you to **exactly that user's data**: their projects, graph, conversations, scans, reports and settings, and nothing else. Opening a URL for a project that belongs to a *different* user returns "not found" while you are simulating someone. Impersonation is enforced server-side (a short-lived signed cookie set when you switch), not just a client-side view, and it is cleared when you log out. Switch back to yourself (or pick your own name) to return to your own data. Each switch and its end is recorded in the audit log, naming the account you acted as.
+- **Switch users (impersonation)** -- use the user dropdown in the header to act as any user, including users without a password. Switching to another **admin** asks for your own password. While you are simulating a user, RedAmon scopes you to **exactly that user's data**: their projects, graph, conversations, scans, reports and settings, and nothing else. Opening a URL for a project that belongs to a *different* user returns "not found" while you are simulating someone. Impersonation is enforced server-side (a short-lived signed cookie set when you switch), not just a client-side view, and it is cleared when you log out. Switch back to yourself (or pick your own name) to return to your own data. Each switch and its end is recorded in the audit log, naming the account you acted as. With the permissions switch on, switching asks for a reason, a duration and your password, and some actions stay with the person (see [Acting as a user, with the switch on](#acting-as-a-user-with-the-switch-on)).
 - **Read, not change, another account's settings** -- while you act as a user who can sign in, their Global Settings, model providers, agent skills, MCP Tool Plugins and tradecraft are shown with every secret masked, and a save is refused (*"Only the account itself can change this"*). A passwordless managed account stays editable through act-as, since nobody else can configure it. You can still delete or narrow another account's MCP Server token.
 - **Create users** -- from the **Users** page (`/settings/users`), create new accounts with a name, email, optional password, and role.
 - **Set or change passwords** -- set or reset a member's password without knowing their current one. Resetting another **admin's** password asks for your own password. Any password change also revokes that account's [MCP Server](MCP-Server) tokens.
 - **Delete users** -- remove any user except themselves; deleting another **admin** asks for your own password. Deleting a user deletes each of their projects exactly as a project delete does (see [Deleting a User](#deleting-a-user)).
 - **Change roles** -- there is no role control on the Users page. An admin changes a role through the API: `PUT /api/users/<id>` with `{"role": "admin"}` or `{"role": "standard"}` (demoting another admin also needs `"stepUpPassword": "<your password>"`), or makes an admin from the host with `FORCE_PROMOTE=1 ./redamon.sh create-admin`. The last admin with a password cannot be demoted or deleted: promote another account first. With the identity switch on, [Root](#root) changes roles from the Users page instead (**Make admin** / **Make member** on the account's row, with Root's password).
 - **Review legacy access** -- decide whether members keep the shared tools they had before the update (see [Shared Tools and Legacy Access](#shared-tools-and-legacy-access)).
-- **Access the Users page** -- the "Users" link in the header navigation is visible only to admins.
-- **Install and manage plugins** -- on the **[Plugins](Plugins)** page, install, update, enable, disable, roll back and uninstall plugins, read their logs and export their data. These actions are instance-wide (they affect every user), and RedAmon re-reads your role from the database on each one, so an admin who is demoted loses them immediately even though their login lasts up to seven days.
+- **Access the Users page** -- the "Users" link in the header navigation is visible only to admins (with the [permissions switch](#permissions-rbac_permissions_enabled) on, to whoever holds `users:read`).
+- **Install and manage plugins** -- on the **[Plugins](Plugins)** page, install, update, enable, disable, roll back and uninstall plugins, read their logs and export their data. These actions are instance-wide (they affect every user), and RedAmon re-reads your role from the database on each one, so an admin who is demoted loses them immediately even though their login lasts up to seven days. With the [permissions switch](#permissions-rbac_permissions_enabled) on they belong to whoever holds `platform:plugins`.
 - **Use the shared tools** -- the Kali terminal, every user's shell sessions, the tunnel settings, the instance-wide emergency stop and every Nuclei template (see [Shared Tools and Legacy Access](#shared-tools-and-legacy-access)).
 
 Everything an admin does to accounts is recorded in the audit log with the admin as the actor: creating, editing, promoting or demoting, deleting, and setting passwords (your own change and another account's reset are told apart).
@@ -208,6 +208,78 @@ A **Type** column shows *Root* (with *unconfirmed* while the host has not confir
 
 ---
 
+## Permissions (`RBAC_PERMISSIONS_ENABLED`)
+
+With this switch on, what an account may do is a list of **permissions** rather than its role alone: `recon:scan` starts a scan, `agent:chat` talks to the agent, `platform:plugins` installs plugins, `users:assign_permissions` changes someone's permissions, and so on (98 in all, grouped by area). It is **off by default** and needs the identity switch: set `RBAC_IDENTITY_ENABLED=true` and `RBAC_PERMISSIONS_ENABLED=true` in `.env` and run `./redamon.sh up`. With it off, every member holds *Default member* and every admin *Full admin* plus *Default member*, which is exactly what the sections above describe; the assignments you made stay stored and are ignored until you turn it on again.
+
+After turning the switch on or off, restart the agent (`docker compose restart agent`) or have everyone reload the pages that hold an open agent chat: an open chat keeps the approval rights it connected with until it reconnects.
+
+### Members: permission sets and overrides
+
+A member holds the permissions of their **permission sets**, plus their overrides:
+
+| Built-in set | What it holds |
+|---|---|
+| **Default member** | Everything a member can do today on their own projects (scans, the agent with its approvals, Kali commands, reports, settings), and nothing that reaches other users |
+| **Red-team operator** | The same as Default member |
+| **Recon operator** | Default member without the exploitation approvals, dangerous-tool confirmations, live shell sessions, Kali commands and traffic replay |
+| **Automation** | What an MCP token or a script needs: projects, scans, reads and writes, Agent in the Loop; no chat, no approvals, no personal settings |
+| **Read-only analyst** | Reading only: recon output, the graph and its queries, triage, remediations, reports and traffic, the Cypher assistant; no scan, no chat, no change |
+| **No access** | Nothing: the account can sign in and see that it holds nothing |
+
+A member never given a set holds the **instance default set** (*Default member* unless Root chose another); one whose every set was deleted holds *No access*. An **override** grants or denies one permission to one account, optionally until a date and with a reason; a deny always wins. A member can be given one of the shared tools (the Kali terminal, every user's shell sessions, the tunnel, and the other platform tools) only this way.
+
+Built-in sets cannot be edited. An admin holding `roles:manage` creates custom member sets (copies of a built-in, or from scratch) with `POST /api/admin/permission-sets`, and Root picks the instance default set (`PUT /api/admin/permission-sets/<id>` with `"instanceDefault": true` and Root's password); there is no form for them yet.
+
+### Admins: one admin profile
+
+An admin holds one **admin profile** for administration, on top of the member side (their own sets, *Default member* when none):
+
+| Built-in profile | What it holds |
+|---|---|
+| **Full admin** (an admin without a profile) | Every administration permission except Root's own |
+| **User manager** | Reading, creating, editing, disabling and signing out accounts, resetting credentials, assigning member permissions |
+| **Platform operator** | The platform tools: plugins, TrafficMind, tunnels, Nuclei templates, the agent's MCP servers, the emergency stop, every user's shell sessions, operations |
+| **Security auditor** | Reading accounts, the audit log and every project |
+
+Root holds everything. Only Root creates custom admin profiles (`POST /api/admin/admin-profiles`) and gives `admins:manage`, which lets an admin manage the admins whose profile is strictly inside their own, each time with their own password.
+
+### Giving permissions
+
+On the **Users** page, **Permissions** on a row opens the account's permission sets, its overrides (permission, grant or deny, optional expiry and reason) and, for an admin, its profile, with the **Effective permissions** below: each permission held or not, and why (a set, an override, the default). The button is there for members when you hold `users:assign_permissions`, and for admins when you hold `admins:manage`; never on your own account or on Root. **Invite user** and **Create User** offer the **Permission set** the new member starts with.
+
+The rules, checked by the server whatever the page shows:
+
+- You give only permissions you hold yourself; a set or an override with one you lack is refused, naming it.
+- You never change your own permissions.
+- Giving an exploitation approval, a dangerous-tool confirmation, live shell sessions, Kali commands or a platform tool asks for your own password.
+- Removing a permission from an account signs it out everywhere and closes its open agent and terminal connections; adding one takes effect at its next request.
+- Every change is in the audit log (`user.permissions_changed`, `permission_set.*`, `admin_profile.*`, `instance.default_member_set_changed`).
+
+**My account** shows **My permissions** to everyone: your sets, your overrides with their expiry and reason, and every permission you hold with why.
+
+### What a person without a permission sees
+
+The Users link and page, the user switcher, the plugin management buttons, the TrafficMind settings, the Kali terminal tab and the shell sessions panel follow your permissions: what you do not hold is hidden, or says *"You do not hold the permission this action needs"* with the permission's name and what it allows (ask an administrator for it). Everywhere else the server decides: a request you may not make is refused with `403` naming the permission, whatever the browser sends, and the error shown names it too. A project you cannot see still answers *not found*.
+
+In the agent chat, an exploitation approval, a dangerous-tool confirmation and a [Fireteam](Fireteam-Parallel-Specialists) member confirmation need `agent:approve_phase`, `agent:approve_dangerous`, and `agent:fireteam` with `agent:approve_dangerous` (see [AI Agent Guide](AI-Agent-Guide#approval-workflows)). [MCP Server](MCP-Server) tokens never do more than their owner may: a scope whose permission the owner lacks cannot be ticked, and an existing token loses it at its next call.
+
+### Acting as a user, with the switch on
+
+**Switch user** opens a dialog: the **Reason** (required when Root says so), **For how long** (60 minutes by default, at most Root's limit, 12 hours at most) and **Your password**, every time. Admins act as members only; only Root acts as another admin, and nobody as Root. Acting as someone needs `users:impersonate`.
+
+- A banner on every page names the account, the reason, the time left and that their API keys are being used, with **Stop**. The choice is no longer remembered in the browser: a new tab or a reload shows the banner of the same session, and nothing restarts it silently.
+- While acting, you hold a member permission only when both you and the account do; your administration permissions stay yours.
+- Some things stay with the person even while you act as them: their password and credentials, their sign-in email, deleting their account, creating MCP tokens in their name, revealing their secrets, using their GitHub token, writing their agent or chat skills, adding MCP servers, and changing where an MCP server or an LLM provider sends their keys. Each attempt answers *"not available while acting as &lt;name&gt;"* and is recorded (`act_as.refused`).
+- It ends when you press Stop, when the time runs out, when you sign out, when the account is disabled, deleted or made an admin, and when you lose `users:impersonate` or your sessions end. Ending it closes the agent chats you opened as them.
+- The person is told (unless Root turned that off) and finds each session in **My activity**: who, why, for how long and how it ended.
+
+### Legacy grants with the switch on
+
+The first start with the switch on turns each [legacy grant](#legacy-grants) you **kept** into an override granting the same tool, *kept from 7.7.x*, for 90 days; a grant still undecided lapses then. The legacy access card then keeps or removes these overrides (keeping one asks for your password), and shows *Kept until &lt;date&gt;*. Afterwards, give a shared tool to a member with an override, as above.
+
+---
+
 ## Shared Tools and Legacy Access
 
 Five tools act on the whole instance rather than on one project, so they are an admin's:
@@ -219,6 +291,8 @@ Five tools act on the whole instance rather than on one project, so they are an 
 | **Tunnel settings** ([Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat)) | Sees the tunnel's status only |
 | **Instance-wide emergency stop** (PAUSE ALL) | Stops only their own agent runs |
 | **Every Nuclei template** | Replaces and deletes only their own templates; selects their own and the instance ones |
+
+With the [permissions switch](#permissions-rbac_permissions_enabled) on, each tool is a permission (`platform:kali_terminal`, `platform:shell_sessions`, `platform:tunnels`, `platform:emergency_stop`, `platform:nuclei_templates`): an admin holds it through its profile (*Full admin* holds all five, *Platform operator* all but the terminal, *User manager* none), and a member only through an override.
 
 ### Legacy grants
 

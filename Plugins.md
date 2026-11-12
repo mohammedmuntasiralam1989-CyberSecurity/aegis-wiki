@@ -92,7 +92,11 @@ why: `PLUGINS: cannot run (<reason>)`.
 
 **Who sees what.** Every signed-in user sees a **Plugins** button in the top bar's main group,
 before Reports. Only **admins** can install, update, enable, disable and uninstall plugins,
-because these put code on the host. Other users see each plugin's state, read-only.
+because these put code on the host. Other users see each plugin's state, read-only. With the
+[permissions switch](User-Management#permissions-rbac_permissions_enabled) on, "admin" here means
+whoever holds `platform:plugins` (*Full admin* and *Platform operator*; not *User manager*), and
+using installed plugins, approving the skill versions they propose included, needs `plugins:use`
+and `plugins:approve_overrides`, both in *Default member*.
 
 The platform itself cannot be turned off. To stop a plugin, an admin disables or uninstalls it
 on the Plugins page: see [Disabling, enabling, updating](#disabling-enabling-updating) and

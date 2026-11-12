@@ -1036,6 +1036,8 @@ You have three options:
 
 > Approval gates are configurable per project. You can disable them in the **Agent Behaviour** tab of project settings to let the agent operate fully autonomously.
 
+**Who may answer.** With the [permissions switch](User-Management#permissions-rbac_permissions_enabled) on, answering needs a permission: a phase transition `agent:approve_phase`, a dangerous-tool confirmation `agent:approve_dangerous`, and a [Fireteam](Fireteam-Parallel-Specialists) member's confirmation both `agent:fireteam` and `agent:approve_dangerous`. *Default member* holds all three; *Recon operator* holds none of the two approvals. An answer without the permission is not applied: the card comes back, still answerable by someone who holds it, and the chat says which permission it needs. An admin acting as a member may answer only what both hold. Each answer is recorded in the audit log with the person who gave it. The chat reads these rights when it connects, so after the switch is turned on or off, restart the agent (`docker compose restart agent`) or reload the chat.
+
 ---
 
 ## Question Requests
