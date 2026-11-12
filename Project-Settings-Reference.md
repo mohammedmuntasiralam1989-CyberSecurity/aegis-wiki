@@ -366,7 +366,7 @@ httpx is the bridge between **port discovery** and **web-layer scanning**. It ta
 | Tech Detect | true | Built-in technology fingerprinting |
 | IP | true | Resolved IP address |
 | CNAME | true | CNAME DNS records |
-| TLS Info | true | TLS certificate details |
+| TLS Info | true | Also probes the hostnames the TLS certificate lists (`-tls-probe`); off in IP mode and under RoE exclusions |
 | TLS Grab | true | Full TLS handshake data |
 | Favicon | false | Favicon hash (for fingerprinting) |
 | JARM | false | JARM TLS fingerprint |
