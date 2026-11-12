@@ -238,7 +238,7 @@ In IP mode every scanner reads the expanded target IPs, so no packet goes to an 
 - **Never requests a leaked link**: a URL with a one-time token, a secret, a state-changing value or a web-shell trace is quarantined: its Endpoint is flagged `quarantined`, stored masked, and no tool, agent or MCP client requests it.
 - Collects external domains encountered in historical scans for situational awareness (origin only).
 
-> **ExternalDomain nodes:** Throughout the pipeline, multiple modules collect out-of-scope domains (URLScan historical data, HTTP probe redirects, Katana/GAU crawling). At the end of the pipeline, these are aggregated, deduplicated, and stored as ExternalDomain nodes linked to the root Domain.
+> **ExternalDomain nodes:** Throughout the pipeline, multiple modules collect out-of-scope domains (URLScan historical data, HTTP probe redirects, Katana/GAU crawling). At the end of the pipeline, these are aggregated and deduplicated, and a host under none of the project's scan roots is stored as an ExternalDomain node linked to the root Domain. A host under a scan root becomes neither an ExternalDomain nor a Subdomain: it only links to a Subdomain the graph already holds, so a crawler's link or a redirect never adds a name the scan did not admit (an RoE exclusion, an EXACT group's unlisted name).
 
 > Both modules are independently toggleable in the **Discovery & OSINT** tab of project settings. If URLScan enrichment runs, the `urlscan` provider is automatically removed from GAU to avoid duplicate data.
 
