@@ -266,7 +266,7 @@ In the agent chat, an exploitation approval, a dangerous-tool confirmation and a
 
 ### Acting as a user, with the switch on
 
-**Switch user** opens a dialog: the **Reason** (required when Root says so), **For how long** (60 minutes by default, at most Root's limit, 12 hours at most) and **Your password**, every time. Admins act as members only; only Root acts as another admin, and nobody as Root. Acting as someone needs `users:impersonate`.
+Picking a user in the header's user menu opens **Act as another account**: the **Reason** (required when Root says so), **For how long** (60 minutes by default, at most Root's limit, 12 hours at most) and **Your password**, every time. Admins act as members only; only Root acts as another admin, and nobody as Root. Acting as someone needs `users:impersonate`.
 
 - A banner on every page names the account, the reason, the time left and that their API keys are being used, with **Stop**. The choice is no longer remembered in the browser: a new tab or a reload shows the banner of the same session, and nothing restarts it silently.
 - While acting, you hold a member permission only when both you and the account do; your administration permissions stay yours.
