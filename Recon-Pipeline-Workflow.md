@@ -166,7 +166,7 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 | Shodan | IP | Port, Service, Subdomain, ExternalDomain, DNSRecord, Vulnerability, CVE | IP |
 | OSINT Enrichment | IP, Domain | Subdomain, Port, Service, ExternalDomain, DNSRecord, Certificate, Vulnerability, CVE | IP, Domain |
 
-The passive CVEs these produce (Shodan, InternetDB, Netlas, CriminalIP) are checked against the port scan's results and pruned at the end of a full scan when the provider no longer reports them, on the IPs it was asked about (or that were dropped before asking as CDN edges or private addresses). IPs a provider could not be asked about keep theirs, and so does an IP the scan no longer covers, until a scan asks about it again. A Port only Shodan reported carries `passive_only: true` until the port scan finds it. See [Running Reconnaissance](Running-Reconnaissance).
+The passive CVEs these produce (Shodan, InternetDB, Netlas, CriminalIP) are checked against the port scan's results and pruned at the end of a full scan when the provider no longer reports them, on the IPs it was asked about (or that were dropped before asking as CDN edges or private addresses). IPs a provider could not be asked about keep theirs, and so does an IP the scan no longer covers, until a scan asks about it again. A Port only Shodan reported carries `passive_only: true` until the port scan, nmap or httpx finds it. See [Running Reconnaissance](Running-Reconnaissance).
 
 ### Port Scanning Stage
 
@@ -370,7 +370,7 @@ The supported tools fall into distinct categories based on what inputs they need
 | **Supply Chain** | Supply-Chain Recon | BaseURLs, Endpoints, Technologies | URLs |
 | **Vuln Scanning** | Nuclei | BaseURLs, Endpoints | URLs |
 | **GraphQL Security** | GraphQL Scan | BaseURLs, Endpoints, JS Recon findings | URLs (validated against project scope; injected via `GRAPHQL_ENDPOINTS`) |
-| **Subdomain Takeover** | Subdomain Takeover | Subdomains, BaseURLs, Domain | Subdomains |
+| **Subdomain Takeover** | Subdomain Takeover | Subdomains, BaseURLs, Domain (a root only when its scope group includes the root) | Subdomains |
 | **VHost & SNI** | VHost & SNI | Subdomains, IPs, Ports, BaseURLs, Certificates, DNS records, external domains | Subdomains, IPs |
 | **Web Cache Poisoning** | Web Cache Poisoning | BaseURLs, Endpoints | URLs (validated against project scope; injected as extra targets) |
 | **Route Exposure** | Route Exposure | BaseURLs, Endpoints, Technologies | URLs (validated against project scope; each requested with its generated neighbours) |

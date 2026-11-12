@@ -328,6 +328,8 @@ httpx is the bridge between **port discovery** and **web-layer scanning**. It ta
 
 **Shared pages**: after every probe, root pages whose exact body (`body_sha256`) three or more different BaseURLs serve with status 200 or 403 are marked `shared_body_cluster` (the number of BaseURLs): one gateway deny or parking page served by many hosts, not each host's own content. The mark is recomputed each time, so a host that stops serving the shared page loses it.
 
+**Under an engagement rate ceiling**: httpx's `-rl` lets bursts through and counts only each URL's main request, so the command runs one URL at a time with no retries, `-rl` at half the ceiling and a delay between URLs, and without `-jarm` and `-favicon`, whose requests the limiter does not count. The JARM and favicon hashes are then not collected and are recorded as coverage gaps; the ones an earlier run stored are kept. Every banner-grab connection also waits for its slot of the ceiling. See [Rate ceiling](Rules-of-Engagement#rate-ceiling).
+
 **Why httpx runs once per host**: httpx is built around the principle "extract everything possible in one request." Other tools like wappalyzer-cli or sslyze would each make their own connection — running them against thousands of hosts doubles or triples the round-trip count. httpx's flag-driven probe model means one connection, all metadata.
 
 
@@ -1515,9 +1517,9 @@ Active scanner for **web cache poisoning** and **web cache deception**. It finds
 | Enable Web Cache Poisoning | `false` | - | Master toggle for the scanner (GROUP 6 Phase A). Active, opt-in |
 | Scan Profile | `safe-confirm` | - | `safe-confirm` (production - benign, isolated, no CPDoS) · `extended` (owned test targets) · `research` (lab only - the only profile that can enable CPDoS) |
 | Min Confidence | `0.8` | 0–1 | Finding gate. Only findings scoring at or above this become `Vulnerability` nodes. `0.8` keeps **Confirmed + Strong** and drops Tentative/Rejected |
-| WCVS Threads (`CONCURRENCY`) | `10` | 1–50 | Parallelism for the WCVS breadth sweep (`-t`). Higher = faster, louder |
+| WCVS Threads (`CONCURRENCY`) | `10` | 1–50 | Parallelism for the WCVS breadth sweep (`-t`). Higher = faster, louder. Forced to 1 under an engagement rate ceiling |
 | Confirmation Workers | `6` | 1–16 | How many URLs the native confirmation tests in parallel (bounds in-flight requests; speed + stealth knob). `1` = fully sequential. Vectors within one URL are always confirmed sequentially |
-| Max Requests/sec per Host | `0` | 0–1000 | Rate cap passed to WCVS (`-rr`). `0` = unlimited. Low values stay under WAF thresholds |
+| Max Requests/sec per Host | `0` | 0–1000 | Rate cap passed to WCVS (`-rr`): one rate for the whole WCVS process, shared by every thread and URL, not per host. `0` = unlimited. Low values stay under WAF thresholds. Under an engagement [rate ceiling](Rules-of-Engagement#rate-ceiling) WCVS runs below the ceiling, or at this value when it is lower |
 | Custom Cache Header | `""` | - | Override the cache hit/miss header if the target uses a non-standard one (WCVS `-ch`). Blank = auto-detect |
 | WCVS Timeout | `1800` | - | WCVS subprocess timeout in seconds. WCVS is thorough and slow (hundreds of requests/URL) - budget accordingly |
 | Per-Request Timeout | `10` | - | Native confirmation per-request timeout in seconds |

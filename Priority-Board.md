@@ -211,7 +211,7 @@ something real:
 | State | What it means |
 | --- | --- |
 | Fixed | The scanner confirmed it is patched, or a completed scan no longer reports it |
-| Gone | The host has no live endpoint, no open port, and nothing in DNS still points at it. A host the last scan could not re-check (a tripped circuit breaker) is never gone |
+| Gone | The host has no live endpoint, no open port, and nothing in DNS still points at it. A host the last scan could not re-check (a tripped circuit breaker), even on one port, is never gone |
 | Inactive | A credential the provider refused when a validator tested it (`rejected`, from [JS Recon](JS-Reconnaissance#2-secret-validation) or the [Secret Multiscanner](Secret-Multiscanner)), a value that is not a well-formed credential (`format_invalid`), or a passive CVE (Shodan, InternetDB, Netlas, CriminalIP) whose port this scan's port scan looked at and found closed ("the port scan found the port closed") |
 
 They keep all their facts and come back to the ranked list if a later scan finds
@@ -339,7 +339,7 @@ tier.
 
 | Gate | It asks | How the run answers | Blocker when no | Blocker when unknown |
 | --- | --- | --- | --- | --- |
-| **Reachable now** | Is it live today? | The finding's reach is at least 0.7 ("Act soon"'s bar): a live endpoint, a port an active scan found open. No on a gone host or a vector that needs local or adjacent access. A passive CVE (Shodan, Netlas, …) answers only by the port scan that found its port again, and unknown when its IP is no longer in the graph, whatever port an earlier run found open. | not reachable now | unknown: reachable now (a host the run skipped, or no reach evidence at all) |
+| **Reachable now** | Is it live today? | The finding's reach is at least 0.7 ("Act soon"'s bar): a live endpoint, a port an active scan found open. No on a gone host or a vector that needs local or adjacent access. Unknown where the run could not re-check (a tripped circuit breaker): a skipped port leaves only the findings on that port unknown, a skipped host all of its findings. A passive CVE (Shodan, Netlas, …) answers only by the port scan that found its port again, and unknown when its IP is no longer in the graph, whatever port an earlier run found open. | not reachable now | unknown: reachable now (the run skipped the finding's host or its port, or no reach evidence at all) |
 | **Attributed** | Is it on the target's own server? | The [IP attribution](Running-Reconnaissance#ip-attribution-after-group-4) tag of its IP: no on a **shared edge**, yes on **dedicated** or **unknown** (unknown is the step finding no edge, all a cloud server or an IP-mode target can show). A name takes the tags of the IPs it resolves to, and yes when its origin behind a CDN was confirmed. | shared edge | unknown: attributed (an IP no run has attributed yet, or a name on edge and non-edge addresses at once) |
 | **Controlled** | Does a made-up request get a different answer? | The finding's control check (security checks, source-map references, cache poisoning). A control that got no answer is no evidence either way. | failed its control check | unknown: controlled (the scanner has no control check) |
 | **Impactful** | Did we get data or change state? | Proof (an exploit, a working credential). No when the matched URL only answered 401/403: the login is the protection working. | no impact shown | unknown: impactful |

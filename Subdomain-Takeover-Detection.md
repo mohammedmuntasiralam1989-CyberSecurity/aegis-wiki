@@ -456,6 +456,7 @@ Partial-recon run behaviour:
 - `SUBDOMAIN_TAKEOVER_ENABLED` is force-set to `true` for the run, overriding the project toggle.
 - `settings_overrides` from the modal bypass stored project settings for that run.
 - User subdomains are resolved via the system resolver; dangling entries (no A/AAAA) are still scanned because they are the prime takeover candidates. While the [Rules of Engagement](#rules-of-engagement) hold an IP or CIDR exclusion, a typed name is refused when the run starts if it has no address or resolves to an excluded one, with a log line and a coverage gap.
+- A root domain is checked only when its scope group includes the root, as in a full run: a root whose group leaves it out is handed to neither Subjack nor BadDNS.
 - Graph-existing targets can be included or excluded via the "Include existing graph targets" checkbox. When both are empty, the run exits with a "no subdomains to scan" message.
 - With graph targets included, the hosts of the graph's unmuted `takeover_page_seen` findings join the list, inside the run's scope and RoE (the partial URLScan run writes them with the same verdict, from the graph's last HTTP probe and a CNAME query).
 - Confirmed findings are written to the graph as if the full pipeline ran, so repeated partial runs converge on the same `Vulnerability.id` instead of duplicating.

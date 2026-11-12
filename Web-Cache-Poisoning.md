@@ -452,9 +452,9 @@ Every control in the **Web Cache Poisoning** section of the project form, top to
 | Field | Default | Clamp | What it does |
 |-------|---------|-------|--------------|
 | **Min confidence (0–1)** | `0.8` | 0–1 | Only findings scoring at or above this become `Vulnerability` nodes. `0.8` keeps **Confirmed + Strong** and drops Tentative/Rejected |
-| **WCVS threads** | `10` | 1–50 | Parallelism for the WCVS breadth sweep (`-t`). Higher = faster but louder for the target |
+| **WCVS threads** | `10` | 1–50 | Parallelism for the WCVS breadth sweep (`-t`). Higher = faster but louder for the target. Forced to 1 under an engagement rate ceiling |
 | **Confirmation workers** | `6` | 1–16 | How many URLs the native confirmation tests in parallel (bounds concurrent in-flight requests). Higher = faster; lower = stealthier; `1` = fully sequential. Vectors within a single URL are always confirmed sequentially |
-| **Max requests/sec per host** | `0` | 0–1000 | Rate cap passed to WCVS (`-rr`). `0` = unlimited. Use a low value to stay under WAF thresholds |
+| **Max requests/sec per host** | `0` | 0–1000 | Rate cap passed to WCVS (`-rr`). Despite the name it is not per host: it is one rate for the whole WCVS process, shared by every thread and URL. `0` = unlimited. Use a low value to stay under WAF thresholds. Under an engagement [rate ceiling](Rules-of-Engagement#rate-ceiling) WCVS runs one thread at a rate below the ceiling (`-rr 1` at a ceiling of 2), or at this value when it is lower |
 | **Custom cache header (optional)** | `""` | - | Override the cache hit/miss header if the target uses a non-standard one (WCVS `-ch`). Leave blank to auto-detect |
 | **Silent-cache probe delay (seconds)** | `1.1` | 0.5–10 | *(only visible when Silent-cache detection is on)* Wait between the two frozen-Date probes. Larger = more reliable on slow origins, but adds this much latency per silent URL |
 
