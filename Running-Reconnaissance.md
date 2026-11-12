@@ -337,6 +337,7 @@ In IP mode every scanner reads the expanded target IPs, so no packet goes to an 
 - **Configurable timing** -- T1 (Sneaky) through T5 (Insane), with per-host and total timeout controls
 - **Stealth mode** -- automatically reduces timing to T2 (Polite) and disables NSE scripts
 - **IP mode** -- runs with `-n`, so nmap sends no reverse-DNS query, and the NSE vuln set leaves out `http-cross-domain-policy` (`--script "vuln and not http-cross-domain-policy"`), because that script follows a redirect off the target address
+- **RoE exclusions** -- while any exclusion is in force, the same `-n` and NSE set as IP mode, so the NSE scripts follow no redirect off the target address; their requests carry the address, not the reverse-DNS name, as `Host` (see [Rules of Engagement](Rules-of-Engagement#never-touch-hosts))
 
 **Graph enrichment:**
 - Port nodes enriched with `product`, `version`, `cpe`, `nmap_scanned` flag
@@ -459,6 +460,8 @@ Names cut for `cap_reached`, `dns_disabled` or `resolver_unavailable`, and every
 | **Arjun** | Active / Passive | Hidden HTTP parameter discovery — tests ~25,000 parameter names against discovered endpoints. Multiple methods (GET/POST/JSON/XML) run in parallel |
 
 Katana, Hakrawler, GAU, and Kiterunner run in parallel. Once crawling completes, jsluice analyzes the discovered JavaScript files sequentially, FFuf brute-forces directory paths using wordlists, ZAP Ajax Spider drives a real browser through the discovered endpoints to capture JS-only XHRs and SPA routes (its own per-seed Docker containers run in parallel up to `Parallelism`, at most `Max Seeds` seeds per run, default 250, picked round-robin by host), then Arjun discovers hidden parameters on the discovered endpoints (with selected methods running in parallel).
+
+In IP mode, and while any RoE exclusion is in force, Katana, Kiterunner, Arjun and FFuf follow no redirect and Hakrawler crawls each seed's own host only, so a redirect does not take them off the target list or onto an excluded host. Kiterunner, Arjun and FFuf then test no redirect target, on the same host or not (see [Rules of Engagement](Rules-of-Engagement#never-touch-hosts)).
 
 Results are merged, deduplicated, and classified:
 - **Categories:** auth, file_access, api, dynamic, static, admin

@@ -478,7 +478,7 @@ Every hook except the Nuclei response filter can run on a second engine, **[Type
 
 #### FFuf: AI for Extensions
 
-Before each FFuf fuzz, the planner sends a single HEAD request to the target and asks the configured model to suggest the most likely file extensions based on the response headers (`Server`, `X-Powered-By`, `X-AspNet-Version`). When on, the static FFuf extensions list is **ignored**. A per-fingerprint cache means N hosts behind the same stack collapse to one LLM call per scan.
+Before each FFuf fuzz, the planner sends a single HEAD request to the target, following no redirect (the first answer's headers are the target's own), and asks the configured model to suggest the most likely file extensions based on the response headers (`Server`, `X-Powered-By`, `X-AspNet-Version`). When on, the static FFuf extensions list is **ignored**. A per-fingerprint cache means N hosts behind the same stack collapse to one LLM call per scan.
 
 - Helper: `recon/helpers/ai_planner/ffuf_extensions.py`
 - Agent endpoint: `POST /llm/ffuf-extensions`
@@ -490,7 +490,7 @@ Before each FFuf fuzz, the planner sends a single HEAD request to the target and
 
 Once per scan, the planner aggregates the detected tech stack from `http_probe` (Wappalyzer technologies + Server headers) and asks the model to prune the Nuclei `-tags` list to ones matching the stack. Drops irrelevant tags like `wordpress` on a Node site, adds tech-specific ones like `apache` or `wp-plugin` when detected. The candidate tag pool is built dynamically from the live `nuclei-templates` volume (filtered to tags with at least 50 templates -- about 125 broad-category tags). When on, the static Include Tags list in the Nuclei module is **ignored**.
 
-If `http_probe` data is missing (partial-recon-with-bare-URLs case), the planner does an opportunistic HEAD probe of up to 5 URLs to extract `Server` / `X-Powered-By` headers before calling the LLM. If even that yields no signal, the AI call is skipped and the user's static list is kept.
+If `http_probe` data is missing (partial-recon-with-bare-URLs case), the planner does an opportunistic HEAD probe of up to 5 URLs, following no redirect, to extract `Server` / `X-Powered-By` headers before calling the LLM. If even that yields no signal, the AI call is skipped and the user's static list is kept.
 
 - Helper: `recon/helpers/ai_planner/nuclei_tags.py`
 - Agent endpoint: `POST /llm/nuclei-tags`
