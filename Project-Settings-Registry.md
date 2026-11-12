@@ -1358,7 +1358,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `vhostSniTestL7` | true / false | `true` | settable | Run the HTTP Host header trick (catches classic Apache/Nginx vhosts). Default true. |
 | `vhostSniTimeout` | 1–30 seconds | `3` | settable | Per-probe timeout, in seconds: how long each virtual-host probe waits to connect (curl's --connect-timeout), with three times this value for the whole request (--max-time), NOT a cap on the whole run. A probe that times out counts as no answer for that candidate name. |
 | `vhostSniUseDefaultWordlist` | true / false | `true` | settable | Use the bundled vhost-common.txt wordlist (~2,300 admin/dev/staging/internal/modern-stack prefixes, expanded as {prefix}.{target_apex}). Default true. |
-| `vhostSniUseGraphCandidates` | true / false | `true` | settable | Pull hostnames from existing Subdomain, ExternalDomain, TLS SAN list, CNAME targets and reverse-DNS PTR records resolving to each target IP. Highest signal source. Default true. |
+| `vhostSniUseGraphCandidates` | true / false | `true` | settable | Pull hostnames already known on each target IP (Subdomain, ExternalDomain, TLS SAN list, CNAME targets). In an IP-mode project they are the hostnames the run recorded on that IP (reverse DNS, certificates, passive DNS), never tried on a shared CDN edge IP, and none when Hostnames on target IPs is ip_only (forced off). Highest signal source. Default true. |
 
 ### VirusTotal
 

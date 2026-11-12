@@ -66,7 +66,7 @@ The SAN list is written by the machine being scanned, so RedAmon treats it as un
 4. At most 200 names are kept. The cap is applied before any DNS lookup, so a certificate naming hundreds of hosts cannot stall the scan with hundreds of DNS timeouts.
 5. A name resolving to a private or loopback address is dropped, which stops the scanner being redirected into internal space. A name that does not resolve at all is kept: it is in scope and cannot point inward, it simply will not answer.
 
-Names that pass join the target list before the HTTP probe runs, so the probe, the crawler and every later module treat them as discovered hosts. In the graph they gain a `COVERS_HOST` edge from the certificate. With no root domain to test against, as in an IP-mode scan, nothing is promoted at all.
+Names that pass join the target list before the HTTP probe runs, so the probe, the crawler and every later module treat them as discovered hosts. In the graph the scan's late-name step writes each one as a `Subdomain` under its domain, and the certificate links to it by `COVERS_HOST`. A name that does not pass stays only in the certificate's SAN list: a certificate never creates a `Subdomain`. With no root domain to test against, as in an IP-mode scan, nothing is promoted at all.
 
 #### Spotting certificate problems
 
@@ -152,7 +152,7 @@ The section lives in the project settings, under the recon pipeline. Every value
 | JARM / JA3 fingerprints | off | on / off | `-jarm -ja3` |
 | Enumerate supported TLS versions | off | on / off | `-ve` |
 | Enumerate weak ciphers | off | on / off | `-ce -ct weak -cec <n>` |
-| Reverse-PTR SNI for bare IPs | off | on / off | `-rps` |
+| Reverse-PTR SNI for bare IPs | off (forced off in IP mode) | on / off | `-rps` |
 
 Whatever you set, every run also passes `-json -silent -duc -tps -se -hash sha256`: JSON output, no banner, no update check, a status line even for failed handshakes, the certificate serial number, and the SHA-256 fingerprint. tlsx's output *filters* (`-ex`, `-ss`, `-mm`, `-re`, `-un`) are never passed, because they would silently drop every healthy host from the results.
 
@@ -185,10 +185,10 @@ The merge runs twice in a domain-mode scan:
 
 When it is off, no name from a certificate is added as a target for the HTTP probe, the crawler or the vulnerability scanners. Two things still happen, because neither is a new target:
 
-- In-scope names are still written to the graph as `Subdomain` nodes linked from the certificate by `COVERS_HOST`.
+- Every name stays in the certificate's SAN list, and an in-scope name the graph already holds as a `Subdomain` (found by discovery, for example) is linked from the certificate by `COVERS_HOST`. No new `Subdomain` is written for a certificate name.
 - The names are still tried as virtual host candidates against the same IP that presented the certificate.
 
-In an IP-mode scan this setting has no effect: there is no project domain to test a name against, so nothing is ever added.
+In an IP-mode scan this setting has no effect: there is no project domain to test a name against, so nothing is ever added. The certificate names go to the project's **Hostnames on target IPs** step instead: in **IP only** they stay on the `Certificate` node; the other modes record them on the IP that served the certificate, and the scanning modes scan the ones their rule selects (see [Running Reconnaissance](Running-Reconnaissance#hostnames-on-target-ips-ip-mode)).
 
 Turn it off when a scan must stay strictly on the hosts you listed.
 
@@ -262,7 +262,7 @@ The most names from certificates that one merge pass adds as targets. It exists 
 
 ### Deeper probes (louder OPSEC)
 
-All four are **off by default**. The first three make tlsx open more connections per target, which is more visible to the other side. Stealth mode forces those three off. It does **not** force off *Reverse-PTR SNI for bare IPs*, which sends DNS queries rather than connections to the target.
+All four are **off by default**. The first three make tlsx open more connections per target, which is more visible to the other side. Stealth mode forces those three off. It does **not** force off *Reverse-PTR SNI for bare IPs*, which sends DNS queries rather than connections to the target; an IP-mode project always does (below).
 
 #### JARM / JA3 fingerprints
 
@@ -300,6 +300,8 @@ When RedAmon has no hostname for an IP, it sends tlsx the bare IP, and the serve
 It only helps when the PTR record names the real site. Many PTR records name the hosting provider instead, such as a generic cloud host name.
 
 RedAmon still records the target as a bare IP, so it does not raise a *hostname mismatch* finding for it, whatever name tlsx derived.
+
+**Forced off in every IP-mode project**, whatever the project stores. There a reverse-DNS name is a candidate that the [Hostnames on target IPs](Creating-a-Project#hostnames-on-target-ips) rule judges, and it reaches a target as an SNI only when that rule selected it. The form shows the toggle disabled with the reason, the scan log marks the forced value, and MCP `get_recon_settings` lists it in `effective_overrides`. In an IP-mode scan tlsx handshakes the target IPs without a name.
 
 ### Settings not shown in the form
 
@@ -360,7 +362,7 @@ A tlsx run that times out, exits with an error or cannot start is not a clean ru
 |---|---|
 | `Certificate` | issuer, subject, SAN list, validity dates, serial, SHA-256 fingerprint, and posture booleans (expired, self-signed, mismatched, wildcard, revoked, untrusted). With the deeper probes on, also JARM and JA3. |
 | `(IP)-[:HAS_CERTIFICATE]->(Certificate)` | the certificate observed on that host |
-| `(Certificate)-[:COVERS_HOST]->(Subdomain)` | each in-scope hostname the certificate names, which makes the SAN list traversable in the graph |
+| `(Certificate)-[:COVERS_HOST]->(Subdomain)` | each in-scope hostname the certificate names that the graph already holds as a `Subdomain` (one the scan admitted and its late-name step wrote, or one discovery found), which makes the SAN list traversable in the graph. A SAN never creates a `Subdomain`; every name stays in the certificate's `san` list |
 | `Service` TLS properties | `tls`, negotiated version and cipher, a service hint, and the supported-version list when enumeration is on |
 
 Certificates are identified by their **fingerprint**, not by their subject name. Two scanners that observe the same certificate converge on one node, and two different certificates that happen to share a common name stay separate, which matters because a re-issued certificate and its predecessor usually share a name.
@@ -378,7 +380,7 @@ Before a SAN hostname becomes a scan target it must:
 3. Be a syntactically valid hostname.
 4. Resolve to a routable address. A name resolving to a private or loopback address is dropped, which blocks an SSRF-style redirect of the scanner into internal space.
 
-The number of injected names is capped, and the whole path **fails closed** when there is no in-scope apex to test against. That is why an IP-mode scan produces no `COVERS_HOST` edges at all: there is no root domain to test a name against, so nothing is promoted.
+The number of injected names is capped, and the whole path **fails closed** when there is no in-scope apex to test against. That is why an IP-mode scan promotes no SAN name: there is no root domain to test a name against. Its only `COVERS_HOST` edges go to the hostnames that **Record + scan matching** or **Record + scan all** scanned, from the certificates on their target IPs that cover them.
 
 ---
 
@@ -392,7 +394,7 @@ The number of injected names is capped, and the whole path **fails closed** when
 
 ## Results that look wrong but are not
 
-**No `COVERS_HOST` edges in IP mode.** Expected. SAN promotion fails closed without a root domain to test against, and an IP-mode scan has none. Scan by domain and the edges appear.
+**No `COVERS_HOST` edges in IP mode.** Expected in **IP only** and **Record hostnames**: SAN promotion fails closed without a root domain to test against, and an IP-mode scan has none. In the two scanning modes, the hostnames the run scanned get edges from the certificates that cover them. Scan by domain and each in-scope SAN name that is a `Subdomain` in the graph gets its edge: the names the scan admitted, and names discovery already found.
 
 **Findings are empty although certificates are present.** The six TLS checks sit behind the **Security Checks master toggle**. With it off you get certificates and zero findings, which looks identical to a broken check.
 
@@ -409,5 +411,7 @@ The number of injected names is capped, and the whole path **fails closed** when
 TLS Certificate Grab can be run on its own from the workflow graph, with the play button on its node or the **Run partial recon** button in its settings panel. It reads IPs and their open ports from the existing graph, optionally merged with IPs and ports you type in, grabs the certificates, and merges the results back through the same code path the full pipeline uses.
 
 This is the quickest way to refresh certificate data after a re-issue, or to grab certificates on a host you added by hand, without re-running a whole scan.
+
+A partial run adds no target and no `Subdomain`: it feeds no certificate name back into a scan, so it links `COVERS_HOST` only to the SAN names already in the graph as `Subdomain` nodes, and the other names stay in the certificate's SAN list.
 
 In a domain project a typed IP is handshaken at that IP. tlsx resolves any name it is given, so the subdomain the typed IPs are attached to is presented as SNI only on the IP that is that name's one address; every other typed IP is handshaken by address, without SNI. While the [Rules of Engagement](Rules-of-Engagement#never-touch-hosts) hold an IP or CIDR exclusion, a name read from the graph is sent only when none of its addresses is excluded, as in a full scan; otherwise its allowed address is handshaken as a bare IP.

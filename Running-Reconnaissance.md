@@ -181,11 +181,11 @@ The groups below describe the **Single Domain** pipeline (the default). The othe
 
 | | Single Domain | IP / CIDR | Domain batch |
 |---|---|---|---|
-| **GROUP 1** | Subdomain discovery (5 tools in parallel) + DNS (20 workers) + WHOIS + URLScan | CIDR expansion → Reverse DNS (PTR) per IP → IP WHOIS | Filtered DNS + WHOIS on the group's listed hostnames only (no discovery) |
+| **GROUP 1** | Subdomain discovery (5 tools in parallel) + DNS (20 workers) + WHOIS + URLScan | CIDR expansion → RoE filter → reverse DNS per IP (only when [Hostnames on target IPs](#hostnames-on-target-ips-ip-mode) records names) → IP WHOIS | Filtered DNS + WHOIS on the group's listed hostnames only (no discovery) |
 | **Graph root** | Domain node of the target's registrable domain | Mock Domain node (`ip-targets.{project_id}`) | One Domain node per registrable domain (groups of one domain share it) |
 | **GROUPs 3-6** | Unchanged | Unchanged | Unchanged, run per group |
 
-In IP mode, each target IP is resolved via PTR to discover its hostname. When no PTR record exists, a mock hostname is generated (e.g., `192-168-1-1`). The remaining groups (port scan through MITRE enrichment) run identically.
+In IP mode every scanner reads the expanded target IPs, so no packet goes to an address outside the list. Each IP carries a placeholder name (e.g., `192-168-1-1`) that ties its nodes together; it is never sent anywhere as a hostname. The real hostnames on the IPs are handled after the HTTP probe, by the project's **Hostnames on target IPs** mode: see [Hostnames on target IPs (IP mode)](#hostnames-on-target-ips-ip-mode). The remaining groups (port scan through MITRE enrichment) run identically.
 
 **Domain batch** runs this same Single-Domain pipeline once per domain group, one group after another, accumulating every group into a single graph and a single version. Subdomain discovery is off for the hostnames you listed, so those are scanned exactly as given. An entry written as a wildcard (`*.example.com` or `*example.com`) is the exception: that one domain gets the full subdomain enumeration a Single Domain project runs, and the rest of the list stays literal. See [Domain batch](#domain-batch-scanning-many-domains-in-one-run) below for the full walkthrough.
 
@@ -217,11 +217,11 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 > With **DNS Resolution** off the control cannot run: discovered names are stored with status `unverified` (never counted as resolved), and Coverage Limitations says the names were not checked for wildcard DNS unless puredns checked them.
 
 > If a specific `subdomainList` is configured, the pipeline skips active discovery and only resolves those subdomains (WHOIS + URLScan still run in parallel).
-> In **IP mode**, this group is replaced by reverse DNS lookups and IP WHOIS — see above.
+> In **IP mode**, this group is replaced by IP WHOIS, asked of the regional registries with the address itself, and, when **Hostnames on target IPs** records names, a reverse-DNS lookup of each target IP. Every PTR answer is kept as a candidate for the [hostnames step](#hostnames-on-target-ips-ip-mode); none is scanned because of the lookup alone. In **IP only** no reverse DNS runs.
 
 **Shodan enrichment** (runs in GROUP 3 alongside port scan):
 - **Host Lookup** — OS, ISP, organization, geolocation, and known vulnerabilities per IP
-- **Reverse DNS** — discover hostnames missed by standard enumeration
+- **Reverse DNS** — discover hostnames missed by standard enumeration. In an IP project it is off in **IP only**; in the other hostname modes its names go to the [hostnames step](#hostnames-on-target-ips-ip-mode), which records them on their IP
 - **Domain DNS** — subdomain enumeration via Shodan's DNS records (paid plan required)
 - **Passive CVEs** — extract known CVEs from host data without active scanning
 
@@ -229,7 +229,7 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 >
 > Like every scanner's findings, passive CVEs (Shodan, InternetDB, Netlas, CriminalIP) are removed at the end of a full scan when the provider no longer reports them, but only on the IPs the provider was asked about in that scan (or that the scan dropped before asking, as a CDN edge or a private address). A CVE on an IP the scan no longer covers, for example after DNS stopped pointing at it, is kept until a scan asks about that IP again, and the Priority Board reads its reach as unknown until then. Muted and human-judged ones are kept and marked resolved. A provider you switched off, or one without an API key, has all its CVEs removed. A lookup that could not ask about some IPs keeps those IPs' CVEs; one that could ask about nothing (a refused key, an error) keeps all of its CVEs, and the run's coverage notes say so.
 
-> **No passive CVE on a shared edge.** Shodan's CVEs are written after [IP Attribution](#ip-attribution-after-group-4), and none on an IP it tagged shared edge: a CDN edge's CVEs describe the provider and its other tenants. An earlier scan's CVE on such an IP is removed at the end of the scan. Shodan's reverse-DNS and domain-DNS answers still add Subdomain nodes, but the link they create carries `source: 'shodan_rdns'` or `'shodan_dns'` and is not read as the name's current address.
+> **No passive CVE on a shared edge.** Shodan's CVEs are written after [IP Attribution](#ip-attribution-after-group-4), and none on an IP it tagged shared edge: a CDN edge's CVEs describe the provider and its other tenants. An earlier scan's CVE on such an IP is removed at the end of the scan. In a domain project Shodan's reverse-DNS and domain-DNS answers still add Subdomain nodes, but the link they create carries `source: 'shodan_rdns'` or `'shodan_dns'` and is not read as the name's current address. In an IP project Shodan writes no name: the hostnames step records them.
 
 **URLScan.io enrichment** (runs in GROUP 1 alongside discovery):
 - Queries historical scan data from URLScan.io's Search API (`page.domain:<root>`, which covers every subdomain), paging until the visits run out or **Max Results** is reached. **Without an API key urlscan returns only the last 30 days of visits, 100 per search**, and RedAmon reads at most 1,000; a key reaches older visits (how far depends on the urlscan plan). Every search of a scan comes out of one budget, **Max urlscan searches per scan** (60 by default), shared by every domain and caller; a cut-short read is recorded in the report's Coverage Limitations.
@@ -336,6 +336,7 @@ In IP mode, each target IP is resolved via PTR to discover its hostname. When no
 - **NSE vulnerability scripts** (`--script vuln`) -- runs Nmap Scripting Engine vulnerability checks against discovered services, extracting CVE IDs from script output
 - **Configurable timing** -- T1 (Sneaky) through T5 (Insane), with per-host and total timeout controls
 - **Stealth mode** -- automatically reduces timing to T2 (Polite) and disables NSE scripts
+- **IP mode** -- runs with `-n`, so nmap sends no reverse-DNS query, and the NSE vuln set leaves out `http-cross-domain-policy` (`--script "vuln and not http-cross-domain-policy"`), because that script follows a redirect off the target address
 
 **Graph enrichment:**
 - Port nodes enriched with `product`, `version`, `cpe`, `nmap_scanned` flag
@@ -387,10 +388,57 @@ The only traffic is one TLS handshake without SNI to port 443 of each IP where 4
 Who reads the tag:
 - **VHost & SNI** skips its default wordlist on a shared edge.
 - **Origin discovery** never reports a shared edge as an origin.
+- **Hostnames on target IPs** (IP mode): **Record + scan all** scans no name seen on, or resolving to, a shared edge, and no name at all when the step did not run or failed on the IP the name was seen on. VHost & SNI never tries a recorded name on a shared edge.
 - **Shodan and Netlas** write no CVE finding on a shared edge. Both writes now wait for this step: Shodan's ports and names are still written in GROUP 3, its CVEs after the tag; the whole Netlas write moves here.
 - **The Priority Board** caps the reach of findings on a shared edge, and of passive CVEs on an IP no current DNS name points at.
 
-**Output:** `ownership`, `ownership_reasons`, `default_cert_names` and `current_dns_names` on each existing IP node (none is created). Switch it off with **IP Attribution** in the HTTP Probing tab; it can also be re-run on its own as a partial recon.
+**Output:** `ownership`, `ownership_reasons`, `default_cert_names` and `current_dns_names` on each existing IP node (none is created). In IP mode `current_dns_names` is the number of hostnames recorded on the IP (0 in **IP only**). Switch it off with **IP Attribution** in the HTTP Probing tab; it can also be re-run on its own as a partial recon.
+
+---
+
+### Hostnames on target IPs (IP mode)
+
+**Purpose:** Decide, once per run, what happens to the hostnames seen on the target IPs. It runs only in IP mode, after IP Attribution and before GROUP 5, and follows the project's **Hostnames on target IPs** mode (the four modes and their form are in [Creating a Project](Creating-a-Project#hostnames-on-target-ips)). Packets go to the target IPs only, in every mode.
+
+**IP only** (the default) skips the whole step: the log prints `[-][IpNames] IP only: hostname discovery off`, GROUP 1 sent no reverse-DNS query, Shodan's reverse DNS is forced off, OTX's passive-DNS call is not made, the Censys, FOFA, Netlas and ZoomEye names are ignored, and the certificate names stay on the Certificate node. The other three modes run these steps:
+
+1. **Collect.** Every name a source saw on a target IP becomes a candidate bound to that IP: the reverse-DNS answers of GROUP 1 (all of them), Shodan reverse DNS and InternetDB hostnames, OTX passive DNS (with its first and last seen dates), Censys reverse DNS and certificate names, FOFA host, domain, CNAME and certificate names, Netlas hosts, ZoomEye hostnames, the certificate SANs and CNs that tlsx, httpx and IP Attribution saw, and redirect targets. Names are lower-cased and deduplicated across IPs; a wildcard SAN never becomes a name, it only marks the names it covers. A run keeps at most 500 names per target IP and 20,000 in all, names seen live first (reverse DNS, certificates, redirects), then the most recently dated; the rest are counted as truncated and never written.
+2. **Passive search** (**Record + scan matching** with *Also search subdomains of the filter domains* on). Started right after the RoE filter, beside GROUP 1, it asks crt.sh (crt.name when crt.sh does not answer), HackerTarget, Subfinder and, with an API key, urlscan for the names under each `*.` include entry, each source following its own toggle in Discovery & OSINT. No packet goes to a target. At most **Passive search: most names kept per run** (500) names are kept; the step waits for the search at most 15 minutes and goes on with what it has. A name only the search found that sits under a wildcard DNS zone (or a zone that could not be checked) is refused (`wildcard_zone`).
+3. **Select** (the scanning modes). Each name goes through the checks in order, and the first that fails is its reason: the permanent guardrail, the RoE exclusions, the mode (**Record hostnames** stops here: `record_only`), the exclude and include filters, a registrable domain, in **Record + scan all** IP Attribution and the shared-edge rule, then DNS. Right before the scan the name's A and AAAA records are looked up: it is scanned only when it resolves and **every** address is a target IP. Private addresses are allowed when they are targets. At most **Most hostnames scanned per run** (100) names are scanned, in sorted order. Before the first lookup the step checks that the resolver answers, so an outage reads as `resolver_unavailable`, not as names that stopped resolving.
+4. **Scan.** The selected names join the run, with the address just resolved as their DNS and the ports the port scan found on those target IPs (no second port scan). httpx probes each name, resolving it again itself (see the DNS window below), then resource enumeration, JS recon and GROUP 6 treat them like the IPs. A probe answer whose address is not a target is dropped and the name recorded as `moved_during_scan`.
+5. **Write and log.** One `[*][IpNames]` line per IP with names, e.g. `[*][IpNames] 203.0.113.10: 9 found (cert 4, ptr 2, otx 3) → 4 scanned, 5 recorded (3 filter_no_match, 2 resolves_outside_targets)`, then a `[+][IpNames] Total:` line. The recon JSON carries the same as `ip_hostnames` (`candidates`, `by_ip`, `summary`).
+
+**Graph.**
+- A **recorded** name (any reason but `scanned`) is a grey `ExternalDomain` linked to each IP it was seen on by `SEEN_ON`, which carries the sources, the first and last seen dates, whether it resolves there now and whether a certificate served there covers it. The node carries `ip_hostname_reason`, `ip_hostname_org` (its registrable domain) and `ip_hostname_evaluated_at`. A recorded name is never a target: not for the agent, partial recon, GVM, the AI attack-surface scanner or the reports' target lists.
+- A **scanned** name is a `Subdomain` (`source: 'ip_hostname_selection'`) under the `Domain` of its registrable domain, which is marked `ip_hostname_org` and never carries `ip_mode`. It has `RESOLVES_TO` its target IPs, BaseURLs such as `https://app.example.com`, and the findings of the scanners that ran on it.
+
+**Reasons a name is not scanned** (`ip_hostname_reason`):
+
+| Reason | Meaning |
+|---|---|
+| `invalid_name` | not a valid hostname |
+| `hard_blocked` | a protected government or public-institution domain |
+| `roe_excluded` | excluded by the Rules of Engagement |
+| `record_only` | the mode is **Record hostnames** |
+| `invalid_filter` | a filter entry could not be read, so no name is scanned in that run |
+| `filter_excluded` / `filter_no_match` | matches an exclude entry / matches no include entry |
+| `no_registrable_domain` | a public suffix or an unknown suffix |
+| `attribution_unavailable` | **Record + scan all**: IP Attribution did not run, or failed on the IP the name was seen on |
+| `shared_edge_ip` | **Record + scan all**: seen on, or resolving to, a shared CDN or hosting edge |
+| `dns_disabled` / `resolver_unavailable` | DNS lookups are off for the project / the resolver did not answer |
+| `no_current_resolution` | the name resolves to no address |
+| `never_scannable_address` | it resolves to a loopback, link-local, multicast or unspecified address |
+| `resolves_outside_targets` | at least one of its addresses is not a target IP |
+| `wildcard_zone` | found only by the passive search, under a wildcard DNS zone |
+| `cap_reached` | over **Most hostnames scanned per run** |
+| `moved_during_scan` | the probe answered from an address outside the target IPs |
+| `out_of_policy` | scanned by an earlier run, then the policy was narrowed |
+
+Names cut for `cap_reached`, `dns_disabled` or `resolver_unavailable`, and every selected name when the late scan fails, are reported as not checked, so the end-of-scan cleanup keeps their earlier findings. A narrowing of the policy marks the names earlier runs scanned and the new policy no longer admits as `out_of_policy` when it is saved; every reader of scanned names also re-applies the current policy, so such a name stops being a target at once, and the next full run evaluates it again.
+
+> **Residual risk: the DNS window.** A name is checked right before its scan, but the tools resolve it again themselves, and nothing pins them to the address checked. If the name's DNS changes inside that window of seconds, a tool can send packets to the new address. The name must already have pointed only to target IPs, a probe answer from an address outside them is discarded (`moved_during_scan`), and the check repeats on every run, but the window exists. Choose **Record hostnames** when that is not acceptable.
+
+**Partial recon** follows the same mode. Each partial run computes once, at its start, the names it may scan: the scanned names and the recorded ones the current policy and live DNS admit now, in the scanning modes only. A hostname typed into the partial recon modal is refused in **IP only** and **Record hostnames**, and must pass the same rule in the scanning modes.
 
 ---
 

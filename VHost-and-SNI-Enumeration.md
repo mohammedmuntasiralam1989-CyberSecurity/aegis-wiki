@@ -51,7 +51,7 @@ The module assembles a per-IP scan plan from `combined_result`:
 
 For each IP, the module merges hostnames from up to seven sources, lowercases everything, drops duplicates, and filters via `_is_valid_hostname`:
 
-1. **`Subdomain` nodes** that resolve to this IP (via `RESOLVES_TO`). In IP mode this includes each address's reverse-DNS (PTR) name, which the pipeline records in the DNS block with its address
+1. **`Subdomain` nodes** that resolve to this IP (via `RESOLVES_TO`)
 2. **`ExternalDomain` nodes** that resolve to the same IP — out-of-scope subdomains co-resident on the IP, often the highest-signal source
 3. **TLS Subject Alternative Names** captured on every `BaseURL` served from this IP — wildcard `*.acme.com` is stripped to `acme.com`
 4. **CNAME targets** from `DNSRecord` entries
@@ -59,6 +59,8 @@ For each IP, the module merges hostnames from up to seven sources, lowercases ev
 6. **Custom wordlist** uploaded per-project — bare prefixes are expanded against the apex, full hostnames (containing a dot) are used as-is
 
 The combined set is capped at `VHOST_SNI_MAX_CANDIDATES_PER_IP` (default 2,000) per IP. Excess candidates are dropped deterministically (sorted alphabetically) so reruns hit the same set.
+
+In an IP-mode project the candidates follow [IP mode and Hostnames on target IPs](#ip-mode-and-hostnames-on-target-ips) instead.
 
 ### A name public DNS already points at the IP is never "hidden"
 
@@ -69,6 +71,18 @@ The names counted as DNS-known for an IP are the ones whose current A/AAAA in th
 Those names are still probed, because a **routing inconsistency** on one (L7 and L4 serving different pages) is a finding whatever DNS says. Such a finding carries `dns_known: true`, leaves `vhost_hidden: false` on its Subdomain, and is never injected as a new BaseURL. Every other anomaly on a DNS-known name is set aside and counted in the IP's `vhost_sni_suppressed_dns_known`.
 
 Names the IP serves whose DNS points **elsewhere, or nowhere** (certificate SANs, wordlist hits) stay hidden-vhost candidates: they are the interesting cases.
+
+### IP mode and Hostnames on target IPs
+
+An IP-mode project has no root domain, and its hostnames are decided by the project's [Hostnames on target IPs](Creating-a-Project#hostnames-on-target-ips) mode, which runs before this module ([pipeline step](Running-Reconnaissance#hostnames-on-target-ips-ip-mode)). So in IP mode:
+
+- **Graph candidates** (sources 1-4) are replaced by the hostnames that step recorded, each tried **only on a target IP it was seen on** (a hostname the step scanned, also on the target IPs it resolved to). A name the guardrail, the RoE or the hostname check refused is never tried. No recorded name is tried on an IP that [IP Attribution](Running-Reconnaissance#ip-attribution-after-group-4) tagged as a shared CDN edge or could not attribute, and none at all when IP Attribution did not run: an edge answers a name with whichever customer's site it serves.
+- **IP only** forces *Use graph candidates* off, whatever the project stores, and records no name, so the only names tried are the **full hostnames** of your custom wordlist.
+- With no root domain, the **default wordlist** and the **bare prefixes** of the custom wordlist are skipped in every mode; full hostnames from the custom wordlist are tried.
+- Every recorded name was seen on its IP, so it counts as DNS-known there: it is never reported as a Hidden Virtual Host, only for a routing inconsistency.
+- A hidden vhost found on an IP is reported on that IP and never added as a BaseURL (`VHOST_SNI_INJECT_DISCOVERED` is ignored): an IP-mode project's URLs are its addresses and the hostnames it selected.
+
+> **With VHost & SNI on, every recording mode sends the names it did not scan.** VHost & SNI is off by default. Turned on with *Use graph candidates*, in **Record hostnames**, **Record + scan matching** and **Record + scan all** it sends **every recorded name** as the SNI and the `Host` header **to the target IP it was seen on**, whether or not the mode scanned it: a name the mode left unscanned (`record_only`, `filter_no_match`, `filter_excluded`, `resolves_outside_targets`, `cap_reached`, ...) is tried too. Only a name refused as `invalid_name`, `hard_blocked` or `roe_excluded` is never sent, and no name is sent to a shared CDN edge IP. So an **exclude entry** stops a name from being scanned, not from being tried as `Host`/SNI on its own target IP while VHost & SNI is on; to keep a name off the wire entirely, add it to the Rules of Engagement exclusions. The packets still go only to your target IPs, so nothing leaves the target list, but the names do travel to those IPs. If the engagement covers the addresses only and the names must not be sent at all, keep VHost & SNI off, turn off *Use graph candidates*, or use **IP only**.
 
 ---
 
@@ -255,7 +269,7 @@ If both are off the module exits with `{ "skipped_reason": "all_layers_disabled"
 
 | Parameter | Default | Description |
 |-----------|:---:|-------------|
-| `VHOST_SNI_USE_GRAPH_CANDIDATES` | `true` | Pull candidate hostnames from existing graph nodes (Subdomain, ExternalDomain, TLS SANs, CNAMEs, PTR). Highest-signal source |
+| `VHOST_SNI_USE_GRAPH_CANDIDATES` | `true` | Pull candidate hostnames from existing graph nodes (Subdomain, ExternalDomain, TLS SANs, CNAMEs); in IP mode, the hostnames recorded on each target IP. Highest-signal source. Forced off in an IP project set to **IP only** |
 | `VHOST_SNI_USE_DEFAULT_WORDLIST` | `true` | Use the bundled `vhost-common.txt` (~2,380 prefixes), expanded as `{prefix}.{apex}` |
 | `VHOST_SNI_CUSTOM_WORDLIST` | `""` | Optional newline-separated prefixes/hostnames from the project form (`Text` column, no size cap) |
 | `VHOST_SNI_MAX_CANDIDATES_PER_IP` | `2000` | Hard cap on candidates per IP. Excess entries are dropped deterministically (sorted alphabetically) |
@@ -369,13 +383,14 @@ The module never queries Neo4j directly during full-pipeline runs — all inputs
 
 | Graph node | Produced by | How this module uses it |
 |------------|-------------|-------------------------|
-| `IP` | DNS recon (GROUP 1), Naabu / Masscan (GROUP 3) | Target IPs to probe. Pulled from `port_scan.by_host[*].ip` with fallback to `dns.subdomains[*].ips.ipv4`. Reverse-DNS PTR (`IP.reverse_dns`) is also read as a candidate source |
+| `IP` | DNS recon (GROUP 1), Naabu / Masscan (GROUP 3) | Target IPs to probe. Pulled from `port_scan.by_host[*].ip` with fallback to `dns.subdomains[*].ips.ipv4`; in IP mode, only the ports this run found live on each target IP |
 | `Port` | Naabu / Masscan (GROUP 3), Nmap (GROUP 3.5) | Ports to test per IP. Honours an explicit `scheme` field on the port spec when present (so an HTTPS service on port 9001 doesn't get probed as HTTP) |
 | `Subdomain` | Subdomain Discovery (GROUP 1) | First-tier candidate source — every Subdomain that resolves to the target IP is added |
 | `ExternalDomain` | Domain recon — out-of-scope subdomains | Co-residency check: ExternalDomain nodes that resolve to the same IP become candidates. Often higher signal than in-scope Subdomains |
 | `BaseURL` | Httpx (GROUP 4) | TLS Subject Alternative Names captured by httpx (`tls_subject_alt_names` / `tls_sans`) become candidates. Wildcards `*.acme.com` are stripped to `acme.com` |
 | `Certificate` | Httpx (GROUP 4) | Same SAN extraction as BaseURL when the Certificate node carries them |
 | `DNSRecord` (CNAME) | DNS recon (GROUP 1) | CNAME targets resolving to the target IP become candidates |
+| `ExternalDomain` -`SEEN_ON`-> `IP` | Hostnames on target IPs (IP mode) | The hostnames recorded on each target IP, with their reason: the IP-mode candidate source (from the run's `ip_hostnames` block in a full run, from the graph in a partial run) |
 
 In **Partial Recon**, the module instead calls `_build_vuln_scan_data_from_graph()` which directly reads `Subdomain`, `IP`, `Port`, and `BaseURL` nodes for the project, plus any user-supplied subdomains/IPs injected by the modal.
 
@@ -539,7 +554,7 @@ VHOST_SNI_INJECT_DISCOVERED=true     # still wire findings into the graph
 
 VHost & SNI is available as a **Partial Recon** tool (`tool_id="VhostSni"`). The modal accepts two user-input types:
 
-- **Custom subdomains** — added as candidate hostnames (must be in scope: equal to apex or end with `.<apex>`)
+- **Custom subdomains** — added as candidate hostnames (must be in scope: equal to apex or end with `.<apex>`). In an IP-mode project a typed hostname follows [Hostnames on target IPs](Creating-a-Project#hostnames-on-target-ips): refused in **IP only** and **Record hostnames**, judged by the same rule as a found name in the two scanning modes
 - **Custom IPs** — added as extra targets to probe (validated as IPv4 or CIDR /24-/32)
 
 Partial-recon run behaviour:

@@ -125,8 +125,9 @@ When **"Start from IP"** is enabled, domain-specific fields are hidden and repla
 - CIDR ranges: `10.0.0.0/24`, `192.168.1.0/28` (max /24 = 256 hosts per CIDR)
 
 **What happens in IP mode:**
-- Domain discovery is replaced by **reverse DNS (PTR)** lookups — each IP is resolved to its hostname
-- When no PTR record exists, a mock hostname is generated (e.g., `192-168-1-1`)
+- Subdomain discovery does not run, and every scanner reads the expanded target IPs (after the Rules of Engagement exclusions): no packet goes to an address outside the list
+- Each IP carries a placeholder name (e.g., `192-168-1-1`) that ties its nodes together in the graph; it is never sent anywhere as a hostname
+- What RedAmon does with the real hostnames on those IPs is set by **Hostnames on target IPs**, [below](#hostnames-on-target-ips). The default, **IP only**, makes the scan look up none
 - A mock domain node (`ip-targets.{project_id}`) is created as the graph root
 - **GAU** (passive URL archives) is automatically skipped — archives index by domain, not IP
 - **Domain ownership verification** is not applicable and is skipped
@@ -135,6 +136,109 @@ When **"Start from IP"** is enabled, domain-specific fields are hidden and repla
 > **Note:** CIDR ranges like `/30` produce fewer hosts than you might expect — Python's `ip_network.hosts()` excludes the network address and broadcast address. For example, `192.168.1.0/30` (4 IPs) yields only 2 scannable hosts: `.1` and `.2`.
 
 **Stealth Mode** remains available in IP mode.
+
+#### Hostnames on target IPs
+
+One server often hosts several websites, and an HTTPS site usually answers only to
+its own name, sent as the TLS SNI and the HTTP `Host` header. This block, shown
+only in IP mode, says what RedAmon does with the hostnames it sees on your target
+IPs. Pick one of four cards; the **i** button on each opens a window with a
+diagram of what that mode does and does not do.
+
+| Mode | The scan looks up hostnames | Saves them in the graph | Scans them | Confirmation |
+|------|--------------------|-------------------------|------------|--------------|
+| **IP only** (default) | No | No | No | No |
+| **Record hostnames** | Yes | Yes | No | No |
+| **Record + scan matching** | Yes | Yes | Only the names matching your filters | No |
+| **Record + scan all** | Yes | Yes | Every name found, except on CDN edges | Yes; refused on third-party engagements |
+
+In every mode, packets go to your target IPs only.
+
+- **IP only**: the scan makes no reverse-DNS or passive-DNS lookup and sends no
+  hostname as SNI or Host (VHost & SNI tries only the full hostnames of your own
+  custom wordlist).
+  Use it for network and infrastructure tests, when the client gave you addresses
+  only, on shared hosting whose sites are not yours to test, and on private ranges
+  (reverse DNS and passive sources see nothing there anyway). It is also the
+  fastest run.
+- **Record hostnames**: RedAmon collects the names seen on each IP (every
+  reverse-DNS answer, the names in the certificates the IPs serve, redirect
+  targets, and the passive DNS of the OSINT sources you enabled) and saves each one
+  as a grey **ExternalDomain** linked to the IP it was seen on, with its sources
+  and why it was not scanned. Only the IPs are scanned. Use it for a first run on a
+  new engagement, for inventory, and for third-party engagements whose
+  authorization covers addresses, not names.
+- **Record + scan matching**: as Record hostnames, then also scans the names
+  matching **Include** and no **Exclude** entry (exclude wins). The syntax is the
+  Domain batch one: `*.example.com` matches the subdomains of `example.com` (not
+  `example.com` itself), `example.com` matches that host only; no IP address, no
+  public suffix, at most 200 entries each, and at least one include entry. Every
+  include entry passes the permanent guardrail. **Also search subdomains of the
+  filter domains (passive: public sources only)**, on by default, asks crt.sh,
+  HackerTarget, Subfinder and, when its API key is set, urlscan for more names
+  under each `*.` entry; a name found that way passes the same rule. Below the
+  filters a preview lists the names the last run found and how many the edited
+  filters would scan (DNS is checked at scan time, not in the preview). Use it
+  when the client owns specific domains hosted on these IPs, e.g. `*.example.com`
+  and `*.example.org`. An exclude entry stops a name from being scanned, not from
+  being tried as `Host`/SNI on its own target IP while VHost & SNI is on (see the
+  note below); the Rules of Engagement exclusions keep a name off the wire.
+- **Record + scan all**: as Record hostnames, then scans every name found, except
+  the names seen on an IP that [IP Attribution](Running-Reconnaissance#ip-attribution-after-group-4)
+  identified as a shared CDN or hosting edge, and none at all when IP Attribution
+  did not run. Saving it needs the checkbox **I confirm every site hosted on these
+  IPs is in scope**; it is refused on a third-party engagement. Use it only for
+  servers that are entirely yours.
+
+**When a name is scanned.** In the two scanning modes a name must pass the
+permanent guardrail, your Rules of Engagement exclusions and the mode's filters.
+Then, right before the scan, its A and AAAA records are looked up: it is scanned
+only when it resolves and **every** address is one of your target IPs. A name that
+also points to a server outside your list is never scanned ("points outside your
+IPs"). A scanned name is probed on its target IP with its own name, then crawled
+and vulnerability-checked like the IPs, and appears in the graph as a Subdomain
+under its domain (e.g. `example.com`), with URLs like `https://app.example.com`.
+Every other name stays a grey ExternalDomain with its reason. **Advanced: per-run
+limits** holds **Most hostnames scanned per run** (default 100, 1-2000) and, for
+Record + scan matching, **Passive search: most names kept per run** (default 500,
+1-10000). The pipeline step, the reasons and the logs are described in
+[Running Reconnaissance](Running-Reconnaissance#hostnames-on-target-ips-ip-mode).
+
+> **The DNS window.** The address check runs seconds before the scan, and the
+> tools resolve the name again on their own. A name whose DNS changes inside that
+> window can still receive packets at its new address. A probe answer from an
+> address outside your list is discarded and the check repeats on every run; if
+> even that window is too much, use **Record hostnames**.
+
+> **One lookup in every mode, IP only included.** The [Target Guardrail](#target-guardrail)
+> judges an IP project by the names of its public addresses: when the project is
+> created, when its targets or hostname policy are saved, and when an agent session
+> starts, the agent reverse-resolves the public target addresses (one lookup per
+> entry, a range by its first address) through its own resolver. This is a safety
+> check, not part of the scan: it sends no packet to the targets, and the names it
+> gets are not recorded or scanned. It runs only while the guardrail is on.
+
+> **VHost & SNI sends the recorded names.** VHost & SNI is off by default. Turned
+> on, in all three recording modes it tries every recorded name, scanned or not,
+> as the `Host` header and SNI on the target IP it was seen on (never on a shared
+> CDN edge). Only names refused by the permanent guardrail, the Rules of
+> Engagement or the hostname check are never sent. Packets stay on your target
+> IPs; see [VHost & SNI Enumeration](VHost-and-SNI-Enumeration#ip-mode-and-hostnames-on-target-ips).
+
+Credentials from an auth profile are sent to the target IPs only, never to a
+hostname, in every mode. **Partial recon** follows the project's mode: a hostname
+typed into the partial recon modal is refused in IP only and Record hostnames.
+
+**Changing it later.** Unlike the targeting mode, the hostname policy can be
+edited after creation, in the form or over MCP (`update_project_scope`). A save is
+refused while a scan or a Scan Timeline activation runs. A change that scans more
+(a mode further down the table, an include entry added, an exclude entry removed,
+the passive search turned on, a limit raised; IP only to Record hostnames is not
+one) is a widening: the form warns when the project has enabled schedules, and the
+MCP tool pauses them and, on a third-party engagement, needs an authorization
+record. A narrowing marks the names earlier runs scanned and the new policy no
+longer admits: they stop being targets at once. Leaving Record + scan all clears
+its confirmation, so returning to it asks again.
 
 #### Domain Batch Mode
 
@@ -533,7 +637,7 @@ RedAmon includes an LLM-based safety guardrail that blocks unauthorized targets.
 - Internal/lab domains (`.local`, `.internal`, `.test`, `.lab`)
 - Deliberately vulnerable platforms (HackTheBox, TryHackMe, VulnHub)
 
-If blocked, a modal appears with the reason. For IP mode, public IPs are resolved via reverse DNS before checking — private/RFC1918 IPs are auto-allowed.
+If blocked, a modal appears with the reason. For IP mode, public IPs are resolved via reverse DNS before checking — private/RFC1918 IPs are auto-allowed. These lookups happen in every [hostname mode](#hostnames-on-target-ips), **IP only** included: they are the guardrail's own check, made when the project is created, when its targets or hostname policy are saved and when an agent session starts, and nothing the recon scan sends. When an agent session starts, a Record + scan matching project also has its include entries judged, in a second check after the IPs.
 
 The guardrail also runs when the AI agent starts a session (fail-closed), providing a second layer of protection.
 

@@ -76,6 +76,12 @@ The gap between the two numbers is not a restriction on you: it is row identity,
 | Target Domain | - | The domain to assess, at any depth (`api.example.com` works; its registrable domain `example.com` is the graph's Domain). Required in Single Domain mode; empty in IP and Domain batch modes. A public suffix (`co.uk`) is refused |
 | Domain Batch Hostnames | - | Domain batch mode only: the list of hostnames and wildcards to scan (up to 500 across 50 scope groups), grouped into scope groups by registrable domain (a wildcard is its own group, at any depth) and scanned sequentially in one run |
 | Target IPs / CIDRs | [] | IP addresses and CIDR ranges to scan (IP mode only). Accepts IPv4, IPv6, and CIDR notation up to /24 (256 hosts) |
+| Hostnames on target IPs | IP only | `ipHostnameMode`, IP mode only: what happens to the hostnames seen on the target IPs. `ip_only` looks none up and sends none; `record_only` records them and scans only the IPs; `record_filter` also scans the names matching the filters; `scan_all` scans every name found except on shared CDN edges, needs the confirmation below and is refused on a third-party engagement. A name is scanned only when every address it resolves to is a target IP. Editable after creation (a widening pauses schedules over MCP). See [Creating a Project](Creating-a-Project#hostnames-on-target-ips) |
+| Include / Exclude | [] | `ipHostnameInclude`, `ipHostnameExclude`, Record + scan matching only. Domain batch syntax: `*.example.com` matches its subdomains, `example.com` that host only; no IP, no public suffix, at most 200 entries each, at least one include entry, exclude wins. Include entries pass the permanent guardrail |
+| Also search subdomains of the filter domains | true | `ipHostnamePassiveExpand`, Record + scan matching only: crt.sh, HackerTarget, Subfinder and (with a key) urlscan are asked for more names under each `*.` include entry. Public sources only, no packet to a target |
+| Scan-all confirmation | false | `ipHostnameScanAllConfirmed`: "I confirm every site hosted on these IPs is in scope". Record + scan all is refused without it, and leaving that mode clears it |
+| Most hostnames scanned per run | 100 | `ipHostnameMaxScanned` (1-2000), the scanning modes: names past it, in sorted order, are recorded as `cap_reached` |
+| Passive search: most names kept per run | 500 | `ipHostnamePassiveMaxNames` (1-10000): the most names the passive search keeps in one run, before any is resolved |
 | Subdomain List | [] | Specific subdomain prefixes to scan (empty = discover all). Domain mode only |
 | Verify Domain Ownership | false | Require DNS TXT record proof before scanning. Domain mode only |
 | Ownership Token | (generated) | Token for TXT record verification. Left empty, a new project gets its own random token on save; a token you enter is kept. An existing project keeps its stored token, and the form warns while it still holds the old shared placeholder `your-secret-token-here`, which proves nothing |
@@ -1427,7 +1433,7 @@ The fundamental insight: many web servers serve different content for `https://e
 | 2 | ExternalDomain nodes | Known third-party associations — useful for shared-infrastructure detection |
 | 3 | TLS SAN list from existing Certificates | The cert says the host is valid for these names — high signal |
 | 4 | CNAME targets resolving to this IP | DNS evidence of association |
-| 5 | Reverse-DNS PTR records | The IP claims this hostname |
+| 5 | IP mode: the hostnames recorded on this IP | Seen there by reverse DNS, a certificate or passive DNS. In an IP-mode project they replace sources 1-4, are never tried on a shared CDN edge IP, and are none in **IP only** |
 | 6 | Bundled `vhost-common.txt` wordlist | ~2,380 common admin/dev/staging/internal/modern-stack prefixes expanded as `{prefix}.{apex}` |
 | 7 | Custom user wordlist | Per-project additions in the form |
 
@@ -1472,7 +1478,7 @@ If both layers are off the module exits with `{ "skipped_reason": "all_layers_di
 
 | Parameter | Default | Description |
 |-----------|:---:|-------------|
-| Use Graph Candidates | true | Pull hostnames from existing Subdomain, ExternalDomain, TLS SAN list, CNAME targets, and reverse-DNS PTR records resolving to each target IP. Highest-signal source |
+| Use Graph Candidates | true | Pull the hostnames already known on each target IP: Subdomain, ExternalDomain, TLS SAN list and CNAME targets; in an IP-mode project, the hostnames recorded on that IP. Highest-signal source. Forced off in an IP project set to **IP only** |
 | Use Default Wordlist | true | Use the bundled `recon/wordlists/vhost-common.txt` (~2,380 admin/dev/staging/internal/modern-stack prefixes), expanded as `{prefix}.{target_apex}` per IP |
 | Custom Wordlist | "" | Optional newline-separated prefixes/hostnames pasted in the project form. Bare prefixes are expanded against the apex; full hostnames (containing a dot) are used as-is. Stored in a `Text` column (no length cap). Excluded from project-preset export (per-project content) |
 | Max Candidates Per IP | 2000 | Hard cap on candidates per IP. Excess entries are dropped deterministically (sorted alphabetically) so reruns hit the same set |
@@ -2063,7 +2069,7 @@ Passive internet-wide OSINT enrichment using the Shodan REST API. Runs in the re
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Host Lookup | false | Query each discovered IP for OS, ISP, organization, geolocation, and known vulnerabilities. Uses `/shodan/host/{ip}` (paid plan: full banners, geo, services) or falls back to **InternetDB** (free: ports, hostnames, CPEs, CVEs, tags — no geo or banners) |
-| Reverse DNS | false | Discover hostnames for known IPs. Uses `/dns/reverse` (paid) or falls back to **InternetDB** hostnames (free). Can reveal subdomains missed by standard enumeration |
+| Reverse DNS | false | Discover hostnames for known IPs. Uses `/dns/reverse` (paid) or falls back to **InternetDB** hostnames (free). Can reveal subdomains missed by standard enumeration. In an IP project: forced off in **IP only**; in the other hostname modes the names are recorded on their IP by the hostnames step |
 | Domain DNS | false | Subdomain enumeration and DNS records via `/dns/domain/{domain}`. **Requires paid Shodan plan** — no free fallback. Domain mode only (skipped in IP mode) |
 | Passive CVEs | false | Extract known CVEs associated with discovered IPs. Reuses Host Lookup data if available; otherwise queries **InternetDB** directly (free, no key needed) |
 | Workers | 5 | Parallel IP lookup workers for Shodan/InternetDB queries (1-20) |
@@ -2075,7 +2081,7 @@ Passive internet-wide OSINT enrichment using the Shodan REST API. Runs in the re
 The module pulls every IP that prior subdomain discovery has resolved into the graph (`_extract_ips_from_recon`) and feeds the list to four independent enrichment passes. Each pass owns its own `ThreadPoolExecutor` (sized by `Workers`) plus a custom `_RateLimiter` that paces requests to avoid burning through the daily quota:
 
 1. **Host Lookup** — `GET /shodan/host/{ip}`. Paid plan returns the full host record: open ports with raw service banners, OS guess, ISP, organization, ASN, geolocation (country/city/lat-lon), domain associations, and the Shodan-CVE list per detected service. On HTTP 403 (free key trying paid endpoint) or 404 (no record), the request falls back to `https://internetdb.shodan.io/{ip}` — this returns a stripped-down record (ports, CPE strings, CVE list, hostnames, tags) with no rate limit and no key required. The result is unified into a common shape so downstream code doesn't care which source answered.
-2. **Reverse DNS** — `GET /dns/reverse?ips=<list>`. Paid plan only. The free InternetDB fallback uses the `hostnames` field from the host lookup instead. Hostnames returned here that match the apex pattern feed back into the Subdomain set — Shodan often surfaces internal-naming-convention hosts (`db-prod-1.<apex>`, `staging-eu-west-2.<apex>`) that no passive DNS database knows about.
+2. **Reverse DNS** — `GET /dns/reverse?ips=<list>`. Paid plan only. The free InternetDB fallback uses the `hostnames` field from the host lookup instead. In a domain project, hostnames returned here that match the apex pattern feed back into the Subdomain set (in an IP project they go to the [hostnames step](Running-Reconnaissance#hostnames-on-target-ips-ip-mode) instead) — Shodan often surfaces internal-naming-convention hosts (`db-prod-1.<apex>`, `staging-eu-west-2.<apex>`) that no passive DNS database knows about.
 3. **Domain DNS** — `GET /dns/domain/{domain}`. **Paid plan only**. Returns Shodan's view of every DNS record for the apex plus every subdomain Shodan has ever indexed. Often the single highest-yield enrichment pass for paid plans — surfaces hundreds of subdomains in one request. Skipped silently in IP mode.
 4. **Passive CVEs** — extracts CVE IDs from the Host Lookup response when available; otherwise issues a separate InternetDB query per IP. CVEs are matched by Shodan against the service version banners — they're advisory until validated by Nuclei or Nmap NSE, but they sharply prioritize which hosts get aggressive vulnerability scanning later.
 
