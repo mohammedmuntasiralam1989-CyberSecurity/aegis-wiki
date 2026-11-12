@@ -82,6 +82,8 @@ The token is checked again on every call, so revoking it or letting it expire ta
 
 Being authenticated is not the same as being allowed. A valid token that lacks a permission gets a normal response whose tool result is an error, `This token is missing the required scope: <permission>`, and a project that does not exist or belongs to someone else is always `Project not found`.
 
+A token never does more than the person who owns it. With per-person permissions switched on (`RBAC_PERMISSIONS_ENABLED`), each permission ticked on a token works only while its owner holds the RedAmon permissions it maps to: one the owner loses (a permission set changed, a permission denied, the account disabled) fails with that same error from the next call, and works again when the permission comes back. The token itself is not changed; the token screen marks such a permission as limited by your permissions.
+
 ## Calling a tool
 
 The server speaks JSON-RPC 2.0 over Streamable HTTP in stateless mode, at `POST /api/mcp-server`. Besides the `Authorization` header, every request needs `Content-Type: application/json` and `Accept: application/json, text/event-stream`. An MCP client handles all of this for you; the example calls below show the raw `tools/call` body for anyone calling it by hand, and each one is exercised against the server by the test that guards this page.

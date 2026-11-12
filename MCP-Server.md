@@ -422,6 +422,8 @@ Tokens look like `rdmn_mcp_` followed by 48 hex characters. RedAmon stores only 
 
 The form groups them the way you should think about them, and this table follows the same order.
 
+**Your own permissions cap every token.** With per-person permissions switched on (`RBAC_PERMISSIONS_ENABLED=true`), you can tick only what your RedAmon permission sets give you: the form shows the rest disabled, each with the permission it lacks, and minting or editing refuses them. The cap is applied again on every call, so when an administrator later takes a permission away from you, every token that holds the matching box stops being able to use it at its next call, and gets it back when the permission returns. Nothing on the token changes, and removing a box from a token is always allowed.
+
 **Read and query.** Nothing here changes any state.
 
 | Permission | UI label | Lets the agent | Default |
@@ -751,7 +753,7 @@ A working token returns the list of tools. Both `Accept` values are required; le
 
 Inside a successful call, a tool can still return an error the agent can read:
 
-- `This token is missing the required scope: recon:scan`: mint a token with that permission.
+- `This token is missing the required scope: recon:scan`: mint a token with that permission. If the token already has it, your own RedAmon permissions no longer include it: the token screen marks it *limited by your permissions*.
 - `Project not found`: the id does not exist **or** belongs to someone else. Both give the same answer on purpose, so nobody can discover other users' projects.
 - `Rate limit reached for this token. Try again in 42s.`
 - `Scan status is unknown: the orchestrator is unreachable.`: this is never reported as "not running".
