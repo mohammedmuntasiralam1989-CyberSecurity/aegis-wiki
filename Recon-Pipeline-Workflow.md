@@ -166,7 +166,7 @@ Every tool's input, output, and enrichment data types are defined in the node ma
 | Shodan | IP | Port, Service, Subdomain, ExternalDomain, DNSRecord, Vulnerability, CVE | IP |
 | OSINT Enrichment | IP, Domain | Subdomain, Port, Service, ExternalDomain, DNSRecord, Certificate, Vulnerability, CVE | IP, Domain |
 
-The passive CVEs these produce (Shodan, InternetDB, Netlas, CriminalIP) are checked against the port scan's results and pruned at the end of a full scan when the provider no longer reports them, on the IPs it was asked about (or that were dropped before asking as CDN edges or private addresses). IPs a provider could not be asked about keep theirs, and so does an IP the scan no longer covers, until a scan asks about it again. A Port only Shodan reported carries `passive_only: true` until the port scan, nmap or httpx finds it. See [Running Reconnaissance](Running-Reconnaissance).
+The passive CVEs these produce (Shodan, InternetDB, Netlas, CriminalIP) are checked against the port scan's results and pruned at the end of a full scan when the provider no longer reports them, on the IPs it was asked about (or that were dropped before asking as CDN edges or private addresses). IPs a provider could not be asked about keep theirs, and so does an IP the scan no longer covers, until a scan asks about it again. A Port only Shodan reported carries `passive_only: true` until an active scan (the port scan, nmap, httpx or GVM) finds it. See [Running Reconnaissance](Running-Reconnaissance).
 
 ### Port Scanning Stage
 
