@@ -7,6 +7,7 @@
 - [Getting Started](Getting-Started)
 - [Deploying to a Server](Deploying-to-a-Server)
 - [User Management & Roles](User-Management)
+  - [Sharing Projects](Sharing-Projects)
 - [Creating a Project](Creating-a-Project)
 - [Recon Presets](Recon-Presets)
 - [Global Settings](Global-Settings)

@@ -247,6 +247,14 @@ A saved graph view whose query names a Domain the current scope no longer has
 (for example a view written before the graph moved to registrable domains) is
 flagged in the views list, with the name it should use now.
 
+A saved view's query runs read-only and is checked against a short list of what
+it may contain before it runs: plain ASCII outside string literals and quoted
+names, Neo4j's built-in functions only (no `apoc`, `db.*` or plugin calls),
+`:Label` in node patterns (not the `IS Label` form, `%` or a dynamic label), no
+parameter but `$projectId`, no variable-length or quantified path, and one
+statement. A query outside it answers 400 naming what to change, for example a
+pasted non-breaking space or a Unicode dash: retype it in ASCII.
+
 ---
 
 ## How the AI Agent Uses the Graph
