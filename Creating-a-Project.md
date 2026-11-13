@@ -619,6 +619,8 @@ To modify a project's settings after creation:
 4. Make your changes across any of the 16 tabs
 5. Click **"Save"** to apply
 
+On a project [shared with you](Sharing-Projects#what-a-collaborator-may-change-in-the-settings) the form says above its tabs what your access may change. A change your access does not allow is refused as you make it, naming the setting and what it needs (loosening a safety switch needs Manage, widening the scope is the owner's). The model, skill and MCP pickers list the owner's, by name; picking among them needs Manage, and key fields show *Owner's setting*.
+
 ---
 
 ## Conflict Detection

@@ -4,9 +4,9 @@
 
 # Sharing Projects
 
-A project has one owner. With sharing on, the owner can let colleagues open it **read-only**: they see the owner's graph, findings and reports exactly as the owner does, and they change nothing. The owner chooses who, whether they also get the raw data and files, and until when, and can take the access back at any moment. Administrators who hold oversight can also read any project, and every such read is shown to the owner.
+A project has one owner. With sharing on, the owner can let colleagues open it **read-only**: they see the owner's graph, findings and reports exactly as the owner does, and they change nothing. With **Read & Write** sharing on as well, the owner can also let them change settings, run scans, use the agent and open shells on the project, each as a separate toggle, spending the owner's credentials only once the owner agrees. The owner chooses who, at which level, whether they also get the raw data and files, and until when, and can take the access back at any moment; the owner can also give the project away to a collaborator. Administrators who hold oversight can also read any project, and every such read is shown to the owner.
 
-This page covers read sharing. Read & Write sharing (changing settings, running scans, using the agent on someone else's project) is a separate switch; until it is on, those choices are shown in the share window but cannot be picked.
+Read & Write sharing is a separate switch on top of read sharing; until it is on, its choices are shown in the share window but cannot be picked.
 
 ---
 
@@ -14,14 +14,14 @@ This page covers read sharing. Read & Write sharing (changing settings, running 
 
 Sharing needs two things, and with either one off every project is private exactly as before:
 
-1. **The switch.** In `.env` set `RBAC_IDENTITY_ENABLED=true`, `RBAC_PERMISSIONS_ENABLED=true` and `RBAC_SHARING_ENABLED=true` (sharing needs the other two; see [User Management](User-Management#permissions-rbac_permissions_enabled)), then run `./redamon.sh up`. After turning the permissions switch on or off, also run `docker compose restart agent`.
+1. **The switch.** In `.env` set `RBAC_IDENTITY_ENABLED=true`, `RBAC_PERMISSIONS_ENABLED=true` and `RBAC_SHARING_ENABLED=true` (sharing needs the other two; see [User Management](User-Management#permissions-rbac_permissions_enabled)), then run `./redamon.sh up`. After turning the permissions switch on or off, also run `docker compose restart agent`. For Read & Write, also set `RBAC_SHARING_WRITE_ENABLED=true`; after updating to a release that brings it, make sure the agent and the web app were rebuilt from it (`./redamon.sh update`) and run `docker compose restart recon-orchestrator` once the web app is up.
 2. **Root's sharing policy.** In the **Admin console**, **Instance**, **Sharing policy**, Root ticks **Sharing is on** and confirms with Root's password. Only a [confirmed Root](User-Management#root) can change the policy. The other settings there:
 
 | Setting | What it does |
 |---|---|
 | **Sharing is on** | Off (the default): no project can be shared, and existing shares give no access until it is on again |
-| **Highest level a share may have** | Read, or Read & Write once write sharing exists |
-| **Members may grant Exploitation & shells** | A write extra; off by default |
+| **Highest level a share may have** | Read, or Read & Write (counts only with `RBAC_SHARING_WRITE_ENABLED` on). At Read, a share given Read & Write earlier reads as Read |
+| **Members may grant Exploitation & shells** | Off (the default): only administrators and Root can grant Exploitation & shells; a member owner can still take it away |
 | **Administrators see every share** | On (the default): an administrator with oversight can list a project's shares and sees the share rows in its activity |
 | **Default share expiry (days)** | Empty: a share has no end unless the owner sets one. A number from 1 to 3650: a share made without an end date ends after that many days |
 
@@ -35,10 +35,43 @@ Turning sharing off again (the switch or the policy) makes every project private
 |---|---|
 | **Viewer** | Read |
 | **Analyst** | Read + Raw data & files |
-| **Custom** | Read, with or without Raw data & files |
-| Editor, Operator, Red-teamer, Co-owner | Read & Write presets: listed, but disabled ("Coming when write sharing is on") |
+| **Custom** | The level and each toggle you choose |
+| **Editor** | Read & Write |
+| **Operator** | Read & Write + Run scans + Use AI agent |
+| **Red-teamer** | Operator + Exploitation & shells |
+| **Co-owner** | Everything but deleting and transferring the project: Red-teamer + Manage |
+
+Without Read & Write sharing the last four are listed but disabled (*"Coming when write sharing is on"*).
 
 **Read** opens the project and its results. **Raw data & files** adds what can hold credentials or a target's private data: captured traffic, the agent's workspace files, the raw scan outputs and the content of the agent's attack-chain steps. Give it as you would hand over the files.
+
+**Read & Write** always includes Raw data & files, and lets the collaborator change ordinary settings, write triage verdicts and mutes, manage reports, workspace files and versions. Each toggle adds more:
+
+| Toggle | Opens |
+|---|---|
+| **Run scans** | Recon, partial recon, GVM, secrets, supply chain, AI attack surface, the scan queue and schedules |
+| **Use AI agent** | The agent chat, Fireteam, triage runs, CodeFix and the assistants (Cypher assistant, report narratives, suggestions) |
+| **Exploitation & shells** | Approving exploitation and dangerous tools, the project's shell sessions, Kali exec over MCP, and the Kali terminal for those who hold it |
+| **Manage (co-owner)** | Sharing with others, rescoping, the Rules of Engagement and authorization, the authentication profile, deleting versions, exporting |
+
+Only the owner deletes or transfers the project, gives the consent below, and reads the owner's secrets in the settings, whatever the toggles.
+
+### Your credentials: the consent
+
+Run scans, Use AI agent and Exploitation & shells spend the project's credentials: your model providers and keys, your scan keys and the target's credentials. They work for nobody until you allow it. The first time you grant one of them, the share window asks: *"Run scans, Use AI agent and Exploitation & shells spend this project's credentials ... Allow the collaborators you grant them to use them on this project?"*, with your password. The consent covers the project, for every collaborator you give those toggles. The share window shows it and lets you withdraw it at any time: their runs on the project stop, their connections close and their queued scans are cancelled.
+
+Every time a collaborator spends your credentials it is recorded first, naming them (*A collaborator spent the owner's credentials*); if the record cannot be written, nothing is spent. The **API usage** report adds **Spent by collaborators**: the last 30 days, by person, feature and project. A collaborator's agent runs and assistants use the models you picked, never their own.
+
+### What a collaborator may change in the settings
+
+The settings are classed by risk, and a collaborator's change is judged setting by setting:
+
+- **Ordinary settings**: Read & Write.
+- **Safety switches** (the dangerous-tool confirmation, the exploitation approvals, the guardrails, the tunnels, Kali installs, the tool phases of dangerous tools, CypherFix's approval): turning one *on* (tighter) needs Read & Write; turning one *off* needs **Manage**, and also **Exploitation & shells** for the ones that guard exploitation.
+- **Scope** (targets, subdomains, ports, the engagement's dates, window and limits, the identity header): narrowing needs **Manage**; widening it is the owner's alone. Emptying a list that means "everything" when empty (such as the subdomain list) widens it.
+- **The owner's secrets** and a project's first Rules of Engagement document: the owner's alone.
+
+A refused change says which setting, what it needs and why, and nothing is saved. In the project form a collaborator sees the owner's models, Jev configurations, agent skills and MCP servers by name (never a key; key fields say *Owner's setting*); picking among them needs Manage. If someone else saved the project meanwhile, a save says *"Someone else changed this project"* and shows the current value.
 
 ### What a collaborator sees
 
@@ -57,15 +90,15 @@ Turning sharing off again (the switch or the policy) makes every project private
 | Captured traffic (TrafficMind), workspace files | No | Yes, the owner's |
 | Project settings | Every setting, read-only, except the owner's secrets (below) | Same |
 
-A collaborator never gets, at any level:
+A collaborator never gets, at any level (the Read & Write toggles above add the rest):
 
 - **The owner's secrets in the project settings**: the CypherFix GitHub token, the GraphQL authentication value, the ownership token, the phishing SMTP settings, the OpenAPI sources, the Rules of Engagement contacts, document and parsed text, and every tool's custom request headers.
-- **The agent's conversations** on the project: they stay their author's.
-- **The Kali terminal**, the agent chat, the Cypher assistant (it spends the owner's model key), a project export, or any change.
+- **Other people's agent conversations** on the project, unless their author shares one (see [Conversations](#conversations)).
+- At **Read**: the Kali terminal, the agent chat, the Cypher assistant (it spends the owner's model key), a project export, or any change.
 
 **Found secrets are part of what recon found.** Every level, Viewer included, shows the graph as the owner sees it, so the secrets recon found (the Red Zone **Secrets** screen, the full links that carried a token) and the reports are readable. The share window says so on every level.
 
-**The Kali sandbox is shared.** Every project on the server runs its agent commands and terminal in one Kali container. A read share runs nothing there; the share window shows this notice beside **Use AI agent** and **Exploitation & shells**, the write extras that would.
+**The Kali sandbox is shared.** Every project on the server runs its agent commands and terminal in one Kali container, so a collaborator given **Use AI agent** or **Exploitation & shells** works in a container where other projects' runs are visible to a determined user. A read share runs nothing there. The share window shows this notice beside both toggles, and a second one: scans and the agent carry the project's target credentials (its authentication profile). With Raw data & files or the agent, a collaborator can keep a copy of what they see: revoking ends the access, not the copies.
 
 ---
 
@@ -73,12 +106,12 @@ A collaborator never gets, at any level:
 
 1. On the **Projects** page, press **Share** on your project's card, or **Share** beside the settings icon in the header while the project is open.
 2. Type the person's **exact email**. There is no list of accounts to pick from.
-3. Pick **Viewer**, **Analyst** or **Custom**; optionally an end date (**Ends on**: the share ends at the end of that day) and a note (at most 500 characters).
-4. Press share. The window shows the person the server found, with their name, email and account type, so you can check it is the right one.
+3. Pick a preset or **Custom** (a toggle you flip moves to the preset it makes); optionally an end date (**Ends on**: the share ends at the end of that day) and a note (at most 500 characters).
+4. Press share. Granting Run scans, Use AI agent or Exploitation & shells before you gave the consent asks for it first, and granting Exploitation & shells asks your password; one password prompt covers both. The window shows the person the server found, with their name, email and account type, so you can check it is the right one.
 
 The server refuses an email with no account (*"No account has this email."*), an account that is disabled or has not finished its invitation, yourself, the owner, and someone who already has a share (change theirs instead). Each lookup is recorded without the email; a person may look up 20 emails a minute.
 
-You need the `project:share` permission (every member holds it unless an administrator took it away). Sharing is refused while an administrator acts as you.
+You need the `project:share` permission (every member holds it unless an administrator took it away). Sharing is refused while an administrator acts as you. A co-owner can share too, offering only the toggles their own share holds (the others are hidden); choices you may not grant are disabled with the reason.
 
 ---
 
@@ -87,7 +120,8 @@ You need the `project:share` permission (every member holds it unless an adminis
 The share window lists **People with access**: each person's level, Raw data & files, end date (an expired share says so and gives no access), who granted it, and the note.
 
 - **Change** edits the level, Raw data & files, the end date or the note.
-- **Revoke** (after a confirmation) ends the access at the person's next click. A page they have open notices within 30 seconds, sends them to the Projects page and says *"Access ended"*.
+- **Revoke** (after a confirmation) ends the access at the person's next click. A page they have open notices within 30 seconds, sends them to the Projects page and says *"Access ended"*. Their agent runs on the project stop, their open chat and terminal connections close, their queued scans are cancelled and their schedules on it pause. You are told about a paused schedule (at sign-in and in **My activity**); on the Scans tab it says why, and **Confirm** runs it again with you as the person it runs as.
+- Lowering a level or turning a toggle off does the same for what it took away (a scan they may no longer start is cancelled; their connections reconnect with the narrower access).
 - **Leave**: a collaborator gives up a share from the project's card or the header. The owner sees it in the activity.
 
 ## Shared with me
@@ -96,9 +130,31 @@ The **Projects** page gets a **Shared with me** section once something is shared
 
 ## Working in a shared project
 
-Everything you cannot do is greyed out with the reason as its tooltip, *"Read access, shared by Anna (anna@example.com)"*: the scan starts, pauses and stops, the Priority Board's verdicts, mutes and triage run, report generation and deletion, the workspace uploads and deletions, traffic deletion, the scan versions and schedules, and the scan queue's actions. The project settings open read-only with a notice, and the RedAmon Terminal tab is hidden. **Save as Preset** stays: it copies the settings into your own presets.
+Everything you cannot do is greyed out with the reason as its tooltip, *"Read access, shared by Anna (anna@example.com)"*, or at Read & Write *"Read + Write access without Run scans, shared by Anna (anna@example.com)"*. At Read: the scan starts, pauses and stops, the Priority Board's verdicts, mutes and triage run, report generation and deletion, the workspace uploads and deletions, traffic deletion, the scan versions and schedules, and the scan queue's actions. The project settings open read-only with a notice, and the RedAmon Terminal tab is hidden. **Save as Preset** stays: it copies the settings into your own presets.
 
 The page checks your access every 30 seconds while the project is open: when it ends you are taken to the Projects page, and when it narrows (raw data taken away) the controls follow.
+
+At Read & Write, what you do on the project is yours in the activity (your scans, your verdicts and mutes, your agent runs) while the results land in the owner's graph, as if the owner had run them. One person writes the project at a time: while someone else's scan, agent run or triage run is live, the graph page names them (*"Anna (anna@example.com) is running a partial recon on this project"*) and your start is refused with the same words until it ends; you can still run several things of your own at once.
+
+## Conversations
+
+With Read & Write sharing on, each agent conversation stays private to the person who had it, the owner included. In the conversation history its author can share it with the project (the share icon, *Share this session*): everyone with Read & Write (or Raw data & files) can then open it read-only, without the message box, until the author stops sharing it. The owner can tick **Co-owners can read every session of this project** at the top of the history panel: the owner and the co-owners then read every conversation on the project, read-only; collaborators can see that the setting is on. A Read share without Raw data, and an administrator by oversight, never read anyone's conversation. When a collaborator's account is deleted, their conversations on your project pass to you, read-only, shown as *by <name> (account deleted)*; you can delete them.
+
+## Transferring a project
+
+The owner can give a project to a collaborator who has a share: in the share window's **Transfer ownership** section pick the person, choose whether you stay on as a **co-owner** (Read & Write with every toggle and Manage) or leave, and confirm with your password. The person sees the offer in a banner and accepts it with their own password, or declines; you can cancel it until then. An offer lasts 7 days, and only one is open at a time.
+
+On acceptance nothing may be running on the project (a scan, an agent run, CodeFix or a triage run: the accept is refused naming it). The project's graph, settings, schedules and history move to the new owner together, or nothing moves. What named the old owner's own account does not move: the consent is cleared, and the old owner's model providers, Jev configuration, agent skills, Nuclei templates and CypherFix GitHub token are cleared from the settings; the new owner gets a banner listing them, to pick their own. The old owner's schedules pause until the new owner confirms them. Both of you are told.
+
+If a transfer stops halfway (the agent lost while moving the graph), the project stays held: nothing can scan or run on it until the new owner accepts again, which completes it, or the offer is declined or cancelled, which first moves everything back. The banners say so.
+
+*Findings after a transfer:* some findings found before it (GitHub, secret and JS findings among them) have ids that name the owner whose scan found them. A scan run after the transfer records such a finding again as a new entry, and the earlier entry is removed at that source's next run unless someone muted or judged it; fix items and captured requests linked to it lose that link, and mutes and verdicts do not carry over. The offer and the new owner's banner say this too.
+
+An administrator deleting an owner of shared projects can offer each one to a collaborator, and Root can transfer it without the collaborator's acceptance ([User Management](User-Management#deleting-a-user)).
+
+## Plugins, Agent in the Loop and shell sessions
+
+On a project shared with you at Read & Write, a [plugin](Plugins) runs for you when it would for the owner (one that calls a model also needs Use AI agent, and uses the owner's model and keys); a plugin reads a chat only if it is yours or its author shared it. [Agent in the Loop](Agent-in-the-Loop) drives the chat runs you start there with Use AI agent. With Exploitation & shells, the shell sessions panel lists the project's sessions. Plugin overrides and their review on a shared project need Manage.
 
 ## Expiry
 
@@ -126,13 +182,13 @@ An administrator acting as someone reaches the projects shared with that person 
 
 ## MCP tokens
 
-An [MCP Server](MCP-Server#minting-a-token) token reaches the projects shared with you only when you tick **Include projects shared with me** (asks your password), optionally limited to the shared projects you pick. On a shared project only the read tools answer; raw Cypher and saved views need a share with Raw data & files, and natural-language questions are refused.
+An [MCP Server](MCP-Server#minting-a-token) token reaches the projects shared with you only when you tick **Include projects shared with me** (asks your password), optionally limited to the shared projects you pick. On a Read share only the read tools answer; raw Cypher and saved views need a share with Raw data & files, and natural-language questions are refused. At Read & Write the write tools answer at their level: settings, presets, verdicts, reviews and mutes at Read & Write, starting and stopping scans with Run scans, triage runs with Use AI agent, Kali exec with Exploitation & shells, the scope with Manage; attaching an authorization stays the owner's.
 
 ---
 
 ## What is recorded
 
-Every share, change, revoke, leave and expiry, each email lookup (without the email), each day's oversight read, break-glass opened and closed, and a change of the sharing policy (its setting names) go to the audit log: `project.share.grant`, `.update`, `.revoke`, `.leave`, `.expired`, `.lookup`, `project.oversee`, `project.breakglass`, `project.breakglass.end`, `instance.settings_changed`. A share's note is never recorded.
+Every share, change, revoke, leave and expiry, each email lookup (without the email), each day's oversight read, break-glass opened and closed, and a change of the sharing policy (its setting names) go to the audit log: `project.share.grant`, `.update`, `.revoke`, `.leave`, `.expired`, `.lookup`, `project.oversee`, `project.breakglass`, `project.breakglass.end`, `instance.settings_changed`. With Read & Write: the consent (`project.owner_consent.grant`, `.withdraw`), each collaborator's spend (`credits.used`), conversation sharing (`conversation.share`, `.unshare`, `project.conversations_policy`), each transfer step (`project.transfer.offer`, `.accept`, `.decline`, `.cancel`, `.expired`, `.failed`, `.completed`, `.forced`), a co-owner's export (`project.exported`), a paused or confirmed schedule (`scan_schedule.paused`, `.confirmed`) and an answer to the agent refused when given (`agent.decision_refused`). A share's note is never recorded.
 
 ## Next steps
 

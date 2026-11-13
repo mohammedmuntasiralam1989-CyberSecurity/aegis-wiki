@@ -96,6 +96,8 @@ Export an entire project as a ZIP archive for backup or migration:
    - Artifact files (scan results JSON files)
    - The [Rules of Engagement](Rules-of-Engagement) document and its superseded versions (`engagement/roe-revisions.json`, the ten newest)
 
+A collaborator with **Manage** on a [shared project](Sharing-Projects) (a co-owner) can export it too, as they may read it: without the owner's secrets in the settings, the Rules of Engagement document and the owner's presets, with only the conversations they may read (their own, those shared with the project, and all of them when the owner lets co-owners read every session); the owner's project activity records the export.
+
 [Plugin](Plugins) data and plugin skill versions are **not** part of a project export: they
 belong to the plugin installation, not to the project. The archive's manifest lists them as
 excluded, and an import never reads plugin data. To keep a plugin's data, use **Export data** in

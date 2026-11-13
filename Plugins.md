@@ -173,6 +173,13 @@ names cannot be deleted until it is unticked. Each change is recorded
 (`plugin.access_rules_changed`). With the switch off the choices are kept and ignored, and every
 plugin is available to everyone again.
 
+**On a project shared with you.** With Read & Write sharing on, a plugin runs on a project shared
+with you at Read & Write (one that calls a model also needs **Use AI agent**, and runs the
+owner's model with the owner's keys, each call recorded as the owner's credentials spent by you).
+A Read share, oversight and break-glass never run one. A plugin reads a chat only if it is yours or
+its author shared it with the project, and its proposals on a shared project are reviewed by the
+owner or a co-owner (Manage). See [Sharing Projects](Sharing-Projects#plugins-agent-in-the-loop-and-shell-sessions).
+
 ---
 
 ## Installing a plugin

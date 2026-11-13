@@ -1036,7 +1036,7 @@ You have three options:
 
 > Approval gates are configurable per project. You can disable them in the **Agent Behaviour** tab of project settings to let the agent operate fully autonomously.
 
-**Who may answer.** With the [permissions switch](User-Management#permissions-rbac_permissions_enabled) on, answering needs a permission: a phase transition `agent:approve_phase`, a dangerous-tool confirmation `agent:approve_dangerous`, and a [Fireteam](Fireteam-Parallel-Specialists) member's confirmation both `agent:fireteam` and `agent:approve_dangerous`. *Default member* holds all three; *Recon operator* holds none of the two approvals. An answer without the permission is not applied: the card comes back, still answerable by someone who holds it, and the chat says which permission it needs. An admin acting as a member may answer only what both hold. Each answer is recorded in the audit log with the person who gave it. The chat reads these rights when it connects, so after the switch is turned on or off, restart the agent (`docker compose restart agent`) or reload the chat.
+**Who may answer.** With the [permissions switch](User-Management#permissions-rbac_permissions_enabled) on, answering needs a permission: a phase transition `agent:approve_phase`, a dangerous-tool confirmation `agent:approve_dangerous`, and a [Fireteam](Fireteam-Parallel-Specialists) member's confirmation both `agent:fireteam` and `agent:approve_dangerous`. *Default member* holds all three; *Recon operator* holds none of the two approvals. An answer without the permission is not applied: the card comes back, still answerable by someone who holds it, and the chat says which permission it needs. An admin acting as a member may answer only what both hold. Each answer is recorded in the audit log with the person who gave it. The chat reads these rights when it connects, and each answer is checked again when it is given: a permission taken away counts at the next answer, one given counts after a reload of the chat, and while the agent cannot reach the web app an answer is refused and the card comes back to answer again. After the switch is turned on or off, restart the agent (`docker compose restart agent`) or reload the chat. Turning an approval or the confirmation off in **Agent Behaviour** does not skip the permission: the run still needs its person to hold it before it moves into exploitation, runs a dangerous tool or starts a Fireteam wave. On a project [shared with you](Sharing-Projects) at Read & Write, approvals and confirmations need the **Exploitation & shells** toggle, and the chat itself **Use AI agent**; your runs use the owner's models and land in the owner's graph.
 
 ---
 
@@ -1095,6 +1095,8 @@ Each conversation shows:
 ### Switching Conversations
 
 Click on any conversation to load it. The chat area updates with the full message history.
+
+On a [shared project](Sharing-Projects#conversations) the list shows your own conversations, the ones their authors shared (marked with the author, opened read-only without the message box) and, when the owner allows it, every conversation for the owner and co-owners. Your own have a share icon to share them with the project, read-only, or stop sharing.
 
 ### Deleting Conversations
 

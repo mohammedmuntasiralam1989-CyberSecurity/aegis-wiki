@@ -118,6 +118,14 @@ Each of the user's projects goes through the same teardown as a project delete: 
 
 You cannot delete your own account, and the last admin with a password cannot be deleted.
 
+**A user who owns shared projects** (with `RBAC_SHARING_WRITE_ENABLED` on). Their projects that someone else can open would be deleted for those people too, so **Delete** opens a wizard instead of the plain confirmation. It lists the account's shared projects, its unshared ones (deleted with it) and the shares it holds on other people's projects (they end). For each shared project choose one:
+
+- **Offer** it to one of its collaborators (your own password). The collaborator accepts the offer with their own password, as an ordinary [transfer](Sharing-Projects#transferring-a-project); until then you can withdraw it. The user being deleted leaves the project.
+- **Transfer** it without asking (the confirmed Root only, with Root's password): it moves to the collaborator at once and is recorded as a forced transfer, also in the project's activity. Nothing may be running on the project.
+- **Delete anyway**: it is deleted with the account, for everyone.
+
+**Delete** stays disabled until every shared project is transferred or marked *delete anyway* (an open offer must be accepted or withdrawn first). The API refuses the same way: `DELETE /api/users/<id>` answers 409 `deletion_plan_unresolved` naming each project until then. When the account goes, its agent runs and connections on other people's projects end, its queued scans there are cancelled, and its conversations on other people's projects pass to each project's owner, read-only, naming it as a deleted account. With the switch off, deleting a user deletes every project as above.
+
 ---
 
 ## Changing Your Own Password
@@ -288,6 +296,7 @@ With `RBAC_SHARING_ENABLED=true` (it needs the identity and permissions switches
 - **Break-glass.** Only the confirmed Root (`projects:administer`) can open a project with Raw data & files too, from its card in **All projects (oversight)**: a reason, at most 240 minutes and Root's password. The owner is told at their next sign-in (in **My activity** too) and the project's activity records it (`project.breakglass`, `project.breakglass.end` when Root closes it early). It ends by itself at the end of the time.
 - **Who sees the shares.** The policy's **Administrators see every share** (on by default) lets an administrator with oversight list a project's shares and its sharing activity.
 - **Acting as a collaborator.** An administrator acting as someone reaches the projects shared with that person read-only, never more; the owner's project activity shows *Opened the project* for it, once a day, naming both.
+- **Read & Write sharing** (`RBAC_SHARING_WRITE_ENABLED`, and Root's **Highest level a share may have** at Read & Write) adds the write presets and toggles, the owner's consent to spend the project's credentials, private and shared agent conversations, ownership transfer and the deletion wizard above; [Sharing Projects](Sharing-Projects) covers them.
 - **Accounts that can sign in.** While sharing is on, the Users page's create form needs a password, and the Projects page's quick **New User** form (which makes only passwordless accounts) becomes a link to the Users page: a project can be shared only with someone who signs in.
 
 ---
