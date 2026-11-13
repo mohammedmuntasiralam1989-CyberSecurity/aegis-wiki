@@ -4,7 +4,7 @@
 
 # MCP Server
 
-**MCP Server** turns RedAmon into an MCP server, so an AI agent you control can connect *into* RedAmon and drive recon on your behalf. It could be your own Claude Code session, an internal agent, or a nightly script: anything that speaks the Model Context Protocol. With an access token it can list your projects, start a full recon pipeline, ask the attack-surface graph questions in plain English, and adjust recon tuning. It acts as **you**, inside **your own projects**, limited to the permissions you tick.
+**MCP Server** turns RedAmon into an MCP server, so an AI agent you control can connect *into* RedAmon and drive recon on your behalf. It could be your own Claude Code session, an internal agent, or a nightly script: anything that speaks the Model Context Protocol. With an access token it can list your projects, start a full recon pipeline, ask the attack-surface graph questions in plain English, and adjust recon tuning. It acts as **you**, inside **your own projects** (and, if you choose, the projects other people shared with you), limited to the permissions you tick.
 
 > **Two MCP tabs, opposite directions.** [MCP Tool Plugins](MCP-Tool-Plugins) is **outbound**: RedAmon's agent connecting *out* to tools you register. **MCP Server** is **inbound**: other agents connecting *in* to RedAmon. Same protocol, opposite roles.
 
@@ -423,6 +423,8 @@ Tokens look like `rdmn_mcp_` followed by 48 hex characters. RedAmon stores only 
 The form groups them the way you should think about them, and this table follows the same order.
 
 **Your own permissions cap every token.** With per-person permissions switched on (`RBAC_PERMISSIONS_ENABLED=true`), you can tick only what your RedAmon permission sets give you: the form shows the rest disabled, each with the permission it lacks, and minting or editing refuses them. The cap is applied again on every call, so when an administrator later takes a permission away from you, every token that holds the matching box stops being able to use it at its next call, and gets it back when the permission returns. Nothing on the token changes, and removing a box from a token is always allowed.
+
+**Projects shared with you reach a token only when you say so.** With project sharing on, the form has **Include projects shared with me**. Off (every token made before sharing, and the default), the token reaches only your own projects. On, it can also read the projects other people shared with you, all of them or only the ones you tick, and `list_projects` shows each one's `myAccess`. On a shared project only the read tools answer: anything that changes the project, starts work on it, runs a Kali command or asks a natural-language question (which spends the owner's model key) is refused with a message that says why, and raw Cypher and saved views need a share that includes raw data. Turning the option on, or letting it reach more projects, asks for your password; turning it off never does. When the owner revokes the share, or it expires, the token's next call on that project answers `Project not found`. An administrator's oversight never opens a project to a token.
 
 **Read and query.** Nothing here changes any state.
 
