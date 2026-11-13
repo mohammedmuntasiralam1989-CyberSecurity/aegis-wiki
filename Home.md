@@ -28,6 +28,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Deploying to a Server](Deploying-to-a-Server) | Put a full instance on a public Linux server (EC2, DigitalOcean, Hetzner) over HTTPS with one command |
 | [User Management](User-Management) | Creating users, switching between users, deleting users |
 | [Sharing Projects](Sharing-Projects) | Share a project read-only with colleagues, with or without raw data and files; revoke, leave, expiry, the project activity, admin oversight and break-glass |
+| [Admin Console](Admin-Console) | Run the instance from one place: users, permission sets and admin profiles, every project and share, live operations, the audit log with export and retention, instance settings, quotas, instance LLM providers, per-browser sessions |
 | [Creating a Project](Creating-a-Project) | Setting up a target (single domain, IP/CIDR with what happens to the hostnames on those IPs, or a Domain batch of many hostnames grouped into scope groups by registrable domain, wildcards at any depth), configuring scan modules, the 16-tab project form |
 | [Recon Presets](Recon-Presets) | Built-in presets, user-saved presets, AI-generated presets -- configure the whole recon pipeline in one click |
 | [Global Settings](Global-Settings) | LLM providers, the model each AI feature runs on ([Models by feature](Global-Settings#models-by-feature)), tool API keys (Tavily, Shodan, SerpAPI), agent skill management |

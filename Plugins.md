@@ -160,6 +160,19 @@ Users who are not admins see the same cards without buttons, with plainer status
 **Installed** for Ready, **Unavailable** for Failed, **Needs an update** for Incompatible. They
 do not see failure reasons.
 
+### Who may use a plugin
+
+With the [admin console](Admin-Console) switch on (`RBAC_GOVERNANCE_ENABLED`), whoever manages
+plugins (`platform:plugins`) can limit a plugin to chosen member permission sets: on the plugin's
+**Details**, **Who may use it**, tick the sets and **Save** (a confirmation follows). A plugin
+with no set ticked stays available to everyone, as before. Once limited, a person who holds none
+of the ticked sets no longer sees it on this page, in the menus or in **Plugin pages**; its
+actions answer *plugin_not_allowed*, and an action of theirs already running stops at its next
+call to RedAmon. Whoever manages plugins always keeps every plugin. A permission set a plugin
+names cannot be deleted until it is unticked. Each change is recorded
+(`plugin.access_rules_changed`). With the switch off the choices are kept and ignored, and every
+plugin is available to everyone again.
+
 ---
 
 ## Installing a plugin

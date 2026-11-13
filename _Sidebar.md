@@ -8,6 +8,7 @@
 - [Deploying to a Server](Deploying-to-a-Server)
 - [User Management & Roles](User-Management)
   - [Sharing Projects](Sharing-Projects)
+  - [Admin Console](Admin-Console)
 - [Creating a Project](Creating-a-Project)
 - [Recon Presets](Recon-Presets)
 - [Global Settings](Global-Settings)

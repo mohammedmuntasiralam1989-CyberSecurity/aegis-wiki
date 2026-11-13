@@ -164,7 +164,7 @@ One account per instance is **Root**.
 - **Who.** On a new install, the first admin you create. On an install that already had admins, the update picks one automatically: the only admin with a password, or the oldest. An automatic choice is *unconfirmed* until the host confirms it; meanwhile every admin sees *"Root is &lt;email&gt;, chosen automatically on &lt;date&gt;. Root can transfer it once the host confirms it"*, or *"This instance has no Root"* when no admin has a password.
 - **Confirming it.** `./redamon.sh update` confirms Root after the restart: the only admin at once; with several it lists them and asks (Enter confirms the proposal, a number picks another admin, `n` decides later). An update without a terminal, such as `./deploy.sh update`, confirms the admin that `ADMIN_EMAIL` names and otherwise leaves Root unconfirmed. `./redamon.sh set-root <email>` confirms or changes it at any time.
 - **Protected.** No other account can demote, disable, delete, reset, sign out or act as Root, or list, change or delete Root's [MCP Server](MCP-Server) tokens. Each attempt is refused and recorded in the audit log.
-- **Root-only.** Once confirmed, only Root creates admins, promotes members, and edits, disables, resets, signs out, acts as or deletes another admin, each with Root's password; other admins manage members. Root also owns the instance security policy (the password minimum, the session and link lifetimes, the public address used in links), changed through `PUT /api/admin/instance-settings` with Root's password; there is no form for it yet.
+- **Root-only.** Once confirmed, only Root creates admins, promotes members, and edits, disables, resets, signs out, acts as or deletes another admin, each with Root's password; other admins manage members. Root also owns the instance security policy (the password minimum, the session and link lifetimes, the public address used in links), changed through `PUT /api/admin/instance-settings` with Root's password; with the [admin console](Admin-Console#instance) on, its **Instance** page is the form (without it there is none).
 - **Transferring Root.** On **My account** (or its own row on the Users page) Root clicks **Transfer Root**, picks an admin and confirms with its password. That admin sees *"Root transfer offered to you"* with **Accept Root** (its own password) and **Decline**; Root can cancel the offer, which expires after 24 hours. Accepting signs both accounts out.
 - **Lost Root.** Run `./redamon.sh set-root <email>` on the host. It makes that account an admin and the confirmed Root, enables it if it was disabled, signs it and the previous Root out, and revokes the new Root's MCP Server tokens. The account needs a password: set one first with `./redamon.sh reset-password` if needed.
 
@@ -178,7 +178,7 @@ Each row of the Users page offers **Disable**, **Enable** and **Sign out everywh
 
 ### Inviting people
 
-The Users page offers **Invite user** (the default) and **Create with a temporary password**.
+The Users page offers **Invite user** (the default) and **Create with a temporary password**. With the [admin console](Admin-Console#users) on, the Users page moves there and offers **Invite user** only: to give an account a temporary password, use **Reset credentials** on it.
 
 1. **Invite user**: enter the name and the email. RedAmon creates a member account, *Invited*, and shows the invite link **once**, with **Copy** and its expiry (7 days by default). Send it to the person yourself; Root can make the account an admin later.
 2. The person opens the link, sees the password rules, chooses a password and is signed in. The link works once; the token leaves the address bar as soon as it is opened.
@@ -196,15 +196,15 @@ Every new password follows the policy shown beside each password field: at least
 
 ### Sessions
 
-A member's sign-in lasts 7 days and an admin's or Root's 12 hours; an admin idle for 60 minutes is signed out. Acting as a user lasts at most 12 hours. Disabling an account, signing it out everywhere, changing its role or resetting its credentials ends its sessions at its next request (within a few seconds when several webapp copies run).
+A member's sign-in lasts 7 days and an admin's or Root's 12 hours; an admin idle for 60 minutes is signed out. Acting as a user lasts at most 12 hours. Disabling an account, signing it out everywhere, changing its role or resetting its credentials ends its sessions at its next request (within a few seconds when several webapp copies run). With the admin console on, each browser you sign in from is a session of its own that you can sign out alone ([Device sessions](Admin-Console#device-sessions)).
 
 ### My account
 
-**My account**, in the user menu, holds your profile (your name, and your sign-in email, which takes your current password; the person is notified of an email change an admin makes), your password, **Sign out everywhere**, **Transfer Root** for Root, and **My activity**: the notices you received, credentials resets and the first sign-in after one, sign-in email changes, Root changes, and the admins who acted as you.
+**My account**, in the user menu, holds your profile (your name, and your sign-in email, which takes your current password; the person is notified of an email change an admin makes), your password, **Sign out everywhere**, **Transfer Root** for Root, and **My activity**: the notices you received, credentials resets and the first sign-in after one, sign-in email changes, Root changes, and the admins who acted as you. With the admin console on it also lists your sessions, one per browser, with **Revoke**, and your **Quota**.
 
 ### The Users page with the switch on
 
-A **Type** column shows *Root* (with *unconfirmed* while the host has not confirmed it), *Admin* or *Member*; **Status** adds *Must change password*; the actions offered on each row follow who you are (Root on everyone but itself, admins on members).
+A **Type** column shows *Root* (with *unconfirmed* while the host has not confirmed it), *Admin* or *Member*; **Status** adds *Must change password*; the actions offered on each row follow who you are (Root on everyone but itself, admins on members). With the [admin console](Admin-Console) on, the page is **Admin → Users**, with search, filters and a page per account.
 
 ---
 
@@ -229,7 +229,7 @@ A member holds the permissions of their **permission sets**, plus their override
 
 A member never given a set holds the **instance default set** (*Default member* unless Root chose another); one whose every set was deleted holds *No access*. An **override** grants or denies one permission to one account, optionally until a date and with a reason; a deny always wins. A member can be given one of the shared tools (the Kali terminal, every user's shell sessions, the tunnel, and the other platform tools) only this way.
 
-Built-in sets cannot be edited. An admin holding `roles:manage` creates custom member sets (copies of a built-in, or from scratch) with `POST /api/admin/permission-sets`, and Root picks the instance default set (`PUT /api/admin/permission-sets/<id>` with `"instanceDefault": true` and Root's password); there is no form for them yet.
+Built-in sets cannot be edited. An admin holding `roles:manage` creates custom member sets (copies of a built-in, or from scratch) with `POST /api/admin/permission-sets`, and Root picks the instance default set (`PUT /api/admin/permission-sets/<id>` with `"instanceDefault": true` and Root's password). With the [admin console](Admin-Console#permission-sets-and-admin-profiles) on, **Admin → Permission sets** is the form for the sets and **Admin → Instance** for the default; without it there is none.
 
 ### Admins: one admin profile
 
@@ -242,7 +242,7 @@ An admin holds one **admin profile** for administration, on top of the member si
 | **Platform operator** | The platform tools: plugins, TrafficMind, tunnels, Nuclei templates, the agent's MCP servers, the emergency stop, every user's shell sessions, operations |
 | **Security auditor** | Reading accounts, the audit log and every project |
 
-Root holds everything. Only Root creates custom admin profiles (`POST /api/admin/admin-profiles`) and gives `admins:manage`, which lets an admin manage the admins whose profile is strictly inside their own, each time with their own password.
+Root holds everything. Only Root creates custom admin profiles (`POST /api/admin/admin-profiles`, or **Admin → Admin profiles** with the console on) and gives `admins:manage`, which lets an admin manage the admins whose profile is strictly inside their own, each time with their own password.
 
 ### Giving permissions
 
@@ -289,6 +289,12 @@ With `RBAC_SHARING_ENABLED=true` (it needs the identity and permissions switches
 - **Who sees the shares.** The policy's **Administrators see every share** (on by default) lets an administrator with oversight list a project's shares and its sharing activity.
 - **Acting as a collaborator.** An administrator acting as someone reaches the projects shared with that person read-only, never more; the owner's project activity shows *Opened the project* for it, once a day, naming both.
 - **Accounts that can sign in.** While sharing is on, the Users page's create form needs a password, and the Projects page's quick **New User** form (which makes only passwordless accounts) becomes a link to the Users page: a project can be shared only with someone who signs in.
+
+---
+
+## Admin Console (`RBAC_GOVERNANCE_ENABLED`)
+
+With `RBAC_GOVERNANCE_ENABLED=true` (it needs the identity and permissions switches) administrators get the **[Admin Console](Admin-Console)**: **Admin** in the header replaces **Users**, and each section opens for whoever holds its permission (the users directory and an account's page, the permission sets and admin profiles, every project and share, the operations view, the audit log with its export and Root's retention, the instance settings). The same switch turns on quotas, per-plugin allowlists, per-browser sessions and the LLM providers Root shares with chosen permission sets. With it off, everything on this page holds as written.
 
 ---
 

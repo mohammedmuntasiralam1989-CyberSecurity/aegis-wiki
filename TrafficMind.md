@@ -127,6 +127,11 @@ capture-config writes from non-admins (defense in depth).
 > force (from the admin account saved most recently), and an admin who acts as a
 > member saves them for the instance, never into that member's account. See
 > [Identity Controls](User-Management#identity-controls-rbac_identity_enabled).
+>
+> With the [admin console](Admin-Console#instance) on, **Admin → Instance → TrafficMind and
+> egress policy** also shows the settings in force (the capture proxy on or off, its scope,
+> port and retention, and which classes of destination the egress guard relaxes) with **Edit TrafficMind settings**, which opens this same dialog, and **Open
+> TrafficMind**. The **⚙ Settings** button here keeps working.
 
 | Setting | Default | What it controls |
 |---|---|---|

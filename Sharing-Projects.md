@@ -118,6 +118,8 @@ Under sharing, the project's settings page has an **Activity** link (`/projects/
 
 **Break-glass.** For an emergency, the confirmed Root can open a project with Raw data & files too: on the project's card in **All projects (oversight)**, give a reason, a duration (at most 240 minutes) and Root's password. The owner is told at their next sign-in, the activity shows *Opened break-glass access* (and *Closed break-glass access* when Root closes it early), and the access ends by itself when the time runs out.
 
+**In the admin console.** With the [admin console](Admin-Console#projects-and-shares) on, **Admin → Projects** lists every project with its owner and live share count, with **Open read-only** (oversight, as above), and **Admin → Shares** lists every share on the instance with its level, raw data and expiry, while **Administrators see every share** is on. There the confirmed Root can also revoke any share (Root's password; the person's open connections to the project close, and the revoke is recorded as forced, also in the owner's activity) and delete a project.
+
 ## Acting as a collaborator
 
 An administrator acting as someone reaches the projects shared with that person read-only, never more, whatever the administrator's own access. The first time each day (UTC) the administrator opens such a project, the owner's activity shows *Opened the project*, naming the administrator and the person they act as.

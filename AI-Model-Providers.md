@@ -51,7 +51,7 @@ One more key lives in the same tab but is **not a chat provider**: [TypeSafe AI 
 <!-- Screenshot: 23-openai-compatible-form.png — The Add OpenAI-Compatible Provider form with base URL preset, model identifier, and test connection -->
 ![OpenAI-Compatible Provider Form](images/23-openai-compatible-form.png)
 
-4. **Provider prefix convention** — models are stored with a provider prefix (`custom/`, `openrouter/`, `bedrock/`, `deepseek/`, `gemini/`, `glm/`, `kimi/`, `qwen/`, `xai/`, `mistral/`) so the agent knows which SDK to use at runtime. OpenAI and Anthropic models are detected by name pattern (no prefix needed).
+4. **Provider prefix convention** — models are stored with a provider prefix (`custom/`, `openrouter/`, `bedrock/`, `deepseek/`, `gemini/`, `glm/`, `kimi/`, `qwen/`, `xai/`, `mistral/`) so the agent knows which SDK to use at runtime. OpenAI and Anthropic models are detected by name pattern (no prefix needed). A model of an instance provider (below) is stored as `instance/<provider id>/<model>` and is served only by that provider.
 5. **Test Connection** — each provider can be tested before saving using the "Test Connection" button.
 
 ---
@@ -200,12 +200,24 @@ The easiest way to run local LLMs:
 
 ## Important Notes
 
-- **Global Settings only** — All AI provider keys and Tavily API key are configured exclusively in the Global Settings page. They are not read from `.env` or environment variables.
+- **Global Settings only** — All AI provider keys and Tavily API key are configured exclusively in the Global Settings page (and Root's instance providers on the admin console's Instance page, below). They are not read from `.env` or environment variables.
 - **Agent in the Loop is not a provider** — the *Agent in the Loop* entry in the agent's model list hands a chat's reasoning to your own Claude Code or Codex over the MCP server. It needs no key here, works only for the agent's chats (every other model picker hides it), and is off unless the deployment turns it on. See [Agent in the Loop](Agent-in-the-Loop).
 - **Jev is separate** — a Jev provider (TypeSafe or OpenRouter) is not one of the twelve chat providers and is never offered as a model; it only powers the recon hooks you switch to it.
 - **Multiple providers at once** — you can configure all twelve providers simultaneously. The model selector shows all available models from all providers, grouped by provider.
 - **OpenAI-Compatible** — each entry in Global Settings configures a single model+endpoint. For key-based providers (OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, Bedrock), all models are auto-discovered from a single API key.
 - **Switching models** — you can change the model per project at any time. Switch between a free Llama model on OpenRouter for testing and Claude Opus on Anthropic for production assessments. The models in [Models by feature](Global-Settings#models-by-feature) are per account, not per project.
+
+---
+
+## Instance providers (shared by Root)
+
+With the [admin console](Admin-Console#instance-llm-providers) on (`RBAC_GOVERNANCE_ENABLED`), the confirmed Root can add providers for the whole instance on **Admin → Instance → Instance LLM providers**: any of the chat provider types above (not Jev), each saved with Root's password, and assigned to permission sets. Whoever holds an assigned set sees its models in every model picker as **Instance: &lt;name&gt;**, without a key of their own and even without the right to add providers; Global Settings lists them under **Provided by your administrator**. Root uses every instance provider.
+
+- **Keys stay hidden.** An instance provider's key is masked on every screen, never shown again after saving, never sent to a scan container, and changing its endpoint or type asks for the key again.
+- **No silent fallback.** A project on an instance model runs only on that provider. If it is deleted, no longer assigned to the owner's sets, or the admin console is turned off, the agent refuses with *instance_provider_unavailable* until the owner picks another model.
+- **Shared projects.** On a project shared with you, the owner's assignments decide which instance models it may use.
+- **Daily budget.** The quota **Model calls a day (instance providers)** caps calls per person per UTC day; the stricter of the limits of the person running the call and the project owner refuses with *llm_budget_exhausted*. The server's existing per-user daily cap still applies.
+- **Bring your own.** With **Only accounts allowed to add their own providers keep them**, an account that lacks the permission to add providers no longer has its own providers used: only the instance ones.
 
 ---
 

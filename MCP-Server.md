@@ -410,7 +410,7 @@ Note that the [MCP API Reference](MCP-API-Reference) describes a *build*, not yo
 1. **Name it** for the agent that will hold it (`CI nightly rescan`, `triage assistant`). Up to 64 characters.
 2. **Pick an [Agent Profile](#agent-onboarding)** - the job this agent is for. Choosing one ticks the permissions that job needs, so you are picking a purpose rather than assembling a permission set. *Custom* leaves it to you.
 3. **Adjust the permissions** if you want to. The profile is a starting point, not a lock: tick or untick anything. Whatever the profile, *Shell access to the Kali sandbox* is always ticked and *Discard the current graph on start* never is - see below.
-4. **Pick an expiry.** 30, 60 or 90 days, 1 year, or no expiry. Default 90 days.
+4. **Pick an expiry.** 30, 60 or 90 days, 1 year, or no expiry. Default 90 days. With the [admin console](Admin-Console#quotas) on, an administrator's quota may cap the lifetime (then only the presets within it are offered, and no expiry is not) and how many tokens you hold; a mint over either cap answers *Quota reached*.
 5. **Confirm your password.** Too many wrong attempts lock the form for a while, the same way the login page does.
 6. **Copy the token.** It is shown **once**, next to a ready-to-paste client config and an **Export onboarding** button. Afterwards you only ever see its first 8 characters.
 
