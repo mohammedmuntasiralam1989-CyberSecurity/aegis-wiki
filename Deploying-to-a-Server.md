@@ -340,9 +340,68 @@ All of these run from your laptop, from the same `tooling/deploy/single-host` di
 
 **Docker Engine 28.0.0 or newer.** RedAmon refuses to build or start on an older engine. `./deploy.sh update` brings Docker Engine and Compose up to date itself, before the pull (the same step `init` and `harden` run, and a no-op on a current server), so a server set up on an older Docker needs nothing extra.
 
-**Rollback is manual.** There is no one-command rollback. To go back to a previous version, SSH to the server, `git reset --hard <previous-commit>` inside the `~/<APP_DIR>` checkout, then run `./deploy.sh update` from your laptop to rebuild against that commit. Because your data is in volumes, a code rollback doesn't lose engagement data - but a schema change that already migrated your database may not cleanly roll back, so treat major-version downgrades with care.
+**Rollback is manual.** There is no one-command rollback, and `./deploy.sh update` cannot do one: it runs `redamon.sh update`, which first pulls your branch forward again, so a checkout reset to an older commit comes straight back to the newest one. Going back means checking out the older commit and rebuilding it with `./redamon.sh install`, as [Going back to 7.7.2 after the RBAC release](#going-back-to-772-after-the-rbac-release) shows. Your engagement data is in volumes, but every release's first start runs `prisma db push --accept-data-loss` against its own schema: the database is made to match the older release, and whatever that release does not know is dropped. Back up before any downgrade.
 
 > **Back up before big changes.** `BACKUP_BEFORE_UPDATE` is currently a reserved placeholder, so take your own snapshot before a risky update: a `pg_dump` of Postgres and a Neo4j dump from inside their containers, or a provider-level disk snapshot of the whole server. Keep the server `.env`'s `REDAMON_SECRET_HMAC_KEY` with a Neo4j dump: restored under a different key (for example on a re-initialised server), every urlscan Secret gets a new id at the next scan, and its mute or Priority Board verdict stays on the old node.
+
+### Going back to 7.7.2 after the RBAC release
+
+The release with Root, permission sets, sharing and the admin console adds 16 tables and 28 columns to the database. RedAmon 7.7.2 does not ignore them: its first start runs `prisma db push --accept-data-loss` against its own schema, which **drops every one of them with its data** (the upgrade test suite checks this on every scenario). The graph, your projects, scans, reports and conversations stay.
+
+**What changes on 7.7.2.** It has two account types, admins (everything) and members, and none of the new data:
+
+- Shares are gone: every shared project is private to its owner again, and so is every shared conversation. Transfer offers and owners' consents are gone; a transfer already completed stays done.
+- Permission sets, overrides and admin profiles are gone: a member on a narrower set (even *No access*) or with a denied permission, and an admin with a profile, get the full rights of their account type. Every member can use the five shared tools again (the Kali terminal, every user's shell sessions, the tunnel settings, the instance-wide emergency stop, every Nuclei template), and every admin can manage the other admins.
+- A disabled or invited account still cannot sign in (it has no password), but the password held for re-enabling it is lost, and so are invite and reset links.
+- A session revoked since the upgrade (a revoked device, a sign-out everywhere, a disabled account) is valid again until it expires, because 7.7.2 checks neither: give `AUTH_SECRET` a new value (step 5).
+- Instance LLM providers and their keys are gone. 7.7.2 sends a model id it does not know to OpenAI with the project owner's key, so the `instance/...` model ids are reset first (step 4).
+- Root, the instance settings (security policy, public address, sharing policy, quotas, audit retention), device sessions, plugin allowlists and the new audit columns go too; the audit rows stay. Two project settings added since 7.7.2 by other work go as well: the hostname policy of IP-mode projects and Naabu's run timeout.
+
+**On an install (`./redamon.sh`)**, from the RedAmon folder:
+
+1. Read what the downgrade would drop. The report is read-only: every table and column with its rows, the accounts whose rights change, the accounts that cannot sign in, the revoked sessions and the projects on an instance model:
+   ```bash
+   docker compose exec webapp node scripts/rbac-upgrade-preview.mjs --downgrade
+   ```
+2. Back up the database, and keep a copy of `.env`:
+   ```bash
+   docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > redamon-before-downgrade.dump
+   cp .env .env.before-downgrade
+   ```
+3. Turn the RBAC switches off: delete the `RBAC_*_ENABLED` lines from `.env` (or set them to `false`), run `./redamon.sh up`, then `docker compose restart agent`. The install now runs on the account rows alone, as 7.7.2 will, and writes no new RBAC data while you finish.
+4. Reset every `instance/...` model id (projects, the models accounts remember for new projects, tradecraft resources, saved presets) to the default a new row gets; their owners pick a model again on 7.7.2:
+   ```bash
+   docker compose exec -T webapp node scripts/rbac-upgrade-preview.mjs --downgrade-sql \
+     | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1'
+   ```
+5. When the report lists a revoked session or an account signed out everywhere, give `AUTH_SECRET` a new value (everyone signs in again after the downgrade):
+   ```bash
+   sed -i "s|^AUTH_SECRET=.*|AUTH_SECRET=$(openssl rand -hex 32)|" .env
+   ```
+6. Run the report of step 1 again: the instance models are gone from it. What it still lists is what the next step deletes; this is the last point to stop.
+7. Check out 7.7.2 and rebuild it. `./redamon.sh update` cannot do this step (it pulls the newest release first); `install` rebuilds every image of the checked-out release and starts it, and keeps `.env` and the volumes. Pass the flags you installed with (`--gvm`, `--kbase`):
+   ```bash
+   git fetch origin
+   git checkout --detach 442debbf   # the 7.7.2 release commit
+   ./redamon.sh install
+   ```
+8. On 7.7.2, review the members who now have the shared tools, and delete the disabled and invited accounts you do not want back.
+
+**On a single-host deploy (`deploy.sh`)** there is no downgrade command: `./deploy.sh update` always moves the code forward. Take a disk snapshot of the server first (step 2 is still worth doing). Run steps 1 to 6 over SSH in `~/<APP_DIR>`, editing the server's `.env` there, and recreate the webapp after step 3 with `./deploy.sh update` from your laptop (it also pulls any newer commit of your branch, so read the report after it). For step 7, on the server, export what the deploy passes to its own install, then check out and install:
+```bash
+export COMPOSE_FILE="docker-compose.yml:$HOME/.redamon-deploy/docker-compose.prod.yml"
+export DOMAIN=<your domain> WEBAPP_NODE_ENV=production
+export NEXT_PUBLIC_AGENT_WS_URL=wss://<your host>/ws/agent AGENT_CORS_ORIGINS=https://<your host>   # ws:// and http:// without TLS
+git fetch origin 442debbf95ff6f4cace7f9f8e134780aa3eb7d60 && git checkout --detach FETCH_HEAD
+./redamon.sh install   # plus --gvm / --kbase when ENABLE_GVM / ENABLE_KB are on
+```
+then run `./deploy.sh harden` from your laptop to re-apply nginx and the host hardening. Several webapp copies sharing one database are downgraded together: stop every copy before step 7, since a copy of the new release left running fails on the dropped tables, and one that restarts creates them again.
+
+**Upgrading again later.** Check out the release again (`git checkout master`) and run `./redamon.sh install` with the same flags: `update` would find the checkout already up to date. The first start creates the tables and columns empty, and the RBAC backfills run again, because each one skips only when its marker *and* its data are there and the downgrade left only the marker: Root is chosen again among the admins, unconfirmed (`./redamon.sh set-root <email>` confirms it), the instance settings are copied again from the accounts' rows (kept in sync while the release ran), and members who existed at the first upgrade get their legacy grants again, minus those an admin removed. Shares, sets, overrides and instance providers start empty. Disabled and invited accounts come back **active, still without a password**: set one with `./redamon.sh reset-password`, or disable them again. To get everything back instead, restore the backup before upgrading; you lose what changed on 7.7.2:
+```bash
+docker compose stop webapp
+docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < redamon-before-downgrade.dump
+```
 
 ---
 
