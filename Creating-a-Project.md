@@ -142,8 +142,10 @@ When **"Start from IP"** is enabled, domain-specific fields are hidden and repla
 One server often hosts several websites, and an HTTPS site usually answers only to
 its own name, sent as the TLS SNI and the HTTP `Host` header. This block, shown
 only in IP mode, says what RedAmon does with the hostnames it sees on your target
-IPs. Pick one of four cards; the **i** button on each opens a window with a
-diagram of what that mode does and does not do.
+IPs. Pick one of four cards; the **?** button on each (*How '...' works*) opens a
+window with a diagram of what that mode does and does not do.
+
+![The Target tab of an IP project: the target addresses, then the four Hostnames on target IPs cards (IP only marked Default, Record + scan all marked Needs confirm) with Record + scan matching selected and its Include filter below](images/ip-hostnames-mode-cards.png)
 
 | Mode | The scan looks up hostnames | Saves them in the graph | Scans them | Confirmation |
 |------|--------------------|-------------------------|------------|--------------|
@@ -153,6 +155,13 @@ diagram of what that mode does and does not do.
 | **Record + scan all** | Yes | Yes | Every name found, except on CDN edges | Yes; refused on third-party engagements |
 
 In every mode, packets go to your target IPs only.
+
+The window gives the mode in one sentence, a diagram of what it discovers, decides
+and scans, the graph it leaves, and where its traffic goes. **Compare all four
+modes** shows this table, and **Use this mode** selects the card (it reads **In
+use** when the project already has it).
+
+![How 'Record + scan matching' works: the one-sentence summary, the Discover, Decide and Scan diagram with the passive search of *. filters, the graph it writes (a recorded ExternalDomain linked by SEEN_ON, a scanned Subdomain under its Domain), its traffic, and the Compare all four modes button](images/ip-hostnames-mode-info.png)
 
 - **IP only**: the scan makes no reverse-DNS or passive-DNS lookup and sends no
   hostname as SNI or Host (VHost & SNI tries only the full hostnames of your own
@@ -189,6 +198,8 @@ In every mode, packets go to your target IPs only.
   did not run. Saving it needs the checkbox **I confirm every site hosted on these
   IPs is in scope**; it is refused on a third-party engagement. Use it only for
   servers that are entirely yours.
+
+![Record + scan matching: Include *.example.com and *.example.org, Exclude legacy.example.com, the passive search box ticked, and the preview of the last run's names, which would scan 3 of 7: three matching names marked scan (DNS checked at run time), the others with matches an exclude entry, points outside your IPs or matches no include entry](images/ip-hostnames-filters-preview.png)
 
 **When a name is scanned.** In the two scanning modes a name must pass the
 permanent guardrail, your Rules of Engagement exclusions and the mode's filters.

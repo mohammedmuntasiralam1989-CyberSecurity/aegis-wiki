@@ -19,11 +19,11 @@ Represent the network topology:
 | Node | Key Properties | Description |
 |------|---------------|-------------|
 | **Domain** | name, registrar, creation_date, expiration_date, WHOIS data, recon coverage record, `is_wildcard_zone`, `wildcard_ips` | The registrable (organisation) domain, with its WHOIS information; one per registrable domain, however many scan roots sit under it. A deeper scan root that is a target is a `Subdomain` with `is_scan_root: true`. `is_wildcard_zone` is true when random names under it resolved (wildcard DNS), with the addresses they got in `wildcard_ips`; false when they did not; absent when no check ran |
-| **Subdomain** | name, has_dns_records, status, status_codes, http_live_url_count, `ai_service_hint` | Discovered hostname with HTTP liveness (status: "resolved", "unverified", "no_http", or HTTP code like "200", "404"). "unverified" means nobody resolved the name: it was written with DNS Resolution off, or by a passive source (Uncover, passive DNS); it is never counted as resolved. A Subdomain that is itself a checked zone (a deeper scan root) carries `is_wildcard_zone` and `wildcard_ips` as on Domain. `ai_service_hint` is set when TXT/NS records reveal an AI provider tenancy -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
+| **Subdomain** | name, has_dns_records, status, status_codes, http_live_url_count, `ai_service_hint` | Discovered hostname with HTTP liveness (status: "resolved", "unverified", "no_http", or HTTP code like "200", "404"). "unverified" means nobody resolved the name: it was written with DNS Resolution off, or by a passive source (Uncover, passive DNS); it is never counted as resolved. A Subdomain that is itself a checked zone (a deeper scan root) carries `is_wildcard_zone` and `wildcard_ips` as on Domain. `ai_service_hint` is set when TXT/NS records reveal an AI provider tenancy -- see [Adversarial AI Recon](Adversarial-AI-Recon). A hostname an IP-mode run scanned on its target IPs has `source: 'ip_hostname_selection'` and `ip_hostname_reason` (`scanned`, or `out_of_policy` once a narrowed hostname policy no longer admits it); its org Domain carries `ip_hostname_org: true`. |
 | **IP** | address, version, is_cdn, cdn_name, asn, `ownership`, `ownership_reasons`, `default_cert_names`, `current_dns_names` | Resolved IP address with CDN/ASN metadata and its [ownership tag](#ip-ownership) |
 | **Port** | number, protocol, state | Open port on an IP |
 | **Service** | name, product, version, banner, `ai_runtime_version` | Running service with version info. `ai_runtime_version` is set when Nmap's `-sV` product/version matches a known AI runtime (ollama, vllm, litellm, tgi, triton, llama.cpp) -- see [Adversarial AI Recon](Adversarial-AI-Recon). |
-| **ExternalDomain** | domain, sources, redirect_from_urls, redirect_to_urls, status_codes_seen, times_seen | Out-of-scope domain encountered during recon (redirects, crawling, historical scans) |
+| **ExternalDomain** | domain, sources, redirect_from_urls, redirect_to_urls, status_codes_seen, times_seen, `ip_hostname_reason`, `ip_hostname_org`, `ip_hostname_evaluated_at` | Out-of-scope domain encountered during recon (redirects, crawling, historical scans). In IP mode also every hostname seen on a target IP and not scanned: a grey recorded name, linked by `SEEN_ON` to each IP it was seen on, with why it was not scanned in `ip_hostname_reason` and its registrable domain in `ip_hostname_org`. A recorded name is never a target; see [Hostnames on target IPs](Running-Reconnaissance#hostnames-on-target-ips-ip-mode) |
 
 ### IP ownership
 
@@ -145,6 +145,7 @@ The graph connects nodes through directed relationships that mirror real infrast
 ```
 Domain ──HAS_SUBDOMAIN──> Subdomain
 Domain ──HAS_EXTERNAL_DOMAIN──> ExternalDomain
+ExternalDomain ──SEEN_ON──> IP    [IP mode: a hostname recorded on a target IP, with its sources and dates]
 Subdomain ──RESOLVES_TO──> IP
 IP ──HAS_PORT──> Port
 Port ──RUNS_SERVICE──> Service

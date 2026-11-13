@@ -25,17 +25,17 @@ Make sure you have:
 ## Step 1: Start the Reconnaissance
 
 1. On the **Red Zone**, locate the **Recon Actions** group (blue) in the toolbar
-2. Click the **"Start Recon"** button
+2. Click the **"Start Recon Pipeline"** button
 
 A **confirmation modal** appears showing:
-- Your project name and target domain
+- Your project name and target domain (an IP project lists its target addresses, and the **Hostnames on target IPs** mode, with the include and exclude counts in Record + scan matching; see [below](#hostnames-on-target-ips-ip-mode))
 - Current graph statistics (how many nodes of each type already exist, if any)
 - If a graph already exists, an **Existing Data Found** notice with a **scan mode** choice: **Create a new version (recommended)** (snapshot the current graph before the scan overwrites it, confirm button **Save Version & Start**) or **Overwrite current version** (**Discard & Start**). This is part of [Scan Timeline](Scan-Timeline); "Create a new version" freezes the outgoing graph first (fail-closed) so nothing is lost.
 
 <!-- Screenshot: 10-recon-confirm.png — The Recon Confirmation Modal showing the project name, target domain, node count summary, and Confirm/Cancel buttons -->
 ![Recon Confirmation Modal](images/10-recon-confirm.png)
 
-3. Click **"Confirm"** to start the scan
+3. Click **"Start Recon"** (**Save Version & Start** or **Discard & Start** when a graph exists) to start the scan
 
 The "Start Recon" button changes to a **spinner** while the scan is running.
 
@@ -399,7 +399,9 @@ Who reads the tag:
 
 ### Hostnames on target IPs (IP mode)
 
-**Purpose:** Decide, once per run, what happens to the hostnames seen on the target IPs. It runs only in IP mode, after IP Attribution and before GROUP 5, and follows the project's **Hostnames on target IPs** mode (the four modes and their form are in [Creating a Project](Creating-a-Project#hostnames-on-target-ips)). Packets go to the target IPs only, in every mode.
+**Purpose:** Decide, once per run, what happens to the hostnames seen on the target IPs. It runs only in IP mode, after IP Attribution and before GROUP 5, and follows the project's **Hostnames on target IPs** mode (the four modes and their form are in [Creating a Project](Creating-a-Project#hostnames-on-target-ips)). Packets go to the target IPs only, in every mode. The scan confirmation names the mode before you start:
+
+![Start Reconnaissance for an IP project: the project, its three target addresses and the line Hostnames on target IPs: Record + scan matching (include 2, exclude 1), above the authorization notice](images/ip-hostnames-recon-confirm.png)
 
 **IP only** (the default) skips the whole step: the log prints `[-][IpNames] IP only: hostname discovery off`, GROUP 1 sent no reverse-DNS query, Shodan's reverse DNS is forced off, OTX's passive-DNS call is not made, the Censys, FOFA, Netlas and ZoomEye names are ignored, and the certificate names stay on the Certificate node. The other three modes run these steps:
 

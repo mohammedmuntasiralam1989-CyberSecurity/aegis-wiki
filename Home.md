@@ -27,7 +27,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Getting Started](Getting-Started) | Prerequisites, installation, environment setup, first launch |
 | [Deploying to a Server](Deploying-to-a-Server) | Put a full instance on a public Linux server (EC2, DigitalOcean, Hetzner) over HTTPS with one command |
 | [User Management](User-Management) | Creating users, switching between users, deleting users |
-| [Creating a Project](Creating-a-Project) | Setting up a target (single domain, IP/CIDR, or a Domain batch of many hostnames grouped into scope groups by registrable domain, wildcards at any depth), configuring scan modules, the 16-tab project form |
+| [Creating a Project](Creating-a-Project) | Setting up a target (single domain, IP/CIDR with what happens to the hostnames on those IPs, or a Domain batch of many hostnames grouped into scope groups by registrable domain, wildcards at any depth), configuring scan modules, the 16-tab project form |
 | [Recon Presets](Recon-Presets) | Built-in presets, user-saved presets, AI-generated presets -- configure the whole recon pipeline in one click |
 | [Global Settings](Global-Settings) | LLM providers, the model each AI feature runs on ([Models by feature](Global-Settings#models-by-feature)), tool API keys (Tavily, Shodan, SerpAPI), agent skill management |
 
@@ -144,7 +144,7 @@ RedAmon is an open-source, self-hosted AI penetration testing framework that map
 
 **Key capabilities:**
 
-- **Automated Reconnaissance** - parallelized fan-out/fan-in scanning pipeline that maps an entire attack surface from a domain, IP/CIDR targets, or a Domain batch of many domains scanned in turn
+- **Automated Reconnaissance** - parallelized fan-out/fan-in scanning pipeline that maps an entire attack surface from a domain, IP/CIDR targets (looking up no hostname by default, or recording the sites hosted on them and scanning the ones you choose, only on your IPs), or a Domain batch of many domains scanned in turn
 - **AI-Powered Pentesting** — autonomous agent that reasons, selects tools, executes exploits, and runs independent tools in parallel via Wave Runner
 - **Network Vulnerability Scanning** — GVM/OpenVAS integration with 170,000+ NVTs
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
