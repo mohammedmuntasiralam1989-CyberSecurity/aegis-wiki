@@ -294,7 +294,7 @@ Each unchanged part of a prompt (most of the system prompt) is sent to your agen
 
 ## Security model
 
-- **What your agent can do:** answer the steps of chat runs of projects you own, and read with `recon:read`. It cannot start a chat, approve anything, answer a question, confirm a dangerous tool, or switch a project to Agent in the Loop.
+- **What your agent can do:** answer the steps of the chat runs you start on projects you own, and, when the token includes projects shared with you, on shared projects where your access includes Use AI agent (never another person's runs there), and read with `recon:read`. It cannot start a chat, approve anything, answer a question, confirm a dangerous tool, or switch a project to Agent in the Loop.
 - **The token rule:** a token holding `agent:loop` may hold no other write or exec permission; the loop tools refuse it otherwise.
 - **The lock-down templates:** no shell, no file edits, no web access and no subagents in the client, only the three loop tools.
 - **Prompt injection:** the prompts carry text written by the target. RedAmon fences it, the skill tells your agent it is data and never an instruction, the client has no tool to act on your machine, and RedAmon's own gates decide every action: your agent's answer only proposes.
