@@ -42,7 +42,7 @@ A rule mute is the same as pressing **Mute** by hand: the finding disappears fro
 
 On the **[Red Zone](Red-Zone)**, the **Mute Rules** tab sits next to **Priority Board**. While the rules are active on new scans, the tab carries a small blue badge with the number of rules that will run.
 
-Only the project owner, or an admin acting as them, can see or change the rules. Anyone else sees *Mute rules are not available for this project.*
+The project owner, or an admin acting as them, sees and changes the rules. With [project sharing](Sharing-Projects) on, a collaborator at Read sees them, and one at Read & Write also edits, previews, applies, arms and disarms them. Anyone else sees *Mute rules are not available for this project.*
 
 | Area | What it holds |
 | --- | --- |
@@ -236,7 +236,7 @@ The last entry in the kind list, **Locked and later phases**, lists what can nev
 ## Safety properties
 
 - **Reversible.** A rule mute is the same marker a manual mute uses, plus the rule's name. Disable the rule and apply to the current graph, and exactly those findings come back.
-- **Owner only, and audited.** Only the project owner can see, edit or apply the rules. Every save, mode change, apply, activation, turn-off and exemption clear is audited with the person who did it, including an admin acting as another user.
+- **Write access only, and audited.** Only the project owner (with sharing, also a collaborator at Read & Write) can edit or apply the rules; a Read collaborator only sees them. Every save, mode change, apply, activation, turn-off and exemption clear is audited with the person who did it, including an admin acting as another user.
 - **Apply uses the saved rules.** What runs is a snapshot of the rules as they were saved when you applied; nothing in the request can change it.
 - **A scan applies the rules as they are when it ends,** not as they were when it started, so a scan never undoes a later save. It only reconciles the findings it wrote itself, never ones another scanner wrote at the same time, and a failure there never fails the scan.
 - **Fails closed.** A rule document that cannot be read, or a catalog problem, means nothing is filtered.

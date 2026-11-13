@@ -15,7 +15,7 @@ Read & Write sharing is a separate switch on top of read sharing; until it is on
 Sharing needs two things, and with either one off every project is private exactly as before:
 
 1. **The switch.** In `.env` set `RBAC_IDENTITY_ENABLED=true`, `RBAC_PERMISSIONS_ENABLED=true` and `RBAC_SHARING_ENABLED=true` (sharing needs the other two; see [User Management](User-Management#permissions-rbac_permissions_enabled)), then run `./redamon.sh up`. After turning the permissions switch on or off, also run `docker compose restart agent`. For Read & Write, also set `RBAC_SHARING_WRITE_ENABLED=true`; after updating to a release that brings it, make sure the agent and the web app were rebuilt from it (`./redamon.sh update`) and run `docker compose restart recon-orchestrator` once the web app is up.
-2. **Root's sharing policy.** In the **Admin console**, **Instance**, **Sharing policy**, Root ticks **Sharing is on** and confirms with Root's password. Only a [confirmed Root](User-Management#root) can change the policy. The other settings there:
+2. **Root's sharing policy.** In the **Admin console**, **Instance**, **Sharing policy**, Root ticks **Sharing is on** and confirms with Root's password. Only a [confirmed Root](User-Management#root) can change the policy. The [Admin console](Admin-Console) needs `RBAC_GOVERNANCE_ENABLED=true` too. Without that switch Root sends the same change to the web app's `PUT /api/admin/instance-settings`: signed in as Root, open the browser's developer console on the RedAmon tab and run `fetch('/api/admin/instance-settings', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sharingPolicy: {enabled: true}, stepUpPassword: 'your Root password'})})`. The settings below go in `sharingPolicy` by name: `enabled`, `maxLevel` (`"read"` or `"write"`), `membersMayGrantExploit`, `adminsSeeAllShares`, `defaultExpiryDays`. The settings:
 
 | Setting | What it does |
 |---|---|
@@ -120,7 +120,7 @@ You need the `project:share` permission (every member holds it unless an adminis
 The share window lists **People with access**: each person's level, Raw data & files, end date (an expired share says so and gives no access), who granted it, and the note.
 
 - **Change** edits the level, Raw data & files, the end date or the note.
-- **Revoke** (after a confirmation) ends the access at the person's next click. A page they have open notices within 30 seconds, sends them to the Projects page and says *"Access ended"*. Their agent runs on the project stop, their open chat and terminal connections close, their queued scans are cancelled and their schedules on it pause. You are told about a paused schedule (at sign-in and in **My activity**); on the Scans tab it says why, and **Confirm** runs it again with you as the person it runs as.
+- **Revoke** (after a confirmation) ends the access at the person's next click. A page they have open notices within 30 seconds, sends them to the Projects page and says *"Access ended"*. Their agent runs on the project stop, their open chat and terminal connections close, their queued scans are cancelled, their schedules on it pause and a triage run they started stops. A scan already running finishes. Their MCP tokens stop reaching the project at their next call. You are told about a paused schedule (at sign-in and in **My activity**); on the Scans tab it says why, and **Confirm** runs it again with you as the person it runs as.
 - Lowering a level or turning a toggle off does the same for what it took away (a scan they may no longer start is cancelled; their connections reconnect with the narrower access).
 - **Leave**: a collaborator gives up a share from the project's card or the header. The owner sees it in the activity.
 
@@ -158,7 +158,7 @@ On a project shared with you at Read & Write, a [plugin](Plugins) runs for you w
 
 ## Expiry
 
-A share with an end date stops working at that moment: every request checks it. Every 5 minutes the recon orchestrator also removes the expired shares (`RBAC_SWEEP_INTERVAL` in `.env`, in seconds), records each one as *A share expired* and closes the person's open connections to that project.
+A share with an end date stops working at that moment: every request checks it. Every 5 minutes the recon orchestrator also removes the expired shares (`RBAC_SWEEP_INTERVAL` in `.env`, in seconds), records each one as *A share expired* and stops the person's live work on that project as a revoke does (agent runs, open connections, queued scans, schedules, a triage run).
 
 ---
 

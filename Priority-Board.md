@@ -900,10 +900,11 @@ These are enforced in code, not by asking the model nicely:
   about it, so it is removed like any other finding its scanner stopped reporting. You do not re-mute the same noise after every scan,
   and a fix item never ends up pointing at a finding that no longer exists.
 - **Unmute is lossless.** Restoring gives you the finding back with every relationship and property intact.
-- **Only the project owner can mute, or start a run.** Enforced on every
-  Priority Board endpoint, and re-checked when a run is authorised. Neither check
-  can be relaxed by the log-only access mode that exists for other routes,
-  because both change what the agent can see rather than what a page displays.
+- **Muting takes write access, a run the AI agent.** The project owner mutes and
+  starts runs. With [project sharing](Sharing-Projects) on, a collaborator at Read &
+  Write mutes and records verdicts, and one also given Use AI agent (with the
+  owner's consent) starts or stops a run; a Read collaborator only reads. Enforced
+  on every Priority Board endpoint, and re-checked when a run is authorised.
 
 ---
 

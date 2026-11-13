@@ -18,7 +18,7 @@ On the **[Red Zone](Red-Zone)**, there are three ways in:
 - press **Muted** in the Priority Board header;
 - after you mute a finding anywhere (Priority Board, node drawer or a node table), press **View muted** on the "Finding muted" notification.
 
-Only the project owner, or an admin acting as them, can open the list and unmute.
+The project owner, or an admin acting as them, opens the list and unmutes. With [project sharing](Sharing-Projects) on, a collaborator at Read opens the list, and one at Read & Write also unmutes.
 
 Mute state belongs to the live graph. While you are viewing a past version, the table is replaced by a notice that it reflects the active version; switch back to it, or activate the version you are viewing, to see its muted findings.
 

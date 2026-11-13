@@ -829,8 +829,9 @@ for old versions. Version numbers are never reused, so after a deletion or reset
 skip a number. **Reset to factory** on a project makes the project follow your account's version
 of that skill, or the factory text if you have none.
 
-**Who decides.** Only the owner of the scope — you, for your account; the project's owner, for a
-project version — or an administrator acting as them. A RedAmon update that changes a skill's
+**Who decides.** Only the owner of the scope — you, for your account; the project's owner, or a
+collaborator with Manage when the project is shared, for a project version — or an administrator
+acting as them. A RedAmon update that changes a skill's
 factory text marks the affected versions "stale"; the factory text runs until you **Review
 again**, which shows both the factory change and the version's own change. A version that names
 a part RedAmon no longer has is stale too, and can only be deleted.
