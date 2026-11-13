@@ -145,7 +145,7 @@ If an admin forgets their password and cannot log in, reset it from the terminal
 ./redamon.sh reset-password
 ```
 
-You will be prompted for the user's email and a new password (at least 12 characters). This works for any user, not just admins, never changes the account's role, and revokes the account's MCP Server tokens. The reset is recorded in the audit log.
+You will be prompted for the user's email and a new password (12 characters to 72 bytes). This works for any user, not just admins, never changes the account's role, and revokes the account's MCP Server tokens. The reset is recorded in the audit log.
 
 `./redamon.sh create-admin` creates a new admin. Run with an existing admin's email it resets that admin's password (revoking its MCP Server tokens) and changes nothing when the password is the same. Run with an existing **member's** email it refuses, so a typo cannot promote the wrong account: to promote that member on purpose, run `FORCE_PROMOTE=1 ./redamon.sh create-admin`.
 
@@ -312,7 +312,7 @@ If the update took a tool away from people who need it before you can review, se
 
 ### Other changes in the same update
 
-- **Passwords** need at least 12 characters when they are set or changed (on the Users page, by their owner, by `create-admin` / `reset-password`, or by the server deploy's `ADMIN_PASSWORD`). Existing shorter passwords keep working until they are changed.
+- **Passwords** need at least 12 characters, and at most 72 bytes, when they are set or changed (on the Users page, by their owner, by `create-admin` / `reset-password`, or by the server deploy's `ADMIN_PASSWORD`). Existing shorter passwords keep working until they are changed.
 - Acting as, resetting, demoting or deleting another admin asks for your own password, and the last admin with a password cannot be demoted or deleted.
 - Other accounts' settings, model providers, skills and MCP servers are shown masked and are no longer changed by an admin, except for passwordless managed accounts.
 - Changing where a stored secret is sent (an LLM provider's base URL, the GitHub Enterprise host, the chisel server URL, an MCP server's URL) asks you to type that secret again and to confirm with your password.

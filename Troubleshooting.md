@@ -93,7 +93,7 @@ existing **member's** email is refused (*"account exists as a member; set
 FORCE_PROMOTE=1 to promote it"*): run `FORCE_PROMOTE=1 ./redamon.sh create-admin`
 to promote that member on purpose. Use it (not `reset-password`) when no admin exists
 yet: `reset-password` only updates a user that already exists and never promotes.
-Both need a password of at least 12 characters, and both sign the account out of
+Both need a password of 12 characters to 72 bytes, and both sign the account out of
 every browser and enable it again if it was disabled.
 
 ### Root's account is lost, or nobody can manage the admins
