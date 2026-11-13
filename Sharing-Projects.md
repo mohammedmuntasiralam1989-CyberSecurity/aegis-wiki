@@ -120,7 +120,7 @@ Under sharing, the project's settings page has an **Activity** link (`/projects/
 
 ## Acting as a collaborator
 
-An administrator acting as someone reaches the projects shared with that person read-only, never more, whatever the administrator's own access.
+An administrator acting as someone reaches the projects shared with that person read-only, never more, whatever the administrator's own access. The first time each day (UTC) the administrator opens such a project, the owner's activity shows *Opened the project*, naming the administrator and the person they act as.
 
 ## MCP tokens
 
