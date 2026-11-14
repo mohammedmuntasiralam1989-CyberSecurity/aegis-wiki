@@ -349,6 +349,45 @@ If the update took a tool away from people who need it before you can review, se
 
 ---
 
+## Downgrading
+
+### Turn the switches off first
+
+Turning a switch off is the roll-back of what it turned on, and it deletes nothing. Set the `RBAC_*_ENABLED` lines in `.env` back to `false` (all at once, or one at a time starting with the last one you turned on), run `./redamon.sh up`, and after the permissions switch also `docker compose restart agent`. Shares, consents, permission sets, overrides, admin profiles, Root, invites, device sessions, quotas, plugin allowlists and instance providers stay stored and are ignored, the expiry sweep and audit retention remove nothing of a switch that is off, and turned on again they count again, minus what expired meanwhile. With every switch off the accounts work by their type alone as described at the top of this page, every project is private to its owner again, an account disabled meanwhile stays disabled until an admin enables it, and a project on an instance LLM provider fails its agent runs (`instance_provider_unavailable`) until its owner picks another model.
+
+### When you need 7.7.2 instead
+
+Go back to 7.7.2, the release before Root and permission sets, only for what no switch turns off: the changes this release makes for everyone whatever the switches (the [shared tools](#shared-tools-and-legacy-access) becoming an admin's beyond what [the escape hatch](#the-escape-hatch) gives back, and the [other changes in the same update](#other-changes-in-the-same-update)), or a fault of the release that shows with every switch off. A downgrade is not a switch: it deletes data.
+
+**What it deletes.** 7.7.2's first start runs `prisma db push --accept-data-loss` against its own schema, which drops the 16 tables and 28 columns added since, with their data (the upgrade test suite checks this on every scenario). Accounts, projects, the graph, scans, reports, conversations and the audit rows stay. Without the backup these are gone:
+
+- **Sharing**: every share, the owners' consents, conversation shares and transfer offers. Shared projects and conversations are private again (a completed transfer stays done).
+- **Permissions**: permission sets, overrides and admin profiles. Every member gets a member's full rights back and every admin a full admin's, whatever set or profile they had, *No access* included; an MCP token's project allowlist goes too, so the token reaches all its owner's projects again.
+- **Shared tools**: the legacy grants and who owns each Nuclei template (the template files stay). Every member uses the five shared tools again.
+- **Identity and governance**: Root, the instance settings (security policy, public address, sharing policy, quotas, audit retention), invite and reset links, device sessions, plugin allowlists and the instance LLM providers with their keys. A disabled or invited account still cannot sign in, but the password held for re-enabling it is lost.
+- **Audit**: the rows lose the columns this release added: the account an admin acted as, the project, the permission used and the actor's email, and each act-as session's reason, length and how it ended.
+- Two project settings from other work: the hostname policy of IP-mode projects and Naabu's run timeout.
+
+7.7.2 also checks no session version or device session, so a session revoked since the upgrade is valid again until `AUTH_SECRET` changes, and it sends a model id it does not know, such as `instance/...`, to OpenAI with the project owner's key.
+
+**The steps.** The commands are on [Deploying to a Server: Going back to 7.7.2 after the RBAC release](Deploying-to-a-Server#going-back-to-772-after-the-rbac-release), with the variant for a single-host deploy (where `./deploy.sh update` cannot downgrade, since it always moves the code forward):
+
+1. Read the downgrade report, which changes nothing: `docker compose exec webapp node scripts/rbac-upgrade-preview.mjs --downgrade` lists every table and column it would drop with their rows, the accounts whose rights change, the accounts that cannot sign in, the revoked sessions and the projects on an instance model.
+2. Back up the database (`pg_dump`) and keep a copy of `.env`. The backup is the only way back to the data above.
+3. Turn every switch off, as above.
+4. Reset the `instance/...` model ids to their defaults (`--downgrade-sql` prints the statements; pipe them into `psql`). Their owners pick a model again on 7.7.2.
+5. When the report lists a revoked session or an account signed out everywhere, give `AUTH_SECRET` a new value: everyone signs in again.
+6. Run the report again; it is the last point to stop. Then check out the 7.7.2 release commit and run `./redamon.sh install` with the flags you installed with. `./redamon.sh update` cannot do this step, because it pulls the newest release first.
+7. On 7.7.2, review the members who now have the shared tools, and delete the disabled and invited accounts you do not want back.
+
+**Every service goes back together.** `./redamon.sh install` on the 7.7.2 checkout rebuilds every image from it. A 7.7.2 webapp beside this release's agent leaves every approval in the agent chat refused (`decision_check_unavailable`: the agent asks the webapp about each answer, through a route 7.7.2 does not have), and this release's recon orchestrator logs `[rbac] sweep failed status=404`. With several webapp copies on one database, stop them all before the install: a copy of this release left running fails on the dropped tables, and one that restarts creates them again.
+
+**Coming back.** Check out the release again and run `./redamon.sh install` (an `update` finds the checkout up to date). The first start creates the tables and columns empty and the boot backfills run again: Root is chosen again among the admins, unconfirmed (`./redamon.sh set-root <email>` confirms it), the instance settings are copied again from the accounts' rows, and the members who existed at the first upgrade get their legacy grants again, minus those an admin removed. Shares, sets, overrides and instance providers start empty, and a disabled or invited account comes back **active, still without a password**: set one with `./redamon.sh reset-password`, or disable it again. Then turn the switches on again in order. To get everything back instead, restore the backup before you upgrade; what changed on 7.7.2 is lost then.
+
+For developers, [README.DEV, Downgrading to 7.7.2](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.DEV.md#downgrading-to-772) names the lists of dropped tables and columns, the test that keeps them complete, and `bash tests/rbac_upgrade_live.sh downgrade`, which runs the whole path against 7.7.2.
+
+---
+
 ## How Authentication Works
 
 - **JWT tokens** -- login creates a signed JWT stored in an httpOnly cookie (not accessible to JavaScript). Sessions expire after 7 days (see [Sessions](#sessions) for the identity switch). The token names the account and its session version; its role, existence and session version are read from the database on every request, so a host reset (and, with the identity switch on, a disable, a sign-out everywhere, a role change or a credentials reset) ends every older session.
