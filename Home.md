@@ -26,7 +26,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 |------|-------------------|
 | [Getting Started](Getting-Started) | Prerequisites, installation, environment setup, first launch |
 | [Deploying to a Server](Deploying-to-a-Server) | Put a full instance on a public Linux server (EC2, DigitalOcean, Hetzner) over HTTPS with one command |
-| [User Management](User-Management) | Creating users, switching between users, deleting users |
+| [User Management](User-Management) | Accounts and roles (Root, admins, members): signing in, inviting people, temporary passwords, resetting credentials, disabling and deleting accounts, giving permission sets, acting as a user, My account, and every one of the 98 permissions explained |
 | [Sharing Projects](Sharing-Projects) | Share a project with colleagues at Read or Read & Write (raw data and files; scans, the agent and shells with your consent); revoke, leave, expiry, transfer, shared conversations, the project activity, admin oversight and break-glass |
 | [Admin Console](Admin-Console) | Run the instance from one place: users, permission sets and admin profiles, every project and share, live operations, the audit log with export and retention, instance settings, quotas, instance LLM providers, per-browser sessions |
 | [Creating a Project](Creating-a-Project) | Setting up a target (single domain, IP/CIDR with what happens to the hostnames on those IPs, or a Domain batch of many hostnames grouped into scope groups by registrable domain, wildcards at any depth), configuring scan modules, the 16-tab project form |

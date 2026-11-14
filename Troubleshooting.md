@@ -120,6 +120,26 @@ with `RBAC_IDENTITY_ENABLED` on), or Root asks accounts with a short password fo
 new one. Every page opens **My account** until you choose your own password; every
 other API call answers 403 `must_change_password`.
 
+### An RBAC switch set to `true` changes nothing
+
+Signed in, open `http://localhost:3000/api/auth/me`: its `flags` show the switches the
+web app has in force. When one you turned on still reads `false`, check in this order:
+
+- **A second line for the same switch.** `./redamon.sh install`, `update` and `up` write
+  `RBAC_IDENTITY_ENABLED=true` and `RBAC_PERMISSIONS_ENABLED=true` into `.env` when they are
+  missing or blank, and with two lines for one switch the last one counts. Change the existing line instead of adding
+  another (`grep -n '^RBAC_' .env` lists them).
+- **Its requirement is off.** Each switch needs the one before it (identity, then
+  permissions, then sharing, then write sharing; the admin console needs permissions). One
+  whose requirement is off reads off, and the web app logs a line saying so:
+  `docker compose logs webapp | grep '\[rbac\]'`.
+- **The container still has the old value.** `docker compose restart` does not read `.env`
+  again; run `./redamon.sh up`. After flipping `RBAC_PERMISSIONS_ENABLED`, also run
+  `docker compose restart agent`.
+
+See [User Management](User-Management#identity-controls-rbac_identity_enabled) for what
+each switch turns on.
+
 ### Out of memory
 
 RedAmon with the full GVM stack requires significant resources. If containers are being killed:

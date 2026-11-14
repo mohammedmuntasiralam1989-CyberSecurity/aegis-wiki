@@ -12,7 +12,7 @@ Each section opens only for whoever holds its permission, so a User manager sees
 
 ## Turning it on
 
-The console is behind its own switch, **off by default**, and needs the identity and permissions switches. In `.env` set:
+The console is behind its own switch, **on by default**, and needs the identity and permissions switches. `./redamon.sh install`, `update` and `up` write the lines below into `.env` when they are missing or blank and keep any value you set; if you set one to `false`, change that line back rather than adding a new one:
 
 ```bash
 RBAC_IDENTITY_ENABLED=true
@@ -20,7 +20,7 @@ RBAC_PERMISSIONS_ENABLED=true
 RBAC_GOVERNANCE_ENABLED=true
 ```
 
-then run `./redamon.sh up` (after turning the permissions switch on or off, also run `docker compose restart agent`).
+After changing one, run `./redamon.sh up` (after turning the permissions switch on or off, also run `docker compose restart agent`).
 
 With the switch off, everything is as before: there is no `/admin` page and the Users page stays under Global Settings; no quota is enforced; plugin allowlists are ignored; per-browser sessions are neither written nor checked; instance LLM providers are not offered; audit retention deletes nothing. What you configured stays stored and counts again when the switch is back on. One thing to know before turning it off: a project whose model is an instance LLM provider stops running its agent (*instance_provider_unavailable*) until its owner picks another model. It is never sent to another provider instead.
 

@@ -7,6 +7,7 @@
 - [Getting Started](Getting-Started)
 - [Deploying to a Server](Deploying-to-a-Server)
 - [User Management & Roles](User-Management)
+  - [Permission reference](User-Management#permission-reference)
   - [Sharing Projects](Sharing-Projects)
   - [Admin Console](Admin-Console)
 - [Creating a Project](Creating-a-Project)
