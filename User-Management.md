@@ -169,7 +169,7 @@ Administrators manage accounts in the **[Admin Console](Admin-Console)**: click 
 
 Who gets which buttons:
 
-- **Admins** act on members. On another admin's row only **Root** has actions, and each asks for Root's password.
+- **Admins** act on members. On another admin's row only **Root** has actions, each with Root's password, unless Root gave an admin [`admins:manage`](#delegating-admin-management).
 - **Nobody** acts on Root's row except Root itself (and Root cannot delete or disable itself).
 - **Permissions** shows on a member's row for whoever holds `users:assign_permissions`, and on an admin's row for whoever holds `admins:manage` (Root). Never on your own row.
 - **Delete** needs `users:delete`; **Act as** needs `users:impersonate`.
@@ -227,7 +227,7 @@ Root changes an account's type from the **Type** menu on its row. The page also 
 
    ![The invite link, shown once, with its expiry and the localhost warning](images/user-mgmt-invite-link.png)
 
-The account appears in the list as *Invited*. An invited account is always a member; Root can [make it an admin](#managing-administrators) once it is active.
+The account appears in the list as *Invited*. An invited account is always a member; Root can [make it an admin](#managing-administrators) from its page.
 
 - The link expires after **7 days** by default (Root sets it in the [security policy](Admin-Console#security-policy)) and works **once**.
 - **Lost the link or it expired?** On the invited row, click **Resend**: it makes a new link and the old one stops working.
@@ -262,11 +262,11 @@ They type the temporary password as *Current password*, choose a new one twice a
 
 ## Managing an account
 
-Everything here starts from the account's row in **Admin → Users** (or the same buttons at the top of its page). Every action asks you to confirm first, and every action is recorded in the audit log. On another **admin's** row, each one also asks for **your own password** (Root's).
+Everything here starts from the account's row in **Admin → Users** (or the same buttons at the top of its page). Every action asks you to confirm first, and every action is recorded in the audit log. On another **admin's** row, each one also asks for **your own password**.
 
 ### Edit the name and email
 
-**Edit** changes the account's **Name** and **Sign-in email**. The person signs in with the new address from then on and is told about the change at their next sign-in.
+**Edit** changes the account's **Name** and **Sign-in email**. Changing the email, or anything on another admin's account, asks for your own password. The person signs in with the new address from then on and is told about the change at their next sign-in.
 
 ![Edit account: name and sign-in email](images/admin-console-edit-account.png)
 
@@ -352,7 +352,7 @@ Without the identity switch there is no Root and no Type menu; an admin then cha
 ### Deleting a user
 
 1. Click **Delete** on the row.
-2. Check the name and click **Delete**. For an admin, confirm with your own password (Root's).
+2. Check the name and click **Delete**. For an admin, confirm with your own password.
 
 ![Delete account confirmation](images/admin-console-delete-wizard.png)
 
@@ -388,12 +388,12 @@ With the console off, **Delete** on the classic Users page opens a wizard instea
 
 ## Managing administrators
 
-Administrators are managed by **Root**. Every action on another administrator (change its type, its profile, reset, sign out, disable, act as, delete) is Root's and asks for **Root's password**; another admin sees no buttons on an admin's row. Root can hand part of this to an admin with [`admins:manage`](#admin-profiles-for-admins) (below).
+Administrators are managed by **Root**. Every action on another administrator (change its type, its profile, edit, reset, sign out, disable, act as, delete) is Root's and asks for **Root's password**; an ordinary admin sees no buttons on another admin's row. Root can hand part of this to an admin with `admins:manage` ([below](#delegating-admin-management)).
 
 ### Making someone an admin
 
 1. **Invite** the person ([as above](#invite-someone-recommended)). Every invited account starts as a member.
-2. When they have signed in, Root opens their page in **Admin → Users** and sets **Type** to **Admin**, with Root's password ([Make someone an admin](#make-someone-an-admin-or-a-member)). They are signed out and sign in again as an admin.
+2. Root opens their page in **Admin → Users** (click their name) and sets **Type** to **Admin**, with Root's password ([Make someone an admin](#make-someone-an-admin-or-a-member)). If they are signed in, they are signed out and sign in again as an admin.
 3. Choose what this admin may do: **Permissions** on their row → **Admin profile**.
 
 ### Choosing what an admin may do
@@ -403,7 +403,7 @@ An admin holds **one admin profile** for the administration side, on top of a me
 | Profile | Gives this admin | Typical use |
 |---|---|---|
 | **Full admin** (no profile picked) | Every administration and platform permission except Root's own | A deputy who runs everything but the other admins |
-| **User manager** | The user directory: invite, edit, disable, reset credentials, sign out, assign member sets. No acting as members, no platform tools | Help desk, team lead |
+| **User manager** | The user directory: invite, edit, disable, reset credentials, sign out, assign member sets. No deleting accounts, no acting as members, no platform tools | Help desk, team lead |
 | **Platform operator** | Plugins, traffic capture, tunnels, Nuclei templates, the agent's MCP servers, the emergency stop, every shell session, Operations. No user management | Whoever runs the server |
 | **Security auditor** | Reads the user directory, the audit log (and exports it) and every project. Changes nothing | Compliance review |
 | **A custom profile** | What Root ticked in **Admin → Admin profiles** | Anything in between |
@@ -414,7 +414,12 @@ The [Admin Console](Admin-Console#opening-the-console) then opens for that admin
 
 ### Delegating admin management
 
-Root can put `admins:manage` into a custom admin profile. An admin holding it manages the admins whose profile is **strictly inside their own** (for example, a *Full admin* with `admins:manage` can manage *User managers*), each time with their own password. Nobody manages Root, and the five Root-only permissions (`admins:manage` aside) never go into a profile.
+Root can put `admins:manage` into a custom admin profile. An admin holding it manages the admins whose profile is **strictly inside their own** (for example, a *Full admin* with `admins:manage` can manage *User managers*), each time with their own password, and only with the permissions they hold themselves:
+
+- **Can**: edit those admins, change their permissions and give them a profile strictly inside their own, disable and enable them, sign them out everywhere, delete them.
+- **Cannot**: create an admin, reset another admin's credentials, act as another admin (these stay Root's), or touch Root.
+
+Of Root's own permissions only `admins:manage` can go into a profile; the other four never do.
 
 ### What only Root does
 
@@ -570,7 +575,8 @@ One account per instance is **Root**: the top account, which no other account ca
 
 **Root-only actions** (once confirmed, each with Root's password):
 
-- creating admins, promoting members, and editing, disabling, resetting, signing out, acting as or deleting another admin (other admins manage members only);
+- creating an admin, resetting another admin's credentials and acting as another admin (always Root's);
+- promoting members, and editing, disabling, signing out or deleting another admin (Root's, unless Root gave an admin [`admins:manage`](#delegating-admin-management); other admins manage members only);
 - the instance security policy: the password minimum, the session and link lifetimes, the public address used in links, the act-as limits (`PUT /api/admin/instance-settings`, or the [Admin Console's](Admin-Console#instance) **Instance** page when it is on);
 - the instance default permission set, custom admin profiles, the sharing policy, and break-glass on a project.
 

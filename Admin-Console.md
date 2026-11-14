@@ -45,7 +45,7 @@ Whoever holds at least one console permission sees **Admin** in the header, wher
 | [Audit](#audit) | `audit:read` (export: `audit:export`) | Who did what and when, with filters, export and retention |
 | [Instance](#instance) | `instance:settings`, `instance:quotas` or any `platform:` permission | Security and sharing policy, audit retention, quotas, LLM providers, tunnel, TrafficMind, Nuclei templates |
 
-*Full admin* (every administrator without a profile) opens every section but Admin profiles, which is Root's. *User manager* opens Users (and Shares); *Platform operator* Operations and the platform panels of Instance; *Security auditor* Users, Projects and Audit. While the sharing policy hides other people's shares, Shares says *"Shares are not listed here now"* instead of the list.
+*Full admin* (every administrator without a profile) opens every section but Admin profiles, which is Root's. *User manager* opens Users (and Shares); *Platform operator* Operations and the platform panels of Instance; *Security auditor* Users, Projects and Audit (and Shares). While the sharing policy hides other people's shares, Shares says *"Shares are not listed here now"* instead of the list.
 
 ---
 
@@ -108,7 +108,7 @@ Click a name to open the account's page. The header repeats the row's actions; b
 
 ### Editing an account
 
-**Edit** changes the account's **Name** and **Sign-in email**. The person signs in with the new address from then on and is told about the change at their next sign-in. Editing another administrator is Root's and asks for Root's password.
+**Edit** changes the account's **Name** and **Sign-in email**. Changing the email, or anything on another administrator's account (Root's, or an `admins:manage` holder's), asks for your own password. The person signs in with the new address from then on and is told about the change at their next sign-in.
 
 ![Edit account: name and sign-in email](images/admin-console-edit-account.png)
 
@@ -207,7 +207,7 @@ The confirmed Root can **Revoke** a share after a confirmation and Root's passwo
 
 ![One audit row's details](images/admin-console-audit-details.png)
 
-The **Act-as** tab lists every time an administrator started or stopped acting as someone, with the reason and the duration:
+The **Act-as** tab lists every time an administrator started or stopped acting as someone, with the reason and the duration (filters: admin, account acted as, event, dates). The **Fireteam settings** tab lists every change to a project's [Fireteam](Fireteam-Parallel-Specialists) settings: when, the project, the setting, its old and new value, and who changed it.
 
 ![The Act-as tab, filtered to one account](images/admin-console-audit-actas.png)
 
@@ -260,7 +260,7 @@ Root's panels show their values to the other administrators read-only, with *"On
 
 ![Public address](images/admin-console-instance-public-url.png)
 
-The address invite and reset links point to. Empty: the links use the server deploy's own address, else the address of the browser used, which is wrong behind a proxy (and `localhost` makes a link nobody else can open). No query or fragment. Saving asks for Root's password.
+The address invite and reset links point to. Empty: the links use the server deploy's public address, else `http://localhost:<port>`, which only this computer can open (the invite dialog then warns). No query or fragment. Saving asks for Root's password.
 
 ### Sharing policy
 

@@ -15,7 +15,7 @@ A project has one owner. With sharing on, the owner can let colleagues open it *
 | **The owner** | Share the project with a person by email, at a level; change or revoke each share; allow collaborators to spend the project's credentials; transfer the project; read the project's activity |
 | **A co-owner** (a share with Manage) | Everything but deleting and transferring the project, including sharing it with others within their own share |
 | **A collaborator** | Open the project at their level from **Shared with me**; **Leave** it at any time |
-| **An administrator with oversight** | Read any project at Read, from **All projects (oversight)** or **Admin → Projects**; every read is shown to the owner |
+| **An administrator with oversight** | Read any project at Read, from **All projects (oversight)** or **Admin → Projects**; the first read each day is shown to the owner |
 | **The confirmed Root** | Everything above, plus **break-glass** (read everything for a limited time), revoking any share and deleting any project |
 
 ---
