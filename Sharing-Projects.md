@@ -15,7 +15,7 @@ A project has one owner. With sharing on, the owner can let colleagues open it *
 | **The owner** | Share the project with a person by email, at a level; change or revoke each share; allow collaborators to spend the project's credentials; transfer the project; read the project's activity |
 | **A co-owner** (a share with Manage) | Everything but deleting and transferring the project, including sharing it with others within their own share |
 | **A collaborator** | Open the project at their level from **Shared with me**; **Leave** it at any time |
-| **An administrator with oversight** | Read any project at Read, from **All projects (oversight)** or **Admin → Projects**; the first read each day is shown to the owner |
+| **An administrator with oversight** | Read any project at Read, from **All projects (oversight)** or **IAM → Projects**; the first read each day is shown to the owner |
 | **The confirmed Root** | Everything above, plus **break-glass** (read everything for a limited time), revoking any share and deleting any project |
 
 ---
@@ -24,17 +24,17 @@ A project has one owner. With sharing on, the owner can let colleagues open it *
 
 Sharing needs two things, and with either one off every project is private exactly as before:
 
-1. **The switch.** `RBAC_SHARING_ENABLED` (with `RBAC_IDENTITY_ENABLED` and `RBAC_PERMISSIONS_ENABLED`, which it needs) is on by default: `./redamon.sh` writes the three lines `true` into `.env` when they are missing or blank. If you set one to `false`, change that line back to `true` rather than adding a new one (see [User Management](User-Management#permissions-rbac_permissions_enabled)), then run `./redamon.sh up`. After turning the permissions switch on or off, also run `docker compose restart agent`. Read & Write needs `RBAC_SHARING_WRITE_ENABLED`, also `true` by default; after updating to a release that brings it, make sure the agent and the web app were rebuilt from it (`./redamon.sh update`) and run `docker compose restart recon-orchestrator` once the web app is up.
-2. **Root's sharing policy.** It is **off until Root turns it on**. In the **Admin console**, **Instance**, **Sharing policy**, Root ticks **Sharing is on** and saves with Root's password. Only a [confirmed Root](User-Management#root) can change the policy. The [Admin console](Admin-Console#sharing-policy) needs `RBAC_GOVERNANCE_ENABLED`, also `true` by default.
+1. **The switch.** `RBAC_SHARING_ENABLED` (with `RBAC_IDENTITY_ENABLED` and `RBAC_PERMISSIONS_ENABLED`, which it needs) is on by default: `./redamon.sh` writes the three lines `true` into `.env` when they are missing or blank. If you set one to `false`, change that line back to `true` rather than adding a new one (see [Identity & Access Management](Identity-and-Access-Management#permissions-rbac_permissions_enabled)), then run `./redamon.sh up`. After turning the permissions switch on or off, also run `docker compose restart agent`. Read & Write needs `RBAC_SHARING_WRITE_ENABLED`, also `true` by default; after updating to a release that brings it, make sure the agent and the web app were rebuilt from it (`./redamon.sh update`) and run `docker compose restart recon-orchestrator` once the web app is up.
+2. **Root's sharing policy.** It is **off until Root turns it on**. In the **IAM console**, **Instance**, **Sharing policy**, Root ticks **Sharing is on** and saves with Root's password. Only a [confirmed Root](Identity-and-Access-Management#root) can change the policy. The [IAM console](Admin-Console#sharing-policy) needs `RBAC_GOVERNANCE_ENABLED`, also `true` by default.
 
-![Admin → Instance → Sharing policy](images/admin-console-instance-sharing.png)
+![IAM → Instance → Sharing policy](images/admin-console-instance-sharing.png)
 
 | Setting | What it does |
 |---|---|
 | **Sharing is on** | Off (the default): no project can be shared, and existing shares give no access until it is on again |
 | **Highest level a share may have** | Read, or Write (Read & Write, which counts only with `RBAC_SHARING_WRITE_ENABLED` on). At Read, a share given Read & Write earlier reads as Read |
 | **Members may grant Exploitation & shells** | Off (the default): only administrators and Root can grant Exploitation & shells; a member owner can still take it away |
-| **Administrators see every share** | On (the default): an administrator with oversight can list a project's shares and sees the share rows in its activity, and **Admin → Shares** lists every share |
+| **Administrators see every share** | On (the default): an administrator with oversight can list a project's shares and sees the share rows in its activity, and **IAM → Shares** lists every share |
 | **Default share expiry (days)** | Empty: a share has no end unless the owner sets one. A number from 1 to 3650: a share made without an end date ends after that many days |
 
 Without the console switch Root sends the same change to the web app's `PUT /api/admin/instance-settings`: signed in as Root, open the browser's developer console on the RedAmon tab and run `fetch('/api/admin/instance-settings', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sharingPolicy: {enabled: true}, stepUpPassword: 'your Root password'})})`. The settings go in `sharingPolicy` by name: `enabled`, `maxLevel` (`"read"` or `"write"`), `membersMayGrantExploit`, `adminsSeeAllShares`, `defaultExpiryDays`.
@@ -97,7 +97,7 @@ Without Read & Write sharing the last four are listed but disabled (*"Coming whe
 | **Exploitation & shells** | Approving exploitation and dangerous tools, the project's shell sessions, Kali exec over MCP, and the Kali terminal for those who hold it |
 | **Manage (co-owner)** | Sharing with others, rescoping, the Rules of Engagement and authorization, the authentication profile, deleting versions, exporting |
 
-Only the owner deletes or transfers the project, gives the consent below, and reads the owner's secrets in the settings, whatever the toggles. The [Permission reference](User-Management#every-permission-one-by-one) lists, for every permission, the level and toggle it needs on a shared project.
+Only the owner deletes or transfers the project, gives the consent below, and reads the owner's secrets in the settings, whatever the toggles. The [Permission reference](Identity-and-Access-Management#every-permission-one-by-one) lists, for every permission, the level and toggle it needs on a shared project.
 
 ### Your credentials: the consent
 
@@ -214,7 +214,7 @@ If a transfer stops halfway (the agent lost while moving the graph), the project
 
 *Findings after a transfer:* some findings found before it (GitHub, secret and JS findings among them) have ids that name the owner whose scan found them. A scan run after the transfer records such a finding again as a new entry, and the earlier entry is removed at that source's next run unless someone muted or judged it; fix items and captured requests linked to it lose that link, and mutes and verdicts do not carry over. The offer and the new owner's banner say this too.
 
-An administrator deleting an owner of shared projects can offer each one to a collaborator, and Root can transfer it without the collaborator's acceptance ([User Management](User-Management#deleting-a-user)).
+An administrator deleting an owner of shared projects can offer each one to a collaborator, and Root can transfer it without the collaborator's acceptance ([Identity & Access Management](Identity-and-Access-Management#deleting-a-user)).
 
 ## Plugins, Agent in the Loop and shell sessions
 
@@ -240,7 +240,7 @@ Under sharing, the project's settings page has an **Activity** link (`/projects/
 
 ![All projects (oversight)](images/sharing-oversight.png)
 
-**Break-glass.** For an emergency, the confirmed Root can open a project with Raw data & files too: on the project's card in **All projects (oversight)** (the shield icon), or **Break-glass** in **Admin → Projects**, give a **Reason**, choose **For how long** (at most 240 minutes) and type Root's password.
+**Break-glass.** For an emergency, the confirmed Root can open a project with Raw data & files too: on the project's card in **All projects (oversight)** (the shield icon), or **Break-glass** in **IAM → Projects**, give a **Reason**, choose **For how long** (at most 240 minutes) and type Root's password.
 
 ![Break-glass access: reason, duration and Root's password](images/sharing-breakglass-dialog.png)
 
@@ -254,7 +254,7 @@ The owner is told at their next sign-in (and in **My activity**), and the activi
 
 ![The owner's notice at the next sign-in](images/sharing-notice-breakglass.png)
 
-**In the admin console.** With the [admin console](Admin-Console#projects-and-shares) on, **Admin → Projects** lists every project with its owner and live share count, with **Open read-only** (oversight, as above), and **Admin → Shares** lists every share on the instance with its level and expiry, while **Administrators see every share** is on. There the confirmed Root can also revoke any share (Root's password; the person's open connections to the project close, and the revoke is recorded as forced, also in the owner's activity) and delete a project.
+**In the IAM console.** With the [IAM console](Admin-Console#projects-and-shares) on, **IAM → Projects** lists every project with its owner and live share count, with **Open read-only** (oversight, as above), and **IAM → Shares** lists every share on the instance with its level and expiry, while **Administrators see every share** is on. There the confirmed Root can also revoke any share (Root's password; the person's open connections to the project close, and the revoke is recorded as forced, also in the owner's activity) and delete a project.
 
 ## Acting as a collaborator
 
@@ -272,6 +272,6 @@ Every share, change, revoke, leave and expiry, each email lookup (without the em
 
 ## Next steps
 
-- [User Management](User-Management): accounts, Root, admins, permissions and acting as a user.
-- [Admin Console](Admin-Console): every project and share from one place.
+- [Identity & Access Management](Identity-and-Access-Management): accounts, Root, admins, permissions and acting as a user.
+- [IAM Console](Admin-Console): every project and share from one place.
 - [MCP Server](MCP-Server): tokens for your own agents.

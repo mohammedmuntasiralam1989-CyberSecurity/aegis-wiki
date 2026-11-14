@@ -2,11 +2,11 @@
 > 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/admin-console](https://www.redamon.org/docs/admin-console)**. The GitHub wiki is a mirror.
 <!-- canonical-banner -->
 
-# Admin Console
+# IAM Console
 
-The Admin Console is where administrators run the instance from one place: the accounts, the permission sets and admin profiles, every project and share, what is running right now, the audit trail, and the instance-wide settings. It also brings quotas, per-plugin allowlists, per-browser sessions and LLM providers that the whole instance shares.
+The IAM Console is where administrators run the instance from one place: the accounts, the permission sets and admin profiles, every project and share, what is running right now, the audit trail, and the instance-wide settings. It also brings quotas, per-plugin allowlists, per-browser sessions and LLM providers that the whole instance shares.
 
-Each section opens only for whoever holds its permission: a *User manager* sees the accounts and nothing else, a *Platform operator* the operations view and the platform tools, a *Security auditor* the accounts, the projects and the audit log. [User Management](User-Management) explains accounts, Root, permissions, sets and profiles; [Sharing Projects](Sharing-Projects) explains sharing. This page is the tour of the console itself, one screen at a time.
+Each section opens only for whoever holds its permission: a *User manager* sees the accounts and nothing else, a *Platform operator* the operations view and the platform tools, a *Security auditor* the accounts, the projects and the audit log. [Identity & Access Management](Identity-and-Access-Management) explains accounts, Root, permissions, sets and profiles; [Sharing Projects](Sharing-Projects) explains sharing. This page is the tour of the console itself, one screen at a time.
 
 **On this page:** [Turning it on](#turning-it-on) · [Opening the console](#opening-the-console) · [Users](#users) · [Permission sets and admin profiles](#permission-sets-and-admin-profiles) · [Projects and shares](#projects-and-shares) · [Operations](#operations) · [Audit](#audit) · [Instance](#instance) · [Device sessions](#device-sessions) · [Per-plugin allowlists](#per-plugin-allowlists) · [Forwarding the audit log](#forwarding-the-audit-log) · [What is recorded](#what-is-recorded)
 
@@ -24,15 +24,15 @@ RBAC_GOVERNANCE_ENABLED=true
 
 After changing one, run `./redamon.sh up` (after turning the permissions switch on or off, also run `docker compose restart agent`).
 
-With the switch off, everything is as before: there is no `/admin` page and the Users page stays under Global Settings (see [User Management: Without the Admin Console](User-Management#without-the-admin-console)); no quota is enforced; plugin allowlists are ignored; per-browser sessions are neither written nor checked; instance LLM providers are not offered; audit retention deletes nothing. What you configured stays stored and counts again when the switch is back on. One thing to know before turning it off: a project whose model is an instance LLM provider stops running its agent (*instance_provider_unavailable*) until its owner picks another model. It is never sent to another provider instead.
+With the switch off, everything is as before: there is no `/admin` page and the Users page stays under Global Settings (see [Identity & Access Management: Without the IAM Console](Identity-and-Access-Management#without-the-iam-console)); no quota is enforced; plugin allowlists are ignored; per-browser sessions are neither written nor checked; instance LLM providers are not offered; audit retention deletes nothing. What you configured stays stored and counts again when the switch is back on. One thing to know before turning it off: a project whose model is an instance LLM provider stops running its agent (*instance_provider_unavailable*) until its owner picks another model. It is never sent to another provider instead.
 
 ---
 
 ## Opening the console
 
-Whoever holds at least one console permission sees **Admin** in the header, where **Users** used to be. Clicking it opens the **first section you may open** (Users, for Root and most administrators); there is no separate overview page. The left navigation lists only the sections you may open. A console address you may not open (for example a bookmarked `/admin/audit`) says which permission it needs, and an account that holds none of them is told *"The admin console needs an administration permission."*
+Whoever holds at least one console permission sees **IAM** in the header, where **Users** used to be. Clicking it opens the **first section you may open** (Users, for Root and most administrators); there is no separate overview page. The left navigation lists only the sections you may open. A console address you may not open (for example a bookmarked `/admin/audit`) says which permission it needs, and an account that holds none of them is told *"The IAM console needs an administration permission."*
 
-**Settings → Users** and the user menu's **Manage Users** now take whoever reads the user directory to **Admin → Users** (other console users to `/admin`); members stay where they are, and **Change Password** in a member's user menu works as before.
+**Settings → Users** and the user menu's **Manage Users** now take whoever reads the user directory to **IAM → Users** (other console users to `/admin`); members stay where they are, and **Change Password** in a member's user menu works as before.
 
 | Section | Opens with | What it holds |
 |---|---|---|
@@ -51,9 +51,9 @@ Whoever holds at least one console permission sees **Admin** in the header, wher
 
 ## Users
 
-**Admin → Users** lists every account on the instance.
+**IAM → Users** lists every account on the instance.
 
-![Admin → Users: the filters, and one row per account with its type, status, sets, last sign-in, projects and actions](images/admin-console-users.png)
+![IAM → Users: the filters, and one row per account with its type, status, sets, last sign-in, projects and actions](images/admin-console-users.png)
 
 - **Find accounts**: search by **Name or email**, filter by **Status** (Active, Invited, Disabled), **Type** (Root, Admin, Member) and **Set or profile**, then **Search**. The filters stay in the address, so `?set=builtin:recon-operator` lists who holds *Recon operator*. **Load more** at the bottom reads the next page.
 - **Each row** shows the account's type, status (with *Must change password* when it applies), its permission sets or admin profile, its last sign-in, the projects it owns and the ones shared with it.
@@ -62,13 +62,13 @@ Whoever holds at least one console permission sees **Admin** in the header, wher
 | Action | What it does | More |
 |---|---|---|
 | **Edit** | Change the name and the sign-in email | [Below](#editing-an-account) |
-| **Permissions** | Permission sets, overrides and (for an admin) the profile | [Giving permissions](User-Management#giving-permissions-step-by-step) |
-| **Reset credentials** | Sign out everywhere, then a reset link or a temporary password | [Reset credentials](User-Management#reset-credentials) |
-| **Act as** | See and work as that member, with a reason and your password | [Acting as another user](User-Management#acting-as-another-user) |
-| **Sign out everywhere** | End every session and MCP token; the account stays active | [Sign out everywhere](User-Management#sign-out-everywhere) |
-| **Disable** / **Enable** | Block the account and keep its data, or let it in again | [Disable and enable](User-Management#disable-and-enable) |
-| **Resend** / **Cancel invite** | On an invited row: a new link, or remove the invitation | [Invite](User-Management#invite-someone-recommended) |
-| **Delete** | Delete the account and its projects | [Deleting a user](User-Management#deleting-a-user) |
+| **Permissions** | Permission sets, overrides and (for an admin) the profile | [Giving permissions](Identity-and-Access-Management#giving-permissions-step-by-step) |
+| **Reset credentials** | Sign out everywhere, then a reset link or a temporary password | [Reset credentials](Identity-and-Access-Management#reset-credentials) |
+| **Act as** | See and work as that member, with a reason and your password | [Acting as another user](Identity-and-Access-Management#acting-as-another-user) |
+| **Sign out everywhere** | End every session and MCP token; the account stays active | [Sign out everywhere](Identity-and-Access-Management#sign-out-everywhere) |
+| **Disable** / **Enable** | Block the account and keep its data, or let it in again | [Disable and enable](Identity-and-Access-Management#disable-and-enable) |
+| **Resend** / **Cancel invite** | On an invited row: a new link, or remove the invitation | [Invite](Identity-and-Access-Management#invite-someone-recommended) |
+| **Delete** | Delete the account and its projects | [Deleting a user](Identity-and-Access-Management#deleting-a-user) |
 
 Above the list, **Invite user** (with `users:create`) adds a person, and **Transfer Root** (Root only) offers Root to another administrator. The legacy-grant review cards stay at the top until every grant is decided.
 
@@ -91,7 +91,7 @@ Click a name to open the account's page. The header repeats the row's actions; b
 | Section | What it shows |
 |---|---|
 | **Profile** | Name, email, type, status, permission sets, last sign-in and creation date. Root changes the type here (**Member** / **Admin**, with Root's password). |
-| **Permissions** | The full permission editor ([how it works](User-Management#giving-permissions-step-by-step)), or why you cannot change them. |
+| **Permissions** | The full permission editor ([how it works](Identity-and-Access-Management#giving-permissions-step-by-step)), or why you cannot change them. |
 | **Projects** | The projects the account owns and, with sharing on, the ones shared with it (unless Root hides shares from administrators). |
 | **MCP tokens** | The account's [MCP Server](MCP-Server) tokens, each with **Revoke** (recorded). |
 | **Quota** | Each limit, its value, the current use and where the value comes from ([Quotas](#quotas)). |
@@ -118,7 +118,7 @@ Click a name to open the account's page. The header repeats the row's actions; b
 
 ![The refusal for an account that owns shared projects](images/admin-console-delete-refused.png)
 
-The console has no form for that plan yet. Resolve each shared project first: its owner can [transfer](Sharing-Projects#transferring-a-project) it to a collaborator, or revoke its shares; the confirmed Root can revoke the shares from [Shares](#shares), and from [Projects](#projects) delete a project that should go anyway. Once the account owns no shared project, **Delete** goes through. The full deletion plan (offer, transfer or delete anyway, project by project) is described in [User Management: Deleting a user](User-Management#deleting-a-user).
+The console has no form for that plan yet. Resolve each shared project first: its owner can [transfer](Sharing-Projects#transferring-a-project) it to a collaborator, or revoke its shares; the confirmed Root can revoke the shares from [Shares](#shares), and from [Projects](#projects) delete a project that should go anyway. Once the account owns no shared project, **Delete** goes through. The full deletion plan (offer, transfer or delete anyway, project by project) is described in [Identity & Access Management: Deleting a user](Identity-and-Access-Management#deleting-a-user).
 
 ---
 
@@ -126,9 +126,9 @@ The console has no form for that plan yet. Resolve each shared project first: it
 
 ### Permission sets
 
-**Admin → Permission sets** lists the built-in member sets (read-only; **Clone** makes an editable copy) and your custom ones (**Edit**, **Clone**, **Delete**). Each row shows how many permissions it holds (click to list them by area) and how many people hold it. The set tagged **Default for new members** is chosen on the [Instance](#defaults-for-new-members) page.
+**IAM → Permission sets** lists the built-in member sets (read-only; **Clone** makes an editable copy) and your custom ones (**Edit**, **Clone**, **Delete**). Each row shows how many permissions it holds (click to list them by area) and how many people hold it. The set tagged **Default for new members** is chosen on the [Instance](#defaults-for-new-members) page.
 
-![Admin → Permission sets: the built-in sets, the default for new members, and a custom set](images/admin-console-permission-sets.png)
+![IAM → Permission sets: the built-in sets, the default for new members, and a custom set](images/admin-console-permission-sets.png)
 
 ![A custom set's permissions, listed by area](images/admin-console-set-row-expanded.png)
 
@@ -144,9 +144,9 @@ Deleting a set someone holds is refused and lists them; so is deleting a set a p
 
 ### Admin profiles
 
-**Admin → Admin profiles** is the confirmed Root's alone. It lists the four built-in profiles (*Full admin*, *User manager*, *Platform operator*, *Security auditor*) with their permissions and holders, and the custom ones.
+**IAM → Admin profiles** is the confirmed Root's alone. It lists the four built-in profiles (*Full admin*, *User manager*, *Platform operator*, *Security auditor*) with their permissions and holders, and the custom ones.
 
-![Admin → Admin profiles](images/admin-console-admin-profiles.png)
+![IAM → Admin profiles](images/admin-console-admin-profiles.png)
 
 Root clones a built-in profile or makes a **New profile**, edits and deletes profiles, each time with Root's password. Of Root's own permissions only `admins:manage` can go into a profile. A profile an administrator holds cannot be deleted.
 
@@ -158,9 +158,9 @@ Root clones a built-in profile or makes a **New profile**, edits and deletes pro
 
 ### Projects
 
-**Admin → Projects** lists every project on the instance with its owner, its live share count, its last activity and its creation date. **Project or owner** searches by name, owner name or owner email.
+**IAM → Projects** lists every project on the instance with its owner, its live share count, its last activity and its creation date. **Project or owner** searches by name, owner name or owner email.
 
-![Admin → Projects: every project with its owner, shares and actions](images/admin-console-projects.png)
+![IAM → Projects: every project with its owner, shares and actions](images/admin-console-projects.png)
 
 - **Show N shares** unfolds the project's shares in place.
 - **Open read-only** opens the project through oversight. The first such read each day is recorded and shown to the owner (see [Sharing Projects](Sharing-Projects#oversight-and-break-glass)).
@@ -173,9 +173,9 @@ While you act as someone, **Projects** offers no **Open read-only** or **Break-g
 
 ### Shares
 
-**Admin → Shares** lists every share with its project, owner, collaborator, level, expiry and when it was given; an expired one is marked. **Project, owner or person** searches the list.
+**IAM → Shares** lists every share with its project, owner, collaborator, level, expiry and when it was given; an expired one is marked. **Project, owner or person** searches the list.
 
-![Admin → Shares](images/admin-console-shares.png)
+![IAM → Shares](images/admin-console-shares.png)
 
 The confirmed Root can **Revoke** a share after a confirmation and Root's password: the share is removed, the person's open connections to the project are closed, and the revoke is recorded as forced, also in the owner's project activity. While Root's sharing policy has **Administrators see every share** off, the section is hidden from everyone, Root included.
 
@@ -185,9 +185,9 @@ The confirmed Root can **Revoke** a share after a confirmation and Root's passwo
 
 ## Operations
 
-**Admin → Operations** shows what runs on the instance now, whoever started it: **Agent runs**, **Scans running**, **Queued scans**, **Triage runs** and **Shell sessions**, each with its project, its owner and the person who started it (and the administrator behind an act-as). It reads everything again every 10 seconds; **Refresh now** does it at once. It shows names only, never a project's content.
+**IAM → Operations** shows what runs on the instance now, whoever started it: **Agent runs**, **Scans running**, **Queued scans**, **Triage runs** and **Shell sessions**, each with its project, its owner and the person who started it (and the administrator behind an act-as). It reads everything again every 10 seconds; **Refresh now** does it at once. It shows names only, never a project's content.
 
-![Admin → Operations](images/admin-console-operations.png)
+![IAM → Operations](images/admin-console-operations.png)
 
 - **Stop** on an agent run ends it after a confirmation; **Stop every agent run** stops every user's running agent runs at once, with the tool calls in flight (scans and triage runs are not touched). Both need `platform:emergency_stop` too, and are recorded.
 - Scans and triage runs are stopped by their owners' own controls. Shell sessions show no target or connection details.
@@ -197,9 +197,9 @@ The confirmed Root can **Revoke** a share after a confirmation and Root's passwo
 
 ## Audit
 
-**Admin → Audit** reads three tables in tabs: **Audit log**, **Act-as** and **Fireteam settings**. The chip at the top says which retention is in force (and which change waits), with a link to change it.
+**IAM → Audit** reads three tables in tabs: **Audit log**, **Act-as** and **Fireteam settings**. The chip at the top says which retention is in force (and which change waits), with a link to change it.
 
-![Admin → Audit: the audit log filtered to one project](images/admin-console-audit.png)
+![IAM → Audit: the audit log filtered to one project](images/admin-console-audit.png)
 
 - **Filters**: actor (email or id, so a deleted account is still found by the email it had), the account an administrator acted as (*On behalf of*), target, target type, project, action (exact, or a prefix such as `project.share.*`), kind, and a date range; **Apply**. The filters stay in the address.
 - **Rows** name each person with their email and account type.
@@ -217,9 +217,9 @@ The **Act-as** tab lists every time an administrator started or stopped acting a
 
 ## Instance
 
-**Admin → Instance** gathers the instance-wide settings in panels. The bar at the top jumps to each panel, and each panel is shown to whoever holds its permission:
+**IAM → Instance** gathers the instance-wide settings in panels. The bar at the top jumps to each panel, and each panel is shown to whoever holds its permission:
 
-![Admin → Instance: the panel bar](images/admin-console-instance.png)
+![IAM → Instance: the panel bar](images/admin-console-instance.png)
 
 | Panel | Who changes it |
 |---|---|
@@ -351,12 +351,12 @@ Whoever manages plugins can limit a plugin to chosen permission sets from its de
 
 ## What is recorded
 
-Besides the actions of [User Management](User-Management) and [Sharing Projects](Sharing-Projects#what-is-recorded): `audit.exported`; `instance.audit_retention_requested`, `_cancelled` and `_activated`; `instance.settings_changed` naming the quota keys changed; `instance.llm_provider_created`, `_updated`, `_deleted` and `instance.llm_policy_changed` (never a key or an endpoint); `user.session_revoked`; `plugin.access_rules_changed`; `project.delete` and `project.share.revoke` marked forced for Root's actions; `agent.run_stop` for a run stopped from Operations.
+Besides the actions of [Identity & Access Management](Identity-and-Access-Management) and [Sharing Projects](Sharing-Projects#what-is-recorded): `audit.exported`; `instance.audit_retention_requested`, `_cancelled` and `_activated`; `instance.settings_changed` naming the quota keys changed; `instance.llm_provider_created`, `_updated`, `_deleted` and `instance.llm_policy_changed` (never a key or an endpoint); `user.session_revoked`; `plugin.access_rules_changed`; `project.delete` and `project.share.revoke` marked forced for Root's actions; `agent.run_stop` for a run stopped from Operations.
 
 ---
 
 ## Next Steps
 
-- **[User Management](User-Management)**: accounts, Root, admins, invites, permissions and acting as someone
+- **[Identity & Access Management](Identity-and-Access-Management)**: accounts, Root, admins, invites, permissions and acting as someone
 - **[Sharing Projects](Sharing-Projects)**: sharing, oversight and break-glass
 - **[Plugins](Plugins)**: installing plugins and limiting who may use one

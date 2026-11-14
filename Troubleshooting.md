@@ -98,7 +98,7 @@ every browser and enable it again if it was disabled.
 
 ### Root's account is lost, or nobody can manage the admins
 
-With `RBAC_IDENTITY_ENABLED` on, only a confirmed [Root](User-Management#root) manages
+With `RBAC_IDENTITY_ENABLED` on, only a confirmed [Root](Identity-and-Access-Management#root) manages
 other admins. If Root's account is lost, its password forgotten, or the banner says
 *"This instance has no Root"*, or that Root was *chosen automatically* and nobody
 confirmed it, fix it from the host:
@@ -130,14 +130,14 @@ web app has in force. When one you turned on still reads `false`, check in this 
   missing or blank, and with two lines for one switch the last one counts. Change the existing line instead of adding
   another (`grep -n '^RBAC_' .env` lists them).
 - **Its requirement is off.** Each switch needs the one before it (identity, then
-  permissions, then sharing, then write sharing; the admin console needs permissions). One
+  permissions, then sharing, then write sharing; the IAM console needs permissions). One
   whose requirement is off reads off, and the web app logs a line saying so:
   `docker compose logs webapp | grep '\[rbac\]'`.
 - **The container still has the old value.** `docker compose restart` does not read `.env`
   again; run `./redamon.sh up`. After flipping `RBAC_PERMISSIONS_ENABLED`, also run
   `docker compose restart agent`.
 
-See [User Management](User-Management#identity-controls-rbac_identity_enabled) for what
+See [Identity & Access Management](Identity-and-Access-Management#identity-controls-rbac_identity_enabled) for what
 each switch turns on.
 
 ### Out of memory

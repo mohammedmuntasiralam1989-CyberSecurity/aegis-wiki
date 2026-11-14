@@ -280,7 +280,7 @@ GitHub imports use your **GitHub Access Token** from [Global Settings → API Ke
 - **Private repositories** need a token that can read them: a classic token with the `repo` scope, or a fine-grained one with read access to Contents.
 - **Without a token** GitHub allows this server 60 requests an hour, and an import uses several. A token lifts that to 5,000 an hour.
 
-The dialog says when a token would help, and can save one in place; the link is then checked again with it. A failed import that a token could fix links to API Keys from the Transfers panel. An administrator [acting as another user](User-Management) imports with no token at all: neither the user's token nor the administrator's is used.
+The dialog says when a token would help, and can save one in place; the link is then checked again with it. A failed import that a token could fix links to API Keys from the Transfers panel. An administrator [acting as another user](Identity-and-Access-Management) imports with no token at all: neither the user's token nor the administrator's is used.
 
 ### What Is Never Fetched
 

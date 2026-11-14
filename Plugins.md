@@ -93,7 +93,7 @@ why: `PLUGINS: cannot run (<reason>)`.
 **Who sees what.** Every signed-in user sees a **Plugins** button in the top bar's main group,
 before Reports. Only **admins** can install, update, enable, disable and uninstall plugins,
 because these put code on the host. Other users see each plugin's state, read-only. With the
-[permissions switch](User-Management#permissions-rbac_permissions_enabled) on, "admin" here means
+[permissions switch](Identity-and-Access-Management#permissions-rbac_permissions_enabled) on, "admin" here means
 whoever holds `platform:plugins` (*Full admin* and *Platform operator*; not *User manager*), and
 using installed plugins, approving the skill versions they propose included, needs `plugins:use`
 and `plugins:approve_overrides`, both in *Default member*.
@@ -162,7 +162,7 @@ do not see failure reasons.
 
 ### Who may use a plugin
 
-With the [admin console](Admin-Console) switch on (`RBAC_GOVERNANCE_ENABLED`), whoever manages
+With the [IAM console](Admin-Console) switch on (`RBAC_GOVERNANCE_ENABLED`), whoever manages
 plugins (`platform:plugins`) can limit a plugin to chosen member permission sets: on the plugin's
 **Details**, **Who may use it**, tick the sets and **Save** (a confirmation follows). A plugin
 with no set ticked stays available to everyone, as before. Once limited, a person who holds none

@@ -34,10 +34,10 @@ Each session card shows the session ID, type (meterpreter/shell), connection det
 The Kali sandbox runs one Metasploit console for every user, so the list is filtered per person:
 
 - **Members** see the sessions and listeners opened by agent runs of **their own projects**, each naming its project. Nothing about anyone else's appears, not even a count.
-- **Admins**, and members who kept **All shell sessions** at the update (see [Shared Tools and Legacy Access](User-Management#shared-tools-and-legacy-access)), see every session, every background job and the sessions no chat opened (for example one opened by hand in the Kali terminal).
+- **Admins**, and members who kept **All shell sessions** at the update (see [Shared Tools and Legacy Access](Identity-and-Access-Management#shared-tools-and-legacy-access)), see every session, every background job and the sessions no chat opened (for example one opened by hand in the Kali terminal).
 - Typing into or killing a session, or killing a job, outside your view answers *not found* before anything reaches the console. Each interaction and kill is recorded in the audit log with the session and project, never the command.
 
-With the [permissions switch](User-Management#permissions-rbac_permissions_enabled) on, the tab needs `agent:sessions` (in *Default member*, not in *Recon operator* or *Read-only analyst*): without it the panel, and the shells card on Insights, show *"You do not hold the permission this action needs"* instead of the list, and every session, job and listener beyond your own projects needs `platform:shell_sessions` (an admin profile that holds it, or an override). An admin acting as a member keeps the admin's view. When a session closes or Metasploit restarts, its link to the chat is dropped, so a reused session number never shows under the previous session's project.
+With the [permissions switch](Identity-and-Access-Management#permissions-rbac_permissions_enabled) on, the tab needs `agent:sessions` (in *Default member*, not in *Recon operator* or *Read-only analyst*): without it the panel, and the shells card on Insights, show *"You do not hold the permission this action needs"* instead of the list, and every session, job and listener beyond your own projects needs `platform:shell_sessions` (an admin profile that holds it, or an override). An admin acting as a member keeps the admin's view. When a session closes or Metasploit restarts, its link to the chat is dropped, so a reused session number never shows under the previous session's project.
 
 ---
 

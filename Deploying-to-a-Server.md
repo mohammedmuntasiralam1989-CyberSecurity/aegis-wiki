@@ -165,7 +165,7 @@ When `init` finishes, open **`https://<your-domain>/`** in a browser (from an IP
 
 From here, the rest of the wiki takes over:
 
-1. **[User Management](User-Management)** - add teammates
+1. **[Identity & Access Management](Identity-and-Access-Management)** - add teammates
 2. **[Creating a Project](Creating-a-Project)** - set up your first target
 3. **[Running Reconnaissance](Running-Reconnaissance)** - run a scan
 4. **[AI Model Providers](AI-Model-Providers)** - plug in your LLM keys
@@ -280,7 +280,7 @@ This is the full configuration surface, grouped exactly as it appears in `.env.e
 | Variable | Default | Detail |
 |---|---|---|
 | `ADMIN_NAME` | *(required)* | Display name of the first admin user, created automatically during `init`. |
-| `ADMIN_EMAIL` | *(required)* | Login email of the first admin, who is the instance's [Root](User-Management#root). With `RBAC_IDENTITY_ENABLED=true` in the server's app `.env`, every `update` confirms the admin this email names as Root when it cannot ask (it has no terminal). |
+| `ADMIN_EMAIL` | *(required)* | Login email of the first admin, who is the instance's [Root](Identity-and-Access-Management#root). With `RBAC_IDENTITY_ENABLED=true` in the server's app `.env`, every `update` confirms the admin this email names as Root when it cannot ask (it has no terminal). |
 | `ADMIN_PASSWORD` | *(required)* | The first admin's password: 12 characters to 72 bytes (`init` refuses anything else; bcrypt reads no further than 72 bytes); make it long and random. The app locks an email for 15 minutes after 5 failed sign-ins, and nginx's `limit_req` rate-limits the login route. |
 
 ### Optional app config - appended to the server-side `.env`
@@ -334,9 +334,9 @@ All of these run from your laptop, from the same `tooling/deploy/single-host` di
 
 **One-off data fixes run with the update.** When a release changes how something is stored, `update` brings the data already in your volumes up to date, once: for example the [urlscan backfill](Project-Settings-Reference#data-stored-by-earlier-releases-the-one-off-backfill) masks the urlscan tokens earlier releases stored in clear, in the graph and in every recon JSON file. Each job logs counts, never a value, and a failed one never fails the update: it says so and can be run again by hand. An update with nothing new to pull does not retry it, so check the update log for "urlscan backfill skipped" or "did not finish".
 
-**The update shows what it changes for your accounts.** When an update rebuilds the webapp, `redamon.sh update` prints a read-only report before anything restarts: which members keep which shared tool as a legacy grant, the tunnel rows, members' stdio MCP servers that will stop running, and whether `SCANNER_API_KEY` is set (see [Shared Tools and Legacy Access](User-Management#shared-tools-and-legacy-access)). `./deploy.sh update` runs without a terminal, so it prints the report and goes on; to read it first, run `./redamon.sh update --preview` in the checkout on the server, which pulls and builds but restarts nothing. Scan containers no longer receive `INTERNAL_API_KEY`: they need `SCANNER_API_KEY`, which the update generates when it is missing, and a scan start answers 503 `scanner_key_missing` without it. A scan that was running during the update may fail its next call back to the webapp: start it again. The report also names who will be [Root](User-Management#root) and which accounts the instance settings (tunnel, TrafficMind) are copied from.
+**The update shows what it changes for your accounts.** When an update rebuilds the webapp, `redamon.sh update` prints a read-only report before anything restarts: which members keep which shared tool as a legacy grant, the tunnel rows, members' stdio MCP servers that will stop running, and whether `SCANNER_API_KEY` is set (see [Shared Tools and Legacy Access](Identity-and-Access-Management#shared-tools-and-legacy-access)). `./deploy.sh update` runs without a terminal, so it prints the report and goes on; to read it first, run `./redamon.sh update --preview` in the checkout on the server, which pulls and builds but restarts nothing. Scan containers no longer receive `INTERNAL_API_KEY`: they need `SCANNER_API_KEY`, which the update generates when it is missing, and a scan start answers 503 `scanner_key_missing` without it. A scan that was running during the update may fail its next call back to the webapp: start it again. The report also names who will be [Root](Identity-and-Access-Management#root) and which accounts the instance settings (tunnel, TrafficMind) are copied from.
 
-**The identity controls.** [Root, account status, invites and the shorter admin sessions](User-Management#identity-controls-rbac_identity_enabled) follow `RBAC_IDENTITY_ENABLED`, which `deploy.sh` does not set. `redamon.sh` writes it to the app's `.env` on the server (`~/<APP_DIR>/.env`) as `true`, next to the other four switches (`RBAC_PERMISSIONS_ENABLED`, `RBAC_SHARING_ENABLED`, `RBAC_SHARING_WRITE_ENABLED`, `RBAC_GOVERNANCE_ENABLED`), whenever a line is missing or blank, so they are on from the first deploy, and the update that brings this release turns them on on an older server. No project is shared until Root turns the sharing policy on in the [Admin console](Admin-Console). A value already in that file is kept. That update confirms Root: the only admin, or the one your deploy `.env`'s `ADMIN_EMAIL` names (otherwise it leaves Root unconfirmed and says so; run `./redamon.sh set-root <email>` in the checkout on the server). Invite and reset links then point at the public address the deploy set up (`https://<your-domain>` in a domain mode) until Root sets another one. Invitees open those links through the same firewall and nginx gate as you: add their addresses to `OPERATOR_ALLOW_CIDRS` (and, with `GATE_MODE=basic_auth`, give them the Basic-auth login) before you send an invite, or the link never reaches the app. To turn them off, set `RBAC_IDENTITY_ENABLED=false` in that file and run `./deploy.sh update`; every later update keeps it.
+**The identity controls.** [Root, account status, invites and the shorter admin sessions](Identity-and-Access-Management#identity-controls-rbac_identity_enabled) follow `RBAC_IDENTITY_ENABLED`, which `deploy.sh` does not set. `redamon.sh` writes it to the app's `.env` on the server (`~/<APP_DIR>/.env`) as `true`, next to the other four switches (`RBAC_PERMISSIONS_ENABLED`, `RBAC_SHARING_ENABLED`, `RBAC_SHARING_WRITE_ENABLED`, `RBAC_GOVERNANCE_ENABLED`), whenever a line is missing or blank, so they are on from the first deploy, and the update that brings this release turns them on on an older server. No project is shared until Root turns the sharing policy on in the [IAM console](Admin-Console). A value already in that file is kept. That update confirms Root: the only admin, or the one your deploy `.env`'s `ADMIN_EMAIL` names (otherwise it leaves Root unconfirmed and says so; run `./redamon.sh set-root <email>` in the checkout on the server). Invite and reset links then point at the public address the deploy set up (`https://<your-domain>` in a domain mode) until Root sets another one. Invitees open those links through the same firewall and nginx gate as you: add their addresses to `OPERATOR_ALLOW_CIDRS` (and, with `GATE_MODE=basic_auth`, give them the Basic-auth login) before you send an invite, or the link never reaches the app. To turn them off, set `RBAC_IDENTITY_ENABLED=false` in that file and run `./deploy.sh update`; every later update keeps it.
 
 **Docker Engine 28.0.0 or newer.** RedAmon refuses to build or start on an older engine. `./deploy.sh update` brings Docker Engine and Compose up to date itself, before the pull (the same step `init` and `harden` run, and a no-op on a current server), so a server set up on an older Docker needs nothing extra.
 
@@ -346,7 +346,7 @@ All of these run from your laptop, from the same `tooling/deploy/single-host` di
 
 ### Going back to 7.7.2 after the RBAC release
 
-The release with Root, permission sets, sharing and the admin console adds 16 tables and 28 columns to the database. RedAmon 7.7.2 does not ignore them: its first start runs `prisma db push --accept-data-loss` against its own schema, which **drops every one of them with its data** (the upgrade test suite checks this on every scenario). The graph, your projects, scans, reports and conversations stay.
+The release with Root, permission sets, sharing and the IAM console adds 16 tables and 28 columns to the database. RedAmon 7.7.2 does not ignore them: its first start runs `prisma db push --accept-data-loss` against its own schema, which **drops every one of them with its data** (the upgrade test suite checks this on every scenario). The graph, your projects, scans, reports and conversations stay.
 
 **What changes on 7.7.2.** It has two account types, admins (everything) and members, and none of the new data:
 
@@ -476,7 +476,7 @@ For a complete, variable-by-variable reference (every `.env` key, the exact secu
 
 With RedAmon live on your server:
 
-- **[User Management](User-Management)** - invite your team
+- **[Identity & Access Management](Identity-and-Access-Management)** - invite your team
 - **[Creating a Project](Creating-a-Project)** - configure your first target
 - **[Rules of Engagement](Rules-of-Engagement)** - set the scope before you scan
 - **[Global Settings](Global-Settings)** - API keys and agent configuration

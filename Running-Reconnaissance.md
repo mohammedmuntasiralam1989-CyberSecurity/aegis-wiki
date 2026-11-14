@@ -14,7 +14,7 @@ The reconnaissance pipeline is RedAmon's core scanning engine — a fully automa
 
 Make sure you have:
 
-1. A **user** selected (see [User Management](User-Management))
+1. A **user** selected (see [Identity & Access Management](Identity-and-Access-Management))
 2. A **project** created with a target domain, **IP/CIDR targets**, or a **Domain batch** hostname list configured (see [Creating a Project](Creating-a-Project) and [Domain batch](#domain-batch-scanning-many-domains-in-one-run) below)
 3. The **Red Zone** open with your project selected (see [Red Zone](Red-Zone))
 

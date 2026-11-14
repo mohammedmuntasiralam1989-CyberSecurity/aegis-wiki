@@ -10,7 +10,7 @@ Projects are the core organizational unit in RedAmon. Each project represents a 
 
 ## Starting a New Project
 
-1. Make sure you have a **user selected** (see [User Management](User-Management))
+1. Make sure you have a **user selected** (see [Identity & Access Management](Identity-and-Access-Management))
 2. On the **Projects** page, click the **"New Project"** button in the top-right area
 3. You'll be taken to the **New Project** form at `/projects/new`
 
