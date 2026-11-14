@@ -4,7 +4,7 @@
 
 # User Management
 
-This page shows how to run the people side of a RedAmon instance: who can sign in, what each person may do, and how to add, change, pause and remove accounts. Each task is a few numbered steps with a screenshot of the screen you will see. The [Permission reference](#permission-reference) at the bottom lists every permission one by one and which built-in set holds it.
+This page shows how to run the people side of a RedAmon instance: who can sign in, what each person may do, and how to add, change, pause and remove accounts, members and administrators alike. Each task is a few numbered steps with a screenshot of the screen you will see. Administrators do this work in the **[Admin Console](Admin-Console)** (**Admin** in the header); this page explains the tasks, and the Admin Console page tours every screen of the console. The [Permission reference](#permission-reference) at the bottom lists every permission one by one and which built-in set holds it.
 
 > **Who is this page for?** Anyone who manages accounts (Root and admins), and members who want to understand their own account. Everything here happens in the web app, except creating the very first admin and recovering a lost password, which you do from the server's terminal.
 
@@ -14,19 +14,20 @@ This page shows how to run the people side of a RedAmon instance: who can sign i
 2. [First start: create the first admin](#first-start-create-the-first-admin)
 3. [Signing in](#signing-in)
 4. [The user menu](#the-user-menu)
-5. [The Users page](#the-users-page)
+5. [Where accounts are managed: Admin → Users](#where-accounts-are-managed-admin--users) (and [without the Admin Console](#without-the-admin-console))
 6. [Adding people](#adding-people): [invite](#invite-someone-recommended), [temporary password](#create-an-account-with-a-temporary-password), [what the person sees](#what-the-new-person-sees)
-7. [Managing an account](#managing-an-account): [password](#set-a-password), [reset credentials](#reset-credentials), [disable / enable](#disable-and-enable), [sign out everywhere](#sign-out-everywhere), [make admin / member](#make-someone-an-admin-or-a-member), [delete](#deleting-a-user)
-8. [Permissions](#permissions-rbac_permissions_enabled): [sets](#permission-sets-for-members), [admin profiles](#admin-profiles-for-admins), [the Permissions dialog](#giving-permissions-step-by-step), [rules](#the-rules-the-server-enforces), [missing a permission](#what-a-person-without-a-permission-sees)
-9. [Acting as another user](#acting-as-another-user)
-10. [Root](#root)
-11. [My account](#my-account)
-12. [Passwords, sessions and sign-in security](#passwords-sessions-and-sign-in-security)
-13. [Sharing, oversight and the Admin Console](#sharing-oversight-and-the-admin-console)
-14. [Shared Tools and Legacy Access](#shared-tools-and-legacy-access)
-15. [Turning the controls on and off](#turning-the-controls-on-and-off) and [Downgrading](#downgrading)
-16. [How authentication works](#how-authentication-works)
-17. [Permission reference](#permission-reference): [member sets](#what-each-member-set-holds), [admin profiles](#what-each-admin-profile-holds), [every permission](#every-permission-one-by-one)
+7. [Managing an account](#managing-an-account): [edit](#edit-the-name-and-email), [password](#set-a-password), [reset credentials](#reset-credentials), [disable / enable](#disable-and-enable), [sign out everywhere](#sign-out-everywhere), [make admin / member](#make-someone-an-admin-or-a-member), [delete](#deleting-a-user)
+8. [Managing administrators](#managing-administrators)
+9. [Permissions](#permissions-rbac_permissions_enabled): [sets](#permission-sets-for-members), [admin profiles](#admin-profiles-for-admins), [the Permissions dialog](#giving-permissions-step-by-step), [rules](#the-rules-the-server-enforces), [missing a permission](#what-a-person-without-a-permission-sees)
+10. [Acting as another user](#acting-as-another-user)
+11. [Root](#root)
+12. [My account](#my-account)
+13. [Passwords, sessions and sign-in security](#passwords-sessions-and-sign-in-security)
+14. [Sharing, oversight and the Admin Console](#sharing-oversight-and-the-admin-console)
+15. [Shared Tools and Legacy Access](#shared-tools-and-legacy-access)
+16. [Turning the controls on and off](#turning-the-controls-on-and-off) and [Downgrading](#downgrading)
+17. [How authentication works](#how-authentication-works)
+18. [Permission reference](#permission-reference): [member sets](#what-each-member-set-holds), [admin profiles](#what-each-admin-profile-holds), [every permission](#every-permission-one-by-one)
 
 ---
 
@@ -38,24 +39,24 @@ This page shows how to run the people side of a RedAmon instance: who can sign i
 |---|---|---|---|
 | **Root** | `ROOT` | Exactly one account per instance: the first admin you created | Everything. The only one who manages other admins, changes the instance's security policy and hands Root over. Nobody can demote, disable, reset, act as or delete Root. |
 | **Admin** | `ADMIN` | People who run the instance | Manage members (invite, reset, disable, give permissions, act as them) and the platform tools (plugins, tunnels, the Kali terminal, ...). What exactly depends on their [admin profile](#admin-profiles-for-admins). |
-| **Member** | `MEMBER` | Everyone else | Work on their own projects: scans, the AI agent, reports. What exactly depends on their [permission sets](#permission-sets-for-members). |
+| **Member** | `MEMBER` | Everyone else | Work on their own projects and the ones [shared with them](Sharing-Projects): scans, the AI agent, reports. What exactly depends on their [permission sets](#permission-sets-for-members). |
 
 #### Admin
 
 An admin manages the members and the shared platform, with two limits:
 
 - **Their secrets.** While an admin [acts as a member](#acting-as-another-user) who can sign in, the member's Global Settings, model providers, agent skills, MCP Tool Plugins and tradecraft are shown with every secret masked, and saving is refused (*"Only the account itself can change this"*). A passwordless managed account stays editable that way, since nobody else can configure it. An admin can still delete or narrow another account's MCP Server token.
-- **Other admins.** Only [Root](#root) manages another admin (with Root's password); admins manage members.
+- **Other admins.** Only [Root](#root) manages another admin (with Root's password); admins manage members. See [Managing administrators](#managing-administrators).
 
 Everything an admin does to an account is recorded in the audit log, with the admin as the actor.
 
 #### Member
 
-A member signs in, creates projects, runs scans, talks to the AI agent and reads reports, all inside their own projects (and, with [sharing](Sharing-Projects) on, the projects shared with them). A member changes their own password and profile on **My account**, uses installed plugins, and uses only their own share of the [shared tools](#shared-tools-and-legacy-access). A member does not see the Users page and cannot act as anyone.
+A member signs in, creates projects, runs scans, talks to the AI agent and reads reports, all inside their own projects and the projects [shared with them](Sharing-Projects). A member shares their own projects, changes their own password and profile on **My account**, uses installed plugins, and uses only their own share of the [shared tools](#shared-tools-and-legacy-access). A member does not see the Admin Console and cannot act as anyone.
 
 #### Passwordless accounts
 
-An account created without a password cannot sign in. It is a *managed* account: an admin reaches it only by [acting as it](#acting-as-another-user). Accounts that existed before sign-in was added to RedAmon are like this, so older databases keep working. Set a password on it to let the person sign in.
+An account created without a password cannot sign in. It is a *managed* account: an admin reaches it only by [acting as it](#acting-as-another-user). Accounts that existed before sign-in was added to RedAmon are like this, so older databases keep working. Set a password on it (or reset its credentials) to let the person sign in.
 
 ### Four account states
 
@@ -74,14 +75,16 @@ What an account may do is a list of **permissions** such as `recon:scan` (start 
 
 | I want to... | Where | Section |
 |---|---|---|
-| Add a colleague | Users page, **Invite user** | [Invite someone](#invite-someone-recommended) |
-| Let someone sign in right now, without email | Users page, **Create with a temporary password** | [Temporary password](#create-an-account-with-a-temporary-password) |
+| Add a colleague | Admin → Users, **Invite user** | [Invite someone](#invite-someone-recommended) |
 | Help someone who forgot their password | Their row, **Reset credentials** | [Reset credentials](#reset-credentials) |
+| Change someone's name or sign-in email | Their row, **Edit** | [Edit](#edit-the-name-and-email) |
 | Block someone temporarily | Their row, **Disable** | [Disable and enable](#disable-and-enable) |
 | Kick someone out of every browser | Their row, **Sign out everywhere** | [Sign out everywhere](#sign-out-everywhere) |
 | Limit what a member may do | Their row, **Permissions** | [Giving permissions](#giving-permissions-step-by-step) |
-| See exactly what a member sees | User menu, pick their name | [Acting as another user](#acting-as-another-user) |
-| Make someone an admin | Their row, **Type** menu (Root only) | [Make admin](#make-someone-an-admin-or-a-member) |
+| See exactly what a member sees | Their row, **Act as** (or the user menu) | [Acting as another user](#acting-as-another-user) |
+| Make someone an admin | Their page, **Type** (Root only) | [Managing administrators](#managing-administrators) |
+| Decide what an admin may do | Their row, **Permissions** → **Admin profile** | [Admin profiles](#admin-profiles-for-admins) |
+| Work on a project with a colleague | The project's **share** icon | [Sharing Projects](Sharing-Projects) |
 | Change my own password | User menu, **My account** | [My account](#my-account) |
 | Recover a lost admin password | Server terminal, `./redamon.sh reset-password` | [Forgotten password](#forgotten-password-the-terminal) |
 
@@ -121,7 +124,7 @@ This first admin is the instance's [Root](#root). Then open `http://localhost:30
 Good to know:
 
 - **Too many wrong passwords** lock sign-in for that email: 5 failed attempts within 15 minutes lock it for 15 minutes (`LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCKOUT_SECONDS` in `.env`). The page answers the same way for a wrong password and an unknown email, so it never reveals whether an account exists.
-- **A sign-in may open a notice first**, for example when an admin reset your password or acted as you. See [What the person is told](#what-the-person-is-told).
+- **A sign-in may open a notice first**, for example when an admin reset your password or acted as you, or Root opened break-glass on your project. See [What the person is told](#what-the-person-is-told).
 - **How long you stay signed in**: 7 days for a member, 12 hours for an admin or Root, and an admin idle for 60 minutes is signed out. See [Sessions](#sessions).
 
 ---
@@ -135,69 +138,85 @@ Click your name at the top right of any page.
 | ![The user menu of an admin: the list of users to act as, My account, Manage Users, Logout](images/user-mgmt-user-menu.png) | ![The user menu of a member: My account, Change Password, Logout](images/user-mgmt-member-menu.png) |
 
 - **Users** (admins with `users:impersonate`): the accounts you may act as. Clicking one opens [Act as another account](#acting-as-another-user).
-- **My account**: your profile, password, sessions, permissions and activity. See [My account](#my-account).
-- **Manage Users** (whoever holds `users:read`): opens the [Users page](#the-users-page). The same page is the **Users** link in the header.
+- **My account**: your profile, password, sessions, permissions, quota and activity. See [My account](#my-account).
+- **Manage Users** (whoever holds `users:read`): opens **Admin → Users**. The header's **Admin** link opens the [Admin Console](Admin-Console) too.
 - **Change Password** (members): a quick dialog for your own password, the same as the Password section of My account.
 - **Logout**: signs this browser out.
 
 ---
 
-## The Users page
+## Where accounts are managed: Admin → Users
 
-Open it from **Users** in the header or **Manage Users** in the user menu (`/settings/users`). It is there for whoever holds `users:read`: Root, and the admins whose profile includes it (*Full admin*, *User manager*, *Security auditor*).
+Administrators manage accounts in the **[Admin Console](Admin-Console)**: click **Admin** in the header (or **Manage Users** in the user menu) and open **Users**. It is there for whoever holds `users:read`: Root, and the admins whose profile includes it (*Full admin*, *User manager*, *Security auditor*).
 
-![The Users page: the header with Invite user and Create with a temporary password, the Accounts table with search, and one row per account](images/user-mgmt-users-page.png)
+![Admin → Users: search and filters, one row per account with its type, status, sets, last sign-in, projects and actions](images/admin-console-users.png)
 
-At the top right, **Invite user** and **Create with a temporary password** add people (see [Adding people](#adding-people)). The **Accounts** card shows how many accounts there are and has a search box that filters by name or email. Each row shows:
+- **At the top**, **Invite user** adds a person, and Root has **Transfer Root**.
+- **Find accounts** by name or email, and filter by status, type and permission set or profile.
+- **Each row** shows the account's type (*Root*, *Admin*, *Member*), its status (*Active*, *Invited*, *Disabled*, plus *Must change password*), its permission sets or admin profile, its last sign-in (*Not recorded* when none was recorded since this version), and the projects it owns and the ones shared with it.
+- **The buttons on a row** are the actions you may take on that account, and only those:
 
-| Column | What it tells you |
-|---|---|
-| **Name** | The account's name, with *You* on your own row. |
-| **Email** | The sign-in address. |
-| **Type** | *Root*, *Admin* or *Member*. Root sees a menu here to [change the type](#make-someone-an-admin-or-a-member); everyone else sees a badge. |
-| **Status** | *Active*, *Invited* or *Disabled*, plus *Must change password* when it applies. |
-| **Password** | *Set*, or *Not set* for an invited or passwordless account. |
-| **Projects** | How many projects the account owns. |
-| **Last login** | The last sign-in, or *Not recorded* when none was recorded since this version. |
-| **Actions** | One icon per action. Hover an icon to see its name. |
+| Button | What it does | Section |
+|---|---|---|
+| **Edit** | Change the name and the sign-in email | [Edit](#edit-the-name-and-email) |
+| **Permissions** | Permission sets, overrides and (for an admin) the profile | [Giving permissions](#giving-permissions-step-by-step) |
+| **Reset credentials** | Sign the account out everywhere, then send a reset link or set a temporary password | [Reset credentials](#reset-credentials) |
+| **Act as** | Work as that person for a while, with a reason and your password | [Acting as another user](#acting-as-another-user) |
+| **Sign out everywhere** | End every session and MCP token of the account; it stays active | [Sign out everywhere](#sign-out-everywhere) |
+| **Disable** / **Enable** | Block the account and keep its data, or let it in again | [Disable and enable](#disable-and-enable) |
+| **Resend** / **Cancel invite** | On an invited row: a new link, or remove the invitation | [Invite](#invite-someone-recommended) |
+| **Delete** | Delete the account and its projects | [Deleting a user](#deleting-a-user) |
 
-### The action icons
-
-The actions are icons; each shows its name when you hover it. Which icons a row shows depends on the account (an invited row has *Resend* instead of *Set Password*) and on what you may do to it.
-
-![Every action icon of the Users page, numbered](images/user-mgmt-actions-legend.png)
-
-| # | Action | What it does | Section |
-|---|---|---|---|
-| 1 | **Set Password** | Choose a new password for the account (on your own row: change yours). | [Set a password](#set-a-password) |
-| 2 | **Reset credentials** | Sign the account out everywhere and send a reset link or set a temporary password. | [Reset credentials](#reset-credentials) |
-| 3 | **Permissions** | Open the account's permission sets, overrides and (for an admin) profile. | [Permissions](#giving-permissions-step-by-step) |
-| 4 | **Sign out everywhere** | End every session and MCP token of the account. The account stays active. | [Sign out everywhere](#sign-out-everywhere) |
-| 5 | **Disable** | Block the account and keep its data. | [Disable and enable](#disable-and-enable) |
-| 6 | **Delete** | Delete the account and its projects. | [Deleting a user](#deleting-a-user) |
-| 7 | **Resend** (invited row) | Make a new invite link; the old one stops working. | [Invite](#invite-someone-recommended) |
-| 8 | **Cancel invite** (invited row) | Remove the invited account; its link stops working. | [Invite](#invite-someone-recommended) |
-| 9 | **Enable** (disabled row) | Let a disabled account sign in again. | [Disable and enable](#disable-and-enable) |
-| 10 | **Transfer Root** (Root's own row) | Offer Root to another admin. | [Transferring Root](#transferring-root) |
-
-![Hovering an icon shows its name](images/user-mgmt-row-tooltip.png)
-
-Who sees which icons:
+Who gets which buttons:
 
 - **Admins** act on members. On another admin's row only **Root** has actions, and each asks for Root's password.
 - **Nobody** acts on Root's row except Root itself (and Root cannot delete or disable itself).
 - **Permissions** shows on a member's row for whoever holds `users:assign_permissions`, and on an admin's row for whoever holds `admins:manage` (Root). Never on your own row.
-- **Delete** needs `users:delete`.
+- **Delete** needs `users:delete`; **Act as** needs `users:impersonate`.
+
+Click a name to open the **account's page**: its profile (where Root changes the type), its permissions, projects, MCP tokens, quota, device sessions and recent activity. The [Admin Console page](Admin-Console#users) shows each section.
+
+### Without the Admin Console
+
+With `RBAC_GOVERNANCE_ENABLED=false` there is no console: **Users** in the header opens the classic **Users** page (`/settings/users`), with the same accounts and an icon per action. (With the console on, that address takes administrators to Admin → Users.)
+
+<details>
+<summary><b>The classic Users page, its icons and its two ways to add people</b> (click to open)</summary>
+
+![The classic Users page: Invite user, Create with a temporary password, and one row per account](images/user-mgmt-users-page.png)
+
+The actions are icons; each shows its name when you hover it.
+
+![Every action icon of the classic Users page, numbered](images/user-mgmt-actions-legend.png)
+
+| # | Action | Section |
+|---|---|---|
+| 1 | **Set Password** | [Set a password](#set-a-password) |
+| 2 | **Reset credentials** | [Reset credentials](#reset-credentials) |
+| 3 | **Permissions** | [Giving permissions](#giving-permissions-step-by-step) |
+| 4 | **Sign out everywhere** | [Sign out everywhere](#sign-out-everywhere) |
+| 5 | **Disable** | [Disable and enable](#disable-and-enable) |
+| 6 | **Delete** | [Deleting a user](#deleting-a-user) |
+| 7 | **Resend** (invited row) | [Invite](#invite-someone-recommended) |
+| 8 | **Cancel invite** (invited row) | [Invite](#invite-someone-recommended) |
+| 9 | **Enable** (disabled row) | [Disable and enable](#disable-and-enable) |
+| 10 | **Transfer Root** (Root's own row) | [Transferring Root](#transferring-root) |
+
+![Hovering an icon shows its name](images/user-mgmt-row-tooltip.png)
+
+Root changes an account's type from the **Type** menu on its row. The page also offers **Create with a temporary password** next to **Invite user**, and **Set Password** on each row.
+
+</details>
 
 ---
 
 ## Adding people
 
-There are two ways to add someone. **Invite** is the recommended one: the person chooses their own password, so you never know it.
+**Invite** is the way to add someone: the person chooses their own password, so you never know it.
 
 ### Invite someone (recommended)
 
-1. On the Users page, click **Invite user**.
+1. In **Admin → Users**, click **Invite user**.
 2. Enter the person's **Name** and **Email**.
 3. Pick the **Permission set** they start with, or leave *Instance default* (see [Permission sets](#permission-sets-for-members)). The list shows only the sets whose permissions you hold yourself.
 4. Click **Create the invite link**.
@@ -208,27 +227,24 @@ There are two ways to add someone. **Invite** is the recommended one: the person
 
    ![The invite link, shown once, with its expiry and the localhost warning](images/user-mgmt-invite-link.png)
 
-The account appears on the Users page as *Invited*. An invited account is always a member; Root can make it an admin later.
+The account appears in the list as *Invited*. An invited account is always a member; Root can [make it an admin](#managing-administrators) once it is active.
 
-- The link expires after **7 days** by default and works **once**.
-- **Lost the link or it expired?** On the invited row, click **Resend** (icon 7): it makes a new link and the old one stops working.
-- **Changed your mind?** Click **Cancel invite** (icon 8): the account is removed and the link stops working.
-- **The red warning** (*"This link points to localhost"*) means the instance has no public address yet, so only your own computer can open the link. Root sets the public address (`publicBaseUrl`) in the instance settings; on a [server deploy](Deploying-to-a-Server) the links already use the server's address. On a server behind the deploy's firewall gate, add the invitee's address to `OPERATOR_ALLOW_CIDRS` first, or the link never reaches the app.
+- The link expires after **7 days** by default (Root sets it in the [security policy](Admin-Console#security-policy)) and works **once**.
+- **Lost the link or it expired?** On the invited row, click **Resend**: it makes a new link and the old one stops working.
+- **Changed your mind?** Click **Cancel invite**: the account is removed and the link stops working.
+- **The red warning** (*"This link points to localhost"*) means the instance has no public address yet, so only your own computer can open the link. Root sets the [public address](Admin-Console#public-address); on a [server deploy](Deploying-to-a-Server) the links already use the server's address. On a server behind the deploy's firewall gate, add the invitee's address to `OPERATOR_ALLOW_CIDRS` first, or the link never reaches the app.
 
 ### Create an account with a temporary password
 
-Use this when the person needs to sign in right away and you can give them a password directly.
+The Admin Console creates accounts only by invite. When the person needs to sign in right away and you can hand them a password directly:
 
-1. On the Users page, click **Create with a temporary password**.
-2. Fill in **Name** and **Email**.
-3. Type a **Password** twice. It must follow the [password policy](#passwords) shown under the field.
-4. Keep **Require a change at first sign-in** ticked (recommended): the person must choose their own password before using RedAmon.
-5. Pick the **Role** (*Standard* = member; *Admin* is offered to Root only, and asks for Root's password) and the **Permission set**.
-6. Click **Create User**, then give the person the password over a safe channel.
+- **With the console off**, the classic Users page has **Create with a temporary password**: name, email, a password typed twice (it follows the [password policy](#passwords)), **Require a change at first sign-in** (keep it ticked), the **Role** (*Standard* = member; *Admin* is offered to Root only, with Root's password) and the **Permission set**, then **Create User**.
 
-![The Create User dialog with a temporary password](images/user-mgmt-create-temp-password.png)
+  ![The Create User dialog with a temporary password](images/user-mgmt-create-temp-password.png)
 
-**Leaving the password empty** creates a [passwordless account](#passwordless-accounts) that cannot sign in. With [sharing](Sharing-Projects) on, the form needs a password: a project can be shared only with someone who signs in.
+- **With the console on**, invite the person and send the link; or create the account through the API, `POST /api/users` with `name`, `email`, `password` and `"requirePasswordChange": true` (it needs `users:create`, and `"role": "admin"` plus `stepUpPassword` is Root's).
+
+**Leaving the password empty** creates a [passwordless account](#passwordless-accounts) that cannot sign in. With [sharing](Sharing-Projects) on, the form needs a password: a project can be shared only with someone who signs in, and the Projects page's quick **New User** form (which makes only passwordless accounts) becomes a link to the Users page.
 
 ### What the new person sees
 
@@ -246,11 +262,21 @@ They type the temporary password as *Current password*, choose a new one twice a
 
 ## Managing an account
 
-Everything here starts from the account's row on the Users page. Every action asks you to confirm first, and every action is recorded in the audit log. On another **admin's** row, each one also asks for **your own password** (Root's).
+Everything here starts from the account's row in **Admin → Users** (or the same buttons at the top of its page). Every action asks you to confirm first, and every action is recorded in the audit log. On another **admin's** row, each one also asks for **your own password** (Root's).
+
+### Edit the name and email
+
+**Edit** changes the account's **Name** and **Sign-in email**. The person signs in with the new address from then on and is told about the change at their next sign-in.
+
+![Edit account: name and sign-in email](images/admin-console-edit-account.png)
+
+Everyone changes their own name and email on [My account](#my-account) (the email change asks for their current password).
 
 ### Set a password
 
-1. Click **Set Password** (icon 1) on the row.
+The Admin Console has no **Set Password**: use [Reset credentials](#reset-credentials) with **Set a temporary password**, which does the same and tells the person why. With the console off, the classic Users page has **Set Password** on each row:
+
+1. Click **Set Password** on the row.
 2. Type the new password twice.
 3. Keep **Require a change at first sign-in** ticked unless the person chose this password themselves.
 4. Write a **Reason** (required when the person has signed in before; they read it at their next sign-in).
@@ -258,15 +284,13 @@ Everything here starts from the account's row on the Users page. Every action as
 
 ![The Set Password dialog](images/user-mgmt-set-password.png)
 
-Setting someone's password counts as a [credentials reset](#reset-credentials): their sessions and MCP Server tokens end. On a **passwordless** account it lets the person sign in for the first time.
-
-**On your own row** the dialog asks for your *Current Password* instead: it is one way to change your own password (the other is [My account](#my-account)).
+Setting someone's password counts as a [credentials reset](#reset-credentials): their sessions and MCP Server tokens end. On a **passwordless** account it lets the person sign in for the first time. On your own row the dialog asks for your *Current Password* instead.
 
 ### Reset credentials
 
 Use this when someone forgot their password, lost a device, or you think someone else knows their password.
 
-1. Click **Reset credentials** (icon 2) on the row.
+1. Click **Reset credentials** on the row.
 2. Choose **How**:
    - **Send a reset link** (recommended): you get a link, valid for **4 hours** by default, that you send to the person. They choose a new password through it.
    - **Set a temporary password**: you type one; the person must replace it at their next sign-in.
@@ -283,7 +307,7 @@ What happens at once: every session and MCP Server token of the account ends, it
 
 #### What the person is told
 
-At their next sign-in the person sees who reset their credentials, when and why, before anything else. The same sign-in is recorded, with its address and browser, in their **My activity**. If an admin [acted as them](#acting-as-another-user) meanwhile, they are told that too.
+At their next sign-in the person sees who reset their credentials, when and why, before anything else. The same sign-in is recorded, with its address and browser, in their **My activity**. If an admin [acted as them](#acting-as-another-user) meanwhile, or Root opened [break-glass](Sharing-Projects#oversight-and-break-glass) on one of their projects, they are told that too.
 
 | After a reset | After someone acted as them |
 |---|---|
@@ -291,7 +315,7 @@ At their next sign-in the person sees who reset their credentials, when and why,
 
 ### Disable and enable
 
-**Disable** (icon 5) blocks an account without deleting anything:
+**Disable** blocks an account without deleting anything:
 
 - it is signed out of every browser and its MCP Server tokens are revoked;
 - its running agent chats stop and its open agent and terminal connections close;
@@ -302,35 +326,35 @@ Its projects and data stay. The last admin with a password cannot be disabled.
 
 ![Disable account confirmation](images/user-mgmt-disable.png)
 
-**Enable** (icon 9, on a disabled row) lets the account sign in again with its previous password. MCP tokens revoked at the disable stay revoked.
+**Enable** (on a disabled row) lets the account sign in again with its previous password. MCP tokens revoked at the disable stay revoked.
 
 ![Enable account confirmation](images/user-mgmt-enable.png)
 
 ### Sign out everywhere
 
-**Sign out everywhere** (icon 4) ends every session of the account on every browser and device, revokes its MCP Server tokens and closes its open agent sessions. The account stays active: the person can sign in again at once. Use it when someone left a session open on a shared computer. Everyone can do this for their own account on [My account](#my-account).
+**Sign out everywhere** ends every session of the account on every browser and device, revokes its MCP Server tokens and closes its open agent sessions. The account stays active: the person can sign in again at once. Use it when someone left a session open on a shared computer. Everyone can do this for their own account on [My account](#my-account), where each browser can also be signed out alone.
 
 ![Sign out everywhere confirmation](images/user-mgmt-sign-out-everywhere.png)
 
 ### Make someone an admin or a member
 
-Only **Root** changes an account's type, from the **Type** menu on the row:
+Only **Root** changes an account's type, on the account's page in Admin → Users:
 
-1. Choose **Admin** (or **Member**) in the row's Type menu.
+1. Open the account (click its name) and, in **Profile**, set **Type** to **Admin** (or **Member**).
 2. Confirm with **your own password** and click **Make admin** (or **Make member**).
 
 ![Make an admin, confirmed with Root's password](images/user-mgmt-make-admin.png)
 
-The person is signed out and signs in again with the new type. Two safety rules: the last admin with a password cannot be demoted, and nobody changes Root's type.
+The person is signed out and signs in again with the new type. Two safety rules: the last admin with a password cannot be demoted, and nobody changes Root's type. With the console off, the same menu is the **Type** column of the classic Users page. See [Managing administrators](#managing-administrators) for what to do next (the admin profile).
 
 Without the identity switch there is no Root and no Type menu; an admin then changes a role through the API (`PUT /api/users/<id>` with `{"role": "admin"}` or `{"role": "standard"}`, plus `"stepUpPassword"` to demote another admin). From the server, `FORCE_PROMOTE=1 ./redamon.sh create-admin` promotes an existing member.
 
 ### Deleting a user
 
-1. Click **Delete** (icon 6) on the row.
-2. Check the name and click **Delete User**. For an admin, confirm with your own password.
+1. Click **Delete** on the row.
+2. Check the name and click **Delete**. For an admin, confirm with your own password (Root's).
 
-![Delete User confirmation](images/user-mgmt-delete.png)
+![Delete account confirmation](images/admin-console-delete-wizard.png)
 
 > **Warning:** deleting a user permanently removes all their projects, recon data, graph nodes, agent conversations, settings and reports. It cannot be undone. If you only want to stop someone, [disable](#disable-and-enable) the account instead.
 
@@ -339,16 +363,70 @@ What happens, in order:
 - Each of the user's projects is torn down exactly like a project delete: its running scans, agent chats and triage runs stop, its engagement authorization records are archived, and the project with its files, workspace and graph nodes is removed.
 - If an authorization record cannot be archived, the deletion stops there: the account is kept, the projects already deleted stay deleted, and the error names the project.
 - The user's uploaded Nuclei templates pass to you.
+- When the account goes, its agent runs and connections on other people's projects end, its queued scans there are cancelled, and its conversations on other people's projects pass to each project's owner, read-only, naming it as a deleted account.
 
 You cannot delete your own account, and the last admin with a password cannot be deleted.
 
-**A user who owns shared projects** (with `RBAC_SHARING_WRITE_ENABLED` on). Their projects that other people can open would disappear for those people too, so **Delete** opens a wizard instead. It lists the account's shared projects, its unshared ones (deleted with it) and the shares it holds on other people's projects (they end). For each shared project, choose:
+**A user who owns shared projects** (with `RBAC_SHARING_WRITE_ENABLED` on). Their projects that other people can open would disappear for those people too, so the server refuses the delete until each shared project has a decision (`DELETE /api/users/<id>` answers 409 `deletion_plan_unresolved`, naming each project). In the Admin Console the refusal is shown as is:
+
+![The refusal for an account that owns projects shared with other people](images/admin-console-delete-refused.png)
+
+The console has no form for this deletion plan yet. Resolve each shared project first, then delete:
+
+- the owner [transfers](Sharing-Projects#transferring-a-project) it to a collaborator, or revokes its shares;
+- or the confirmed Root revokes its shares from **Admin → Shares**, or deletes it from **Admin → Projects**.
+
+With the console off, **Delete** on the classic Users page opens a wizard instead. It lists the account's shared projects, its unshared ones (deleted with it) and the shares it holds on other people's projects (they end). For each shared project, choose:
 
 - **Offer** it to one of its collaborators (with your password). The collaborator accepts with their own password, as an ordinary [transfer](Sharing-Projects#transferring-a-project); until then you can withdraw the offer.
 - **Transfer** it without asking (the confirmed Root only, with Root's password): it moves at once and is recorded as a forced transfer. Nothing may be running on the project.
 - **Delete anyway**: it is deleted with the account, for everyone.
 
-**Delete** stays disabled until every shared project is transferred or marked *delete anyway*; an open offer must be accepted or withdrawn first. The API refuses the same way (`DELETE /api/users/<id>` answers 409 `deletion_plan_unresolved`, naming each project). When the account goes, its agent runs and connections on other people's projects end, its queued scans there are cancelled, and its conversations on other people's projects pass to each project's owner, read-only. With the switch off, deleting a user deletes every project as above.
+**Delete** stays disabled until every shared project is transferred or marked *delete anyway*; an open offer must be accepted or withdrawn first. With write sharing off, deleting a user deletes every project as above.
+
+---
+
+## Managing administrators
+
+Administrators are managed by **Root**. Every action on another administrator (change its type, its profile, reset, sign out, disable, act as, delete) is Root's and asks for **Root's password**; another admin sees no buttons on an admin's row. Root can hand part of this to an admin with [`admins:manage`](#admin-profiles-for-admins) (below).
+
+### Making someone an admin
+
+1. **Invite** the person ([as above](#invite-someone-recommended)). Every invited account starts as a member.
+2. When they have signed in, Root opens their page in **Admin → Users** and sets **Type** to **Admin**, with Root's password ([Make someone an admin](#make-someone-an-admin-or-a-member)). They are signed out and sign in again as an admin.
+3. Choose what this admin may do: **Permissions** on their row → **Admin profile**.
+
+### Choosing what an admin may do
+
+An admin holds **one admin profile** for the administration side, on top of a member side (their own sets, *Default member* when none):
+
+| Profile | Gives this admin | Typical use |
+|---|---|---|
+| **Full admin** (no profile picked) | Every administration and platform permission except Root's own | A deputy who runs everything but the other admins |
+| **User manager** | The user directory: invite, edit, disable, reset credentials, sign out, assign member sets. No acting as members, no platform tools | Help desk, team lead |
+| **Platform operator** | Plugins, traffic capture, tunnels, Nuclei templates, the agent's MCP servers, the emergency stop, every shell session, Operations. No user management | Whoever runs the server |
+| **Security auditor** | Reads the user directory, the audit log (and exports it) and every project. Changes nothing | Compliance review |
+| **A custom profile** | What Root ticked in **Admin → Admin profiles** | Anything in between |
+
+![Picking an admin's profile in the Permissions dialog](images/user-mgmt-permissions-admin.png)
+
+The [Admin Console](Admin-Console#opening-the-console) then opens for that admin only the sections the profile allows, and the [Permission reference](#what-each-admin-profile-holds) lists exactly what each profile holds. Overrides on an admin cover member permissions only: the administration side is the profile, whole.
+
+### Delegating admin management
+
+Root can put `admins:manage` into a custom admin profile. An admin holding it manages the admins whose profile is **strictly inside their own** (for example, a *Full admin* with `admins:manage` can manage *User managers*), each time with their own password. Nobody manages Root, and the five Root-only permissions (`admins:manage` aside) never go into a profile.
+
+### What only Root does
+
+Even a *Full admin* cannot: manage other admins (unless given `admins:manage`), create or edit admin profiles, change the instance security policy, the public address, the sharing policy, the audit retention or the default set for new members, add instance LLM providers, open break-glass, transfer or delete any project, revoke any share, or transfer Root. See [Root](#root).
+
+### Removing an admin
+
+- **Make them a member** again: their page → **Type** → **Member**, with Root's password. They are signed out.
+- **Disable** them, or **Delete** them (Root's password).
+- **The last admin with a password** cannot be demoted, disabled or deleted: promote another account first.
+
+Admins sign in for **12 hours** at most and are signed out after **60 minutes** idle (Root sets both in the [security policy](Admin-Console#security-policy)). Everything an admin does is in the audit log under their name.
 
 ---
 
@@ -402,7 +480,7 @@ An admin holds **one admin profile** for the administration side, on top of a me
 
 ### Giving permissions, step by step
 
-Click **Permissions** (icon 3) on the account's row. The dialog has four parts, top to bottom.
+Click **Permissions** on the account's row in Admin → Users (on the account's own page the same editor is the **Permissions** section). The dialog has four parts, top to bottom.
 
 **1. Member permission sets.** Tick the sets the account should hold. *None ticked* means the instance default. The **N permissions** button on the right of each set opens what the set contains.
 
@@ -459,7 +537,7 @@ In the agent chat, an exploitation approval needs `agent:approve_phase`, a dange
 
 An admin can see RedAmon exactly as a member sees it, to help or to check something: their projects, graph, conversations, scans, reports and settings, and nothing else. This needs `users:impersonate`.
 
-1. Open the user menu and click the person's name in the **Users** list.
+1. Click **Act as** on the person's row in Admin → Users, or open the user menu and click their name in the **Users** list.
 2. Write a **Reason** (Root can make it required), choose **For how long** (1 hour by default; from 15 minutes up to Root's limit, at most 12 hours), and type **Your password**.
 3. Click **Act as &lt;name&gt;**.
 
@@ -498,7 +576,7 @@ One account per instance is **Root**: the top account, which no other account ca
 
 ### Transferring Root
 
-1. On your own row of the Users page, click **Transfer Root** (icon 10). The same button is on My account.
+1. In **Admin → Users**, click **Transfer Root** at the top (it is also on My account, and, with the console off, the crown icon on your own row of the classic Users page).
 2. Pick the admin (an active admin with a password), type your password, and click **Offer Root**.
 
    ![Transfer Root: pick an admin and confirm with your password](images/user-mgmt-transfer-root.png)
@@ -527,7 +605,8 @@ Everyone has **My account** in the user menu (`/account`). It is where you look 
 |---|---|
 | **Profile** | Change your name, and your sign-in email (with your current password). If an admin changes your email, you are told. |
 | **Password** | Change your password: current password, then the new one twice. It also revokes your MCP tokens. |
-| **Sessions and tokens** | **Sign out everywhere** (this browser included) and a link to your MCP tokens. With the Admin Console on, one session per browser, each with **Revoke**, and your **Quota**. |
+| **Sessions and tokens** | **Sign out everywhere** (this browser included), every browser you are signed in from, each with **Revoke** (yours is marked *This device*), and a link to your MCP tokens. |
+| **Quota** | Your limits (projects, scans and agent runs at once, MCP tokens, model calls) and what you use now. See [Quotas](Admin-Console#quotas). |
 | **My permissions** | Your sets, your overrides with their expiry and reason, and every permission you hold, with why. |
 | **My activity** | What happened to your account: notices you received, credentials resets and the first sign-in after one (with its address and browser), sign-in email changes, Root changes, and every admin who acted as you. |
 
@@ -537,13 +616,15 @@ Root also finds **Transfer Root** here.
 |---|---|
 | ![My account: Profile](images/user-mgmt-account-profile.png) | ![My account: Password](images/user-mgmt-account-password.png) |
 
-![My account: Sessions and tokens](images/user-mgmt-account-sessions.png)
+![My account: Sessions and tokens, one row per browser](images/user-mgmt-account-sessions.png)
+
+![My account: Quota](images/user-mgmt-account-quota.png)
 
 | My permissions | My activity |
 |---|---|
 | ![My account: My permissions](images/user-mgmt-account-my-permissions.png) | ![My account: My activity](images/user-mgmt-account-my-activity.png) |
 
-Too many wrong current passwords lock the password change for a while, as at sign-in.
+Too many wrong current passwords lock the password change for a while, as at sign-in. The browser sessions and the quota come with the [Admin Console](Admin-Console) switch; without it, Sessions and tokens has only **Sign out everywhere**.
 
 ---
 
@@ -588,20 +669,20 @@ Either command also signs the account out of every browser, enables it if it was
 
 ## Sharing, oversight and the Admin Console
 
-Two more switches build on user management. Each has its own page.
+Two more parts build on user management, both **on by default**. Each has its own page.
 
-**Sharing (`RBAC_SHARING_ENABLED`)** lets owners share projects with other people. It needs the identity and permissions switches, and Root's **sharing policy** on (only a confirmed Root changes it: from the Admin Console's **Instance** page, or as [Turning sharing on](Sharing-Projects#turning-sharing-on) shows). [Sharing Projects](Sharing-Projects) explains the share window, what a collaborator sees, revoking and expiry. With sharing on:
+**[Sharing Projects](Sharing-Projects)** (`RBAC_SHARING_ENABLED`, and `RBAC_SHARING_WRITE_ENABLED` for Read & Write) lets an owner share a project with colleagues at a level they choose, change or revoke it, let them spend the project's credentials, and transfer the project. It waits for Root's **sharing policy**, which is off until Root turns it on in **Admin → Instance → Sharing policy**. What it means for accounts:
 
-- **Oversight.** An administrator holding `projects:oversee` reads any project at Read, without raw data and files and without anyone's agent conversations, from **All projects (oversight)** on the Projects page. *Full admin* and *Security auditor* hold it (so does every administrator without a profile); *User manager* and *Platform operator* do not. To keep an administrator out, give them a profile without it. Each administrator's first read of a project each day (UTC) is recorded (`project.oversee`) and shown in the owner's project activity. Oversight never applies while acting as someone, and never reaches an MCP token.
-- **Break-glass.** Only the confirmed Root (`projects:administer`) opens a project with Raw data & files too, from its card in **All projects (oversight)**: a reason, at most 240 minutes and Root's password. The owner is told at their next sign-in (and in My activity), and the project's activity records it (`project.breakglass`, `project.breakglass.end`). It ends by itself.
-- **Who sees the shares.** The policy's **Administrators see every share** (on by default) lets an administrator with oversight list a project's shares and its sharing activity.
+- **Oversight.** An administrator holding `projects:oversee` reads any project at Read, without raw data and files and without anyone's agent conversations, from **All projects (oversight)** on the Projects page or **Admin → Projects**. *Full admin* and *Security auditor* hold it (so does every administrator without a profile); *User manager* and *Platform operator* do not. To keep an administrator out, give them a profile without it. Each administrator's first read of a project each day (UTC) is recorded (`project.oversee`) and shown in the owner's project activity. Oversight never applies while acting as someone, and never reaches an MCP token.
+- **Break-glass.** Only the confirmed Root (`projects:administer`) opens a project with Raw data & files too: a reason, at most 240 minutes and Root's password. The owner is told at their next sign-in (and in My activity), and the project's activity records it (`project.breakglass`, `project.breakglass.end`). It ends by itself. See [Oversight and break-glass](Sharing-Projects#oversight-and-break-glass).
+- **Who sees the shares.** The policy's **Administrators see every share** (on by default) lets an administrator with oversight list a project's shares and its sharing activity, and opens **Admin → Shares**.
 - **Acting as a collaborator** reaches the projects shared with that person, read-only; the owner's project activity shows *Opened the project*, once a day, naming both.
-- **Read & Write sharing** (`RBAC_SHARING_WRITE_ENABLED`, and Root's **Highest level a share may have** at Read & Write) adds the write levels, the owner's consent to spend the project's credentials, shared agent conversations, ownership transfer and the [deletion wizard](#deleting-a-user).
-- **Accounts that can sign in.** The create form needs a password, and the Projects page's quick **New User** form (which makes only passwordless accounts) becomes a link to the Users page.
+- **Deleting an owner of shared projects** needs a decision for each shared project first ([Deleting a user](#deleting-a-user)).
+- **Accounts that can sign in.** The create form needs a password, and the Projects page's quick **New User** form (which makes only passwordless accounts) becomes a link to the Users page: a project can be shared only with someone who signs in.
 
-**The Admin Console (`RBAC_GOVERNANCE_ENABLED`)** gives administrators one place to run the instance: **Admin** in the header replaces **Users**, and each section opens for whoever holds its permission (the user directory with search, filters and a page per account; permission sets and admin profiles; every project and share; the operations view; the audit log with export and retention; the instance settings). The same switch turns on quotas, per-plugin allowlists, per-browser sessions and the LLM providers Root shares with chosen permission sets. In the console, the Users page offers **Invite user** only: to give an account a temporary password, use **Reset credentials** on it. See [Admin Console](Admin-Console).
+**The [Admin Console](Admin-Console)** (`RBAC_GOVERNANCE_ENABLED`) gives administrators one place to run the instance: **Admin** in the header replaces **Users**, and each section opens for whoever holds its permission (Users, Permission sets, Admin profiles, Projects, Shares, Operations, Audit, Instance). The same switch turns on quotas, per-plugin allowlists, per-browser sessions and the LLM providers Root shares with chosen permission sets.
 
-With either switch off, everything on this page holds as written.
+With a switch off, the matching part of this page does not apply: see [Turning the controls on and off](#turning-the-controls-on-and-off).
 
 ---
 
@@ -623,7 +704,7 @@ Each tool is a permission (`platform:kali_terminal`, `platform:shell_sessions`, 
 
 The update that made these tools admin-only kept what members already used. A member who existed before that update and had a password kept the **Kali terminal** and **All shell sessions** as *legacy grants*; one who had configured a tunnel also kept **Tunnel settings**. Nothing gives a grant later, and no grant opens the instance-wide stop or other members' templates. The Nuclei templates that were in the templates folder at the update became *instance templates*: every member may select them, and only an admin replaces or deletes one, or makes a member's template an instance one (**Make instance**).
 
-Admins review the grants on the Users page, in the card *"N people kept access to shared tools from the previous version"*:
+Admins review the grants at the top of **Admin → Users** (the classic Users page without the console), in the card *"N people kept access to shared tools from the previous version"*:
 
 - **Keep** or **Remove** each grant of each person; **Keep all**; **Remove all (recommended for shared servers)**, since these tools let a member reach other users' files and shells; or **Decide later**.
 - Removing the Kali terminal also closes that person's open terminals.
