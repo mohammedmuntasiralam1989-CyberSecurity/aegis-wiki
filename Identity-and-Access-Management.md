@@ -69,7 +69,7 @@ An account created without a password cannot sign in. It is a *managed* account:
 
 ### How permissions work, in one paragraph
 
-What an account may do is a list of **permissions** such as `recon:scan` (start a scan) or `agent:chat` (talk to the agent); there are 98. You never tick them one by one. A **member** gets them from **permission sets** (bundles such as *Recon operator* or *Read-only analyst*); with no set ticked, a member holds the instance default set, *Default member*. An **admin** also has one **admin profile** for the administration side (*Full admin*, *User manager*, ...). On top, an **override** grants or denies one single permission to one account, optionally until a date. [Permissions](#permissions-rbac_permissions_enabled) explains this step by step, and the [Permission reference](#permission-reference) lists every permission.
+What an account may do is a list of **permissions** such as `recon:scan` (start a scan) or `agent:chat` (talk to the agent); there are 99. You never tick them one by one. A **member** gets them from **permission sets** (bundles such as *Recon operator* or *Read-only analyst*); with no set ticked, a member holds the instance default set, *Default member*. An **admin** also has one **admin profile** for the administration side (*Full admin*, *User manager*, ...). On top, an **override** grants or denies one single permission to one account, optionally until a date. [Permissions](#permissions-rbac_permissions_enabled) explains this step by step, and the [Permission reference](#permission-reference) lists every permission.
 
 ### Quick tasks
 
@@ -437,7 +437,7 @@ Admins sign in for **12 hours** at most and are signed out after **60 minutes** 
 
 ## Permissions (`RBAC_PERMISSIONS_ENABLED`)
 
-Permissions decide exactly what each account may do. They are **on by default** (the switch is in `.env`, see [Turning the controls on and off](#turning-the-controls-on-and-off)). There are **98 permissions** in 12 areas; each is listed in the [Permission reference](#permission-reference).
+Permissions decide exactly what each account may do. They are **on by default** (the switch is in `.env`, see [Turning the controls on and off](#turning-the-controls-on-and-off)). There are **99 permissions** in 12 areas; each is listed in the [Permission reference](#permission-reference).
 
 You rarely think about single permissions. Instead:
 
@@ -454,11 +454,11 @@ A member holds every permission of every set ticked, together, plus their overri
 
 | Built-in set | In short | Holds |
 |---|---|---|
-| **Default member** | Everything a member can do on their own projects (scans, the agent with its approvals, Kali commands, reports, settings), and nothing that reaches other users. It is what a member with no set holds, so it is not offered as a choice. | 70 |
-| **Red-team operator** | The same permissions as Default member: tick it to keep these rights whatever the instance default becomes. | 70 |
-| **Recon operator** | Default member without the exploitation approvals, dangerous-tool confirmations, live shell sessions, Kali commands and traffic replay. | 65 |
+| **Default member** | Everything a member can do on their own projects (scans, the agent with its approvals, Kali commands, reports, settings), and nothing that reaches other users. It is what a member with no set holds, so it is not offered as a choice. | 71 |
+| **Red-team operator** | The same permissions as Default member: tick it to keep these rights whatever the instance default becomes. | 71 |
+| **Recon operator** | Default member without the exploitation approvals, dangerous-tool confirmations, live shell sessions, Kali commands and traffic replay. | 66 |
 | **Automation** | What an MCP token or a script needs: projects, scans, reads and writes, Agent in the Loop. No chat, no approvals, no personal settings. | 50 |
-| **Read-only analyst** | Reading only: recon output, the graph and its queries, triage, remediations, reports and traffic, the Cypher assistant. No scan, no chat, no change. | 12 |
+| **Read-only analyst** | Reading only: recon output, the graph and its queries, triage, remediations, reports and traffic, the Cypher assistant and AI Navigator. No scan, no agent chat, no change. | 13 |
 | **No access** | Nothing: the account can sign in and see that it holds nothing. The way to leave an account without rights short of disabling it. | 0 |
 
 How sets combine:
@@ -804,7 +804,7 @@ For developers, [README.DEV, Downgrading to 7.7.2](https://github.com/samugit83/
 
 ## Permission reference
 
-Everything below comes from RedAmon's permission registry: 98 permissions, 28 on the **administration** side (held by admins through their profile) and 70 on the **member** side (held through permission sets and overrides).
+Everything below comes from RedAmon's permission registry: 99 permissions, 28 on the **administration** side (held by admins through their profile) and 71 on the **member** side (held through permission sets and overrides).
 
 ### How to read the tables
 
@@ -826,7 +826,7 @@ Everything below comes from RedAmon's permission registry: 98 permissions, 28 on
 
 ### What each member set holds
 
-*Default member* and *Red-team operator* hold exactly the same 70 permissions; *No access* holds none.
+*Default member* and *Red-team operator* hold exactly the same 71 permissions; *No access* holds none.
 
 | Permission | Default member / Red-team operator | Recon operator | Automation | Read-only analyst |
 |---|:---:|:---:|:---:|:---:|
@@ -874,6 +874,7 @@ Everything below comes from RedAmon's permission registry: 98 permissions, 28 on
 | `agent:kali_exec` | ✅ | · | · | · |
 | `agent:assistants` | ✅ | ✅ | · | ✅ |
 | `agent:conversations_share` | ✅ | ✅ | · | · |
+| `navigator:use` | ✅ | ✅ | · | ✅ |
 | `workspace:read` | ✅ | ✅ | ✅ | ✅ |
 | `workspace:write` | ✅ | ✅ | ✅ | · |
 | `workspace:import` | ✅ | ✅ | ✅ | · |
@@ -900,7 +901,7 @@ Everything below comes from RedAmon's permission registry: 98 permissions, 28 on
 | `auth_profile:read` | ✅ | ✅ | ✅ | ✅ |
 | `plugins:use` | ✅ | ✅ | · | · |
 | `plugins:approve_overrides` | ✅ | ✅ | · | · |
-| **Total** | **70** | **65** | **50** | **12** |
+| **Total** | **71** | **66** | **50** | **13** |
 
 ### What each admin profile holds
 
@@ -940,7 +941,7 @@ Root holds all 28. *Full admin* holds every one except the five Root-only permis
 
 ### Every permission, one by one
 
-The 98 permissions grouped by area, in the same order as the Permissions dialog and **My permissions**.
+The 99 permissions grouped by area, in the same order as the Permissions dialog and **My permissions**.
 
 #### Administration (19)
 
@@ -1040,7 +1041,7 @@ Reading recon results and starting every kind of scan.
 | `preset:apply` | Apply a recon preset to the project. | Read & Write |  |
 | `preset:write` | Author recon presets. |  |  |
 
-#### AI agent (9)
+#### AI agent (10)
 
 The agent chat, its approvals and the tools around it.
 
@@ -1055,6 +1056,7 @@ The agent chat, its approvals and the tools around it.
 | `agent:kali_exec` | Run commands in the Kali sandbox over MCP. The sandbox is shared with every other project on this server. | Read & Write + Exploitation & shells | Giving it asks for your password; runs in the Kali sandbox every project shares |
 | `agent:assistants` | Use the text-to-Cypher and command assistants (spends LLM credits). | Read & Write + Use AI agent |  |
 | `agent:conversations_share` | Share your conversations with the members of the project. | Read & Write + Use AI agent |  |
+| `navigator:use` | Ask [AI Navigator](AI-Navigator) about RedAmon's documentation and about this project's data. It reads only what you may read, runs on your own model, and on a project shared with you only when its owner allows it. | Read | New in this release: custom sets show it as available, not granted |
 
 #### Workspace (3)
 

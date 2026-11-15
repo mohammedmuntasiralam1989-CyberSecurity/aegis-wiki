@@ -189,6 +189,10 @@ At Read & Write, what you do on the project is yours in the activity (your scans
 
 With Read & Write sharing on, each agent conversation stays private to the person who had it, the owner included. In the conversation history its author can share it with the project (the share icon, *Share this session*): everyone with Read & Write (or Raw data & files) can then open it read-only, without the message box, until the author stops sharing it. The owner can tick **Co-owners can read every session of this project** at the top of the history panel: the owner and the co-owners then read every conversation on the project, read-only; collaborators can see that the setting is on. A Read share without Raw data, and an administrator by oversight, never read anyone's conversation. When a collaborator's account is deleted, their conversations on your project pass to you, read-only, shown as *by &lt;name&gt; (account deleted)*; you can delete them.
 
+## AI Navigator
+
+[AI Navigator](AI-Navigator) runs on each person's own AI model, so a collaborator who uses it on your project sends your project's data to the AI provider they chose. It is therefore **off for collaborators** until you, the owner, turn on **AI Navigator for collaborators** in the share dialog (it asks your password). Turning it off stops any answer a collaborator is waiting for. A collaborator's AI Navigator conversations stay private to them, as yours do to you; it reads only what their share lets them read (raw Cypher and workspace files need Raw data & files). After a transfer the setting starts off for the new owner.
+
 ## Transferring a project
 
 The owner can give a project to a collaborator who has a share:

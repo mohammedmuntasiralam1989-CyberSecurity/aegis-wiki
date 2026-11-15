@@ -42,6 +42,10 @@ Use Docker Desktop with the **WSL2** backend enabled, and run `./redamon.sh` fro
 
 ---
 
+### The documentation inside RedAmon
+
+[AI Navigator](AI-Navigator) answers questions about RedAmon from this documentation, which ships as the `redamon.wiki` git submodule. Clone with `git clone --recurse-submodules https://github.com/samugit83/redamon.git`; in an existing checkout, `./redamon.sh install` and `./redamon.sh update` fetch it for you, or run `git submodule update --init redamon.wiki`.
+
 ## What's Next?
 
 Once RedAmon is running at **http://localhost:3000**:

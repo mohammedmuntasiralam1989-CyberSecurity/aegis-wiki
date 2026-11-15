@@ -54,6 +54,7 @@
 
 **AI & Automation**
 
+- [AI Navigator](AI-Navigator)
 - [AI Model Providers](AI-Model-Providers)
 - [MCP Tool Plugins](MCP-Tool-Plugins)
 - [MCP Server](MCP-Server)
