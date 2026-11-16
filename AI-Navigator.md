@@ -68,7 +68,7 @@ The model must be able to **call tools**. If it cannot, the answer says so and t
 - **Retry** on the last answer sends the same question again when an answer failed or was stopped.
 - A question with no answer after it (the web app restarted while it was answering) shows *No answer was saved*; on the last question, **Retry** asks it again.
 
-Links that come from scanned data are shown as text, never as clickable links, and images are never loaded: target data can be hostile.
+A link in an answer is clickable only when it is one of that answer's own documentation citations. Any other link, including every link that comes from scanned data, is shown as text, and images are never loaded: target data can be hostile.
 
 | A graph answer | How I got this | A documentation answer |
 |---|---|---|
