@@ -274,6 +274,12 @@ Whether accounts share projects with each other, up to which level, and what adm
 
 By default audit rows are kept forever. Root picks **For a number of days** (from 90) or **Forever** and clicks **Ask for this retention**, with Root's password. Every change waits 7 days before it applies (**Change waiting**, which Root can cancel), so a deletion is never immediate; the request, the cancel and the moment it comes into force are each recorded. The deletion runs every 5 minutes, only with the console on, and only on the audit log: act-as and Fireteam settings rows are kept. RedAmon keeps the rows it reads back itself whatever their age (the upgrade's markers, the legacy-grant decisions and their conversion, the permission changes of legacy-grant holders, the Root assignment, the *What changed in this update* dismissal). The Audit page says which retention is in force and which change waits.
 
+### AI Navigator
+
+![AI Navigator](images/admin-console-instance-navigator.png)
+
+[AI Navigator](AI-Navigator), the read-only chat on every page, on or off for the whole server. Off hides its button for everyone and ends every answer being written; on, it shows again to everyone who holds `navigator:use`. Only the confirmed Root changes it, with their password; anyone else who opens the panel sees its state. Below the switch, the panel says whether the documentation AI Navigator answers from is installed on this server (if not, run `./redamon.sh update`).
+
 ### Defaults for new members
 
 ![Defaults for new members](images/admin-console-instance-default-set.png)

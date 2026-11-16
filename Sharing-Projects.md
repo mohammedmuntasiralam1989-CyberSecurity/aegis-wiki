@@ -193,6 +193,8 @@ With Read & Write sharing on, each agent conversation stays private to the perso
 
 [AI Navigator](AI-Navigator) runs on each person's own AI model, so a collaborator who uses it on your project sends your project's data to the AI provider they chose. It is therefore **off for collaborators** until you, the owner, turn on **AI Navigator for collaborators** in the share dialog (it asks your password). Turning it off stops any answer a collaborator is waiting for. A collaborator's AI Navigator conversations stay private to them, as yours do to you; it reads only what their share lets them read (raw Cypher and workspace files need Raw data & files). After a transfer the setting starts off for the new owner.
 
+![AI Navigator for collaborators in the share dialog, off by default](images/sharing-navigator-toggle.png)
+
 ## Transferring a project
 
 The owner can give a project to a collaborator who has a share:

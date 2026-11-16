@@ -209,7 +209,7 @@ This is the full configuration surface, grouped exactly as it appears in `.env.e
 
 | Variable | Default | Detail |
 |---|---|---|
-| `REPO_URL` | `https://github.com/samugit83/redamon.git` | The public git URL cloned onto the server, with its `redamon.wiki` submodule (the documentation [AI Navigator](AI-Navigator) answers from; `./redamon.sh update` keeps it current). No access token is needed. Point it at your own fork if you deploy custom code. |
+| `REPO_URL` | `https://github.com/samugit83/redamon.git` | The public git URL cloned onto the server. The install then fetches its `redamon.wiki` submodule, the documentation [AI Navigator](AI-Navigator) answers from, and `./redamon.sh update` keeps it current; if the fetch fails the deploy goes on and only AI Navigator's documentation answers are missing. No access token is needed. Point it at your own fork if you deploy custom code. |
 | `REPO_BRANCH` | `master` | The branch to deploy. `./deploy.sh update` pulls this branch's latest commit. |
 | `APP_DIR` | `redamon` | The checkout directory name on the server (under the remote user's home). It also fixes `COMPOSE_PROJECT_NAME`, which RedAmon uses to recognize your existing database volumes and preserve their passwords. **Never change it between `init` and `update`** - doing so orphans your data volumes, and RedAmon would treat the instance as brand new. |
 | `REDAMON_VERSION` | *(empty)* | An optional version string stamped into the built images for traceability. Blank uses RedAmon's own default. Cosmetic - it doesn't change behavior. |

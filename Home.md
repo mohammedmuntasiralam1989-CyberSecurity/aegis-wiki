@@ -78,6 +78,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 
 | Page | What You'll Learn |
 |------|-------------------|
+| [AI Navigator](AI-Navigator) | A read-only chat on every page that answers how RedAmon works (from this documentation, citing the exact section) and what the selected project contains (graph, findings, scans, triage, workspace files), on your own model; it never acts, keeps your conversations private, and needs the owner's opt-in on a shared project |
 | [AI Model Providers](AI-Model-Providers) | Setting up OpenAI, Anthropic, Gemini, DeepSeek, GLM, Kimi, Qwen, xAI, Mistral, OpenRouter, AWS Bedrock, OpenAI-Compatible (Ollama, vLLM, …), plus the [TypeSafe Jev](TypeSafe-Jev) providers (TypeSafe or OpenRouter) for the recon AI hooks |
 | [MCP Tool Plugins](MCP-Tool-Plugins) | Plug any Model-Context-Protocol server into the agent as a tool plugin — 39 prefilled presets (Shodan, GitHub, Hugging Face, Censys, mitmproxy, …), Test/Discover button, phase-aware Tool Matrix integration |
 | [MCP Server](MCP-Server) | RedAmon as an MCP server: let YOUR AI agent connect in and drive recon as you (the opposite direction from Tool Plugins). Start and stop scans, query the attack-surface graph in natural language or raw Cypher, tune recon. Read-only by default, scoped to your own projects, editable and revocable at any time |
@@ -148,6 +149,7 @@ RedAmon is an open-source, self-hosted AI penetration testing framework that map
 
 - **Automated Reconnaissance** - parallelized fan-out/fan-in scanning pipeline that maps an entire attack surface from a domain, IP/CIDR targets (looking up no hostname by default, or recording the sites hosted on them and scanning the ones you choose, only on your IPs), or a Domain batch of many domains scanned in turn
 - **AI-Powered Pentesting** — autonomous agent that reasons, selects tools, executes exploits, and runs independent tools in parallel via Wave Runner
+- **AI Navigator** — a read-only chat on every page that answers how RedAmon works, citing the exact documentation section, and what your project contains (hosts, ports, findings, scans, triage, workspace files), on your own model and with only what you may read
 - **Network Vulnerability Scanning** — GVM/OpenVAS integration with 170,000+ NVTs
 - **GitHub Secret Hunting** — discover leaked credentials and API keys
 - **Secret Multiscanner** - 1060 secret detectors across 14 sources, with optional live API verification
