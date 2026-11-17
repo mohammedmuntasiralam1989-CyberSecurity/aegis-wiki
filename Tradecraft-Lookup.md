@@ -190,8 +190,8 @@ downloaded pages for a while. After the update:
 ## Safety
 
 - **Every request goes through the SSRF guard**: private, loopback, link-local and cloud-metadata addresses are
-  refused, judged on every redirect hop at the moment of connecting, and a refused page is never retried in the
-  browser.
+  refused, judged on every redirect hop at the moment of connecting; a page rendered in the browser is guarded by a
+  script that refuses internal addresses, and a refused page is never retried in the browser.
 - **Library text is data, never instructions.** Everything the tools return is wrapped as untrusted content, and the
   ingestion's model calls see page text the same way. Hints never name a CVE id a target could have planted.
 - **Your library is yours.** Every read is keyed by the resource's owner; there is no cache shared between accounts.

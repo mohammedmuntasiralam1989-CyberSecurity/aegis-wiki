@@ -397,7 +397,8 @@ Every inherited field shows **Inherit** with your account's value; type a value 
 - name, model, priority, summary, Enabled: saved at once, no ingestion;
 - site type, overrides, focus, Live → Stored: the card reads *Ingested with older settings* until the next refresh;
 - a new URL: ingested again at once; Stored → Live: the stored copies are deleted at once;
-- while a job runs, a change of the URL, the storage mode or the login waits for it (*A job is running*).
+- while a job runs, a change of the URL, the storage mode or the login is refused (*A job is running for this
+  resource: cancel it before changing its URL, its storage or its login*).
 
 An account holds at most 200 resources.
 
