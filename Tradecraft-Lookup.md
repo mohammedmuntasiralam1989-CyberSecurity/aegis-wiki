@@ -219,7 +219,7 @@ downloaded pages for a while. After the update:
 | Adding a resource opens *Choose a model for Tradecraft librarian* | Choose one there (or in Models by feature), or set Configure search → *Librarian use* to **Search only** |
 | Search finds only titles | The resource is Live, or was converted from the previous version: refresh it, or make it Stored |
 | A card reads *Not refreshed: the daily model budget is used up* | Save & refresh all stopped to keep your chats' calls; the previous version is kept. Refresh it later |
-| A card shows an error | **Report** names it (the site could not be reached, a private address, a thin homepage, a model error); **Retry** after fixing it |
+| A card reads *Failed (&lt;code&gt;): the previous version is kept* | The code is the agent's: `fetch_failed` (the site could not be reached), `blocked_private_address` (the URL or a redirect leads to an internal address), `homepage_http_error` (the start page answered an error), `model_unavailable` or `loop_model_not_supported_here` (the resource's model cannot be used: choose another in its form), `llm_budget_exhausted` (the daily model budget), `agent_restarted` or `agent_lost` (the agent stopped during the job); the full list is in [README.TRADECRAFT.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRADECRAFT.md#operating-it). Fix the cause, then **Refresh** |
 
 ---
 

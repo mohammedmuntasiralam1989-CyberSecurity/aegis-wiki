@@ -353,10 +353,10 @@ what you added, and you decide what each resource keeps.
 | **Name**, **Resource ID** | The ID (`hacktricks`, `patt`) is what the agent names the resource by; it is fixed once the resource is saved |
 | **Type**, **Live** or **Stored**, **Enabled** | The site type (detected, or forced in the form), the storage mode, and whether the agent may use it at all. Turning Enabled on or off resets every project's own switch for it, after naming the projects it changes |
 | **Stage**, **Cancel** | While a job runs, what it is doing (fetching, building the map, storing, tagging, summarising…); **Refresh** becomes **Cancel**. The previous version stays in use until the new one is ready, and a cancel or a failure keeps it |
-| **Report** | The last ingestion: pages visited, kept and skipped (by reason), why the crawl stopped, model calls, time, pages stored and not stored, the focus's counts, errors, and a **readiness** line (how many pages have a real title, headings, a description, a topic) with what would improve it |
+| Report line | The last **successful** ingestion as a short line (pages visited and kept, why the crawl stopped); click it for the full report: pages skipped (by reason), model calls, time, pages stored and not stored, the focus's counts, errors by code, and a **readiness** line (how many pages have a real title, headings, a description, a topic) with what would improve it |
 | **Ingested with older settings** | The resource's settings, type, focus or login changed since its last ingestion; its next refresh applies them |
 | **Ingested before 2.0** | A resource converted from the previous version from its saved map: refresh it for headings, descriptions and search inside pages |
-| **Refresh**, **Retry** | Ingest it again with its current settings |
+| **Refresh** | Ingest it again with its current settings. After a failure the card reads *Failed (&lt;error code&gt;): the previous version is kept* (the code as the agent reports it, such as `fetch_failed`, `thin_homepage` or `model_unavailable`; see [Troubleshooting](Tradecraft-Lookup#troubleshooting)); **Refresh** tries again |
 | **Map** | The [Map view](#the-map-view) |
 | **Edit**, **Delete** | The form; delete asks first, cancels a running job and removes everything the resource holds |
 
@@ -455,8 +455,11 @@ authentication**. They are never shown back: a saved value reads *set*, and leav
   use the browser* is not offered);
 - used only in **your own** chats: a collaborator's chat on your shared project, or an administrator acting as you,
   does not get the resource at all, and others see it as *Owner only*;
-- unavailable while an administrator acts as you: they can neither use it nor change it (the fields show *Not
-  available while acting as &lt;name&gt;*);
+- kept from an administrator acting as you: on an account you sign in to, they cannot change anything in this tab
+  (*Only the account itself can change this*); with the permissions switch (`RBAC_PERMISSIONS_ENABLED`) on, they
+  cannot read the stored pages of a resource with a login or use **Read now** on it, its Map view lists only titles
+  and URLs, and the login fields show *Not available while acting as &lt;name&gt;*. With that switch off, an acting
+  administrator can read those pages and run Read now, which sends the login;
 - audited when you add, change or remove it (without the value).
 
 **Check URL** and **Preview** use the login you are typing, before you save it.
