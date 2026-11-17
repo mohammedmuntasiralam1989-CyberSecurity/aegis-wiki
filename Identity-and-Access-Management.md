@@ -45,7 +45,7 @@ This page shows how to run the people side of a RedAmon instance: who can sign i
 
 An admin manages the members and the shared platform, with two limits:
 
-- **Their secrets.** While an admin [acts as a member](#acting-as-another-user) who can sign in, the member's Global Settings, model providers, agent skills, MCP Tool Plugins and tradecraft are shown with every secret masked, and saving is refused (*"Only the account itself can change this"*). A passwordless managed account stays editable that way, since nobody else can configure it. An admin can still delete or narrow another account's MCP Server token.
+- **Their secrets.** While an admin [acts as a member](#acting-as-another-user) who can sign in, the member's Global Settings, model providers, agent skills, MCP Tool Plugins and tradecraft are shown with every secret masked (a Tradecraft resource's site login reads *set*, and a resource with a login shows no summary or details in a project's Tradecraft accordion), and saving is refused (*"Only the account itself can change this"*). A passwordless managed account stays editable that way, since nobody else can configure it. An admin can still delete or narrow another account's MCP Server token.
 - **Other admins.** Only [Root](#root) manages another admin (with Root's password); admins manage members. See [Managing administrators](#managing-administrators).
 
 Everything an admin does to an account is recorded in the audit log, with the admin as the actor.
@@ -556,7 +556,7 @@ Rules:
 
 - Admins act as **members** only. Only Root acts as another admin, and nobody acts as Root.
 - While acting, you hold a member permission only when **both** you and the person hold it; your administration permissions stay yours.
-- Some things stay with the person even while you act as them: their password and credentials, their sign-in email, deleting their account, creating MCP tokens in their name, revealing their secrets, using their GitHub token, writing their agent or chat skills, adding MCP servers, and changing where an MCP server or an LLM provider sends their keys. Each attempt answers *"not available while acting as &lt;name&gt;"* and is recorded (`act_as.refused`).
+- Some things stay with the person even while you act as them: their password and credentials, their sign-in email, deleting their account, creating MCP tokens in their name, revealing their secrets, using their GitHub token, using their saved site logins (adding, refreshing or checking a [Tradecraft](Tradecraft-Lookup) resource that has a login, its focus preview, Read now and its page text in the Map view) and changing their saved site logins, writing their agent or chat skills, adding MCP servers, and changing where an MCP server or an LLM provider sends their keys. Each attempt answers *"not available while acting as &lt;name&gt;"* and is recorded (`act_as.refused`).
 - Opening a URL of another person's project answers *not found* while you act as someone. With [sharing](Sharing-Projects) on, the projects shared with the person are included, read-only, never more.
 - It ends when you press **Stop**, when the time runs out, when you sign out, when the account is disabled, deleted or made an admin, and when you lose `users:impersonate` or your sessions end. Ending it closes the agent chats you opened as them. A reload or a new tab shows the same session's banner; nothing restarts silently.
 - **The person is told** at their next sign-in (unless Root turned that off), and finds each session in **My activity**: who, why, for how long and how it ended. Every start and end is in the audit log.
@@ -997,7 +997,7 @@ What a person keeps for themselves: keys, providers, tokens, skills and presets.
 | `self:mcp_tokens` | Mint MCP tokens for yourself; their scopes are limited by your permissions. |  |
 | `self:attack_skills` | Upload, generate and import your own agent attack skills. |  |
 | `self:chat_skills` | Keep your own chat skills. |  |
-| `self:tradecraft` | Keep your own tradecraft resources. |  |
+| `self:tradecraft` | Keep your own Tradecraft library: resources, their settings, site logins and curation. |  |
 | `self:presets` | Keep your own recon presets and mute-rule presets. |  |
 
 #### Projects (12)

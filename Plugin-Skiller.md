@@ -216,7 +216,7 @@ Then choose:
   saving needs Skiller enabled at the version that made the proposal.
 
 The new skill then appears in Global Settings ("v3 · from My SQLi flow v2"), in every project's
-Agent Skills tab and in the chat drawer, like any skill you upload. See [Agent Skills → Plugin
+Agent Skills & Tradecraft tab and in the chat drawer, like any skill you upload. See [Agent Skills → Plugin
 proposals for your own skills](Agent-Skills#plugin-proposals-for-your-own-skills).
 
 ### 4. The agent uses it

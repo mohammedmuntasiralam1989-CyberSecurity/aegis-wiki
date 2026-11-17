@@ -408,7 +408,7 @@ Auto-offload is governed by a per-tool policy map:
 |------|----------|----------|
 | `auto` (default) | Offload only if output exceeds 20 KB. | Most `execute_*` tools. |
 | `always` | Always offload, even small outputs. | `execute_nuclei`, `execute_playwright` (consistently huge). |
-| `never` | Always inline, regardless of size. | `query_graph`, `web_search`, `cve_intel`, `shodan`, `google_dork`, `tradecraft_lookup` (structured, small, want full context). |
+| `never` | Always inline, regardless of size. | `query_graph`, `web_search`, `cve_intel`, `shodan`, `google_dork`, `tradecraft_lookup`, `tradecraft_search`, `tradecraft_ask` (structured, small, want full context). |
 
 The agent can also force the mode on a per-call basis with an `output_mode` parameter set to `inline`, `file`, or `auto`. The executor strips this parameter before dispatch so the underlying tool / MCP server never sees it.
 

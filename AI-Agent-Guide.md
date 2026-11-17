@@ -611,6 +611,18 @@ The agent calls `cve_intel` when it needs **structured CVE answers** that semant
 
 ---
 
+### tradecraft_search, tradecraft_lookup, tradecraft_ask
+
+**Purpose:** your own [Tradecraft](Tradecraft-Lookup) library of trusted knowledge sites (Global Settings → Tradecraft).
+
+`tradecraft_search(query, resource?, topic?, kind?, technology?, path?)` searches the library's page cards and stored pages, or browses one level of a resource's tree, with no model call; `tradecraft_lookup(page, section?, part?)` reads one section of one page by its page ID (or `resource_id` with `query`, or `cve_id` for a CVE archive); `tradecraft_ask(need, context?, want?, scope?)` is the librarian, which for a vague need reads the promising sections and answers up to three checked pages with exact excerpts, on your *Tradecraft librarian* model. The agent's prompt lists your resources and a map of what they cover; at key moments it may also get a short hint naming relevant pages.
+
+**Requires:** at least one Tradecraft resource on in the project; `tradecraft_ask` also needs *Librarian use* at **Agent decides** (Configure search) and a librarian model.
+
+**Phases:** those of `tradecraft_lookup`'s Tool Matrix row (Exploitation and Post-Exploitation by default), shared by all three. **Not dangerous.** They read your library and the resources' own sites, never the target.
+
+---
+
 ### shodan
 
 **Purpose:** Internet-wide OSINT via the Shodan API.

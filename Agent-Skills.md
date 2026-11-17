@@ -59,7 +59,7 @@ The agent supports two types of agent skills:
 
 | # | Skill | Badge | Classification Key | Type |
 |---|-------|-------|--------------------|------|
-| 1 | **CVE (MSF)** | CVE/MSF (orange) | `cve_exploit` | Built-in |
+| 1 | **CVE (MSF)** | CVE/MSF (orange) | `cve_exploit` | Built-in (default OFF) |
 | 2 | **SQL Injection** | SQLi (cyan) | `sql_injection` | Built-in |
 | 3 | **Cross-Site Scripting** | XSS (green) | `xss` | Built-in |
 | 4 | **Server-Side Request Forgery** | SSRF (orange) | `ssrf` | Built-in |
@@ -70,9 +70,9 @@ The agent supports two types of agent skills:
 | 9 | **HTTP Request Smuggling / Desync** | DESYNC (lime) | `http_request_smuggling` | Built-in (default OFF) |
 | 10 | **XML External Entity (XXE)** | XXE (teal) | `xxe` | Built-in |
 | 11 | **Cryptographic Attacks** | CRYPT (violet) | `crypto_attack` | Built-in |
-| 12 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in |
-| 13 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in |
-| 14 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in |
+| 12 | **Hydra Credential Testing** | BRUTE (purple) | `brute_force_credential_guess` | Built-in (default OFF) |
+| 13 | **Social Engineering Simulation** | PHISH (pink) | `phishing_social_engineering` | Built-in (default OFF) |
+| 14 | **Availability Testing** | DoS (red) | `denial_of_service` | Built-in (default OFF) |
 | 15 | **User Skills** | SKILL (blue) | `user_skill:<id>` | User |
 | 16 | **Unclassified Fallback** | grey | `<term>-unclassified` | Automatic |
 
@@ -97,11 +97,11 @@ User agent skills are uploaded from **Global Settings** (`/settings`) under **Ag
 
 **Steps:**
 
-1. Navigate to **Global Settings** (gear icon in the top bar, far right) and open **Agent Skills**, or open a project's Agent Skills tab
+1. Navigate to **Global Settings** (gear icon in the top bar, far right) and open **Agent Skills**, or open a project's Agent Skills & Tradecraft tab
 2. Click **Upload Skill** to pick one `.md` file, or **Upload Batch** to pick up to **50** at once
 3. The review dialog lists every file with its **Name** and **Description** already filled in when the file declares them (see [Writing a Skill File](#writing-a-skill-file)). When it does not, the field is empty; **Use file name** fills the name with the file name in one click. Every field can be edited
 4. Check the rows: the dialog marks a name you already use, or one used twice in the same upload, and offers a free one such as **Use "My Flow v2"**. Files that cannot be uploaded (not Markdown, empty, larger than 500 KB, past your 1,000-skill limit) are shown with the reason and left out. In a batch you can uncheck or remove a row, **Add files**, or drop more files on the file list (a file dropped anywhere else on the dialog is ignored, so a stray drop never leaves the page)
-5. Click **Upload** — the skills are saved and listed in every project's Agent Skills tab, **off** until you turn them on
+5. Click **Upload** — the skills are saved and listed in every project's Agent Skills & Tradecraft tab, **off** until you turn them on
 
 <!-- Screenshot: agent-skills-upload-review.png — The review dialog for six files: names read from frontmatter and from a heading, a name used twice in the upload and one already taken (each with a free suggestion), a file that needs a name, and a .txt file that cannot be uploaded -->
 ![The upload review dialog: each file's name and description with their source, a name used twice and one already taken with a free suggestion, Generate missing with AI and its model line](images/agent-skills-upload-review.png)
@@ -110,7 +110,7 @@ User agent skills are uploaded from **Global Settings** (`/settings`) under **Ag
 
 **Generate with AI.** **Generate missing with AI** (**Generate with AI** for a single file) writes every empty name and description; it never changes a field that already has a value, nor one you type while it runs, and a row you uncheck while it runs is not sent. It saves nothing: you review the result and press Upload. It runs on your own **Skill names & descriptions** model ([Models by feature](Global-Settings#models-by-feature)); the first time, it asks you to choose one. A file that contains a key or token (an AWS key, a JWT, a private key...) is **never sent to the model**: its row says so, and you type its name and description yourself. The model is also shown the batch's other names, so it does not reuse them; a name that looks like a key or token is left out of that list too.
 
-**Turn them on in this project.** In a project's Agent Skills tab and in the chat's Agent Skills window, the dialog can switch the new skills on for that project (checked by default, it shows how many of the project's 20 slots are free). With a saved project they are switched on **at once**, as part of the upload, up to the 20-skill limit; any left off are named in a warning. A skill turned on reaches a running chat from its next message. In the new-project form they are saved with the project when you create it.
+**Turn them on in this project.** In a project's Agent Skills & Tradecraft tab and in the chat's Agent Skills & Tradecraft window, the dialog can switch the new skills on for that project (checked by default, it shows how many of the project's 20 slots are free). With a saved project they are switched on **at once**, as part of the upload, up to the 20-skill limit; any left off are named in a warning. A skill turned on reaches a running chat from its next message. In the new-project form they are saved with the project when you create it.
 
 **Limits.** You can keep up to **1,000** skills (the list shows "N of 1000" and has a search over names and descriptions). Names are **unique** among your skills, ignoring case and spacing ("My Flow" and "my  flow" are the same name), and at most 100 characters. Skills that already share a name from before this rule are flagged "Same name as another skill — rename one". Each skill's text is at most 500 KB, and one batch is at most 50 files and 8 MB. A description is at most 500 characters and is stored as one line.
 
@@ -205,11 +205,11 @@ Download these ready-to-upload skill files as starting templates:
 - **[SQL Injection Skill](docs/sql-injection-skill.md)** — sqlmap-based workflow covering parameter discovery, automated scanning, database enumeration, and post-exploitation (OS shell, file read)
 - **[Cross-Site Scripting (XSS) Skill](docs/xss-skill.md)** — reflected, stored, and DOM-based XSS testing with WAF bypass techniques and impact demonstration
 
-Upload them with **Upload Skill** or **Upload Batch** in **Global Settings > Agent Skills** or a project's Agent Skills tab, or use them as templates to write your own.
+Upload them with **Upload Skill** or **Upload Batch** in **Global Settings > Agent Skills** or a project's Agent Skills & Tradecraft tab, or use them as templates to write your own.
 
 ### Community Skills
 
-A growing collection of ready-to-use attack skill files contributed by the community. Each one is a battle-tested `.md` workflow you can upload directly via **Global Settings > Agent Skills** (or a project's Agent Skills tab), one at a time or in a batch, and start using immediately. **Import from Community** brings in the whole catalog at once.
+A growing collection of ready-to-use attack skill files contributed by the community. Each one is a battle-tested `.md` workflow you can upload directly via **Global Settings > Agent Skills** (or a project's Agent Skills & Tradecraft tab), one at a time or in a batch, and start using immediately. **Import from Community** brings in the whole catalog at once.
 
 > Looking for community **Chat Skills** (reference docs, tool guides)? See [Chat Skills > Community Chat Skills](Chat-Skills#community-chat-skills).
 
@@ -232,7 +232,7 @@ A growing collection of ready-to-use attack skill files contributed by the commu
 | **[Subdomain Takeover](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/subdomain_takeover.md)** | [@samugit83](https://github.com/samugit83) | Dangling CNAME / orphaned NS / dangling MX / unverified provider claim across S3, GitHub Pages, Heroku, Vercel, Netlify, Azure, CloudFront, Fastly, Shopify and ~80 more | subzy + nuclei takeover corpus + manual fingerprint table, NS-delegation reclaim, OAuth redirect / cookie-Domain / CSP trust-chain proof, CT log evidence, scoped cache-poisoning chain |
 | **[Insecure File Uploads](https://github.com/samugit83/redamon/blob/master/agentic/community-skills/insecure_file_uploads.md)** | [@samugit83](https://github.com/samugit83) | Web shells, SVG/HTML stored XSS, magic-byte and config-drop bypass, ImageMagick/Ghostscript/ExifTool toolchain abuse, zip slip and zip bombs, presigned-URL tampering, resumable-finalize swaps, AV processing-race | Polyglot crafting via execute_code, .htaccess / .user.ini / web.config drops, S3 POST policy bypass, tus and S3 multipart late-stage swap, EICAR + processor-latency race oracle, header-driven inline render, real-browser playwright XSS proof |
 
-**How to use:** Click any skill above, download the `.md` file, then upload it with **Upload Skill** (or several with **Upload Batch**) in **Global Settings** (`/settings`) → **Agent Skills**, or in a project's Agent Skills tab. Skills are stored per user -- each user uploads and manages their own set of skills. Once uploaded, the skill becomes available as a toggle in all project settings, and the agent will follow its workflow step by step during pentest sessions.
+**How to use:** Click any skill above, download the `.md` file, then upload it with **Upload Skill** (or several with **Upload Batch**) in **Global Settings** (`/settings`) → **Agent Skills**, or in a project's Agent Skills & Tradecraft tab. Skills are stored per user -- each user uploads and manages their own set of skills. Once uploaded, the skill becomes available as a toggle in all project settings, and the agent will follow its workflow step by step during pentest sessions.
 
 #### Share Your Skills with the Community
 
@@ -251,7 +251,7 @@ Every contribution helps the community tackle new attack surfaces faster. Whethe
 
 Each project can independently enable or disable any combination of built-in and user skills. This is configured in the project's **Agent Skills** tab (Tab 13 in the project form).
 
-<!-- Screenshot: project-settings-attack-skills.png — The User Agent Skills section of a project's Agent Skills tab: Upload Skill, Upload Batch and Import from Community, the search box, the "Enabled only" filter, the "N of 20 enabled" counter and the skill toggles -->
+<!-- Screenshot: project-settings-attack-skills.png — The User Agent Skills section of a project's Agent Skills & Tradecraft tab: Upload Skill, Upload Batch and Import from Community, the search box, the "Enabled only" filter, the "N of 20 enabled" counter and the skill toggles -->
 ![Project Settings — Agent Skills tab, User Agent Skills section with its upload buttons, search, Enabled only and the N of 20 enabled counter](images/project-settings-attack-skills.png)
 
 **Behavior:**
@@ -335,6 +335,8 @@ Built-in skills ship with RedAmon. Each has a dedicated workflow prompt that is 
 **Classification**: `cve_exploit`
 **Badge**: CVE/MSF (orange)
 **Tools**: `metasploit_console`, `kali_shell`, `execute_code`
+
+Off by default in a new project: turn it on in the project's Agent Skills & Tradecraft tab (projects created before keep their setting).
 
 The agent searches for a matching Metasploit exploit module, configures target parameters and payload (reverse/bind shell), and fires the exploit. Supports both statefull (Meterpreter session) and stateless (one-shot command) post-exploitation.
 
@@ -857,7 +859,7 @@ the review window creates a **new** skill of yours, exactly as if you had upload
 - **Flagged lines** (that send data out, name a host or URL, or drop a guard) must be acknowledged
   before you can save.
 - **The saved skill is yours**: in Global Settings with a badge such as "v3 · from My SQLi flow
-  v2", in every project's Agent Skills tab and in the chat drawer; you can toggle, download and
+  v2", in every project's Agent Skills & Tradecraft tab and in the chat drawer; you can toggle, download and
   delete it like any other. It stays if the plugin is disabled or uninstalled.
 - **Saving needs the plugin at the version that made the proposal.** A proposal from a plugin that
   is now disabled, uninstalled or updated is not saved: run the plugin again, or delete it.

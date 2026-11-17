@@ -45,7 +45,7 @@ The section shows one tile per feature, four to a row (two on a narrow window, o
 | Chip | Meaning |
 |---|---|
 | **Set** | The feature runs on this model |
-| **Not set** | The feature asks for a model the first time you use it. The Tradecraft section picker, which is optional, picks pages by text match instead |
+| **Not set** | The feature asks for a model the first time you use it |
 | **Provider removed** | The saved model is not among your providers' models any more. The feature asks for a new one the next time it runs |
 
 With no provider yet, the section shows *Add an LLM provider above to choose models for these features*. If the model list cannot be loaded, each tile shows its saved model read-only, with **Retry**.
@@ -60,7 +60,7 @@ With no provider yet, the section shows *Add an LLM provider above to choose mod
 | **Recon preset generator** | Turns a plain description into a recon preset | A mid-size model. AWS Bedrock isn't supported here | When you press **Generate** in the Generate with AI dialog |
 | **AI Navigator** | Answers questions about RedAmon and your projects in the [AI Navigator](AI-Navigator) chat | Needs a model that can call tools. A mid-size model is enough | When you send your first message to AI Navigator |
 | **Command whisperer** | Turns a plain-English request into a shell command in session terminals | A small model is enough | When you send a request from a session terminal |
-| **Tradecraft section picker** | Picks which page of a Tradecraft resource the agent reads | The smallest model is enough: it answers with one number. Not set: pages are picked by text match | Never while the agent runs. Saving a Tradecraft resource offers to pick one |
+| **Tradecraft librarian** | Finds and checks library pages for vague needs while the agent works (`tradecraft_ask`) | A small or mid-size fast model is enough, but it must follow instructions well: it judges which section answers the need and quotes it exactly. It runs while the agent waits, so speed matters more than size | When you add a Tradecraft resource or turn one on, while *Librarian use* is **Agent decides** (Configure search); never with **Search only** |
 | **Skill names & descriptions** | Writes the missing name and description of your agent skills, when you upload or edit them | A small or mid-size model is enough: it reads the start of each skill file | When you press **Generate missing with AI** in the upload dialog, or **Generate with AI** in a skill's Edit dialog |
 
 **Plugins.** Each installed [plugin](Plugins) that may call a model gets a tile of its own after the features above, with the plugin's name, a **plugin** badge and the plugin's own line on what it uses the model for (for Skiller: *Reads a chat session and writes the improved skill text*). It works like the others: **Not set** until you choose, saved for your account, used in all your projects, and the first time the plugin needs a model it asks with **Choose a model for &lt;plugin&gt;**. A plugin's calls run on your providers through RedAmon (the plugin never sees a key) and count towards that plugin's own daily limit. A plugin's tile disappears when the plugin is disabled or uninstalled.
@@ -89,7 +89,7 @@ With no model saved, the line reads *not set* and the link reads **Choose**.
 
 - **Triage review** is needed only when a run reviews findings, that is when **Priority Board: findings the AI reviews** is above 0 in the project's CypherFix settings. With a budget of 0 and no model, triage still ranks every finding and writes the fix list in its standard wording, and asks for nothing. With a model set, the model reviews the findings and also words the fix list. After you switch models, the next run reviews the findings again once, because a review is reused only by the model that made it. See [Which model runs it](Priority-Board#which-model-runs-it).
 - **CodeFix** does not start without its model. There is no per-project CypherFix model any more: a value saved on a project earlier is ignored.
-- **Tradecraft section picker** is optional and has no default: with none set, the page is picked by text match. It never falls back to the agent's model. See [Section picker](Tradecraft-Lookup#section-picker).
+- **Tradecraft librarian** has no fallback to the agent's model. While *Librarian use* is **Agent decides**, adding a resource or turning one on asks for it (the dialog suggests one and saves it when you confirm); with **Search only** the agent gets plain search and no model is needed. In a chat, a librarian with no usable model answers the plain search results. It is also shown in Global Settings → Tradecraft (**Librarian model: X (change)**) and in Configure search. See [The librarian](Tradecraft-Lookup#the-librarian-tradecraft_ask).
 - **Skill names & descriptions** never sends a skill file that contains a key or token (an AWS key, a JWT, a private key...) to the model: that file's row says so, and you type its name and description yourself. The batch's other names, which it is shown so it does not reuse them, leave out any that looks like a key or token. What it writes fills only empty fields and is saved only when you press Upload or Save.
 
 #### Whose keys a feature spends
@@ -113,7 +113,7 @@ These keep their own settings:
 - the agent's model (project settings → **Agent Behaviour**), which also answers plain-English graph queries;
 - the recon AI pipeline model;
 - the target guardrail;
-- each Tradecraft resource's own model, used when the resource is verified;
+- each Tradecraft resource's own model, used when the resource is ingested (crawl decisions, tagging, the summary);
 - the models a new project starts with, and the AI Attack Surface judge.
 
 ---
@@ -322,216 +322,163 @@ Skills uploaded here become available via `/skill <name>` in all your chat sessi
 
 ## Tradecraft
 
-Curate a personal catalog of trusted security knowledge URLs (HackTricks, PayloadsAllTheThings, CVE PoC repos, vendor research blogs, ...). Each enabled resource becomes a slug the agent can target through the [`tradecraft_lookup`](Tradecraft-Lookup) tool during the **exploitation** and **post-exploitation** phases.
+Your personal library of trusted hacking-knowledge sites: wikis, docs sites, GitBooks, GitHub repositories, CVE PoC
+archives, PDFs, blogs. RedAmon **ingests** each resource in the background (it maps the pages, gives each a card and
+tags it, and for a **Stored** resource keeps a copy of every page), and during the **exploitation** and
+**post-exploitation** phases the agent searches the library and reads it one section at a time with
+`tradecraft_search`, `tradecraft_lookup` and the librarian, `tradecraft_ask`.
 
-Unlike `web_search` (which queries the open web through Tavily) or the FAISS Knowledge Base (which is pre-ingested at install time), Tradecraft is **always live** and **always curated by you**. The agent only sees what you explicitly trusted.
+Unlike `web_search` (the open web through Tavily) or the Knowledge Base (pre-ingested corpora), the library holds only
+what you added, and you decide what each resource keeps.
 
-> For the full lifecycle, type catalog, cache layer, and agent-session flow, see the dedicated [Tradecraft Lookup](Tradecraft-Lookup) page.
+> How the agent uses the library, the tools and the hints: [Tradecraft Lookup](Tradecraft-Lookup). How it is built:
+> [README.TRADECRAFT.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRADECRAFT.md).
 
-### Resources screen
+### The Tradecraft tab
 
-<!-- Screenshot: tradecraft-resources-list.png — The Tradecraft tab in Global Settings showing the section header, intro paragraph, "Add Resource" button, and a list of resource cards each with type badge, URL, summary, and per-card actions (refresh, edit, delete, enable toggle) -->
-![Tradecraft Resources list](images/tradecraft-resources-list.png)
-
-The screen is laid out as:
+<!-- Screenshot to update: tradecraft-resources-list.png shows the previous version of this tab -->
+![Tradecraft Resources list (screenshot of the previous version)](images/tradecraft-resources-list.png)
 
 | Element | Purpose |
 |---------|---------|
-| **Section header** | Title "Tradecraft Resources" with the **Add Resource** button on the right. |
-| **Intro line** | *"Curated knowledge sites the agent consults during exploitation (HackTricks, PayloadsAllTheThings, CVE PoC repos, ...). On add, the agent fetches the homepage, builds a sitemap, and writes a short summary that becomes the tool's catalog entry. The agent only sees enabled resources."* |
-| **Resource cards** | One card per saved URL, with the icon, name, type badge, URL link, sitemap entry count, last-verified timestamp, expandable summary, and the per-card action buttons. |
+| **Configure search**, **Configure ingestion**, **Add Resource** | The account's search settings, the account's ingestion settings, a new resource |
+| **Librarian model: &lt;name&gt; (change)** | The *Tradecraft librarian* model of [Models by feature](#models-by-feature). While *Librarian use* is **Agent decides** and you have resources, a missing model shows the **No librarian model** banner |
+| **Resource cards** | One card per resource (below) |
+| **Save & refresh all** offer | Shown once after the upgrade converted your 1.x resources: refreshing them gives their pages headings, descriptions and search inside the page. **Not now** hides it for good |
 
-#### Per-card fields
+#### The resource card
 
-| Field | Meaning |
+| Field or action | Meaning |
 |-------|---------|
-| **Name** | Display label (e.g. "HackTricks"). Used to derive the immutable `slug` (`hacktricks`, `hacktricks-2`, ...) that the agent passes as `resource_id`. |
-| **Type badge** | Auto-detected one of `mkdocs-wiki`, `gitbook`, `github-repo`, `cve-poc-db`, `sphinx-docs`, `agentic-crawl`. While verifying, a `verifying…` spinner badge replaces it. |
-| **URL** | The base URL clicked at verify time. Click to open in a new tab. |
-| **Entries** | Number of pages indexed in the sitemap (after deterministic build or agentic-crawl). |
-| **Verified** | Relative timestamp (e.g. `2h ago`) of the last successful verify or refresh. |
-| **Summary** | Click the expandable text to read the 250-350 word LLM-generated description that the agent will read at runtime. |
-| **Error** | Red `error` chip with a tooltip when verify failed (HTTP 404, thin homepage, GitHub rate limit, ...). The card stays usable in degraded form. |
-| **Enabled toggle** | Disabled resources are filtered out **before** the agent's tool docstring is built, so the agent literally cannot call them. Re-enabling re-exposes them on the next project load. |
+| **Name**, **Resource ID** | The ID (`hacktricks`, `patt`) is what the agent names the resource by; it is fixed once the resource is saved |
+| **Type**, **Live** or **Stored**, **Enabled** | The site type (detected, or forced in the form), the storage mode, and whether the agent may use it at all. Turning Enabled on or off resets every project's own switch for it, after naming the projects it changes |
+| **Stage**, **Cancel** | While a job runs, what it is doing (fetching, building the map, storing, tagging, summarising…); **Refresh** becomes **Cancel**. The previous version stays in use until the new one is ready, and a cancel or a failure keeps it |
+| **Report** | The last ingestion: pages visited, kept and skipped (by reason), why the crawl stopped, model calls, time, pages stored and not stored, the focus's counts, errors, and a **readiness** line (how many pages have a real title, headings, a description, a topic) with what would improve it |
+| **Ingested with older settings** | The resource's settings, type, focus or login changed since its last ingestion; its next refresh applies them |
+| **Ingested before 2.0** | A resource converted from the previous version from its saved map: refresh it for headings, descriptions and search inside pages |
+| **Refresh**, **Retry** | Ingest it again with its current settings |
+| **Map** | The [Map view](#the-map-view) |
+| **Edit**, **Delete** | The form; delete asks first, cancels a running job and removes everything the resource holds |
 
-#### Per-card actions
+A resource whose daily model budget ran out during **Save & refresh all** reads *Not refreshed: the daily model budget
+is used up; the previous version is kept*.
 
-| Action | Effect |
-|--------|--------|
-| **Refresh** (circular arrow) | Re-fetches the homepage, re-detects the type, rebuilds the sitemap, and rewrites the summary. Use this after a wiki redesign or repo rename. Crawl-type resources will pay the full LLM-driven loop again. |
-| **Edit** (pencil) | Opens the form to change name, URL, GitHub token override, cache TTL, or enabled flag. Saving a URL change re-triggers verify. |
-| **Delete** (trash) | Drops the database row, the cached pages on disk, and the SQLite index entries for that resource. Confirmation prompt required. |
+### Add or edit a resource
 
-> **Verify is asynchronous.** Adding a resource creates the row immediately so the card appears with a `verifying…` chip; the actual fetch + sitemap build + summary runs in the background. The settings page polls every 5 seconds while any resource is unverified, so the badge auto-updates when verify completes.
+<!-- Screenshot to update: tradecraft-add-resource-modal.png shows the previous version of the form -->
+![Add Tradecraft Resource form (screenshot of the previous version)](images/tradecraft-add-resource-modal.png)
 
-### Add Tradecraft Resource modal
+The top of the form is always visible:
 
-<!-- Screenshot: tradecraft-add-resource-modal.png — The "Add Tradecraft Resource" modal showing the Quick Add scrollable list of 51 curated presets at the top (each row: name button, type chip, one-line description), followed by the Name, URL, GitHub Token Override, Cache TTL, and Enabled fields -->
-![Add Tradecraft Resource modal](images/tradecraft-add-resource-modal.png)
+| Field | Notes |
+|-------|-------|
+| **Quick add** | The curated presets, a *Featured* group first. Picking one fills the form (some also fill their own settings) and runs **Check URL** |
+| **Name**, **Resource ID** | The ID is made from the name and can be changed only while adding |
+| **URL** + **Check URL** | `http(s)` only, no `user:pass@` in it, no private address. **Check URL** says what the URL is before you save: the detected type, its index (sitemap, repository tree with branches and tags, search index, PDF pages), whether it needs a browser, what robots.txt allows, the recommended storage mode and an estimated size. No model is called and nothing is saved |
+| **Model** | This resource's model for crawl decisions, tagging and the summary; required (*Default model for new resources* in Configure ingestion fills it). An Agent in the Loop model cannot be used here |
+| **Storage** | **Live** reads each page from its site whenever the agent reads it; **Stored** keeps a copy of each page in your RedAmon database (*Respect the site's terms of use*). The form shows the type's recommendation. PDFs are always Stored, CVE archives never |
+| **Enabled** | Off: the agent never uses it |
 
-The modal has two halves: the **Quick Add catalog** at the top and the **resource form** below.
+Then one collapsed section per part of the ingestion, each with a status line:
 
-#### Quick Add (51 curated resources)
+| Section | What it holds |
+|---------|---------------|
+| **Site type** | Auto, or a forced type: wiki (MkDocs/mdBook), docs site (Sphinx/Docusaurus), GitBook, GitHub repository, CVE archive, PDF, website |
+| **Focus** | What this resource keeps ([below](#the-ingestion-focus)) |
+| The type's own section | **GitHub repository**: branch or tag, folders to include or exclude, file types, one entry per folder with a README. **CVE archive**: the file path patterns (`{year}/{cve}.md` …), branch, the README fallback. **Docs site**: the search index URL. Wiki and GitBook: custom sitemap URLs, a menu selector, real page titles. **PDF**: the page range, pages to skip, pages or chapters from the bookmarks. **Website crawl**: the strategy, limits and follow rules, start pages, a sitemap URL, pagination |
+| **Fetching**, **Content** | Timeouts, the User-Agent and Accept-Language, the browser (when, how long, always), a selector to wait for; the article selector and the elements to remove |
+| **Summary** | The summary the agent reads to decide when to use the resource: generated, or written by you (and optionally locked, so no ingestion replaces it); **Regenerate** asks for a new one now |
+| **Refreshing** | Whether a refresh that fails or comes back empty keeps the previous version (the default) or replaces it |
+| **Access** | A GitHub token for this resource, and a [site login](#site-logins) |
 
-A scrollable list of hand-picked, well-maintained, openly-licensed reference sites, spread across all six resource types so users can populate the catalog with one click. Selecting a row fills `Name` and `URL` from the preset; you can still tweak them before saving. The chip on the right is just a hint — the backend always re-detects the type at verify time.
+Every inherited field shows **Inherit** with your account's value; type a value to override it for this resource.
+**Save** keeps the edit; **Save & re-ingest** also refreshes. What an edit does:
 
-The presets are grouped by type below. Use this list to understand which resource type each well-known site falls into:
+- name, model, priority, summary, Enabled: saved at once, no ingestion;
+- site type, overrides, focus, Live → Stored: the card reads *Ingested with older settings* until the next refresh;
+- a new URL: ingested again at once; Stored → Live: the stored copies are deleted at once;
+- while a job runs, a change of the URL, the storage mode or the login waits for it (*A job is running*).
 
-##### `mkdocs-wiki`
+An account holds at most 200 resources.
 
-| Name | URL | Coverage |
-|------|-----|----------|
-| HackTricks | `book.hacktricks.wiki` | Comprehensive offensive security wiki — web, AD, cloud, privesc, mobile |
-| The Hacker Recipes | `www.thehacker.recipes` | Pentest methodology by ShutdownRepo — AD, web, infra, exploit-dev |
-| CTF Field Guide | `trailofbits.github.io/ctf/` | Trail of Bits CTF guide — vulns, RE, forensics, web, exploits |
-| CTF101 | `ctf101.org` | Beginner CTF reference — crypto, forensics, RE, web, binex |
+### Configure ingestion
 
-##### `gitbook`
+Your account's ingestion settings, inherited by every resource that does not override them. A live estimate at the
+top shows the worst-case time and model calls of one website crawl under the values being edited, and which limit
+stops it first. Every value has a range, and a ceiling that no resource can pass.
 
-| Name | URL | Coverage |
-|------|-----|----------|
-| Practical CTF (Jorian Woltjer) | `book.jorianwoltjer.com` | CTF + hacking technique notes (web, AD, crypto, binex, mobile) |
-| ired.team | `www.ired.team` | Red team / offensive security notes — AD, evasion, persistence |
+| Section | Holds |
+|---------|-------|
+| **Fetching** | Request timeout, User-Agent, Accept-Language, the browser fallback and its limits |
+| **Site detection** | The thin-homepage limit, the CVE archive threshold, which detectors run |
+| **Known site types** | Pages kept per type, **Use real page titles** and **Max title fetches**, the language of translated sites, the GitHub file types, PDF max pages |
+| **Website crawl** | **Crawl strategy** (*LLM-guided*: a model picks the links; *Auto*: the site's sitemap when it has one, else LLM-guided; *Rule-based*: every link the rules allow, no model), max pages, model calls, time, depth, links offered per page, body links first, when the model says stop, the minimum text and title to keep a page, exclude and include patterns, staying in the starting folder, the host scope, links with a query string, **Respect robots.txt**, the delay between requests and parallel requests |
+| **Content storage** | The default storage mode, pages and size per resource, size per page, **Max total for all my resources** (your quota, 1 GB by default), **Incremental refresh** (a refresh downloads only the pages that changed) |
+| **Summary** | Its length, how much of the homepage and how many titles the model reads, extra instructions, the default model for new resources |
+| **Refreshing** | Keep or replace the previous version when a refresh fails or comes back empty |
+| **Ingestion focus** | The default focus mode and strictness, text every focused resource skips, **Max content checks per resource**, **Tag every page** (rules, or rules then the model), and **My focus recipes** |
 
-##### `github-repo`
+**Save**, **Reset** (a section or everything) and **Save & refresh all**, which saves and refreshes the resources you
+tick, one at a time in the background. The batch stops if the daily model budget is used up, so your chats keep their
+calls.
 
-| Name | URL | Coverage |
-|------|-----|----------|
-| PayloadsAllTheThings | `swisskyrepo/PayloadsAllTheThings` | Payload library + bypass cheatsheets per vuln class |
-| InternalAllTheThings | `swisskyrepo/InternalAllTheThings` | AD + post-exploitation cheatsheets |
-| HardwareAllTheThings | `swisskyrepo/HardwareAllTheThings` | Hardware/IoT pentest references — UART, JTAG, BLE, Zigbee |
-| h4cker (Omar Santos) | `The-Art-of-Hacking/h4cker` | >10k curated hacking references, per-topic folders |
-| PEASS-ng | `peass-ng/PEASS-ng` | WinPEAS / LinPEAS / MacPEAS privilege-escalation suite |
-| SecLists | `danielmiessler/SecLists` | Wordlists for usernames, passwords, URLs, fuzzing |
-| awesome-pentest | `enaqx/awesome-pentest` | Curated meta-list of pentest tools, books, conferences |
-| awesome-bug-bounty | `djadmin/awesome-bug-bounty` | Bug-bounty programs, writeups, tools |
-| awesome-cloud-security | `4ARMED/awesome-cloud-security` | AWS / GCP / Azure cloud security tooling and writeups |
-| awesome-web-hacking | `infoslack/awesome-web-hacking` | Web pentest tools, books, papers, vulnerable apps |
-| awesome-android-security | `saeidshirazi/awesome-android-security` | Android security learning path |
-| xairy/linux-kernel-exploitation | `xairy/linux-kernel-exploitation` | Curated Linux kernel exploitation resources |
-| Privilege-Escalation | `Ignitetechnologies/Privilege-Escalation` | Linux + Windows privesc cheatsheets |
-| API-Security-Checklist | `shieldfy/API-Security-Checklist` | Best-practices checklist for testing REST APIs |
-| ctf-tools | `zardus/ctf-tools` | CTF tool installer collection |
-| OWASP CheatSheets | `OWASP/CheatSheetSeries` | Concise OWASP cheatsheets per topic |
-| OWASP WSTG | `OWASP/wstg` | OWASP Web Security Testing Guide source markdown |
-| OWASP MASTG | `OWASP/owasp-mastg` | OWASP Mobile Application Security Testing Guide |
-| cheat.sh | `chubin/cheat.sh` | Unified CLI cheatsheets, security tools |
-| awesome-iot-hacks | `nebgnahz/awesome-iot-hacks` | IoT security resources |
-| awesome-malware-analysis | `rshipp/awesome-malware-analysis` | RE, sandboxing, YARA, packers |
-| awesome-ctf | `apsdehal/awesome-ctf` | CTF tools and resources catalog |
-| awesome-osint | `jivoi/awesome-osint` | OSINT investigation tools and frameworks |
-| awesome-shodan-queries | `jakejarvis/awesome-shodan-queries` | Curated Shodan dorks |
-| awesome-windows-domain-hardening | `PaulSec/awesome-windows-domain-hardening` | AD hardening + offensive playbooks |
-| awesome-redteam | `yeyintminthuhtut/Awesome-Red-Teaming` | Red team operator resources |
-| awesome-fuzzing | `cpuu/awesome-fuzzing` | Fuzzing harnesses, frameworks, papers |
+### Configure search
 
-##### `cve-poc-db`
+How the agent searches your library: **Librarian** (*Librarian use*: **Agent decides** gives the agent
+`tradecraft_ask`, **Search only** gives plain search and needs no model; model calls, pages and time per question,
+questions per run; the librarian model), **Search** (results per search, ranking by the attack session, match
+strictness, **My synonyms**, such as `PATT = PayloadsAllTheThings`), **Reading pages** (characters per read), **What
+the agent sees in its prompt** (the resource list: Auto, Full or One line; the coverage map) and **Hints during the
+attack** (on or off, hints per run), plus each resource's **priority** (high, normal, low), with a live estimate.
 
-| Name | URL | Coverage |
-|------|-----|----------|
-| trickest/cve | `trickest/cve` | Auto-aggregated CVE → public PoC index. **Requires `cve_id="CVE-YYYY-NNNNN"`** |
-| 0xMarcio/cve | `0xMarcio/cve` | Alternative CVE → PoC index with extended metadata |
-| nomi-sec/PoC-in-GitHub | `nomi-sec/PoC-in-GitHub` | Daily-updated CVE PoC index scraped from GitHub repos |
+### The ingestion focus
 
-##### `sphinx-docs`
+In the form's **Focus** section (and its defaults in Configure ingestion):
 
-| Name | URL | Coverage |
-|------|-----|----------|
-| Scapy docs | `scapy.readthedocs.io` | Python packet crafting library — protocols, fuzzing, scapy.layers |
-| Volatility 3 | `volatility3.readthedocs.io` | Memory forensics framework — plugins, OS profiles, Vol3 API |
-| Mitmproxy docs | `docs.mitmproxy.org` | TLS-MITM proxy — addons, scripting, intercept replay |
-| Sliver C2 | `sliver.sh/docs` | Open-source C2 framework documentation (BishopFox) |
+| Mode | Keeps |
+|------|-------|
+| **Everything** (default) | Every page the crawl rules allow |
+| **Focused** | Only the pages that serve the chosen **topics** (the attack skills plus Active Directory, cloud, privilege escalation, mobile, wireless, containers and Kubernetes, network services) and **content kinds** (payloads, bypasses, methodology, tool commands, PoC, write-ups, theory, detection), minus what **Skip** names. **Strictness** (loose, balanced, strict) decides borderline pages; a page-by-page **content check** can confirm the doubtful ones (one model call each) |
+| **Tag only** | Every page, each one tagged |
 
-##### `agentic-crawl`
+**Preview** shows how the focus would sort up to 100 pages of the resource (or of the pages Check URL found), with
+each decision and its reason, without saving anything. A recipe fills the chips (yours are in *My focus recipes*).
+Pages the focus dropped are listed with their reason in the Map view's *Dropped* filter, where **Restore** keeps them.
 
-| Name | URL | Coverage |
-|------|-----|----------|
-| 0xpatrik (Patrik Hudak) | `0xpatrik.com` | Subdomain takeovers, OSINT, recon automation |
-| Synacktiv publications | `www.synacktiv.com/en/publications.html` | French pentest firm writeups — AD, cloud, mobile, exploit-dev |
-| Doyensec research | `blog.doyensec.com` | Boutique appsec research — Electron, Java, GraphQL, Solidity |
-| SpecterOps | `posts.specterops.io` | Red team / AD deep dives (BloodHound team) |
-| Project Zero | `googleprojectzero.blogspot.com` | Google P0 vuln research — kernel, browser, mobile 0-days |
-| Spaceraccoon (Eugene Lim) | `spaceraccoon.dev` | Web/cloud/IoT writeups, supply-chain, bug-bounty postmortems |
-| Adsecurity (Sean Metcalf) | `adsecurity.org` | AD attack/defense — Kerberos, ADCS, replication abuse |
-| Trail of Bits blog | `blog.trailofbits.com` | Cryptography, smart contracts, fuzzing, OS-level research |
-| Tarlogic blog | `www.tarlogic.com/blog` | Spanish pentest firm — Kerberos, AD, RT TTPs, threat intel |
-| Assetnote research | `blog.assetnote.io` | Attack-surface management research and 0-days |
+### Site logins
 
-#### Form fields
+For a private site, the form's **Access** section holds a **cookie**, up to 20 **custom headers** and **basic
+authentication**. They are never shown back: a saved value reads *set*, and leaving it as it is keeps it. A login is:
 
-| Field | Required | Default | Notes |
-|-------|----------|---------|-------|
-| **Name** | yes | — | Free-text label. The server derives `slug` from this with kebab-case + collision suffix. The slug is stable across renames so in-flight conversations and cache rows do not break. |
-| **URL** | yes | — | The homepage / base URL. Must be `http://` or `https://`. SSRF guard: private, loopback, link-local, multicast, reserved, `.local`, `.internal`, and `localhost` are rejected at verify time. NXDOMAIN returns a separate explicit error. |
-| **GitHub Token Override** | no | (user-level GitHub token) | Per-resource GitHub PAT. Use it when one repo needs different permissions (e.g. an org-private cheatsheet) without changing the user-level token. Hidden by default; click the eye icon to toggle visibility. The dummy hidden username/password pair on the form blocks Chrome / 1Password from polluting this field with a saved login. |
-| **Cache TTL seconds** | no | `0` (use type default) | Per-URL cache lifetime. Set `0` to inherit the per-type default (7d for wikis/repos, 14d for sphinx-docs, 30d for cve-poc-db, 1d for agentic-crawl). Use a short value for fast-moving blog feeds, a long value for static cheatsheets. |
-| **Enabled** | toggle | `true` | When unchecked, the resource is hidden from the agent's tool catalog on the next project load. Verify and refresh still work, so you can keep degraded resources around without exposing them. |
+- sent only to the resource's own host, never to a site a redirect leads to, and never through the browser (*Always
+  use the browser* is not offered);
+- used only in **your own** chats: a collaborator's chat on your shared project, or an administrator acting as you,
+  does not get the resource at all, and others see it as *Owner only*;
+- unavailable while an administrator acts as you: they can neither use it nor change it (the fields show *Not
+  available while acting as &lt;name&gt;*);
+- audited when you add, change or remove it (without the value).
 
-> **Why no "type" field?** Resource type is **always auto-detected at verify time** from the homepage HTML. A manual override would let users misclassify a site (e.g. mark a generic blog as `mkdocs-wiki`), which then breaks the sitemap builder. The chip on each Quick Add row is a hint, not a setting.
+**Check URL** and **Preview** use the login you are typing, before you save it.
 
-> **The section picker model.** When you save a resource and have no **Tradecraft section picker** model yet, the form offers to pick one: *Optional. This model picks which page of a long resource the agent reads; without one, pages are picked by text match. Cancel saves the resource either way.* It asks at most once per page load. The pick is saved to your account, in [Models by feature](#models-by-feature), not to the resource.
+### The Map view
 
-### Resource type differences
+**Map** (on the card or in the form) lists the resource's pages:
 
-The six resource types are not interchangeable — each one drives a different sitemap-extraction strategy, a different cache TTL, and a different at-query-time fetch path. Pick the right type or, equivalently, pick a URL whose homepage will trigger the right detector.
+- search by title or URL, filter by tag, read each page's one-line description and source;
+- **View** a stored page as plain text, **Open** it on the site, **Read now** (downloads it the way the agent reads it,
+  keeping nothing);
+- **Pin** a URL (it joins the map at the next refresh), **Block** a page, the ticked ones or every page matching the
+  search (the count is confirmed first), **Unblock**, **Rename**;
+- the **Blocked** and **Dropped** filters; **Restore** keeps a dropped page and pins it.
 
-| Type | Detection signal | Sitemap source | Build time | Default TTL |
-|------|------------------|----------------|------------|-------------|
-| `mkdocs-wiki` | `<meta name="generator" content="mkdocs/material">` or `<!-- Book generated using mdBook -->` or `class="mdbook"` | `/sitemap.xml` (urlset or sitemapindex) → fall back to `mkdocs.yml` → fall back to rendered nav harvest | ~5s | 7 days |
-| `gitbook` | host contains `gitbook.io`, `application-name=gitbook`, `name="generator" content="gitbook"`, `static-2v.gitbook.com`, or `data-rsc-router` | `/sitemap.xml` → fall back to a single Tier-2 Playwright nav harvest | ~10s | 7 days |
-| `github-repo` | host is `github.com` or `raw.githubusercontent.com` (and not a CVE repo) | GitHub Trees API (`GET /repos/{owner}/{repo}/git/trees/{branch}?recursive=1`), filtered to `.md`, `.txt`, `.rst` files | ~3s | 7 days |
-| `cve-poc-db` | GitHub repo whose name contains `cve` OR a homepage with >20 CVE-IDs | Just `{owner, repo, branch}` — per-CVE lookups are deterministic by ID, so no tree enumeration | ~1s | 30 days |
-| `sphinx-docs` | host ends in `.readthedocs.io`, or `_static/searchindex.js`, or `name="generator" content="docusaurus"`, or `docusaurus.config` | `searchindex.json` (Sphinx) / `search-index.json` (Docusaurus) parsed for `docnames` + `titles` | ~3s | 14 days |
-| `agentic-crawl` | none of the above matched | Bounded LLM-driven Playwright loop (max 30 pages, 20 LLM calls, 180s wall-clock, depth 3) | 90-180s | 1 day |
+Blocks, pins and renames hold across every refresh, and the agent never reads a blocked page. A project's
+Tradecraft accordion opens the same view read-only (**Pages**).
 
-#### What each type means in practice
+### In a project
 
-- **`mkdocs-wiki`** — for **MkDocs / Material / mdBook** wikis. They publish a complete `sitemap.xml`, so the build is fast and the sitemap is exhaustive. HackTricks, mdBook-rendered books, and Material-themed docs land here. Multi-language wikis are auto-filtered to English when more than 40% of paths cluster under language codes.
-- **`gitbook`** — for **GitBook**-rendered books, including custom domains. They also publish `sitemap.xml`, but some custom GitBook deployments do not, so a Tier-2 Playwright nav harvest is the documented fallback. ired.team and Practical CTF are typical examples.
-- **`github-repo`** — for **markdown-based knowledge bases hosted on GitHub** (PayloadsAllTheThings, awesome-* lists, OWASP guides). The sitemap is the recursive Git tree, filtered to text formats (`.md`, `.txt`, `.rst`). Big repos may be marked `truncated` by GitHub — the resource is then saved with an explicit `_error` field. Anonymous GitHub API is rate-limited to 60 req/h, so adding a GitHub token in [API Keys](#api-keys) is recommended; the per-resource token override is the per-repo escape hatch.
-- **`cve-poc-db`** — for **CVE-indexed PoC repos** (`trickest/cve`, `0xMarcio/cve`, `nomi-sec/PoC-in-GitHub`). The repo has hundreds of thousands of files, so enumerating the tree is wasteful. Instead, the lookup path is built deterministically from the CVE-ID: `contents/{year}/CVE-YYYY-NNNNN.md`. **The agent must pass `cve_id="CVE-YYYY-NNNNN"`**; the tool docstring tells the agent so explicitly. Falls back to listing `/contents/{year}` and substring-matching on miss.
-- **`sphinx-docs`** — for **Sphinx**, **Read the Docs**, and **Docusaurus** sites. They ship a structured `searchindex.json` with `docnames[]` and `titles[]`, which is the perfect shape for a sitemap. Tool documentation (Scapy, Volatility 3, Mitmproxy, Sliver C2) is the canonical use case. Cache TTL is longer (14 days) because tool docs change rarely.
-- **`agentic-crawl`** — the **fallback for anything that did not match** the five deterministic detectors: personal blogs, custom CMS, vendor research portals without a published sitemap. A bounded LLM loop drives Playwright over the site, asking Claude on each page which links to follow next. This is the only type that pays a real LLM cost at verify time (typically $0.30 to $0.60 with Sonnet) and the only type that blocks for ~90-180 seconds on add. Once verified, the sitemap is just JSON in the database and query-time stays sub-second.
-
-> **A site can change type on Refresh.** Detection runs every time. If a wiki migrates from MkDocs to Docusaurus, hitting **Refresh** on the card swaps the badge from `mkdocs-wiki` to `sphinx-docs` and rebuilds the sitemap with the right strategy.
-
-### What the agent sees
-
-When you start (or reload) a project, the agent reads your enabled resources and **dynamically composes** the description for the [`tradecraft_lookup`](Tradecraft-Lookup) tool. Each enabled resource appears in the docstring as one block:
-
-```
-hacktricks   (mkdocs-wiki) https://book.hacktricks.wiki
-  Comprehensive offensive security wiki. Covers web (XSS, SSRF,
-  SSTI, deserialization), Active Directory (Kerberoasting, DCSync,
-  golden ticket, ADCS), Linux/Windows privesc, cloud, container
-  escapes... [your saved 250-350 word summary]
-```
-
-The whole "which resource fits this query" decision is made **by the model reading these summaries**. There is no vector router and no learned retrieval. The summary you saved at add-time **is** the routing intelligence — write good summaries (or trust the LLM-generated default) and the agent will pick the right resource on its own.
-
-When **zero resources are enabled**, the entry is removed from the tool registry entirely, so the agent does not see a tool that promises a capability it cannot deliver.
-
-### Tunables
-
-The agentic-crawl loop and the cache layer have four knobs (`TRADECRAFT_*`). They are agent defaults in `DEFAULT_AGENT_SETTINGS` (`agentic/project_settings.py`), not fields of the project form:
-
-| Setting | Default | What it caps |
-|---------|---------|--------------|
-| `TRADECRAFT_CRAWL_MAX_PAGES` | 30 | Pages visited by the agentic-crawl loop |
-| `TRADECRAFT_CRAWL_MAX_LLM_CALLS` | 20 | "Which links to follow?" Claude calls per crawl |
-| `TRADECRAFT_CRAWL_TIME_BUDGET_SEC` | 180 | Wall-clock budget per crawl |
-| `TRADECRAFT_CRAWL_MAX_DEPTH` | 3 | Max link depth from the homepage |
-
-Plus four runtime knobs:
-
-| Setting | Default | Effect |
-|---------|---------|--------|
-| `TRADECRAFT_TOOL_ENABLED` | `true` | Master kill-switch for the tool |
-| `TRADECRAFT_FETCH_TIMEOUT` | 30 | HTTP timeout (seconds) for Tier 1 / Tier 2 fetches |
-| `TRADECRAFT_TIER2_THRESHOLD_BYTES` | 800 | Tier-1 response size below which the tool escalates to Playwright |
-| `TRADECRAFT_DEFAULT_TTL_SEC` | 86400 | Fallback cache TTL when both type-default and per-resource override are zero |
-
-The model for the at-query-time "which page best answers this?" decision is not a setting here: it is the **Tradecraft section picker** in [Models by feature](#models-by-feature), chosen once for your account. `TRADECRAFT_SECTION_PICKER_MODEL` no longer exists.
+A resource is used in a project when it is Enabled here and not turned off in the project. The project's **Agent
+Skills & Tradecraft** tab (and the chat drawer's window of the same name) lists your resources with a switch each; see
+[Creating a Project](Creating-a-Project#tab-15-agent-skills--tradecraft).
 
 ---
 
