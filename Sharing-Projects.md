@@ -234,7 +234,7 @@ A share with an end date stops working at that moment: every request checks it. 
 
 ## The project activity
 
-Under sharing, the project's settings page has an **Activity** link (`/projects/<id>/activity`) for the owner and for administrators with oversight. It lists who did what on the project, newest first, 50 at a time: sharing changes, oversight reads and break-glass, actions an administrator took while acting as someone, settings, scans, findings, agent work and MCP clients. Each line names the person with their email and account type, the person a share was given to, and when an administrator acted as someone, both of them. **Show** picks one group. It never shows the details of a change, a lookup's email or an account id. Collaborators have no Activity link.
+Under sharing, the project's settings page has an **Activity** button in its header, next to **Export**, for the owner and for administrators with oversight; it opens `/projects/<id>/activity`, asking first if the settings have unsaved changes. It lists who did what on the project, newest first, 50 at a time: sharing changes, oversight reads and break-glass, actions an administrator took while acting as someone, settings, scans, findings, agent work and MCP clients. Each line names the person with their email and account type, the person a share was given to, and when an administrator acted as someone, both of them. **Show** picks one group. It never shows the details of a change, a lookup's email or an account id. Collaborators have no Activity button.
 
 ![The project activity](images/sharing-activity.png)
 
