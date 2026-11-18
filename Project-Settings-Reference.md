@@ -2540,10 +2540,13 @@ A matrix controlling which tools the agent can use in each operational phase. Ea
 | metasploit_console | -- | ✓ | ✓ |
 | msf_restart | -- | ✓ | ✓ |
 | proxy_brain | ✓ | ✓ | ✓ |
+| tradecraft_lookup | -- | ✓ | ✓ |
 
 > `proxy_brain` is the agent's single code-native tool for captured HTTP traffic (it replaces the ten former `proxy_*` tools) and requires **TrafficMind** to be enabled. It is available in all phases for reads/decode, but its **active sends** (`redamon.replay` / `fuzz` / `batch`) are refused outside the exploitation and post-exploitation phases and restricted in stealth mode. It is flagged **dangerous** (can emit live traffic). See the **[proxy_brain](Proxy-Brain)** and **[TrafficMind](TrafficMind)** wiki pages.
 
 > `execute_osv_scanner` is passive and fully offline (a local OSV lookup, zero target traffic), so it is available in every phase. `execute_guarddog` is a **DANGEROUS** tool (it downloads the attacker-authored package tarball into the hardened analyzer container) and is restricted to the informational and exploitation phases. Both need the offline OSV database populated once with `./redamon.sh supply-chain-sync npm`. See **[Supply-Chain Scanning](Supply-Chain-Scanning)**.
+
+> `tradecraft_lookup`'s row also decides the phases of `tradecraft_search` and `tradecraft_ask`: the three [Tradecraft](Tradecraft-Lookup) tools share it. They are offered only while the project uses at least one of your Tradecraft resources (the project's **Agent Skills & Tradecraft** tab), and `tradecraft_ask` only while Configure search → *Librarian use* is **Agent decides**.
 
 > This matrix is configurable per project in the dedicated **Tool Matrix** tab of the project settings form (under the **AI Agent** tab group).
 

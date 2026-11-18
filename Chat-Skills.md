@@ -396,7 +396,7 @@ RedAmon has three types of skills. This table compares all three across every di
 | **Count** | 6 fixed (CVE, SQLi, XSS, Brute Force, Phishing, DoS) | Up to 20 per user | Up to 50 per user + 1 default |
 | **Storage** | Python code + prompt templates | Postgres (`UserAttackSkill` table) | Postgres (`UserChatSkill` table) + `.md` files on disk |
 | **Creation** | Developer adds code | User uploads `.md` (one or a batch) via Global Settings > Agent Skills or a project's Agent Skills | User uploads `.md` via Global Settings > Chat Skills, or imports defaults |
-| **Activation** | Always active (toggled per project) | Toggled per project in Agent Skills tab | On demand via `/skill <name>` or skill picker in chat |
+| **Activation** | Always active (toggled per project) | Toggled per project in the Agent Skills & Tradecraft tab | On demand via `/skill <name>` or skill picker in chat |
 | **Classification** | Yes -- classifier picks skill as `attack_path_type` | Yes -- classifier picks as `user_skill:<id>` | No -- classifier is unaware |
 | **Phase-aware** | Yes -- different prompts per phase (informational / exploitation / post-exploitation) | Yes -- same pipeline via `_resolve_user_skill()` | No -- full content injected as-is regardless of phase |
 | **Tool routing** | Yes -- each skill enables/disables specific tools | Partial -- uses generic exploitation tools | No -- no tool impact |

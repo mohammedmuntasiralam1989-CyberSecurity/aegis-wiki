@@ -556,16 +556,20 @@ Configure the AI agent that performs autonomous pentesting:
 
 A dedicated matrix controlling which tools the agent can use in each operational phase (Informational, Exploitation, Post-Exploitation). Each of the 13 tools can be independently toggled per phase. Tools that require an API key (web_search, shodan, google_dork) show a warning with a quick-add modal when enabled without a key configured.
 
+The `tradecraft_lookup` row also decides the phases of `tradecraft_search` and `tradecraft_ask`: the three [Tradecraft](Tradecraft-Lookup) tools share it, as the row's note says.
+
 > See [Project Settings Reference > Tool Phase Restrictions](Project-Settings-Reference#tool-phase-restrictions) for the default matrix.
 
 ---
 
-### Tab 15: Agent Skills
+### Tab 15: Agent Skills & Tradecraft
 
-Configure agent skill settings:
+The tab is named **Agent Skills** until the project is saved. Configure agent skill settings:
 
 - **Hydra Credential Testing** — threads, timeouts, extra checks, verbose output
 - **Social Engineering Simulation** — SMTP configuration for phishing email delivery. A free-text textarea where you can specify SMTP host, port, username, password, sender address, and TLS settings. The agent reads this when the phishing attack path is active. Leave empty to have the agent ask at runtime.
+
+- **Tradecraft Resources** — your [Tradecraft](Tradecraft-Lookup) library in this project: each resource with a switch (**Turn all on**, **Turn all off**), its type, Live or Stored, focus and whether it has a login, the number of pages and resources the next message will use, and the librarian model (or a warning when none is chosen). For the owner, each resource also opens its details, its full report and **Pages** (the Map view, read-only); its settings are edited in Global Settings → Tradecraft (**Edit in Global Settings**). A change saves with the project and applies from the next message. A resource with a site login is used only in the owner's own chats; a collaborator sees the owner's resources by name and on/off only. The chat drawer's **Agent Skills & Tradecraft** window holds the same switches, and the phase bar's counter shows how many resources the next message will use.
 
 > See [Project Settings Reference > Hydra Credential Testing](Project-Settings-Reference#hydra-credential-testing) for all parameters.
 

@@ -254,7 +254,7 @@ If the model selector shows no models or specific providers are missing:
 
 ### A feature asks for a model, or says its model could not be used
 
-Triage review, CodeFix, Multi mute, report narratives, RoE parsing, the recon preset generator, the command whisperer, the Tradecraft section picker and the skill names & descriptions writer each run on their own model, set once per account in [Global Settings → LLM Providers → Models by feature](Global-Settings#models-by-feature). A feature with none asks the first time you use it.
+Triage review, CodeFix, Multi mute, report narratives, RoE parsing, the recon preset generator, the command whisperer, the Tradecraft librarian and the skill names & descriptions writer each run on their own model, set once per account in [Global Settings → LLM Providers → Models by feature](Global-Settings#models-by-feature). A feature with none asks the first time you use it; the Tradecraft librarian asks when you add a Tradecraft resource or turn one on while Configure search → *Librarian use* is **Agent decides** (with **Search only** it needs no model).
 
 - *Your model X could not be used*: the provider refused that model or key, or the provider was deleted. Choose another model in the picker that opens, or fix the provider. The provider's own error is in `docker compose logs agent`, with keys redacted.
 - *The agent is older than the webapp: rebuild it*: the agent and webapp images come from different versions. Rebuild both (`./redamon.sh update`).

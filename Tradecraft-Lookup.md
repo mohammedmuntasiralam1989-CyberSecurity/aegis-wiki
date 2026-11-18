@@ -4,405 +4,236 @@
 
 # Tradecraft Lookup
 
-The **Tradecraft Lookup** tool gives the agent a personal, user-curated catalog of trusted offensive-security knowledge URLs — HackTricks, PayloadsAllTheThings, CVE PoC repos, vendor research blogs — and lets it pull the exact page it needs **mid attack chain**.
+**Tradecraft** gives the agent your own library of trusted offensive-security knowledge: HackTricks,
+PayloadsAllTheThings, CVE PoC archives, tool documentation, vendor research blogs, PDFs. You add the sites; RedAmon
+ingests each one in the background; during an engagement the agent searches the library and reads exactly the section
+it needs, **mid attack chain**.
 
-Two things make it different from the agent's other reference tools:
+Three things make it different from the agent's other reference tools:
 
-- **You curate the sources.** The agent only consults sites you explicitly trusted. There is no open-web crawl at runtime.
-- **The catalog itself is the routing intelligence.** When you add a resource, the system writes a 250-350 word summary of what it covers. That summary is what the model reads to decide whether the resource is the right place to look. No vector database, no learned router.
+- **You curate the sources.** The agent reads only the sites in your library, and only those turned on for the
+  project. There is no open-web crawl at run time.
+- **The library describes itself.** Each resource has a summary written from its own pages, and the agent's prompt
+  carries your resource list and a map of what the library covers, so the agent knows when the library can help and
+  when to use `web_search` instead.
+- **Reading is cheap.** Searching and reading call no model; only the librarian does, when the agent asks and you
+  allowed it.
 
-> The catalog is configured per-user in **Global Settings → [Tradecraft](Global-Settings#tradecraft)**. This page covers what the tool does at runtime, how the cache works, and how it differs from `web_search` and the FAISS Knowledge Base. For full implementation details and sequence diagrams, see [README.TRADECRAFT.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRADECRAFT.md).
+> The library is managed per user in **Global Settings → [Tradecraft](Global-Settings#tradecraft)**: adding resources,
+> their settings, the Map view, site logins. This page covers what the agent does with it. For the implementation, see
+> [README.TRADECRAFT.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRADECRAFT.md).
 
 ---
 
 ## When the agent uses it
 
-The tool is wired into the **exploitation** and **post-exploitation** phases only. The agent is told to prefer it after `query_graph` and `web_search` when it needs **a specific exploitation page or PoC**, not general background.
+The tradecraft tools are offered in the phases the project's [Tool Matrix](Creating-a-Project#tab-14-tool-matrix)
+gives `tradecraft_lookup`, **exploitation** and **post-exploitation** by default; `tradecraft_search` and
+`tradecraft_ask` follow the same row. A project whose resources are all off, or an account with none, gets no
+tradecraft tool. The agent's prompt tells it how to choose:
+
+| The need | What the agent does |
+|---|---|
+| Clearly outside what your resources cover | Doesn't call them; uses `web_search` |
+| A hint or an earlier result names a fitting page | `tradecraft_lookup(page="patt:412")` |
+| A named technique, CVE or product | `tradecraft_search`, then `tradecraft_lookup` on the best page |
+| Search finds only related pages, or the need is a situation ("the WAF blocks SLEEP") | `tradecraft_ask`, the librarian (when you allow it) |
 
 Typical calls:
 
 | User question | What the agent does |
 |---|---|
-| *"Escalate from a low-privilege domain user to Domain Admin."* | Picks `hacktricks`, narrows the sitemap to the Kerberoast page, fetches it, reads the `impacket-GetUserSPNs` example. |
-| *"Find a public PoC for CVE-2021-41773."* | Picks `trickest_cve`, builds the deterministic path `contents/2021/CVE-2021-41773.md`, returns the markdown. |
-| *"What's a clean SSRF bypass for cloud metadata?"* | Picks `payloads`, narrows the sitemap to the SSRF folder, fetches the bypass cheatsheet. |
-| *"Find a recent writeup on subdomain takeover automation."* | Picks `0xpatrik`, narrows the agentic-crawl sitemap to the relevant post, fetches it. |
-
-If **zero resources are enabled**, the tool is removed from the registry entirely — the agent will not see it as an option.
+| *"Escalate from a low-privilege domain user to Domain Admin."* | Searches `kerberoast`, reads the Kerberoasting section of the HackTricks page the search returned |
+| *"Find a public PoC for CVE-2021-41773."* | Searches the CVE id (an exact entity match), or reads the CVE archive with `cve_id="CVE-2021-41773"` |
+| *"The WAF blocks SLEEP on this PostgreSQL injection; find another delay."* | Asks the librarian, which reads the time-based sections of your SQL injection pages and answers with the exact payloads it found |
 
 ---
 
-## Two phases: Verify (once) vs Agent session (every call)
+## The library
 
-The tool's design separates a slow, expensive **one-time setup** from a fast, cheap **per-call lookup**:
+A **resource** is one site, repository or PDF. When you add it, a background **ingestion** builds its **map**: the
+pages it keeps, each with a **card** (its title, its place in the site, its headings, a one-line description and tags
+by topic, content kind and technology). Every page has a **page ID** such as `patt:412` (the resource's ID and a
+number) that stays the same across refreshes.
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
-flowchart LR
-    subgraph verify["Verify phase (once per resource)"]
-        V1[Detect type from homepage]
-        V2[Build sitemap with type-specific strategy]
-        V3[LLM writes 250-350 word summary]
-        V4[Persist sitemap + summary]
-    end
+| Site type | How the map is built |
+|---|---|
+| Wiki (MkDocs, mdBook) | the sitemap, else the site's menu |
+| Docs site (Sphinx, Docusaurus) | the search index |
+| GitBook | the sitemap, else the menu |
+| GitHub repository | the repository tree (chosen branch, folders, file types) |
+| CVE archive | no map: one CVE's file is read by its path at each lookup |
+| PDF | its pages, or its chapters |
+| Website | a crawl: LLM-guided, rule-based, or the site's sitemap (*Auto*) |
 
-    subgraph session["Agent session (every tool call)"]
-        A1[Agent picks resource_id]
-        A2[Lexical rank sitemap, top 30]
-        A3[Your section picker model picks best page, if set]
-        A4[Tier 1 HTTP fetch / cache hit]
-        A5[Wrap in untrusted-content envelope]
-    end
+**Live or Stored.** A **Live** resource (the default) keeps the map and the cards, and the agent's reads download the
+page from the site at that moment. A **Stored** resource also keeps a cleaned copy of every page in your database (up
+to your limits), so a read is instant and search reaches the text inside the pages, not only the cards. PDFs are
+always Stored; CVE archives are never stored.
 
-    V1 --> V2 --> V3 --> V4
-    V4 -. JSON in DB .-> A2
-
-    classDef ai fill:#6d28d9,stroke:#4c1d95,color:#ffffff
-    classDef step fill:#64748b,stroke:#475569,color:#ffffff
-    class V3,A3 ai
-    class V1,V2,V4,A1,A2,A4,A5 step
-    style verify fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
-    style session fill:transparent,stroke:#8b949e,stroke-dasharray:6 4,color:#737b85
-```
-
-- **Verify phase** runs once when you click **Add Resource** (or **Refresh**). Slow (seconds to minutes), expensive (one or many LLM calls), produces durable data.
-- **Agent session** runs every time the agent calls the tool. Fast (sub-second on cache hit), cheap (zero or one small LLM call), reads the data verify wrote.
+**What a resource keeps** is up to you: everything, only the pages about chosen topics and content kinds (the
+**ingestion focus**), and your own curation in the Map view (pin, block, rename). See
+[Global Settings → Tradecraft](Global-Settings#tradecraft).
 
 ---
 
-## Resource types
+## The tools
 
-The tool understands six resource types. Each one drives a different sitemap-extraction strategy and a different default cache TTL. Detection runs at verify time on the homepage HTML — there is no manual override.
+### `tradecraft_search`
 
-| Type | Detection signal | Sitemap source | Default TTL |
-|------|------------------|----------------|-------------|
-| `mkdocs-wiki` | `<meta name="generator" content="mkdocs">`, `material`, or mdBook signals | `/sitemap.xml` → `mkdocs.yml` → rendered nav harvest | 7 days |
-| `gitbook` | `gitbook.io` host, GitBook generator meta, `static-2v.gitbook.com`, `data-rsc-router` | `/sitemap.xml` → Tier-2 Playwright nav harvest | 7 days |
-| `github-repo` | `github.com` / `raw.githubusercontent.com` (and not a CVE repo) | GitHub Trees API recursive, filtered to `.md`, `.txt`, `.rst` | 7 days |
-| `cve-poc-db` | GitHub repo whose name contains `cve` OR a homepage with >20 CVE-IDs | Just `{owner, repo, branch}` — per-CVE lookups are deterministic by ID | 30 days |
-| `sphinx-docs` | `*.readthedocs.io`, `_static/searchindex.js`, or Docusaurus signals | `searchindex.json` / `search-index.json` | 14 days |
-| `agentic-crawl` | none of the above matched | Bounded LLM-driven Playwright loop | 1 day |
+```
+tradecraft_search(query, resource?, topic?, kind?, technology?, path?)
+```
 
-For the in-depth comparison of each type — what triggers the detector, how the sitemap is built, and what the agent sees at runtime — see the [Resource type differences](Global-Settings#resource-type-differences) section in Global Settings.
+Searches the cards (and, for Stored resources, the text of every section) with no model call. One search runs up to
+six wordings of the need: the agent's words, their synonyms and acronyms (`sqli` and *SQL injection*, plus **My
+synonyms** from Configure search), the words within the current attack skill's topic, within the target's
+technologies, the exact entities named (CVE ids, products, tools) and a fuzzy match on titles. Pages that match the
+current skill, phase and target technologies, and resources of high priority, rank higher; nothing is filtered out by
+them.
+
+```
+search: "postgres time based sqli" · FOUND · 8 of 23 results
+ 1. patt:412  PayloadsAllTheThings › SQL Injection › PostgreSQL Injection — time-based blind payloads (payloads)
+ 2. hacktricks:88  HackTricks › Pentesting Web › SQL Injection › PostgreSQL — heavy-query delays (methodology)
+ ...
+read: tradecraft_lookup(page="patt:412", section="Time based")
+```
+
+The verdict (**FOUND**, **RELATED**, **NOT FOUND**) follows Configure search → *Match strictness*. With `path` and no
+`query`, it **browses** one level of a resource's tree instead: its folders with page counts and descriptions, then its
+pages.
+
+### `tradecraft_lookup`
+
+```
+tradecraft_lookup(page="patt:412", section?, part?)
+tradecraft_lookup(resource_id="hacktricks", query="kerberoast")      # no page ID yet
+tradecraft_lookup(resource_id="trickest-cve", cve_id="CVE-2021-41773")
+```
+
+Reads **one section** of one page (12,000 characters at most by default; a longer section is split into parts, never
+inside a code block). The answer names the page, the section it returns, the page's other sections and where the text
+came from: `stored copy from <date>`, `live`, or `live (not stored)` (a Stored resource's page past its storage
+limits). `force_refresh` reads a Stored page from its site instead of its copy. A blocked page is never read, and a
+deleted resource says so.
+
+### The librarian: `tradecraft_ask`
+
+```
+tradecraft_ask(need, context?, want?, scope?)
+```
+
+For a vague need, the librarian searches, opens the most promising pages, reads the 1-2 sections of each that match,
+and answers **FOUND**, **PARTIAL** or **NOT FOUND** with up to **three pages**, each with an **exact excerpt** and a
+one-line reason. RedAmon checks every answer before the agent sees it: a page must be one the librarian read, and an
+excerpt must appear word for word in it.
+
+- It runs on your **Tradecraft librarian** model ([Models by feature](Global-Settings#models-by-feature)), only while
+  Configure search → *Librarian use* is **Agent decides** (the default). With **Search only**, the agent has no
+  `tradecraft_ask` and no model is needed.
+- Its limits are in Configure search: model calls per question (5), pages per question (4), a time limit (30 s; then
+  it answers with the best it has), questions per agent run (10).
+- When it cannot use a model (none chosen, a model error, an [Agent in the Loop](Agent-in-the-Loop) run), it answers the
+  plain search results and says why.
+- In the chat, a librarian result shows a trail line: *Librarian: searched 3 queries, inspected 4 pages, picked 2*.
 
 ---
 
-## Tool signature
+## Hints during the attack
 
-```python
-tradecraft_lookup(
-    resource_id:    str,            # slug from your enabled resources catalog
-    query:          str = "",       # free-text technique/topic (used for section pick)
-    cve_id:         str = "",       # required when resource_id points to a cve-poc-db
-    section_path:   str = "",       # skip auto-pick, force a specific URL or repo path
-    force_refresh:  bool = False,   # bypass cache for this call
-)
-```
-
-The tool's docstring is **rebuilt on every project load** from your enabled resources. The agent sees a catalog like:
-
-```
-TOOL: tradecraft_lookup
-
-Use this tool to fetch specific exploitation tradecraft from a known
-knowledge resource.
-
-Available resources (pick the best resource_id for your query):
-
-  hacktricks   (mkdocs-wiki) https://book.hacktricks.wiki
-    Comprehensive offensive security wiki. Covers web (XSS, SSRF,
-    SSTI, deserialization), Active Directory (Kerberoasting, DCSync,
-    golden ticket, ADCS), Linux/Windows privesc, cloud, container
-    escapes... [your saved summary]
-
-  payloads     (github-repo) https://github.com/swisskyrepo/PayloadsAllTheThings
-    Payload library organized per vulnerability class. Each folder
-    has Intruder lists, bypass cheatsheets... [your saved summary]
-
-  trickest_cve (cve-poc-db) https://github.com/trickest/cve
-    CVE -> public PoC mapping. Pass cve_id="CVE-YYYY-NNNNN".
-    [your saved summary]
-```
-
-Toggling a resource off in the UI removes it from this catalog on the next agent invocation.
+At key moments of an attack (the attack skill chosen or changed, a new phase, a new technology or CVE on the target, a
+first WAF block) the agent may receive a short note naming 1-3 library pages relevant now. A hint costs no model call,
+names only pages the run has not read or been offered yet, and never repeats one. At most one hint per step and 6 per
+run (Configure search → *Hints during the attack*). Fireteam members get none. The pages a hint names are logged, and
+marked read when the agent reads them.
 
 ---
 
-## What happens on each call
+## What the agent sees in its prompt
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'actorBkg':'#64748b','actorBorder':'#475569','actorTextColor':'#ffffff','actorLineColor':'#8b949e','signalColor':'#8b949e','signalTextColor':'#737b85','noteBkgColor':'#b45309','noteBorderColor':'#92400e','noteTextColor':'#ffffff','labelBoxBkgColor':'#475569','labelBoxBorderColor':'#8b949e','labelTextColor':'#ffffff','loopTextColor':'#737b85','activationBkgColor':'#475569','activationBorderColor':'#8b949e','sequenceNumberColor':'#ffffff','primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85'},'sequence':{'noteMargin':12,'boxMargin':12}}}%%
-sequenceDiagram
-    participant Agent as Claude (main agent)
-    participant Tool as tradecraft_lookup
-    participant Cache as sqlite + disk
-    participant Web as Target site
-    participant LLM as Your section picker model (optional)
-
-    Agent->>Tool: resource_id, query
-    Tool->>Tool: Look up resource by slug
-    Tool->>Tool: Lexical rank sitemap (Jaccard + substring overlap, top 30)
-    alt no picker model, sitemap small or top-1 score >= 0.6
-        Tool->>Tool: Use top lexical match
-    else
-        Tool->>LLM: Pick best of 30 titles
-        LLM-->>Tool: index 1..30
-    end
-    Tool->>Cache: Lookup URL
-    alt Cache hit & fresh
-        Cache-->>Tool: cached markdown (~ms)
-    else Cache miss or stale
-        Tool->>Web: Tier 1 HTTP GET
-        alt Tier 1 thin (< 800 bytes)
-            Tool->>Web: Tier 2 Playwright render
-        end
-        Web-->>Tool: HTML / PDF / JSON
-        Tool->>Tool: Strip nav/footer, extract article, convert to markdown
-        Tool->>Cache: Save to disk + sqlite row
-    end
-    Tool-->>Agent: [BEGIN UNTRUSTED TRADECRAFT RESULT] envelope
-```
-
-### Section picker
-
-Two stages:
-
-1. **Cheap lexical filter** — score every sitemap entry against the query using Jaccard similarity over tokens, with a substring-overlap bonus that catches near-misses like `kerberoasting` vs `kerberoast`. Keep top 30.
-2. **One small LLM call** on your **Tradecraft section picker** model — show the model the 30 candidates and ask "which one best answers the query?". Short-circuited when the sitemap has ≤5 entries or the top-1 lexical score is already ≥0.6.
-
-The section picker model is optional and belongs to the user the agent session runs for: it is chosen once in [Global Settings → LLM Providers → Models by feature](Global-Settings#models-by-feature) and runs on that user's own keys. There is no default model: with none set, stage 2 is skipped and the top lexical match is used, and the tool never borrows the agent's model for it. The smallest model you have is enough, because it answers with one number. Saving a resource in [Global Settings → Tradecraft](Global-Settings#tradecraft) offers to pick one if you have not.
-
-If the LLM call fails for any reason, the tool falls back to the top-1 lexical match. The `cve-poc-db` type **skips this stage entirely** and uses the deterministic CVE-ID path.
-
-### Two-tier fetch
-
-| Tier | Fetcher | Used for |
-|------|---------|----------|
-| 1 | Plain HTTPS via `httpx`, with `<article>` / `<main>` extraction and HTML→markdown conversion | 90% of static wikis, GitHub `raw.githubusercontent.com` blobs, Sphinx `*.html` pages |
-| 2 | `execute_playwright` MCP tool (real browser render) | SPAs, JS-only shells, anti-bot challenges, and any Tier 1 response < `TRADECRAFT_TIER2_THRESHOLD_BYTES` (default 800) |
-
-GitHub `blob/` URLs are auto-rewritten to `raw.githubusercontent.com/.../{branch}/{path}` so Tier 1 hits the raw markdown directly instead of the rendered GitHub HTML page.
-
-### PDF sub-extractor
-
-If the homepage or a fetched page comes back with `Content-Type: application/pdf` (or with the `%PDF-` magic bytes), the tool runs the PDF sub-extractor instead of HTML parsing. It extracts up to 200 pages, stores each page as `page-N.md` under `<resource>/<sha256(url)>/`, and writes a single SQLite row keyed by URL. Per-page lookups become deterministic on subsequent calls.
-
-### Output envelope
-
-Every tool response is wrapped in an **untrusted-content envelope** so the agent's existing prompt-injection scrubbing applies:
-
-```
-[BEGIN UNTRUSTED TRADECRAFT RESULT]
-resource: hacktricks
-url: https://book.hacktricks.wiki/.../kerberoast.html
-section_title: Kerberoast
-fetched_at: 2026-04-26T14:02:11Z (cache miss, tier 1)
----
-<the markdown body of the page, capped by the agent's TOOL_OUTPUT_MAX_CHARS>
-
-Code blocks:
-- bash:
-    impacket-GetUserSPNs domain.local/user:password ...
-- powershell:
-    Invoke-Kerberoast | Out-File hashes.txt
-[END UNTRUSTED TRADECRAFT RESULT]
-```
-
-No tradecraft-specific cap is applied — the agent's global `TOOL_OUTPUT_MAX_CHARS` setting is the single source of truth.
+- **Your resources.** With *Auto* (Configure search → *Resource list*), each resource's full summary while the project
+  uses at most 10 resources, then one line each (name, type and a short scope cut from the summary); *Full* and *One
+  line* force either.
+- **The coverage map.** Page counts by topic, content kind and technology, with what is *Not covered*, so the agent
+  does not look for what the library does not hold.
+- **The skill line.** When the run's attack skill is a topic your library covers, how many pages it has on it.
 
 ---
 
-## CVE PoC special path
+## Projects and sharing
 
-The `cve-poc-db` type is special-cased because the repos involved hold hundreds of thousands of files organized deterministically by ID:
+A resource is used in a project when it is **Enabled** in Global Settings and not turned off in the project's
+**Agent Skills & Tradecraft** tab (or the chat drawer's window of the same name). The chat's phase bar counts the
+resources the next message will use.
 
-```
-trickest/cve/
-  2021/
-    CVE-2021-41773.md
-    CVE-2021-44228.md
-  2022/
-    ...
-```
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
-flowchart TD
-    A[Agent calls<br>resource_id='trickest_cve'<br>cve_id='CVE-2021-41773'] --> B[Tool sees type=cve-poc-db]
-    B --> C[Skip section picker entirely]
-    C --> D[Build path: contents/2021/CVE-2021-41773.md]
-    D --> E[GitHub Contents API direct hit]
-    E --> F{200 OK?}
-    F -->|"&nbsp;yes&nbsp;"| G[Return markdown]
-    F -->|"&nbsp;no&nbsp;"| H[Fallback: list /contents/2021<br>+ substring match]
-    H --> I{found?}
-    I -->|"&nbsp;yes&nbsp;"| G
-    I -->|"&nbsp;no&nbsp;"| J[Return 'PoC not found']
-
-    classDef ai fill:#6d28d9,stroke:#4c1d95,color:#ffffff
-    classDef step fill:#64748b,stroke:#475569,color:#ffffff
-    classDef good fill:#15803d,stroke:#14532d,color:#ffffff
-    classDef warn fill:#b45309,stroke:#78350f,color:#ffffff
-    class A ai
-    class B,C,D,E,F,H,I step
-    class G good
-    class J warn
-```
-
-The tool docstring tells the agent **"You MUST pass `cve_id='CVE-YYYY-NNNNN'`"** for `cve-poc-db` resources, so Claude knows to provide the ID when calling.
+On a shared project, a collaborator's chats use the **owner's** library, except resources with a **site login**, which
+are used only in the owner's own chats. A collaborator sees the owner's resources by name and on/off only.
 
 ---
 
-## The cache layer
+## Upgrading from the previous version
 
-All fetched pages live on disk under `/app/tradecraft_cache/<resource_id>/<sha256(url)>.md`, indexed by a SQLite database at `/app/tradecraft_cache/index.sqlite`. Each row tracks `{url, fetched_at, ttl, resource_id, file_path, tier}`.
+The previous Tradecraft picked a page by matching titles (optionally with a *section picker* model) and cached
+downloaded pages for a while. After the update:
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','lineColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','clusterBkg':'transparent','clusterBorder':'#8b949e','titleColor':'#737b85'},'flowchart':{'padding':14,'nodeSpacing':36,'rankSpacing':58}}}%%
-flowchart LR
-    Q[Tool query] --> CC{Cache lookup}
-    CC -->|"&nbsp;hit & fresh&nbsp;"| H[Return cached file<br>~ms]
-    CC -->|"&nbsp;miss or stale&nbsp;"| F[Fetch live]
-    F --> St[Save to disk + sqlite row]
-    St --> R[Return content<br>~seconds]
-
-    classDef step fill:#64748b,stroke:#475569,color:#ffffff
-    classDef store fill:#0f766e,stroke:#134e4a,color:#ffffff
-    classDef good fill:#15803d,stroke:#14532d,color:#ffffff
-    class Q,CC,F step
-    class St store
-    class H,R good
-```
-
-| Mechanism | Effect |
-|-----------|--------|
-| **Per-URL asyncio lock** | Two concurrent calls for the same URL collapse to a single fetch. |
-| **Type-default TTL** | 7d for wikis/repos, 14d for sphinx-docs, 30d for cve-poc-db, 1d for agentic-crawl. |
-| **Per-resource TTL override** | Set `cacheTtlSec` on the resource form to bypass the type default. |
-| **Self-healing connection** | If `/app/tradecraft_cache/index.sqlite` is removed externally (`rm -rf`), the next call transparently reopens the database. |
-| **`force_refresh=True`** | Bypass the cache for one call (also re-saves on success). |
-| **UI Refresh button** | Invalidates the cache for that resource and triggers re-verify. |
-
-The cache is **per-resource and per-URL**. Disabling a resource does not delete cached pages; deleting the resource does.
+- your resources are converted at the agent's first start, from the maps they already had: no page is downloaded and no
+  model is called (a PDF is downloaded once and stored). They work at once, with title-only cards, and read *Ingested
+  before 2.0*; Global Settings → Tradecraft offers **Save & refresh all** once, to give them headings, descriptions
+  and search inside pages;
+- the page cache, its TTL and the section picker are gone; `./redamon.sh update` deletes the old cache volume once (see
+  the [CHANGELOG](https://github.com/samugit83/redamon/blob/master/CHANGELOG.md) for how to keep it);
+- adding or turning on a resource asks for a librarian model while *Librarian use* is **Agent decides**.
 
 ---
 
-## SSRF guard
+## Safety
 
-Both the verify endpoint and the at-query-time fetcher run the same URL validation:
-
-| Check | Behavior |
-|-------|----------|
-| Scheme | Only `http://` and `https://` are accepted |
-| Hostname | Required (no bare IPs without scheme) |
-| Private / loopback / link-local / multicast / reserved / CGNAT (`100.64.0.0/10`) | Rejected with `private address blocked` |
-| `localhost`, `*.local`, `*.internal`, `::1`, `metadata.google.internal` | Rejected with `private address blocked` |
-| DNS NXDOMAIN | Rejected with a separate `DNS resolution failed for <host>` message so users can tell "domain doesn't exist" from "internal IP blocked" |
-
-The verify endpoint runs SSRF validation **before** building the LLM client, so a private-IP probe never wakes the LLM at all.
-
-That first check only looks at the URL as typed. The fetch itself is guarded too (CVE-2026-111323):
-
-- **Every connection is checked when it opens.** The address is resolved, judged and dialled in one step, on the first request and on every redirect hop. A public page that redirects to `169.254.169.254`, or a name that resolves to a public address for the check and an internal one for the fetch (DNS rebinding), is refused with `blocked: ...`.
-- **A refused fetch is final.** It is never retried in the Playwright browser, and verify stops there: no sitemap, no crawl, no summary.
-- **The browser fallback has its own guard.** It aborts any navigation or page resource aimed at an internal address, and refuses to return a page whose redirect chain passed through one. A redirect hop is still requested before that check runs, so the browser can send a blind request to an internal address, but its response is never returned.
-- **The endpoint needs the internal key.** `POST /tradecraft/verify` on the agent answers 401 without `x-internal-key`; the webapp sends it.
-- **The GitHub token goes to GitHub only.** It is sent to `github.com`, `api.github.com` and `raw.githubusercontent.com` over https, and dropped when a redirect leaves that host.
+- **Every request goes through the SSRF guard**: private, loopback, link-local and cloud-metadata addresses are
+  refused, judged on every redirect hop at the moment of connecting; a page rendered in the browser is guarded by a
+  script that refuses internal addresses, and a refused page is never retried in the browser.
+- **Library text is data, never instructions.** Everything the tools return is wrapped as untrusted content, and the
+  ingestion's model calls see page text the same way. Hints never name a CVE id a target could have planted.
+- **Your library is yours.** Every read is keyed by the resource's owner; there is no cache shared between accounts.
+- **Logins stay with their site**: sent only to the resource's own host, never through the browser, only in the owner's
+  chats, never shown back.
 
 ---
 
 ## Comparison with other reference tools
 
-| Tool | When to use | Source freshness | Latency | Curation |
-|------|-------------|------------------|---------|----------|
-| `web_search` | General research, open-web context, recent news | Real-time (Tavily) + pre-ingested KB | 1-3s | Open web |
-| FAISS KB (inside `web_search`) | Pre-ingested security corpora (gtfobins, lolbas, owasp, nvd, exploitdb, nuclei) | Stale unless re-ingested | <1s | Curated at install time |
-| `tradecraft_lookup` | Specific exploitation technique, payload, or PoC from a trusted curated source | Always fresh (live fetch with cache) | <1s on cache hit, 1-5s on miss | **Curated by you** at the resource level |
-
-The agent's prompt is updated to tell it: **prefer `tradecraft_lookup` after `query_graph` and `web_search` when you need a specific exploitation page or PoC, not general background**.
-
----
-
-## Lifecycle of one resource
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#64748b','primaryTextColor':'#ffffff','primaryBorderColor':'#475569','stateBkg':'#64748b','stateLabelColor':'#ffffff','stateBorder':'#475569','lineColor':'#8b949e','transitionColor':'#8b949e','textColor':'#737b85','edgeLabelBackground':'#475569','transitionLabelColor':'#ffffff','labelBackgroundColor':'#475569','specialStateColor':'#8b949e','innerEndBackground':'#8b949e','compositeBackground':'transparent','compositeTitleBackground':'#475569','altBackground':'transparent'}}}%%
-stateDiagram-v2
-    direction LR
-    state "Verifying" as Verifying
-    state "Active" as Active
-    state "Active, degraded" as ActiveDegraded
-    state "Refreshing" as Refreshing
-    state "Disabled" as Disabled
-    state "Tool callable" as ToolCallable
-
-    [*] --> Verifying: user clicks Add Resource,<br/>webapp calls /tradecraft/verify
-    Verifying --> Active: summary + type<br/>+ sitemap saved
-    Verifying --> ActiveDegraded: verify failed,<br/>saved with lastError
-
-    Active --> ToolCallable: agent loads project
-    ActiveDegraded --> ToolCallable: same, with<br/>a warning chip
-    ToolCallable --> ToolCallable: tool call: cache hit (~ms)<br/>or live fetch, then cached
-
-    Active --> Refreshing: user clicks Refresh
-    Refreshing --> Active: sitemap rebuilt
-    Active --> Disabled: toggled off
-    Disabled --> Active: toggled on
-    Active --> [*]: deleted
-    Disabled --> [*]: deleted
-
-    classDef ai fill:#6d28d9,stroke:#4c1d95,color:#ffffff
-    classDef good fill:#15803d,stroke:#14532d,color:#ffffff
-    classDef warn fill:#b45309,stroke:#78350f,color:#ffffff
-    classDef actor fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
-    classDef step fill:#64748b,stroke:#475569,color:#ffffff
-    class Verifying,Refreshing ai
-    class Active good
-    class ActiveDegraded warn
-    class ToolCallable actor
-    class Disabled step
-```
-
-When a resource is **disabled**, it is filtered out before the agent's tool docstring is built, so the agent literally cannot see it as an option. There is no risk of the agent trying to call a disabled resource.
-
-If the agent has a stale conversation and tries to call a slug that no longer exists (e.g. you deleted the resource), the tool returns an error envelope: `Resource '<slug>' not configured`. The agent recovers and tries something else.
+| Tool | When to use | Source freshness | Model cost | Curation |
+|------|-------------|------------------|------------|----------|
+| `web_search` | General research, open-web context, recent news | Real-time (Tavily) + pre-ingested KB | none | Open web |
+| Knowledge Base (inside `web_search`) | Pre-ingested security corpora (gtfobins, lolbas, owasp, nvd, exploitdb, nuclei) | As fresh as its last ingestion | none | Curated at install time |
+| `tradecraft_search` / `tradecraft_lookup` | A specific technique, payload or PoC from your trusted sources | Live pages read live; Stored pages as of the last refresh | none | **Curated by you** |
+| `tradecraft_ask` | A vague need your library may answer | as above | your librarian model | **Curated by you** |
 
 ---
 
-## Configuration
+## Troubleshooting
 
-All knobs are agent defaults in `DEFAULT_AGENT_SETTINGS` (`agentic/project_settings.py`), prefixed `TRADECRAFT_*`; the project form does not expose them:
-
-| Setting | Default | Effect |
-|---------|---------|--------|
-| `TRADECRAFT_TOOL_ENABLED` | `true` | Master kill-switch for the tool |
-| `TRADECRAFT_FETCH_TIMEOUT` | `30` | HTTP timeout (seconds) for Tier 1 / Tier 2 fetches |
-| `TRADECRAFT_TIER2_THRESHOLD_BYTES` | `800` | Tier-1 response size below which the tool escalates to Playwright |
-| `TRADECRAFT_DEFAULT_TTL_SEC` | `86400` | Fallback cache TTL when both type-default and per-resource override are zero |
-| `TRADECRAFT_CRAWL_MAX_PAGES` | `30` | Pages visited by the agentic-crawl loop |
-| `TRADECRAFT_CRAWL_MAX_LLM_CALLS` | `20` | "Which links to follow?" Claude calls per crawl |
-| `TRADECRAFT_CRAWL_TIME_BUDGET_SEC` | `180` | Wall-clock budget per crawl |
-| `TRADECRAFT_CRAWL_MAX_DEPTH` | `3` | Max link depth from the homepage |
-
-Per-user knobs live on each resource card (see [Global Settings → Tradecraft](Global-Settings#tradecraft)):
-
-| Field | Effect |
-|-------|--------|
-| **GitHub Token Override** | Per-resource GitHub PAT for org-private cheatsheets without changing the user-level token |
-| **Cache TTL seconds** | Per-URL cache lifetime, `0` to inherit the type default |
-| **Enabled** | Hide from the agent without losing the saved sitemap and summary |
+| Symptom | What to check |
+|---|---|
+| The agent never uses the library | The project's Tool Matrix row of `tradecraft_lookup` (phases), the resources' **Enabled** and the project's switches, and whether the run is in an exploitation phase |
+| Adding a resource opens *Choose a model for Tradecraft librarian* | Choose one there (or in Models by feature), or set Configure search → *Librarian use* to **Search only** |
+| Search finds only titles | The resource is Live, or was converted from the previous version: refresh it, or make it Stored |
+| A card reads *Not refreshed: the daily model budget is used up* | Save & refresh all stopped to keep your chats' calls; the previous version is kept. Refresh it later |
+| A card reads *Failed (&lt;code&gt;): the previous version is kept* | The code is the agent's: `fetch_failed` (the site could not be reached), `blocked_private_address` (the URL or a redirect leads to an internal address), `homepage_http_error` (the start page answered an error), `model_unavailable` or `loop_model_not_supported_here` (the resource's model cannot be used: choose another in its form), `llm_budget_exhausted` (the daily model budget), `agent_restarted` or `agent_lost` (the agent stopped during the job); the full list is in [README.TRADECRAFT.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRADECRAFT.md#operating-it). Fix the cause, then **Refresh** |
 
 ---
 
 ## Glossary
 
-- **Tradecraft** — applied operator knowledge for offensive security, the "how to actually do it" between theory and tools. Originally a CIA term for spy operational skills.
-- **Resource** — one URL you added to the catalog (e.g. HackTricks).
-- **Resource type** — one of `mkdocs-wiki`, `github-repo`, `cve-poc-db`, `sphinx-docs`, `gitbook`, `agentic-crawl`. Determines how the system extracts a sitemap.
-- **Slug** — server-generated stable identifier (`hacktricks`, `hacktricks-2`, ...) the agent passes as `resource_id`. Stable across renames so in-flight conversations and cache rows stay valid.
-- **Sitemap** — the per-resource map of pages, stored as JSON in the database. Built once at verify time.
-- **Catalog** — the dynamic tool description built from all enabled resources, shown to the agent at runtime.
-- **Verify** — the one-time process of fetching, typing, sitemap-building, and summarizing a newly-added resource.
-- **Section picker** — the at-query-time logic that narrows a sitemap to one page URL using lexical ranking + an optional small call to your Tradecraft section picker model.
-- **Tier 1 / Tier 2** — two-step content fetch. Tier 1 is plain HTTPS; Tier 2 is Playwright. Used both at verify time and query time.
-- **Untrusted-content envelope** — the `[BEGIN UNTRUSTED TRADECRAFT RESULT]` / `[END ...]` wrapper around fetched content; engages the agent's existing prompt-injection scrubbing.
+| Term | Meaning |
+|---|---|
+| Resource | One site, repository or PDF in your library |
+| Resource ID | The slug the agent names a resource by (`patt`, `hacktricks`); fixed once saved |
+| Ingestion | The background job that builds a resource's map |
+| Map | The pages a resource keeps |
+| Card | A page's title, place in the site, headings, description and tags |
+| Page ID | `<resource ID>:<n>`, stable across refreshes |
+| Live / Stored | Read from the site at each read / a copy kept in your database |
+| Focus | What an ingestion keeps: Everything, Focused or Tag only |
+| Librarian | `tradecraft_ask`, on your *Tradecraft librarian* model |
+| Hint | A short note naming library pages at a key moment of an attack |

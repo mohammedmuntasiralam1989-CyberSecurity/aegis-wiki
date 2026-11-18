@@ -275,7 +275,7 @@ The rest of this page dissects the two halves — the prompt (sections 3–5) an
 
 Every think step sends exactly two messages:
 
-- The **SystemMessage** carries *everything*: the rules, the tools, the task description, the state — about 100 KB of text.
+- The **SystemMessage** carries *everything*: the rules, the tools, the task description, the state — about 100 KB of text. A library hint, when one is due, rides at its very end: a text block of its own after the cached tiers, or a trailing section of a plain prompt, so it never invalidates the cache.
 - The **HumanMessage** is a short **constant** that never changes (the "output EXACTLY ONE valid JSON object" line above). It just marks "now answer".
 
 The one exception is a **parse retry**. If the reply is not valid `LLMDecision` JSON, the code appends the bad reply plus a correction message (*"Your previous JSON response failed validation: … Fix the error and output EXACTLY ONE valid JSON object"*) and asks again. It tries up to `LLM_PARSE_MAX_RETRIES` times (default 3); if every attempt fails, it ends the run with a synthetic `complete`.
@@ -355,6 +355,7 @@ flowchart TB
 | 16 | Known target info | ports, services, creds, sessions, as JSON | suffix | every step |
 | 17 | Q&A history | past `ask_user` questions and answers | suffix | after each `ask_user` |
 | 18 | Appended blocks | deep think, uploads inbox, payload settings, guardrails, productivity warnings, **the pending tool output to analyse**, user guidance, the skill-fit check | suffix | **every step** |
+| 19 | Library hint | at a key moment (skill chosen or changed, a phase change, a new technology or CVE on the target, a first block), a short note naming 1-3 pages of your [Tradecraft](Tradecraft-Lookup) library; titles inside an untrusted block | after the suffix, at the very end | only at those moments, at most `hints.perRun` per run |
 
 Three dynamic sections carry almost all the signal:
 
@@ -564,7 +565,7 @@ The URL you were given is **one service on one port** of a host that may expose 
   1. the stealth reminder (stealth mode only);
   2. the per-phase **Custom Instructions** set in the project settings, if any;
   3. the Kali library-install rules (when `kali_shell` is allowed in this phase);
-  4. the **tool table**, built from the tool-phase map, the MCP server manifests and the per-session tradecraft overlay;
+  4. the **tool table**, built from the tool-phase map, the MCP server manifests and the run's tradecraft entries (`tradecraft_lookup`, `tradecraft_search`, `tradecraft_ask`, with your resource list, the decision guide and the coverage map), plus the skill line when the active skill is a topic your library covers;
   5. the mode decision matrix (exploitation + `cve_exploit` only);
   6. the full tool descriptions;
   7. the **skill playbook** for the active skill, which an approved plugin override may replace.

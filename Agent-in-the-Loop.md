@@ -87,6 +87,8 @@ In the project form (Agent Behaviour section), or from the model switcher in the
 
 Recon's own AI features (Nuclei tag selection, the WAF classifier, ...) do not run on Agent in the Loop: they work outside any chat. With no provider configured they fall back to their built-in choices; add a provider in Global Settings to use them.
 
+[Tradecraft](Tradecraft-Lookup) does not send steps either: its ingestion runs outside any chat (a resource's model can never be a loop model), and in a loop run the librarian (`tradecraft_ask`) answers the plain search results instead of calling a model. `tradecraft_search` and `tradecraft_lookup` call no model at all.
+
 ### 3. Mint a driver token
 
 Global Settings → **MCP Server** → New token. Choose the profile **Agent in the Loop (be RedAmon's brain)**: it ticks exactly `recon:read` and `agent:loop`. Confirm with your password and copy the token once.
