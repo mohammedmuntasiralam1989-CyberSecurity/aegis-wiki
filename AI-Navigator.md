@@ -24,6 +24,7 @@ After you sign in and accept the disclaimer, a round **compass** button sits at 
 ![AI Navigator open next to its compass button, on a new conversation: what it answers, example questions, and that it only reads](images/ai-navigator-intro.png)
 
 - **Move it**: drag the button anywhere. It remembers its place for your account. With the keyboard, focus it and press **Alt + arrow keys** to move it, **Alt + Home** to put it back. The panel's **⋯** menu also has *Reset button position*.
+- **Resize it**: drag the panel's outer edges, the ones away from the button, or the corner between them. It remembers its size for your account. It stops at the edge of the window and before an open drawer, and a smaller window shrinks it for as long as it is small. The **⋯** menu has *Reset panel size*.
 - **It steps aside**: while a drawer is open on the side of the screen (the AI Agent drawer, the recon logs, a details drawer), the button moves next to it and the panel opens on the other side, so it never covers what you are typing in.
 - **A green dot** on the button means an answer finished while the panel was closed.
 
