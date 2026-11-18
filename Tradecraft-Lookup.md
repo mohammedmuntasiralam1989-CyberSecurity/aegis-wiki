@@ -28,23 +28,25 @@ Three things make it different from the agent's other reference tools:
 ## When the agent uses it
 
 The tradecraft tools are offered in the phases the project's [Tool Matrix](Creating-a-Project#tab-14-tool-matrix)
-gives `tradecraft_lookup`, **exploitation** and **post-exploitation** by default; `tradecraft_search` and
-`tradecraft_ask` follow the same row. A project whose resources are all off, or an account with none, gets no
-tradecraft tool. The agent's prompt tells it how to choose:
+gives `tradecraft_lookup`, **all three phases** by default (they read only your library and its sites, never the
+target); `tradecraft_search` and `tradecraft_ask` follow the same row. A project whose resources are all off, or an
+account with none, gets no tradecraft tool and no Tradecraft text in the agent's prompt. At each step,
+[Library now](#library-now) shows the agent the pages that fit what it is about to do, when some fit; its prompt
+tells it how to choose:
 
 | The need | What the agent does |
 |---|---|
 | Clearly outside what your resources cover | Doesn't call them; uses `web_search` |
-| A hint or an earlier result names a fitting page | `tradecraft_lookup(page="patt:412")` |
-| A named technique, CVE or product | `tradecraft_search`, then `tradecraft_lookup` on the best page |
-| Search finds only related pages, or the need is a situation ("the WAF blocks SLEEP") | `tradecraft_ask`, the librarian (when you allow it) |
+| A page Library now shows, or an earlier result, fits the step | `tradecraft_lookup(page="patt:412")` |
+| A technique, CVE or product it can name | `tradecraft_search`, then `tradecraft_lookup` on the best page |
+| It cannot tell what fits, or search finds only related pages ("the WAF blocks SLEEP") | `tradecraft_ask`, the librarian (when you allow it) |
 
 Typical calls:
 
 | User question | What the agent does |
 |---|---|
 | *"Escalate from a low-privilege domain user to Domain Admin."* | Searches `kerberoast`, reads the Kerberoasting section of the HackTricks page the search returned |
-| *"Find a public PoC for CVE-2021-41773."* | Searches the CVE id (an exact entity match), or reads the CVE archive with `cve_id="CVE-2021-41773"` |
+| *"Find a public PoC for CVE-2021-41773."* | Searches the CVE id (an exact entity match; a CVE archive's entry for it comes first), or reads the CVE archive with `cve_id="CVE-2021-41773"` |
 | *"The WAF blocks SLEEP on this PostgreSQL injection; find another delay."* | Asks the librarian, which reads the time-based sections of your SQL injection pages and answers with the exact payloads it found |
 
 ---
@@ -59,10 +61,10 @@ number) that stays the same across refreshes.
 | Site type | How the map is built |
 |---|---|
 | Wiki (MkDocs, mdBook) | the sitemap, else the site's menu |
-| Docs site (Sphinx, Docusaurus) | the search index |
+| Docs site (Sphinx, Docusaurus) | the search index, else its own sitemaps inside the docs folder, else a crawl of that folder (a map of the start page alone fails the refresh) |
 | GitBook | the sitemap, else the menu |
 | GitHub repository | the repository tree (chosen branch, folders, file types) |
-| CVE archive | no map: one CVE's file is read by its path at each lookup |
+| CVE archive | with a GitHub token, an [index of its CVE files](#cve-archives) (no text); one CVE's file is read live by its path at each lookup |
 | PDF | its pages, or its chapters |
 | Website | a crawl: LLM-guided, rule-based, or the site's sitemap (*Auto*) |
 
@@ -74,6 +76,30 @@ always Stored; CVE archives are never stored.
 **What a resource keeps** is up to you: everything, only the pages about chosen topics and content kinds (the
 **ingestion focus**), and your own curation in the Map view (pin, block, rename). See
 [Global Settings → Tradecraft](Global-Settings#tradecraft).
+
+### CVE archives
+
+A CVE archive (a GitHub repository of PoCs laid out by year, such as `trickest/cve`) is read one CVE at a time, live:
+`tradecraft_lookup(resource_id="trickest-cve", cve_id="CVE-2021-41773")`. When the resource or your account has a
+GitHub token (Global Settings → API Keys → **GitHub Access Token**, sent only to GitHub), its ingestion also lists the
+archive's CVE files into an **index**: one entry per CVE, with no text, up to the 20,000 largest files. Search and
+[Library now](#library-now) then find a CVE the archive holds when a query or a step names its id: one row per CVE,
+however many archives hold it (from the one of the highest priority), ahead of the other pages naming that CVE. Its
+page ID reads that CVE like `cve_id` does.
+
+- **No token, no index.** GitHub allows 60 calls an hour without one, and an index takes about one per year folder:
+  the archive is then read by CVE id only, and its report says *cve index: add a GitHub token to index this archive*.
+  An archive whose path patterns name no year folder has no index either (*cve index: none, no path pattern names a
+  year folder*): it is read by CVE id only, and its card shows no notice.
+- **An archive from the previous version** gets its index at its first **Refresh** (or Save & refresh all), when it
+  or your account has a token; until then its card reads *Ingested before 2.0*. After a refresh with no token (and
+  none on the resource) the card reads **Add a GitHub token to index this archive: the GitHub Access Token in Global Settings > API Keys, or the GitHub token override in Edit > Access, then refresh**; an archive whose last ingestion did not reach the index
+  reads **Refresh to index this archive**.
+- A refresh that missed a year folder (a GitHub error or limit, or the time budget) fails and keeps the previous
+  index; a listing the time budget cuts again goes live, so an archive too big for the budget is not left on an old
+  index. A CVE outside the 20,000 largest files is still read by `cve_id`. A file you block in the Map is never read,
+  by page ID or by `cve_id`.
+- Browsing an archive lists no CVE ids, and the librarian does not read archives.
 
 ---
 
@@ -102,7 +128,7 @@ read: tradecraft_lookup(page="patt:412", section="Time based")
 
 The verdict (**FOUND**, **RELATED**, **NOT FOUND**) follows Configure search → *Match strictness*. With `path` and no
 `query`, it **browses** one level of a resource's tree instead: its folders with page counts and descriptions, then its
-pages.
+pages. A CVE id in the query also finds a [CVE archive's](#cve-archives) entry for it, first.
 
 ### `tradecraft_lookup`
 
@@ -117,6 +143,10 @@ inside a code block). The answer names the page, the section it returns, the pag
 came from: `stored copy from <date>`, `live`, or `live (not stored)` (a Stored resource's page past its storage
 limits). `force_refresh` reads a Stored page from its site instead of its copy. A blocked page is never read, and a
 deleted resource says so.
+
+Every read keeps that limit, a whole text too (one CVE of an archive, a PDF page, a page found by its title): a longer
+text comes in parts, and each part says `part: N of M` and gives the exact call that reads the next one
+(`next: tradecraft_lookup(…, part=N+1)`). An error names a page by its page ID or its address, never by its title (a CVE archive's, by its page ID).
 
 ### The librarian: `tradecraft_ask`
 
@@ -140,13 +170,41 @@ excerpt must appear word for word in it.
 
 ---
 
-## Hints during the attack
+## Library now
 
-At key moments of an attack (the attack skill chosen or changed, a new phase, a new technology or CVE on the target, a
-first WAF block) the agent may receive a short note naming 1-3 library pages relevant now. A hint costs no model call,
-names only pages the run has not read or been offered yet, and never repeats one. At most one hint per step and 6 per
-run (Configure search → *Hints during the attack*). Fireteam members get none. The pages a hint names are logged, and
-marked read when the agent reads them.
+At every step of an attack where a page fits, the agent's prompt ends with **Library now**: up to 3 pages of your
+library that fit what it is about to do, found with no model call. They are searched for the todo item in progress and the next one (the objective
+before the agent has a todo list) and for a CVE a finding confirmed, and each page is labelled by the step it fits:
+
+```
+Library now (pages for the steps at hand):
+  step in progress: "Probe the search parameter for PostgreSQL time-based blind SQL injection"
+    patt:412       PayloadsAllTheThings › SQL Injection › PostgreSQL Injection   matches: postgresql, time, blind
+  next step: "Extract the users table with PostgreSQL stacked queries"
+    hacktricks:88  HackTricks › Pentesting Web › SQL Injection › PostgreSQL injection   matches: postgresql, stacked
+If one fits your next step, read it with tradecraft_lookup(page=…) before acting.
+```
+
+- **What fits.** A page fits a step when search finds enough of the step on it (Configure search → *Match strictness*)
+  and the page names the step in its own title, breadcrumb or file name, or names a topic the step names ("Directory
+  Traversal" for "path traversal"); a page whose headings alone mention the step's words does not. A page naming a
+  CVE id of the step exactly fits too.
+- **When it searches.** A step is searched once, and again when the attack skill, the phase or the target's
+  technologies change, or when the agent has read all six pages kept for it. A step waits at most 8 seconds for its
+  searches; a search that did not answer is tried again at the next steps, and if a step cannot be searched the
+  block says so (*use tradecraft_search for it yourself*). A page the agent read never comes back; one it was shown
+  and did not read may come back for another step. Nothing fits: no block.
+- **The rules.** Where Library now runs, the agent's *Important Rules* gain two (see
+  [Anatomy of a Think Step](Anatomy-of-a-Think-Step#section-10--your-task-the-output-contract)): rule 6, *Your
+  library*: if a page there fits what it is about to do, reading it is that step (its decision calls
+  `tradecraft_lookup(page=…)`), before its own knowledge or a web search, and its thought says *Library: read
+  &lt;page id&gt;.* or *Library: nothing fit.*; rule 7, *Name each step*: each todo item names the technique and the
+  target's technology it is about, because that is what Library now searches with.
+- **An announced read that did not happen.** If the agent's thought said *Library: read &lt;page id&gt;.* and the read
+  did not follow, the next step carries a short notice asking it to make that read its action, once per page.
+- **Where it runs.** In the phases where `tradecraft_lookup` is allowed, while the project uses at least one of your
+  resources and Configure search → *Hints during the attack* is on. Fireteam members get none.
+- In the agent's log, `[tradecraft] library_now` lines record what was shown and read, with page IDs and counts only.
 
 ---
 
@@ -157,7 +215,9 @@ marked read when the agent reads them.
   line* force either.
 - **The coverage map.** Page counts by topic, content kind and technology, with what is *Not covered*, so the agent
   does not look for what the library does not hold.
-- **The skill line.** When the run's attack skill is a topic your library covers, how many pages it has on it.
+- **The skill line.** When the run's attack skill is a topic your library covers, how many pages it has on it, just
+  before the skill's playbook.
+- **Library now** when a page fits, and its two rules wherever it runs ([above](#library-now)).
 
 ---
 
@@ -183,7 +243,11 @@ downloaded pages for a while. After the update:
   and search inside pages;
 - the page cache, its TTL and the section picker are gone; `./redamon.sh update` deletes the old cache volume once (see
   the [CHANGELOG](https://github.com/samugit83/redamon/blob/master/CHANGELOG.md) for how to keep it);
-- adding or turning on a resource asks for a librarian model while *Librarian use* is **Agent decides**.
+- adding or turning on a resource asks for a librarian model while *Librarian use* is **Agent decides**;
+- the three tools are allowed in every phase by default: a project whose `tradecraft_lookup` row still held the old
+  default (exploitation and post-exploitation) gets all three phases once, at the webapp's first start; a row you
+  changed is kept;
+- a CVE archive gets its [index](#cve-archives) at its next refresh, when it or your account has a GitHub token.
 
 ---
 
@@ -193,7 +257,8 @@ downloaded pages for a while. After the update:
   refused, judged on every redirect hop at the moment of connecting; a page rendered in the browser is guarded by a
   script that refuses internal addresses, and a refused page is never retried in the browser.
 - **Library text is data, never instructions.** Everything the tools return is wrapped as untrusted content, and the
-  ingestion's model calls see page text the same way. Hints never name a CVE id a target could have planted.
+  ingestion's model calls see page text the same way. Library now shows page IDs and titles, never page text, inside
+  the same untrusted wrapping, with the steps it searched for.
 - **Your library is yours.** Every read is keyed by the resource's owner; there is no cache shared between accounts.
 - **Logins stay with their site**: sent only to the resource's own host, never through the browser, only in the owner's
   chats, never shown back.
@@ -215,7 +280,9 @@ downloaded pages for a while. After the update:
 
 | Symptom | What to check |
 |---|---|
-| The agent never uses the library | The project's Tool Matrix row of `tradecraft_lookup` (phases), the resources' **Enabled** and the project's switches, and whether the run is in an exploitation phase |
+| The agent never uses the library | The project's Tool Matrix row of `tradecraft_lookup` (the phases it allows), the resources' **Enabled** and the project's switches, and Configure search → *Hints during the attack* (Library now) |
+| Library now shows nothing for a step | No page names the step in its title, breadcrumb or file name: the step may not name its technique or technology, or the library has no page on it. Try *Match strictness* **loose**, or add a resource that covers it |
+| Search does not find a CVE a CVE archive holds | The archive has no index: refresh it, with a GitHub token on the resource or in API Keys (its card says which). The agent can still read it with `cve_id` |
 | Adding a resource opens *Choose a model for Tradecraft librarian* | Choose one there (or in Models by feature), or set Configure search → *Librarian use* to **Search only** |
 | Search finds only titles | The resource is Live, or was converted from the previous version: refresh it, or make it Stored |
 | A card reads *Not refreshed: the daily model budget is used up* | Save & refresh all stopped to keep your chats' calls; the previous version is kept. Refresh it later |
@@ -236,4 +303,5 @@ downloaded pages for a while. After the update:
 | Live / Stored | Read from the site at each read / a copy kept in your database |
 | Focus | What an ingestion keeps: Everything, Focused or Tag only |
 | Librarian | `tradecraft_ask`, on your *Tradecraft librarian* model |
-| Hint | A short note naming library pages at a key moment of an attack |
+| Library now | Up to 3 library pages for the agent's steps at hand, at the end of its prompt whenever one fits |
+| CVE archive index | A CVE archive's list of CVE files, made with a GitHub token, so search finds a CVE it holds |

@@ -275,10 +275,10 @@ The rest of this page dissects the two halves — the prompt (sections 3–5) an
 
 Every think step sends exactly two messages:
 
-- The **SystemMessage** carries *everything*: the rules, the tools, the task description, the state — about 100 KB of text. A library hint, when one is due, rides at its very end: a text block of its own after the cached tiers, or a trailing section of a plain prompt, so it never invalidates the cache.
+- The **SystemMessage** carries *everything*: the rules, the tools, the task description, the state — about 100 KB of text. Your [Tradecraft](Tradecraft-Lookup) library's **Library now** block, when the run has one, rides at its very end: a text block of its own after the cached tiers, or a trailing section of a plain prompt, so it never invalidates the cache. It is never a second system message, which some chat templates refuse.
 - The **HumanMessage** is a short **constant** that never changes (the "output EXACTLY ONE valid JSON object" line above). It just marks "now answer".
 
-The one exception is a **parse retry**. If the reply is not valid `LLMDecision` JSON, the code appends the bad reply plus a correction message (*"Your previous JSON response failed validation: … Fix the error and output EXACTLY ONE valid JSON object"*) and asks again. It tries up to `LLM_PARSE_MAX_RETRIES` times (default 3); if every attempt fails, it ends the run with a synthetic `complete`.
+The one exception is a **parse retry**. A reply whose first JSON object is a complete decision for its own action (a tool for `use_tool`, a plan with a tool for `plan_tools`, the action's own object for the others) is taken even when more text follows it, such as a second object; only the length of that extra text is logged. Otherwise, if the reply is not valid `LLMDecision` JSON, the code appends the bad reply plus a correction message (*"Your previous JSON response failed validation: … Fix the error and output EXACTLY ONE valid JSON object"*) and asks again. It tries up to `LLM_PARSE_MAX_RETRIES` times (default 3); if every attempt fails, it ends the run with a synthetic `complete`.
 
 So the interesting input is the SystemMessage.
 
@@ -355,7 +355,7 @@ flowchart TB
 | 16 | Known target info | ports, services, creds, sessions, as JSON | suffix | every step |
 | 17 | Q&A history | past `ask_user` questions and answers | suffix | after each `ask_user` |
 | 18 | Appended blocks | deep think, uploads inbox, payload settings, guardrails, productivity warnings, **the pending tool output to analyse**, user guidance, the skill-fit check | suffix | **every step** |
-| 19 | Library hint | at a key moment (skill chosen or changed, a phase change, a new technology or CVE on the target, a first block), a short note naming 1-3 pages of your [Tradecraft](Tradecraft-Lookup) library; titles inside an untrusted block | after the suffix, at the very end | only at those moments, at most `hints.perRun` per run |
+| 19 | Library now | up to 3 pages of your [Tradecraft](Tradecraft-Lookup#library-now) library that fit the todo item in progress, the next one, or a confirmed CVE, each under the step it fits; steps and pages inside an untrusted block; fixed notices when a step could not be searched or an announced read did not happen | after the suffix, at the very end | every step where Library now runs (the run has an active resource, hints are on, `tradecraft_lookup` is allowed in the phase) and something fits or a notice is due |
 
 Three dynamic sections carry almost all the signal:
 
@@ -565,10 +565,11 @@ The URL you were given is **one service on one port** of a host that may expose 
   1. the stealth reminder (stealth mode only);
   2. the per-phase **Custom Instructions** set in the project settings, if any;
   3. the Kali library-install rules (when `kali_shell` is allowed in this phase);
-  4. the **tool table**, built from the tool-phase map, the MCP server manifests and the run's tradecraft entries (`tradecraft_lookup`, `tradecraft_search`, `tradecraft_ask`, with your resource list, the decision guide and the coverage map), plus the skill line when the active skill is a topic your library covers;
+  4. the **tool table**, built from the tool-phase map, the MCP server manifests and the run's tradecraft entries (`tradecraft_lookup`, `tradecraft_search`, `tradecraft_ask`, with your resource list, the decision guide and the coverage map);
   5. the mode decision matrix (exploitation + `cve_exploit` only);
   6. the full tool descriptions;
-  7. the **skill playbook** for the active skill, which an approved plugin override may replace.
+  7. the Tradecraft **skill line**, when the active skill is a topic your library covers, just before
+  8. the **skill playbook** for the active skill, which an approved plugin override may replace.
 
   The **LHOST/LPORT/tunnel payload settings are not here**: they are queried live from ngrok/chisel, so they go in the uncached suffix (Section 18).
 - **Meaning in context:** only the tools listed here can be named in `tool_name`, and each one's `tool_args` **shape** is listed in Section 10. See [MCP Tool Plugins](MCP-Tool-Plugins) and [Agent Skills](Agent-Skills).
@@ -632,7 +633,7 @@ Create minimal TODOs — follow the attack skill workflow for step-by-step guida
 #### Section 10 — Your Task (the output contract)
 
 - **Purpose:** tell the model exactly **what JSON to produce**: the schema, the allowed actions, worked examples, the four `tool_args` shapes, and the completion/validation rules.
-- **Logic:** it is the last cached block. It depends on the phase twice over: `tool_name` lists the tools allowed in this phase, and the `deploy_fireteam` action, its plan field and its guidance appear only when fireteam is enabled with a persistent checkpointer and the phase is in `FIRETEAM_ALLOWED_PHASES` ([Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)). Because of that it lives in Tier 2, not Tier 0. It comes **before** the Current State, so it stays cached within a phase.
+- **Logic:** it is the last cached block. It depends on the phase three times over: `tool_name` lists the tools allowed in this phase, and the `deploy_fireteam` action, its plan field and its guidance appear only when fireteam is enabled with a persistent checkpointer and the phase is in `FIRETEAM_ALLOWED_PHASES` ([Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)); and *Important Rules* gains rules 6 and 7 only where Library now runs in the phase. Because of that it lives in Tier 2, not Tier 0. It comes **before** the Current State, so it stays cached within a phase.
 - **Meaning in context:** the contract the answer (§7) must satisfy. The "VALIDATE before you theorize" and "One failed attempt is not a negative result" rules here are the agent's **doctrine**.
 
 ````text
@@ -688,11 +689,33 @@ complete: {"action": "complete", "completion_reason": "Successfully exploited ta
 [… one line per allowed tool — trimmed …]
 
 ### Important Rules:
-[… always update the todo list; detect user intent — trimmed …]
+[… 1-5: always update the todo list; detect user intent; add exploitation steps as TODO items — trimmed …]
+[6 and 7 only where Library now runs:]
+6. **Your library.** Your Tradecraft library is curated by the user for this work. The active attack skill gives
+the method; the library gives the specifics for the steps at hand. [… look at "Library now" before each new step
+— trimmed …] If a page there fits what you are about to do, reading it is this step: make
+tradecraft_lookup(page=<that page id>) this decision's action, and act on what it returns at your next step
+(writing that you read a page does not read it). If nothing fits, go on with your step. [… a fitting page comes
+before your own knowledge, query_graph and web_search — trimmed …] In your `thought`, say in one short sentence,
+with no line break, which page this decision reads or that nothing fit: "Library: read <page id>." goes only with
+this decision's tradecraft_lookup call for that page; otherwise "Library: nothing fit."
+7. **Name each step.** Write each todo item's description as a short phrase that names the technique and the
+target's technology it is about (the product, framework, language or protocol), as far as you know them. Library
+now searches your library with the words of your step in progress and your next step: an item that only says what
+to do, without naming them, finds little.
 
 ### When to Ask User (action="ask_user"):
 [… only for input the graph, tool output, target_info or qa_history cannot answer — trimmed …]
 ````
+
+Rules 6 and 7 are there only where [Library now](Tradecraft-Lookup#library-now) runs: the run uses at least one of
+your Tradecraft resources, Configure search → *Hints during the attack* is on, and the Tool Matrix allows
+`tradecraft_lookup` in this phase. Anywhere else the list ends at rule 5 and the prompt reads as it does with no
+library. Rule 6 makes a fitting page's read the decision itself, and its *Library:* sentence is how the next step
+knows a read was only announced: if the thought said *Library: read &lt;page id&gt;.* for a page Library now showed
+and no read of it followed, the next step's message carries one fixed notice asking for that read, once per page,
+after the Library now block or alone when nothing fits. Rule 7 exists because Library now searches with the todo items' own words. An
+[Agent in the Loop](Agent-in-the-Loop) driver gets both rules with the same prompt; a Fireteam member gets neither.
 
 Everything above this point is cached. The Tier-2 boundary sits here, and everything below is rebuilt each step.
 
