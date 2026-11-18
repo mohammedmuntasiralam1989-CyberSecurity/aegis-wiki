@@ -2540,7 +2540,7 @@ A matrix controlling which tools the agent can use in each operational phase. Ea
 | metasploit_console | -- | ✓ | ✓ |
 | msf_restart | -- | ✓ | ✓ |
 | proxy_brain | ✓ | ✓ | ✓ |
-| tradecraft_lookup | -- | ✓ | ✓ |
+| tradecraft_lookup | ✓ | ✓ | ✓ |
 
 > `proxy_brain` is the agent's single code-native tool for captured HTTP traffic (it replaces the ten former `proxy_*` tools) and requires **TrafficMind** to be enabled. It is available in all phases for reads/decode, but its **active sends** (`redamon.replay` / `fuzz` / `batch`) are refused outside the exploitation and post-exploitation phases and restricted in stealth mode. It is flagged **dangerous** (can emit live traffic). See the **[proxy_brain](Proxy-Brain)** and **[TrafficMind](TrafficMind)** wiki pages.
 

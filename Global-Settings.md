@@ -131,7 +131,7 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 | **NVD API Key** | Recon Pipeline | NIST NVD API key — increases CVE lookup rate limit from 5 to 120 requests/30s |
 | **Vulners API Key** | Recon Pipeline | Vulners CVE database — alternative to NVD for vulnerability lookups with richer exploit data |
 | **URLScan API Key** | Recon Pipeline | URLScan.io OSINT enrichment. **Without a key urlscan returns only the last 30 days of visits, 100 per search, without its verdicts**, and RedAmon reads at most 1,000 visits per domain; with one it reaches older visits (how far depends on your urlscan plan), where the rare leaked links and old origin IPs are. Origin Discovery's urlscan source uses it too |
-| **GitHub Access Token** | GitHub Secret Hunt, Tradecraft Lookup, Workspace URL import | One Personal Access Token (`ghp_...`) for three features. **Required** by [GitHub Secret Hunting](GitHub-Secret-Hunting), which searches public GitHub for secrets mentioning your target; optional for Tradecraft Lookup fetching a resource from GitHub, and for [importing from GitHub](Agent-Workspace#importing-from-a-url) into the Agent Workspace (private repositories and a higher GitHub rate limit), which the row names beside it. A read-only token is enough; importing a private repository needs the `repo` scope (classic token) or read access to Contents (fine-grained token). Named **GitHub Secret Hunt Token** before 7.6.0. Rendered in the **GitHub & Supply Chain** drawer. |
+| **GitHub Access Token** | GitHub Secret Hunt, Tradecraft Lookup, Workspace URL import | One Personal Access Token (`ghp_...`) for three features. **Required** by [GitHub Secret Hunting](GitHub-Secret-Hunting), which searches public GitHub for secrets mentioning your target; optional for Tradecraft Lookup fetching a resource from GitHub (a CVE archive is indexed, so search finds its CVEs, only with a token), and for [importing from GitHub](Agent-Workspace#importing-from-a-url) into the Agent Workspace (private repositories and a higher GitHub rate limit), which the row names beside it. A read-only token is enough; importing a private repository needs the `repo` scope (classic token) or read access to Contents (fine-grained token). Named **GitHub Secret Hunt Token** before 7.6.0. Rendered in the **GitHub & Supply Chain** drawer. |
 | **Supply Chain GitHub Token** | Supply Chain | A SEPARATE `ghp_...` token, used only when [Supply-Chain Scanning](Supply-Chain-Scanning) audits a **private** github.com repository (public repos clone anonymously). Kept apart from the Secret Hunt token so the two can be scoped differently and either can be revoked without stopping the other. Requires `repo` scope, and `read:org` for organization scanning; a **fine-grained token** scoped to the repositories you are allowed to scan is safer. |
 | **Censys API Token** | Recon Pipeline, Uncover | Censys Platform personal access token -- IP host data, open ports, TLS certs, ASN via Platform API v3. Free tier available at search.censys.io |
 | **Censys Organization ID** | Recon Pipeline, Uncover | Paired with Censys API Token. Found on your Censys account page |
@@ -324,14 +324,14 @@ Skills uploaded here become available via `/skill <name>` in all your chat sessi
 
 Your personal library of trusted hacking-knowledge sites: wikis, docs sites, GitBooks, GitHub repositories, CVE PoC
 archives, PDFs, blogs. RedAmon **ingests** each resource in the background (it maps the pages, gives each a card and
-tags it, and for a **Stored** resource keeps a copy of every page), and during the **exploitation** and
-**post-exploitation** phases the agent searches the library and reads it one section at a time with
-`tradecraft_search`, `tradecraft_lookup` and the librarian, `tradecraft_ask`.
+tags it, and for a **Stored** resource keeps a copy of every page), and during an engagement, in every phase by
+default, the agent searches the library and reads it one section at a time with `tradecraft_search`,
+`tradecraft_lookup` and the librarian, `tradecraft_ask`, and sees **Library now**, the pages that fit its next steps.
 
 Unlike `web_search` (the open web through Tavily) or the Knowledge Base (pre-ingested corpora), the library holds only
 what you added, and you decide what each resource keeps.
 
-> How the agent uses the library, the tools and the hints: [Tradecraft Lookup](Tradecraft-Lookup). How it is built:
+> How the agent uses the library, the tools and Library now: [Tradecraft Lookup](Tradecraft-Lookup). How it is built:
 > [README.TRADECRAFT.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRADECRAFT.md).
 
 ### The Tradecraft tab
@@ -356,6 +356,7 @@ what you added, and you decide what each resource keeps.
 | Report line | The last **successful** ingestion as a short line (pages visited and kept, why the crawl stopped); click it for the full report: pages skipped (by reason), model calls, time, pages stored and not stored, the focus's counts, errors by code, and a **readiness** line (how many pages have a real title, headings, a description, a topic) with what would improve it |
 | **Ingested with older settings** | The resource's settings, type, focus or login changed since its last ingestion; its next refresh applies them |
 | **Ingested before 2.0** | A resource converted from the previous version from its saved map: refresh it for headings, descriptions and search inside pages |
+| **Refresh to index this archive**, **Add a GitHub token to index this archive: the GitHub Access Token in Global Settings > API Keys, or the GitHub token override in Edit > Access, then refresh** | A CVE archive with no [index](Tradecraft-Lookup#cve-archives): search and Library now cannot find the CVEs it holds, and it is read by CVE id only (the tooltip says so). The token notice shows when its last refresh had no GitHub token and the resource has none of its own: set your GitHub Access Token in [API Keys](#api-keys), or the resource's own token (Edit, **Access**), then refresh; a token added in API Keys shows only after that refresh. **Refresh to index this archive** shows when the resource has its own token since, or the last ingestion did not reach the index. An archive converted from the previous version reads *Ingested before 2.0* instead, until its first refresh |
 | **Refresh** | Ingest it again with its current settings. After a failure the card reads *Failed (&lt;error code&gt;): the previous version is kept* (the code as the agent reports it, such as `fetch_failed`, `thin_homepage` or `model_unavailable`; see [Troubleshooting](Tradecraft-Lookup#troubleshooting)); **Refresh** tries again |
 | **Map** | The [Map view](#the-map-view) |
 | **Edit**, **Delete** | The form; delete asks first, cancels a running job and removes everything the resource holds |
@@ -430,7 +431,8 @@ How the agent searches your library: **Librarian** (*Librarian use*: **Agent dec
 questions per run; the librarian model), **Search** (results per search, ranking by the attack session, match
 strictness, **My synonyms**, such as `PATT = PayloadsAllTheThings`), **Reading pages** (characters per read), **What
 the agent sees in its prompt** (the resource list: Auto, Full or One line; the coverage map) and **Hints during the
-attack** (on or off, hints per run), plus each resource's **priority** (high, normal, low), with a live estimate.
+attack** ([Library now](Tradecraft-Lookup#library-now) on or off), plus each resource's **priority** (high, normal,
+low), with a live estimate.
 
 ### The ingestion focus
 
