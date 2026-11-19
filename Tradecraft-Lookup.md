@@ -4,6 +4,8 @@
 
 # Tradecraft Lookup
 
+<a href="https://www.redamon.org/how-tradecraft-works"><img height="30" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-How_Tradecraft_Works-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: How Tradecraft works"/></a>
+
 **Tradecraft** gives the agent your own library of trusted offensive-security knowledge: HackTricks,
 PayloadsAllTheThings, CVE PoC archives, tool documentation, vendor research blogs, PDFs. You add the sites; RedAmon
 ingests each one in the background; during an engagement the agent searches the library and reads exactly the section
@@ -16,8 +18,8 @@ Three things make it different from the agent's other reference tools:
 - **The library describes itself.** Each resource has a summary written from its own pages, and the agent's prompt
   carries your resource list and a map of what the library covers, so the agent knows when the library can help and
   when to use `web_search` instead.
-- **Reading is cheap.** Searching and reading call no model; only the librarian does, when the agent asks and you
-  allowed it.
+- **Searching and reading call no model.** Only the librarian does, when the agent asks and you allowed it. The
+  library still adds to every step's prompt: your resource list, the coverage map and Library now.
 
 > You build the library in **Global Settings → [Tradecraft](Global-Settings#tradecraft)**, per account: every button,
 > form field, dialog and setting of that tab is in **[Tradecraft Library](Tradecraft-Library)**. This page covers what

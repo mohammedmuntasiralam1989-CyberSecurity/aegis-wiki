@@ -1,4 +1,10 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/tradecraft-library](https://www.redamon.org/docs/tradecraft-library)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Tradecraft Library
+
+<a href="https://www.redamon.org/how-tradecraft-works"><img height="30" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-How_Tradecraft_Works-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: How Tradecraft works"/></a>
 
 *Tradecraft* is the know-how of a trade: the techniques, payloads and tricks practitioners learn and write down. In
 RedAmon, **Tradecraft** is a library of the knowledge sites you trust, which the AI agent consults by itself while it

@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/ai-navigator](https://www.redamon.org/docs/ai-navigator)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # AI Navigator
 
 **AI Navigator** is a small chat that floats over every page of RedAmon. It answers two kinds of questions: **how RedAmon works** (from this documentation, with links to the exact section) and **what the selected project contains** (its graph, scans, findings, triage and workspace files). It only reads: it never runs a scan, a tool or an attack, and never changes anything.
