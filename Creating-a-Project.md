@@ -538,7 +538,7 @@ Configure the GVM/OpenVAS network-level vulnerability scanner. Choose scan profi
 
 Configure the AI agent that performs autonomous pentesting:
 
-- **LLM Model** — select from 400+ models across 5 providers
+- **LLM Model** — select from 400+ models across 12 providers
 - **Phase Control** — enable/disable post-exploitation, choose statefull vs. stateless mode
 - **Custom System Prompts** — inject custom instructions per phase
 - **Payload Configuration** — LHOST, LPORT, bind port, HTTPS toggle
@@ -554,7 +554,7 @@ Configure the AI agent that performs autonomous pentesting:
 
 ### Tab 14: Tool Matrix
 
-A dedicated matrix controlling which tools the agent can use in each operational phase (Informational, Exploitation, Post-Exploitation). Each of the 13 tools can be independently toggled per phase. Tools that require an API key (web_search, shodan, google_dork) show a warning with a quick-add modal when enabled without a key configured.
+A dedicated matrix controlling which tools the agent can use in each operational phase (Informational, Exploitation, Post-Exploitation). Each built-in tool, and each tool of your [MCP Tool Plugins](MCP-Tool-Plugins) (in a group of their own below the built-ins), can be independently toggled per phase. Tools that require an API key (web_search, shodan, google_dork) show a warning with a quick-add modal when enabled without a key configured.
 
 The `tradecraft_lookup` row also decides the phases of `tradecraft_search` and `tradecraft_ask`: the three [Tradecraft](Tradecraft-Lookup) tools share it, as the row's note says.
 

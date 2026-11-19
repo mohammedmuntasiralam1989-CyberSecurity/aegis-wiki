@@ -10,7 +10,7 @@ The **MCP Tool Plugins** section in Global Settings lets you plug any Model-Cont
 
 > **Naming**: a *tool plugin* is, technically, a Model-Context-Protocol server that the agent connects to. The product term **MCP Tool Plugin** disambiguates these from the **5 baseline system MCP servers** that ship inside the kali-sandbox container (`network_recon`, `nmap`, `nuclei`, `metasploit`, `playwright`) and back the agent's built-in pentest toolset.
 
-> **Why this matters**: RedAmon's agent ships with 25 baseline tools (the 5 system MCP servers wrapping Kali Linux + 7 built-ins). Beyond those, the offensive-security ecosystem has hundreds of MCP servers you can plug in — covering everything from CVE intel to cloud audit to reverse engineering. This page is the operator manual for adding them.
+> **Why this matters**: RedAmon's agent ships with a baseline toolset: the tools of the 5 system MCP servers wrapping Kali Linux, plus the tools built into the agent itself (graph queries, web search, Shodan, Google dorking, the project workspace and more). Beyond those, the offensive-security ecosystem has hundreds of MCP servers you can plug in — covering everything from CVE intel to cloud audit to reverse engineering. This page is the operator manual for adding them.
 
 > **Looking for the technical deep dive?** See [docs/readmes/README.MCP.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.MCP.md) for the protocol-level architecture, the Python schema, the prompt-rendering pipeline, and how runtime tool dispatch works.
 
@@ -323,7 +323,7 @@ Every project's settings page has a **Tool Matrix** tab where you toggle each to
 ![User MCP tools in the project Tool Matrix](images/mcp-project-tool-matrix.png)
 
 The matrix has two regions:
-- **Built-in tools** — the 25 hardcoded tools (query_graph, web_search, the 18 system MCP-backed tools, etc.) listed flat.
+- **Built-in tools** — one row per hardcoded tool (query_graph, web_search, the system MCP-backed tools, etc.), listed flat.
 - **MCP Tools** — a separate section with one collapsible `<details>` block per user MCP server you've saved. Tools inherit their default phases until you toggle them.
 
 ### Agent chat — wrench icon tooltip

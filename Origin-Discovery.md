@@ -6,7 +6,7 @@
 
 The **Origin Discovery** module finds the real origin server hiding behind a CDN or WAF (Cloudflare, Akamai, Fastly, CloudFront, Imperva, Sucuri, and friends), and proves it is reachable directly, without the shield.
 
-It runs as a **GROUP 6 Phase A** scanner (parallel with Nuclei, GraphQL Security, Subdomain Takeover, VHost & SNI, and Web Cache Poisoning). It is **disabled by default**. Enable it in the project settings under the **Discovery & OSINT** tab, or run it on demand from the workflow graph (see [Partial recon](#partial-recon)).
+It runs as a **GROUP 6 Phase A** scanner (parallel with Nuclei, GraphQL Security, Subdomain Takeover, VHost & SNI, Web Cache Poisoning and Route Exposure). It is **disabled by default**. Enable it in the project settings under the **Discovery & OSINT** tab, or run it on demand from the workflow graph (see [Partial recon](#partial-recon)).
 
 Badge: **both**. It mixes *passive* source queries (public catalogues and DNS) with a small amount of *active* validation traffic to the candidate servers.
 

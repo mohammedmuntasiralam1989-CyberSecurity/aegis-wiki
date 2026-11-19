@@ -116,9 +116,9 @@ While the reconnaissance runs, the graph canvas **auto-refreshes every 5 seconds
 - **Threat intelligence** properties populate on IP and Domain nodes -- OTX pulse data, VirusTotal reputation scores, Censys service data, FOFA/ZoomEye/Netlas/CriminalIP host intelligence (GROUP 3b -- 7 tools parallel)
 - **Port** nodes get enriched with product/version/CPE, **Technology** and **Vulnerability** nodes appear from NSE scripts (GROUP 3.5 — Nmap service detection)
 - **BaseURL**, **Service**, and **Technology** nodes appear (GROUP 4 — HTTP Probe)
-- **Endpoint** and **Parameter** nodes branch out (GROUP 5 -- parallel: Katana + Hakrawler + GAU + Kiterunner, then jsluice + FFuf + ZAP Ajax Spider + Arjun, then OpenAPI)
+- **Endpoint** and **Parameter** nodes branch out (GROUP 5 -- parallel: Katana + Hakrawler + GAU + ParamSpider, then Kiterunner, jsluice, FFuf, ZAP Ajax Spider, Arjun and OpenAPI one after another)
 - **Secret**, **Endpoint**, and **JsReconFinding** nodes appear from JavaScript analysis (GROUP 5b -- JS Recon: 6 modules parallel, plus TruffleHog when switched on)
-- **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 Phase A -- Nuclei || GraphQL Security || Subdomain Takeover || VHost & SNI || Web Cache Poisoning run in parallel; Phase B -- MITRE enrichment)
+- **Vulnerability** and **CVE** nodes connect to affected resources (GROUP 6 Phase A -- Nuclei || GraphQL Security || Subdomain Takeover || VHost & SNI || Web Cache Poisoning || Origin Discovery || Route Exposure run in parallel; Phase B -- MITRE enrichment)
 - **GraphQL Endpoint** capability flags (`graphql_graphiql_exposed`, `graphql_tracing_enabled`, `graphql_get_allowed`, etc.) populate on Endpoint nodes discovered as GraphQL services
 
 ---
@@ -146,6 +146,7 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | | **OSINT Enrichment** | Shodan / InternetDB | Passive | Parallel with port scan |
 | | **Uncover Expansion** | ProjectDiscovery Uncover (13 engines) | Passive | Before port scan (GROUP 2b) |
 | | **Threat Intel Enrichment** | Censys, FOFA, OTX (AlienVault), Netlas, VirusTotal, ZoomEye, CriminalIP | Passive | 7 tools parallel (GROUP 3b) |
+| | **Origin Discovery** | Real origin server behind a CDN/WAF: passive sources, then direct validation of each candidate (see [Origin Discovery](Origin-Discovery)) | Passive / Active | Parallel with the GROUP 6 Phase A scanners |
 | **Port Scanning** | **Port Scanning** | Masscan, Naabu | Active / Passive | Both parallel (Naabu supports passive InternetDB mode) |
 | **Nmap Service Detection** | **Service Version Detection** | Nmap (-sV, --script vuln) | Active | Sequential per target |
 | **HTTP Probing** | **HTTP Probing** | httpx | Active | Internal parallel |
@@ -159,14 +160,15 @@ The pipeline is organized into **execution groups**. Modules within each group r
 | | **Directory Fuzzing** | FFuf | Active | Sequential (post-jsluice) |
 | | **Browser Crawling** | ZAP Ajax Spider | Active | Sequential (post-FFuf), per-seed Docker containers in parallel |
 | | **Parameter Discovery** | Arjun | Active / Passive | Methods parallel (GET/POST/JSON/XML) |
-| | **API Discovery** | Kiterunner | Active | Sequential per wordlist |
+| | **API Discovery** | Kiterunner | Active | Sequential (post-crawl, before jsluice); its wordlists run in parallel |
 | | **API Specification Import** | OpenAPI | Active (documents only) | Sequential, after every other source |
 | **JS Reconnaissance** | **JS Recon** | 90+ secret patterns (optionally with TruffleHog's detectors), source map discovery, dependency confusion, endpoint extraction, DOM sinks, framework detection | Passive | 6 modules parallel (GROUP 5b) |
-| **Vulnerability Scanning** | **Vulnerability Scanning** | Nuclei (9,000+ templates + DAST + custom template upload) | Active | Parallel with GraphQL + Subdomain Takeover + VHost & SNI (GROUP 6 Phase A) |
-| **GraphQL Security** | **GraphQL Security Testing** | Endpoint discovery, introspection test, schema extraction, sensitive-field detection, graphql-cop 12 misconfig checks | Active / Passive | Parallel with Nuclei + Subdomain Takeover + VHost & SNI (GROUP 6 Phase A) |
-| **Subdomain Takeover** | **Subdomain Takeover Detection** | Subjack + Nuclei takeover templates + BadDNS sidecar, layered detection across CNAME/NS/MX/TXT/SPF | Active | Parallel with Nuclei + GraphQL + VHost & SNI (GROUP 6 Phase A) |
-| **VHost & SNI** | **VHost & SNI Enumeration** | Hidden virtual host discovery via L7 (HTTP Host header) + L4 (TLS SNI) probes per candidate hostname; reveals reverse-proxy / k8s ingress / Cloudflare routing | Active | Parallel with Nuclei + GraphQL + Subdomain Takeover + Web Cache Poisoning (GROUP 6 Phase A) |
-| **Web Cache Poisoning** | **Web Cache Poisoning** | WCVS breadth sweep + native 5-phase confirmation (cache oracle, isolated cache-buster, framework hypotheses, baseline&rarr;poison&rarr;clean persistence, scoring); reflected + non-reflective detection of cache poisoning & deception | Active | Parallel with Nuclei + GraphQL + Subdomain Takeover + VHost & SNI (GROUP 6 Phase A) |
+| **Vulnerability Scanning** | **Vulnerability Scanning** | Nuclei (9,000+ templates + DAST + custom template upload) | Active | Parallel with the other GROUP 6 Phase A scanners |
+| **GraphQL Security** | **GraphQL Security Testing** | Endpoint discovery, introspection test, schema extraction, sensitive-field detection, graphql-cop 12 misconfig checks | Active / Passive | Parallel with the other GROUP 6 Phase A scanners |
+| **Subdomain Takeover** | **Subdomain Takeover Detection** | Subjack + Nuclei takeover templates + BadDNS sidecar, layered detection across CNAME/NS/MX/TXT/SPF | Active | Parallel with the other GROUP 6 Phase A scanners |
+| **VHost & SNI** | **VHost & SNI Enumeration** | Hidden virtual host discovery via L7 (HTTP Host header) + L4 (TLS SNI) probes per candidate hostname; reveals reverse-proxy / k8s ingress / Cloudflare routing | Active | Parallel with the other GROUP 6 Phase A scanners |
+| **Web Cache Poisoning** | **Web Cache Poisoning** | WCVS breadth sweep + native 5-phase confirmation (cache oracle, isolated cache-buster, framework hypotheses, baseline&rarr;poison&rarr;clean persistence, scoring); reflected + non-reflective detection of cache poisoning & deception | Active | Parallel with the other GROUP 6 Phase A scanners |
+| | **Route Exposure** | Routes that answer without authentication, and exposed files (see [Route Exposure Scan](Route-Exposure-Scan)) | Active | Parallel with the other GROUP 6 Phase A scanners |
 | **Security Checks** | **Security Checks** | WAF bypass, direct IP access, TLS expiry, missing headers, cache-control | Active | Parallel workers |
 | **CVE & MITRE** | **CVE Enrichment** | NVD API, Vulners API | Passive | Sequential |
 | | **MITRE Enrichment** | CWE / CAPEC mapping | Passive | Sequential |
@@ -181,7 +183,7 @@ The groups below describe the **Single Domain** pipeline (the default). The othe
 
 | | Single Domain | IP / CIDR | Domain batch |
 |---|---|---|---|
-| **GROUP 1** | Subdomain discovery (5 tools in parallel) + DNS (20 workers) + WHOIS + URLScan | CIDR expansion → RoE filter → reverse DNS per IP (only when [Hostnames on target IPs](#hostnames-on-target-ips-ip-mode) records names) → IP WHOIS | Filtered DNS + WHOIS on the group's listed hostnames only (no discovery) |
+| **GROUP 1** | Subdomain discovery (5 tools in parallel) + DNS (80 workers by default) + WHOIS + URLScan | CIDR expansion → RoE filter → reverse DNS per IP (only when [Hostnames on target IPs](#hostnames-on-target-ips-ip-mode) records names) → IP WHOIS | Filtered DNS + WHOIS on the group's listed hostnames only (no discovery) |
 | **Graph root** | Domain node of the target's registrable domain | Mock Domain node (`ip-targets.{project_id}`) | One Domain node per registrable domain (groups of one domain share it) |
 | **GROUPs 3-6** | Unchanged | Unchanged | Unchanged, run per group |
 
@@ -447,13 +449,14 @@ Names cut for `cap_reached`, `dns_disabled` or `resolver_unavailable`, and every
 
 ### GROUP 5: Resource Enumeration (internally parallel + sequential)
 
-**Purpose:** Discover every reachable endpoint and hidden parameter. Four tools run simultaneously, then jsluice, FFuf, ZAP Ajax Spider, and Arjun run sequentially.
+**Purpose:** Discover every reachable endpoint and hidden parameter. Four tools run simultaneously (Katana, Hakrawler, GAU and ParamSpider), then Kiterunner, jsluice, FFuf, ZAP Ajax Spider, Arjun and OpenAPI run one after another.
 
 | Tool | Type | Description |
 |------|------|-------------|
 | **Katana** | Active | Web crawler following links to configurable depth, optionally with JavaScript rendering |
 | **Hakrawler** | Active | DOM-aware web crawler via Docker, discovers links and forms |
 | **GAU** | Passive | Queries Wayback Machine, Common Crawl, AlienVault OTX, URLScan.io for historical URLs |
+| **ParamSpider** | Passive | Queries the Wayback Machine's CDX index and keeps only the archived URLs that carry query parameters |
 | **Kiterunner** | Active | API brute-forcer testing REST/GraphQL route wordlists |
 | **OpenAPI** | Active | Imports the endpoints declared in OpenAPI/Swagger documents; never calls a declared operation |
 | **jsluice** | Active | JavaScript analysis — downloads and extracts URLs, endpoints, and embedded secrets (AWS keys, API tokens, etc.) from .js files discovered by Katana/Hakrawler |
@@ -461,7 +464,7 @@ Names cut for `cap_reached`, `dns_disabled` or `resolver_unavailable`, and every
 | **ZAP Ajax Spider** | Active | Browser-driven crawling via OWASP ZAP — runs headless Firefox to execute JavaScript and capture XHR/fetch endpoints, SPA route changes, cascade-revealed routes, and post-auth surface invisible to static crawlers. Off by default; auto-disabled in stealth mode |
 | **Arjun** | Active / Passive | Hidden HTTP parameter discovery — tests ~25,000 parameter names against discovered endpoints. Multiple methods (GET/POST/JSON/XML) run in parallel |
 
-Katana, Hakrawler, GAU, and Kiterunner run in parallel. Once crawling completes, jsluice analyzes the discovered JavaScript files sequentially, FFuf brute-forces directory paths using wordlists, ZAP Ajax Spider drives a real browser through the discovered endpoints to capture JS-only XHRs and SPA routes (its own per-seed Docker containers run in parallel up to `Parallelism`, at most `Max Seeds` seeds per run, default 250, picked round-robin by host), then Arjun discovers hidden parameters on the discovered endpoints (with selected methods running in parallel).
+Katana, Hakrawler, GAU, and ParamSpider run in parallel. Once crawling completes, Kiterunner brute-forces API routes (its wordlists in parallel), jsluice analyzes the discovered JavaScript files sequentially, FFuf brute-forces directory paths using wordlists, ZAP Ajax Spider drives a real browser through the discovered endpoints to capture JS-only XHRs and SPA routes (its own per-seed Docker containers run in parallel up to `Parallelism`, at most `Max Seeds` seeds per run, default 250, picked round-robin by host), then Arjun discovers hidden parameters on the discovered endpoints (with selected methods running in parallel), and OpenAPI runs last, importing the endpoints declared in the API documents the other sources found.
 
 In IP mode, and while any RoE exclusion is in force, Katana, Kiterunner, Arjun and FFuf follow no redirect and Hakrawler crawls each seed's own host only, so a redirect does not take them off the target list or onto an excluded host. Kiterunner, Arjun and FFuf then test no redirect target, on the same host or not (see [Rules of Engagement](Rules-of-Engagement#never-touch-hosts)).
 
@@ -543,7 +546,7 @@ Results are merged, deduplicated, and classified:
 
 ### GROUP 6 Phase A: Nuclei + GraphQL Security + Subdomain Takeover + VHost & SNI + Web Cache Poisoning (parallel)
 
-**Purpose:** Test discovered endpoints for security vulnerabilities and uncover hidden infrastructure. All five scanners read from the same `combined_result` dict (each pulls a different slice - `BaseURL`/`Endpoint`/`Technology` for Nuclei + GraphQL + Web Cache Poisoning, `Subdomain`/`DNS`/`alive URLs` for Takeover, `IP`/`Port`/`SAN list` for VHost & SNI) and write `Vulnerability` nodes, but have zero data dependency on each other - so they run concurrently via `ThreadPoolExecutor`. Under an engagement [rate ceiling](Rules-of-Engagement#rate-ceiling) they run one at a time instead, in the same order, since each is held to the whole ceiling. Every scanner is handed one deep copy of the shared result dict, taken before the first one starts, and its `_isolated` wrapper copies it again, so no scanner reads the dict while finished answers are merged into it. Wall-time is dominated by Nuclei (5-30 min) and Web Cache Poisoning (WCVS is thorough and slow - hundreds of requests/URL, 1800 s default budget); the other three complete within minutes (Takeover) or seconds (VHost & SNI).
+**Purpose:** Test discovered endpoints for security vulnerabilities and uncover hidden infrastructure. Besides the five in the heading, [Origin Discovery](Origin-Discovery) and the [Route Exposure Scan](Route-Exposure-Scan) run here too; each scanner runs only when switched on. All of them read from the same `combined_result` dict (each pulls a different slice - `BaseURL`/`Endpoint`/`Technology` for Nuclei + GraphQL + Web Cache Poisoning + Route Exposure, `Subdomain`/`DNS`/`alive URLs` for Takeover, `IP`/`Port`/`SAN list` for VHost & SNI) and write `Vulnerability` nodes, but have zero data dependency on each other - so they run concurrently via `ThreadPoolExecutor`. Under an engagement [rate ceiling](Rules-of-Engagement#rate-ceiling) they run one at a time instead, in the same order, since each is held to the whole ceiling. Every scanner is handed one deep copy of the shared result dict, taken before the first one starts, and its `_isolated` wrapper copies it again, so no scanner reads the dict while finished answers are merged into it. Wall-time is dominated by Nuclei (5-30 min) and Web Cache Poisoning (WCVS is thorough and slow - hundreds of requests/URL, 1800 s default budget); Takeover completes within minutes and VHost & SNI within seconds.
 
 **Nuclei capabilities:**
 - **9,000+ community templates** for known CVEs, misconfigurations, exposed panels

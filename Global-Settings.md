@@ -494,7 +494,7 @@ Plug any **Model-Context-Protocol (MCP) server** into the agent as a *tool plugi
 
 Two paths to add a plugin:
 
-- **Quick add** — pick from 39 prefilled preset cards (DeepWiki, GitHub, Hugging Face, Shodan, VirusTotal, Censys, mitmproxy, Burp Suite, …). Click → form opens prefilled with everything except your API key.
+- **Quick add** — pick from 33 prefilled preset cards (DeepWiki, GitHub, Hugging Face, Shodan, VirusTotal, Censys, mitmproxy, Burp Suite, …). Click → form opens prefilled with everything except your API key.
 - **Add MCP** (red button, top right) — manual form for custom / internal MCPs. Three transports supported: `stdio` (subprocess), `streamable_http` (recommended HTTP), `sse` (legacy HTTP).
 
 **`stdio` servers are for admins only.** A stdio server runs its command inside the agent container, which holds every user's data, so only an account holding `platform:agent_mcp` can add, test or load one: every admin while `RBAC_PERMISSIONS_ENABLED` is off; with it on, an admin whose profile holds it or a member given it as an override. For anyone else the stdio presets and the `stdio` transport are greyed out, and a stdio server they saved before the update stays in their list, marked *"stdio servers run inside the agent with every user's data; ask an administrator"*, and is not run. HTTP servers (`streamable_http`, `sse`) work for everyone.
@@ -509,4 +509,4 @@ The opposite direction from MCP Tool Plugins, with RedAmon as the MCP server: he
 
 ![MCP Server tab in Global Settings: each token row's actions sit behind its ⋮ menu](images/mcp-server-tab.png)
 
-> **Full guide**: the tools, the nine permissions, rate limits, client setup, deploy gates and the security model are on the **[MCP Server wiki page](MCP-Server)**.
+> **Full guide**: the tools, every permission a token can hold, rate limits, client setup, deploy gates and the security model are on the **[MCP Server wiki page](MCP-Server)**.

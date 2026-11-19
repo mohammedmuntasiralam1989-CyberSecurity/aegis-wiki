@@ -10,7 +10,7 @@ The **Fireteam** is RedAmon's mechanism for fanning out the AI Agent into N spec
 
 This page explains how to enable Fireteam, what every project setting controls, and what you actually see in the chat when a fan-out is in flight.
 
-> **Architecture deep dive.** This page is the **operator-facing guide** — what the buttons do, what the settings control, what the cards mean. For the architectural deep dive — the Scatter-Gather ReAct (SG-ReAct) pattern, the 5-node member subgraph, the per-member `asyncio.Event` confirmation registry, the wave-completion merge logic, and the impartial benchmark against other ai pentesting repos — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md#fireteam--parallel-specialist-sub-agents)**.
+> **Architecture deep dive.** This page is the **operator-facing guide** — what the buttons do, what the settings control, what the cards mean. For the architectural deep dive — the Scatter-Gather ReAct (SG-ReAct) pattern, the 5-node member subgraph, the per-member `asyncio.Event` confirmation registry, the wave-completion merge logic, and the impartial benchmark against other ai pentesting repos — read the **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md#fireteam---parallel-specialist-sub-agents)**.
 
 ---
 
@@ -236,4 +236,4 @@ Every safety mechanism that applies to the root agent **also applies to every fi
 - **[Agent Skills](Agent-Skills)** — built-in and user attack skills that drive the per-member missions when a wave is deployed.
 - **[Project Settings Reference](Project-Settings-Reference)** — full reference for every project parameter, including the `FIRETEAM_*` group.
 - **[Anatomy of a Think Step](Anatomy-of-a-Think-Step)** — the prompt and decision JSON for a single think step; every fireteam member runs this same step, with a `deploy_fireteam` action and a `tools`-scoped toolbox.
-- **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md#fireteam--parallel-specialist-sub-agents)** — the architectural deep dive: SG-ReAct pattern, 5-node member subgraph, per-member confirmation registry, wave-completion merge logic, comparison against other ai pentesting repos.
+- **[RedAmon Agentic System — Technical Whitepaper](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.AGENTIC_SYSTEM.md#fireteam---parallel-specialist-sub-agents)** — the architectural deep dive: SG-ReAct pattern, 5-node member subgraph, per-member confirmation registry, wave-completion merge logic, comparison against other ai pentesting repos.

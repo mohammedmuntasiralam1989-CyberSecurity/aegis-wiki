@@ -2350,7 +2350,7 @@ Configure the AI agent orchestrator for autonomous pentesting.
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Guardrail Enabled | true | Enable/disable the LLM-based scope guardrail that verifies the target on agent startup. When disabled, the agent skips scope verification. Fail-closed: if the check itself fails, the agent is blocked |
-| LLM Model | claude-opus-4-6 | AI model for the agent. 400+ models from 5 providers — see [AI Model Providers](AI-Model-Providers) |
+| LLM Model | claude-opus-4-6 | AI model for the agent. 400+ models from 12 providers — see [AI Model Providers](AI-Model-Providers) |
 | Post-Exploitation Type | statefull | `statefull` (Meterpreter sessions) or `stateless` (one-shot commands) |
 | Activate Post-Exploitation Phase | true | Whether post-exploitation is available |
 | Informational Phase System Prompt | — | Custom instructions for the informational phase |

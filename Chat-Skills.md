@@ -61,7 +61,7 @@ Chat Skills are managed from **Global Settings** (gear icon in the top bar) unde
 
 ### Import from Community
 
-RedAmon currently ships with 1 reference skill (AD Kill Chain). More Chat Skills will be added over time, and community pull requests are welcome. To add the shipped skill to your library:
+RedAmon ships with the reference skills listed under [Default Chat Skills Library](#default-chat-skills-library) (Active Directory, cloud, post-exploitation, tooling, protocols, API security, technologies, frameworks and vulnerabilities). More Chat Skills will be added over time, and community pull requests are welcome. To add the shipped skills to your library:
 
 1. Navigate to **Global Settings > Chat Skills**
 2. Click **Import from Community**
