@@ -198,8 +198,11 @@ If one fits your next step, read it with tradecraft_lookup(page=…) before acti
   [Anatomy of a Think Step](Anatomy-of-a-Think-Step#section-10--your-task-the-output-contract)): rule 6, *Your
   library*: if a page there fits what it is about to do, reading it is that step (its decision calls
   `tradecraft_lookup(page=…)`), before its own knowledge or a web search, and its thought says *Library: read
-  &lt;page id&gt;.* or *Library: nothing fit.*; rule 7, *Name each step*: each todo item names the technique and the
-  target's technology it is about, because that is what Library now searches with.
+  &lt;page id&gt;.* or *Library: nothing fit.*; rule 7, *Name each step*: each todo item names only the technique, the
+  vulnerability's public identifier when known, and the target's technology it is about, and leaves the target's own
+  details (paths, parameters, values, file names, tokens, proof strings) to the tool calls, because Library now
+  searches with the item's words and no page holds those details; an active skill's own instructions for the todo
+  list come first.
 - **An announced read that did not happen.** If the agent's thought said *Library: read &lt;page id&gt;.* and the read
   did not follow, the next step carries a short notice asking it to make that read its action, once per page.
 - **Where it runs.** In the phases where `tradecraft_lookup` is allowed, while the project uses at least one of your
