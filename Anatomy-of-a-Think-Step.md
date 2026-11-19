@@ -699,10 +699,12 @@ tradecraft_lookup(page=<that page id>) this decision's action, and act on what i
 before your own knowledge, query_graph and web_search — trimmed …] In your `thought`, say in one short sentence,
 with no line break, which page this decision reads or that nothing fit: "Library: read <page id>." goes only with
 this decision's tradecraft_lookup call for that page; otherwise "Library: nothing fit."
-7. **Name each step.** Write each todo item's description as a short phrase that names the technique and the
-target's technology it is about (the product, framework, language or protocol), as far as you know them. Library
-now searches your library with the words of your step in progress and your next step: an item that only says what
-to do, without naming them, finds little.
+7. **Name each step.** Write each todo item's description as a short phrase that names only the technique, the
+vulnerability's public identifier when you know one, and the target's technology it is about (the product,
+framework, language or protocol), as far as you know them. Leave out the target's own details, its paths,
+parameters, values, file names, tokens and proof strings, which belong in the tool calls: Library now searches
+your library with the words of your step in progress and your next step, and no page holds a target's own
+details. An active skill's own instructions for the todo list come first.
 
 ### When to Ask User (action="ask_user"):
 [… only for input the graph, tool output, target_info or qa_history cannot answer — trimmed …]
@@ -714,7 +716,7 @@ your Tradecraft resources, Configure search → *Hints during the attack* is on,
 library. Rule 6 makes a fitting page's read the decision itself, and its *Library:* sentence is how the next step
 knows a read was only announced: if the thought said *Library: read &lt;page id&gt;.* for a page Library now showed
 and no read of it followed, the next step's message carries one fixed notice asking for that read, once per page,
-after the Library now block or alone when nothing fits. Rule 7 exists because Library now searches with the todo items' own words. An
+after the Library now block or alone when nothing fits. Rule 7 exists because Library now searches with the todo items' own words, and no library page holds a target's own details. An
 [Agent in the Loop](Agent-in-the-Loop) driver gets both rules with the same prompt; a Fireteam member gets neither.
 
 Everything above this point is cached. The Tier-2 boundary sits here, and everything below is rebuilt each step.
