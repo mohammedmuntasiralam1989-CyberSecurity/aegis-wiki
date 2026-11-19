@@ -64,6 +64,7 @@
 - [Agent Skills](Agent-Skills)
 - [Chat Skills](Chat-Skills)
 - [Tradecraft Lookup](Tradecraft-Lookup)
+  - [Tradecraft Library](Tradecraft-Library)
 - [CVE Intel](CVE-Intel)
 - [Playwright Browser Automation](Playwright-Browser-Automation)
 - [CypherFix — Automated Remediation](CypherFix-Automated-Remediation)

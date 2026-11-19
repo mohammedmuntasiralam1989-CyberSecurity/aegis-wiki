@@ -67,7 +67,7 @@ With no provider yet, the section shows *Add an LLM provider above to choose mod
 
 #### The first time a feature runs
 
-A feature with no model asks for one before it does anything. The dialog **Choose a model for &lt;feature&gt;** lists only the models that feature can use, with the tile's hint. **Save and continue** saves the pick to your account and carries on with what you were doing; **Cancel** stops it. Multi mute asks inside its own dialog, with **Save and run**. Nothing is filled in for you, so each feature asks once, unless you set them all here first.
+A feature with no model asks for one before it does anything. The dialog **Choose a model for &lt;feature&gt;** lists only the models that feature can use, with the tile's hint. **Save and continue** saves the pick to your account and carries on with what you were doing; **Cancel** stops it. Multi mute asks inside its own dialog, with **Save and run**. Nothing is filled in for you (one exception: the Tradecraft librarian's dialog pre-selects the model you saved for the previous version's *Tradecraft section picker*, when it is still available), so each feature asks once, unless you set them all here first.
 
 With no provider yet, the dialog says **You have no LLM provider yet**, with **Add provider** (it opens this tab in a new browser tab) and **Check again** for when you have added one. When none of your models suits the feature, for example only AWS Bedrock models for the Recon preset generator, it says **None of your models can run &lt;feature&gt;**.
 
@@ -89,7 +89,7 @@ With no model saved, the line reads *not set* and the link reads **Choose**.
 
 - **Triage review** is needed only when a run reviews findings, that is when **Priority Board: findings the AI reviews** is above 0 in the project's CypherFix settings. With a budget of 0 and no model, triage still ranks every finding and writes the fix list in its standard wording, and asks for nothing. With a model set, the model reviews the findings and also words the fix list. After you switch models, the next run reviews the findings again once, because a review is reused only by the model that made it. See [Which model runs it](Priority-Board#which-model-runs-it).
 - **CodeFix** does not start without its model. There is no per-project CypherFix model any more: a value saved on a project earlier is ignored.
-- **Tradecraft librarian** has no fallback to the agent's model. While *Librarian use* is **Agent decides**, adding a resource or turning one on asks for it (the dialog suggests one and saves it when you confirm); with **Search only** the agent gets plain search and no model is needed. In a chat, a librarian with no usable model answers the plain search results. It is also shown in Global Settings → Tradecraft (**Librarian model: X (change)**) and in Configure search. See [The librarian](Tradecraft-Lookup#the-librarian-tradecraft_ask).
+- **Tradecraft librarian** has no fallback to the agent's model. While *Librarian use* is **Agent decides**, adding a resource or turning one on asks for it; when you saved a model for the previous version's *Tradecraft section picker* and it is still available, the dialog suggests it (*Suggested: … Nothing is saved until you confirm.*), otherwise it suggests nothing. With **Search only** the agent gets plain search and no model is needed. In a chat, a librarian with no usable model answers the plain search results. It is also shown in Global Settings → Tradecraft (**Librarian model: X (change)**), in Configure search and in a project's Tradecraft accordion. See [The librarian](Tradecraft-Lookup#the-librarian-tradecraft_ask) and [The librarian model](Tradecraft-Library#the-librarian-model).
 - **Skill names & descriptions** never sends a skill file that contains a key or token (an AWS key, a JWT, a private key...) to the model: that file's row says so, and you type its name and description yourself. The batch's other names, which it is shown so it does not reuse them, leave out any that looks like a key or token. What it writes fills only empty fields and is saved only when you press Upload or Save.
 
 #### Whose keys a feature spends
@@ -131,7 +131,7 @@ Store API keys for external OSINT and reconnaissance services. These keys are sa
 | **NVD API Key** | Recon Pipeline | NIST NVD API key — increases CVE lookup rate limit from 5 to 120 requests/30s |
 | **Vulners API Key** | Recon Pipeline | Vulners CVE database — alternative to NVD for vulnerability lookups with richer exploit data |
 | **URLScan API Key** | Recon Pipeline | URLScan.io OSINT enrichment. **Without a key urlscan returns only the last 30 days of visits, 100 per search, without its verdicts**, and RedAmon reads at most 1,000 visits per domain; with one it reaches older visits (how far depends on your urlscan plan), where the rare leaked links and old origin IPs are. Origin Discovery's urlscan source uses it too |
-| **GitHub Access Token** | GitHub Secret Hunt, Tradecraft Lookup, Workspace URL import | One Personal Access Token (`ghp_...`) for three features. **Required** by [GitHub Secret Hunting](GitHub-Secret-Hunting), which searches public GitHub for secrets mentioning your target; optional for Tradecraft Lookup fetching a resource from GitHub (a CVE archive is indexed, so search finds its CVEs, only with a token), and for [importing from GitHub](Agent-Workspace#importing-from-a-url) into the Agent Workspace (private repositories and a higher GitHub rate limit), which the row names beside it. A read-only token is enough; importing a private repository needs the `repo` scope (classic token) or read access to Contents (fine-grained token). Named **GitHub Secret Hunt Token** before 7.6.0. Rendered in the **GitHub & Supply Chain** drawer. |
+| **GitHub Access Token** | GitHub Secret Hunt, Tradecraft Lookup, Workspace URL import | One Personal Access Token (`ghp_...`) for three features. **Required** by [GitHub Secret Hunting](GitHub-Secret-Hunting), which searches public GitHub for secrets mentioning your target; optional for Tradecraft Lookup fetching a resource from GitHub (a CVE archive is indexed, so search finds its CVEs, only with a token; in chats it is used only in your own, and only for requests inside each resource's own repository), and for [importing from GitHub](Agent-Workspace#importing-from-a-url) into the Agent Workspace (private repositories and a higher GitHub rate limit), which the row names beside it. A read-only token is enough; importing a private repository needs the `repo` scope (classic token) or read access to Contents (fine-grained token). Named **GitHub Secret Hunt Token** before 7.6.0. Rendered in the **GitHub & Supply Chain** drawer. |
 | **Supply Chain GitHub Token** | Supply Chain | A SEPARATE `ghp_...` token, used only when [Supply-Chain Scanning](Supply-Chain-Scanning) audits a **private** github.com repository (public repos clone anonymously). Kept apart from the Secret Hunt token so the two can be scoped differently and either can be revoked without stopping the other. Requires `repo` scope, and `read:org` for organization scanning; a **fine-grained token** scoped to the repositories you are allowed to scan is safer. |
 | **Censys API Token** | Recon Pipeline, Uncover | Censys Platform personal access token -- IP host data, open ports, TLS certs, ASN via Platform API v3. Free tier available at search.censys.io |
 | **Censys Organization ID** | Recon Pipeline, Uncover | Paired with Censys API Token. Found on your Censys account page |
@@ -324,167 +324,34 @@ Skills uploaded here become available via `/skill <name>` in all your chat sessi
 
 Your personal library of trusted hacking-knowledge sites: wikis, docs sites, GitBooks, GitHub repositories, CVE PoC
 archives, PDFs, blogs. RedAmon **ingests** each resource in the background (it maps the pages, gives each a card and
-tags it, and for a **Stored** resource keeps a copy of every page), and during an engagement, in every phase by
-default, the agent searches the library and reads it one section at a time with `tradecraft_search`,
-`tradecraft_lookup` and the librarian, `tradecraft_ask`, and sees **Library now**, the pages that fit its next steps.
+tags it, and for a **Stored** resource keeps a copy of every page). During an engagement, in every phase by default,
+the agent searches the library and reads it one section at a time with `tradecraft_search` and `tradecraft_lookup`,
+can ask the librarian, `tradecraft_ask`, and sees **Library now**, the pages that fit its next steps. Unlike
+`web_search` (the open web through Tavily) or the Knowledge Base (pre-ingested corpora), the library holds only what
+you added, and you decide what each resource keeps.
 
-Unlike `web_search` (the open web through Tavily) or the Knowledge Base (pre-ingested corpora), the library holds only
-what you added, and you decide what each resource keeps.
+![Global Settings → Tradecraft: the librarian model line, Configure search, Configure ingestion, Add Resource and the resource cards with their badges and report lines](images/tradecraft-resources-list.png)
 
-> How the agent uses the library, the tools and Library now: [Tradecraft Lookup](Tradecraft-Lookup). How it is built:
-> [README.TRADECRAFT.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRADECRAFT.md).
+- **Add Resource**: a site by URL, or one of 105 presets (**Quick add**). **Check URL** says what the site is before
+  you save; each resource has its own model, storage (**Live** or **Stored**), focus, site login and overrides of your
+  settings.
+- **Resource cards**: the job's stage while it runs (**Refresh** becomes **Cancel**), the last report, badges such as
+  *Ingested with older settings*, and **Map**, the page list you can search, pin, block, rename and restore.
+- **Configure ingestion** and **Configure search**: your account's ingestion settings (inherited by every resource)
+  and how the agent searches (the librarian, synonyms, each resource's priority, Library now).
+- **Librarian model**: the *Tradecraft librarian* of [Models by feature](#models-by-feature), or **Search only**,
+  which needs no model.
+- **In a project**: every enabled resource is used unless the project's **Agent Skills & Tradecraft** tab turns it off.
+- An account holds at most 200 resources.
 
-### The Tradecraft tab
-
-<!-- Screenshot to update: tradecraft-resources-list.png shows the previous version of this tab -->
-![Tradecraft Resources list (screenshot of the previous version)](images/tradecraft-resources-list.png)
-
-| Element | Purpose |
-|---------|---------|
-| **Configure search**, **Configure ingestion**, **Add Resource** | The account's search settings, the account's ingestion settings, a new resource |
-| **Librarian model: &lt;name&gt; (change)** | The *Tradecraft librarian* model of [Models by feature](#models-by-feature). While *Librarian use* is **Agent decides** and you have resources, a missing model shows the **No librarian model** banner |
-| **Resource cards** | One card per resource (below) |
-| **Save & refresh all** offer | Shown once after the upgrade converted your 1.x resources: refreshing them gives their pages headings, descriptions and search inside the page. **Not now** hides it for good |
-
-#### The resource card
-
-| Field or action | Meaning |
-|-------|---------|
-| **Name**, **Resource ID** | The ID (`hacktricks`, `patt`) is what the agent names the resource by; it is fixed once the resource is saved |
-| **Type**, **Live** or **Stored**, **Enabled** | The site type (detected, or forced in the form), the storage mode, and whether the agent may use it at all. Turning Enabled on or off resets every project's own switch for it, after naming the projects it changes |
-| **Stage**, **Cancel** | While a job runs, what it is doing (fetching, building the map, storing, tagging, summarising…); **Refresh** becomes **Cancel**. The previous version stays in use until the new one is ready, and a cancel or a failure keeps it |
-| Report line | The last **successful** ingestion as a short line (pages visited and kept, why the crawl stopped); click it for the full report: pages skipped (by reason), model calls, time, pages stored and not stored, the focus's counts, errors by code, and a **readiness** line (how many pages have a real title, headings, a description, a topic) with what would improve it |
-| **Ingested with older settings** | The resource's settings, type, focus or login changed since its last ingestion; its next refresh applies them |
-| **Ingested before 2.0** | A resource converted from the previous version from its saved map: refresh it for headings, descriptions and search inside pages |
-| **Refresh to index this archive**, **Add a GitHub token to index this archive: the GitHub Access Token in Global Settings > API Keys, or the GitHub token override in Edit > Access, then refresh** | A CVE archive with no [index](Tradecraft-Lookup#cve-archives): search and Library now cannot find the CVEs it holds, and it is read by CVE id only (the tooltip says so). The token notice shows when its last refresh had no GitHub token and the resource has none of its own: set your GitHub Access Token in [API Keys](#api-keys), or the resource's own token (Edit, **Access**), then refresh; a token added in API Keys shows only after that refresh. **Refresh to index this archive** shows when the resource has its own token since, or the last ingestion did not reach the index. An archive converted from the previous version reads *Ingested before 2.0* instead, until its first refresh |
-| **Refresh** | Ingest it again with its current settings. After a failure the card reads *Failed (&lt;error code&gt;): the previous version is kept* (the code as the agent reports it, such as `fetch_failed`, `thin_homepage` or `model_unavailable`; see [Troubleshooting](Tradecraft-Lookup#troubleshooting)); **Refresh** tries again |
-| **Map** | The [Map view](#the-map-view) |
-| **Edit**, **Delete** | The form; delete asks first, cancels a running job and removes everything the resource holds |
-
-A resource whose daily model budget ran out during **Save & refresh all** reads *Not refreshed: the daily model budget
-is used up; the previous version is kept*.
-
-### Add or edit a resource
-
-<!-- Screenshot to update: tradecraft-add-resource-modal.png shows the previous version of the form -->
-![Add Tradecraft Resource form (screenshot of the previous version)](images/tradecraft-add-resource-modal.png)
-
-The top of the form is always visible:
-
-| Field | Notes |
-|-------|-------|
-| **Quick add** | The curated presets, a *Featured* group first. Picking one fills the form (some also fill their own settings) and runs **Check URL** |
-| **Name**, **Resource ID** | The ID is made from the name and can be changed only while adding |
-| **URL** + **Check URL** | `http(s)` only, no `user:pass@` in it, no private address. **Check URL** says what the URL is before you save: the detected type, its index (sitemap, repository tree with branches and tags, search index, PDF pages), whether it needs a browser, what robots.txt allows, the recommended storage mode and an estimated size. No model is called and nothing is saved |
-| **Model** | This resource's model for crawl decisions, tagging and the summary; required (*Default model for new resources* in Configure ingestion fills it). An Agent in the Loop model cannot be used here |
-| **Storage** | **Live** reads each page from its site whenever the agent reads it; **Stored** keeps a copy of each page in your RedAmon database (*Respect the site's terms of use*). The form shows the type's recommendation. PDFs are always Stored, CVE archives never |
-| **Enabled** | Off: the agent never uses it |
-
-Then one collapsed section per part of the ingestion, each with a status line:
-
-| Section | What it holds |
-|---------|---------------|
-| **Site type** | Auto, or a forced type: wiki (MkDocs/mdBook), docs site (Sphinx/Docusaurus), GitBook, GitHub repository, CVE archive, PDF, website |
-| **Focus** | What this resource keeps ([below](#the-ingestion-focus)) |
-| The type's own section | **GitHub repository**: branch or tag, folders to include or exclude, file types, one entry per folder with a README. **CVE archive**: the file path patterns (`{year}/{cve}.md` …), branch, the README fallback. **Docs site**: the search index URL. Wiki and GitBook: custom sitemap URLs, a menu selector, real page titles. **PDF**: the page range, pages to skip, pages or chapters from the bookmarks. **Website crawl**: the strategy, limits and follow rules, start pages, a sitemap URL, pagination |
-| **Fetching**, **Content** | Timeouts, the User-Agent and Accept-Language, the browser (when, how long, always), a selector to wait for; the article selector and the elements to remove |
-| **Summary** | The summary the agent reads to decide when to use the resource: generated, or written by you (and optionally locked, so no ingestion replaces it); **Regenerate** asks for a new one now |
-| **Refreshing** | Whether a refresh that fails or comes back empty keeps the previous version (the default) or replaces it |
-| **Access** | A GitHub token for this resource, and a [site login](#site-logins) |
-
-Every inherited field shows **Inherit** with your account's value; type a value to override it for this resource.
-**Save** keeps the edit; **Save & re-ingest** also refreshes. What an edit does:
-
-- name, model, priority, summary, Enabled: saved at once, no ingestion;
-- site type, overrides, focus, Live → Stored: the card reads *Ingested with older settings* until the next refresh;
-- a new URL: ingested again at once; Stored → Live: the stored copies are deleted at once;
-- while a job runs, a change of the URL, the storage mode or the login is refused (*A job is running for this
-  resource: cancel it before changing its URL, its storage or its login*).
-
-An account holds at most 200 resources.
-
-### Configure ingestion
-
-Your account's ingestion settings, inherited by every resource that does not override them. A live estimate at the
-top shows the worst-case time and model calls of one website crawl under the values being edited, and which limit
-stops it first. Every value has a range, and a ceiling that no resource can pass.
-
-| Section | Holds |
-|---------|-------|
-| **Fetching** | Request timeout, User-Agent, Accept-Language, the browser fallback and its limits |
-| **Site detection** | The thin-homepage limit, the CVE archive threshold, which detectors run |
-| **Known site types** | Pages kept per type, **Use real page titles** and **Max title fetches**, the language of translated sites, the GitHub file types, PDF max pages |
-| **Website crawl** | **Crawl strategy** (*LLM-guided*: a model picks the links; *Auto*: the site's sitemap when it has one, else LLM-guided; *Rule-based*: every link the rules allow, no model), max pages, model calls, time, depth, links offered per page, body links first, when the model says stop, the minimum text and title to keep a page, exclude and include patterns, staying in the starting folder, the host scope, links with a query string, **Respect robots.txt**, the delay between requests and parallel requests |
-| **Content storage** | The default storage mode, pages and size per resource, size per page, **Max total for all my resources** (your quota, 1 GB by default), **Incremental refresh** (a refresh stores again only the pages that changed: a 304 from the site, or the same text, keeps the stored copy) |
-| **Summary** | Its length, how much of the homepage and how many titles the model reads, extra instructions, the default model for new resources |
-| **Refreshing** | Keep or replace the previous version when a refresh fails or comes back empty |
-| **Ingestion focus** | The default focus mode and strictness, text every focused resource skips, **Max content checks per resource**, **Tag every page** (rules, or rules then the model), and **My focus recipes** |
-
-**Save**, **Reset** (a section or everything) and **Save & refresh all**, which saves and refreshes the resources you
-tick, one at a time in the background. The batch stops if the daily model budget is used up, so your chats keep their
-calls.
-
-### Configure search
-
-How the agent searches your library: **Librarian** (*Librarian use*: **Agent decides** gives the agent
-`tradecraft_ask`, **Search only** gives plain search and needs no model; model calls, pages and time per question,
-questions per run; the librarian model), **Search** (results per search, ranking by the attack session, match
-strictness, **My synonyms**, such as `PATT = PayloadsAllTheThings`), **Reading pages** (characters per read), **What
-the agent sees in its prompt** (the resource list: Auto, Full or One line; the coverage map) and **Hints during the
-attack** ([Library now](Tradecraft-Lookup#library-now) on or off), plus each resource's **priority** (high, normal,
-low), with a live estimate.
-
-### The ingestion focus
-
-In the form's **Focus** section (and its defaults in Configure ingestion):
-
-| Mode | Keeps |
-|------|-------|
-| **Everything** (default) | Every page the crawl rules allow |
-| **Focused** | Only the pages that serve the chosen **topics** (the attack skills plus Active Directory, cloud, privilege escalation, mobile, wireless, containers and Kubernetes, network services) and **content kinds** (payloads, bypasses, methodology, tool commands, PoC, write-ups, theory, detection), minus what **Skip** names. **Strictness** (loose, balanced, strict) decides borderline pages; a page-by-page **content check** can confirm the doubtful ones (one model call each) |
-| **Tag only** | Every page, each one tagged |
-
-**Preview** shows how the focus would sort up to 100 pages of the resource (or of the pages Check URL found), with
-each decision and its reason, without saving anything. A recipe fills the chips (yours are in *My focus recipes*).
-Pages the focus dropped are listed with their reason in the Map view's *Dropped* filter, where **Restore** keeps them.
-
-### Site logins
-
-For a private site, the form's **Access** section holds a **cookie**, up to 20 **custom headers** and **basic
-authentication**. They are never shown back: a saved value reads *set*, and leaving it as it is keeps it. A login is:
-
-- sent only to the resource's own host, never to a site a redirect leads to, and never through the browser (*Always
-  use the browser* is not offered);
-- used only in **your own** chats: a collaborator's chat on your shared project, or an administrator acting as you,
-  does not get the resource at all, and others see it as *Owner only*;
-- kept from an administrator acting as you: on an account you sign in to, they cannot change anything in this tab
-  (*Only the account itself can change this*); with the permissions switch (`RBAC_PERMISSIONS_ENABLED`) on, they
-  cannot read the stored pages of a resource with a login or use **Read now** on it, its Map view lists only titles
-  and URLs, and the login fields show *Not available while acting as &lt;name&gt;*. With that switch off, an acting
-  administrator can read those pages and run Read now, which sends the login;
-- audited when you add, change or remove it (without the value).
-
-**Check URL** and **Preview** use the login you are typing, before you save it.
-
-### The Map view
-
-**Map** (on the card or in the form) lists the resource's pages:
-
-- search by title or URL, filter by tag, read each page's one-line description and source;
-- **View** a stored page as plain text, **Open** it on the site, **Read now** (downloads it the way the agent reads it,
-  keeping nothing);
-- **Pin** a URL (it joins the map at the next refresh), **Block** a page, the ticked ones or every page matching the
-  search (the count is confirmed first), **Unblock**, **Rename**;
-- the **Blocked** and **Dropped** filters; **Restore** keeps a dropped page and pins it.
-
-Blocks, pins and renames hold across every refresh, and the agent never reads a blocked page. A project's
-Tradecraft accordion opens the same view read-only (**Pages**).
-
-### In a project
-
-A resource is used in a project when it is Enabled here and not turned off in the project. The project's **Agent
-Skills & Tradecraft** tab (and the chat drawer's window of the same name) lists your resources with a switch each; see
-[Creating a Project](Creating-a-Project#tab-15-agent-skills--tradecraft).
+> **Full operator manual**: every field, badge, dialog and setting (all 95, with defaults and ranges), the Map view,
+> who sees what, error codes, limits and troubleshooting: see the **[Tradecraft Library wiki page](Tradecraft-Library)**:
+> [the tab](Tradecraft-Library#the-tradecraft-tab), [the resource card](Tradecraft-Library#the-resource-card),
+> [adding a resource](Tradecraft-Library#adding-or-editing-a-resource), [Live and Stored](Tradecraft-Library#live-and-stored),
+> [Configure ingestion](Tradecraft-Library#configure-ingestion), [Configure search](Tradecraft-Library#configure-search),
+> [the settings](Tradecraft-Library#settings-reference), [site logins](Tradecraft-Library#access-github-token-and-site-logins),
+> [the Map view](Tradecraft-Library#the-map-view). What the agent does with the library:
+> **[Tradecraft Lookup](Tradecraft-Lookup)**.
 
 ---
 

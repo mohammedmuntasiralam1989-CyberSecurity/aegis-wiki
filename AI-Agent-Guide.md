@@ -615,11 +615,17 @@ The agent calls `cve_intel` when it needs **structured CVE answers** that semant
 
 **Purpose:** your own [Tradecraft](Tradecraft-Lookup) library of trusted knowledge sites (Global Settings → Tradecraft).
 
-`tradecraft_search(query, resource?, topic?, kind?, technology?, path?)` searches the library's page cards and stored pages, or browses one level of a resource's tree, with no model call; `tradecraft_lookup(page, section?, part?)` reads one section of one page by its page ID (or `resource_id` with `query`, or `cve_id` for a CVE archive); `tradecraft_ask(need, context?, want?, scope?)` is the librarian, which for a vague need reads the promising sections and answers up to three checked pages with exact excerpts, on your *Tradecraft librarian* model. The agent's prompt lists your resources and a map of what they cover, and, when a page fits, ends with **Library now**, the pages that fit its step in progress and its next step, with a rule to read a fitting page before acting ([Tradecraft Lookup](Tradecraft-Lookup#library-now)).
+| Tool | Arguments | What it does |
+|---|---|---|
+| `tradecraft_search` | `query`, and optionally `resource` (a Resource ID), `topic`, `kind` (`payloads`, `bypasses`, `techniques`, `tool_commands`, `poc`, `writeups`, `theory`, `detection`, or a word such as `exploit` or `write-up`), `technology`, `path` | Searches the page cards (and the text of Stored pages) with no model call and returns page IDs with a read hint. With `path`, or a `resource` and no `query`, it browses one level of a resource's tree. An unknown filter value is refused with the valid list |
+| `tradecraft_lookup` | `page` (a page ID such as `patt:412`), `section`, `part`; or `resource_id` with `query`; or `resource_id` with `cve_id` (a CVE archive); `section_path`, `force_refresh` | Reads one section of one page, up to 12,000 characters by default, in parts. `section_path` forces a path of the resource's map, its start page, or `page=N` of a PDF; any other address is refused before a request is made. `force_refresh` reads a Stored page from its site |
+| `tradecraft_ask` | `need`, and optionally `context`, `want`, `scope` | The librarian: for a vague need, it searches, reads the promising sections and answers up to three checked pages with exact excerpts, on your *Tradecraft librarian* model |
 
-**Requires:** at least one Tradecraft resource on in the project; `tradecraft_ask` also needs *Librarian use* at **Agent decides** (Configure search) and a librarian model.
+The agent's prompt lists your resources and a map of what they cover, and, when a page fits, ends with **Library now**, the pages that fit its step in progress and its next step, with a rule to read a fitting page before acting ([Tradecraft Lookup](Tradecraft-Lookup#library-now)). Library now runs in the main think step only (not in LATS, Deep Think or Fireteam members).
 
-**Phases:** those of `tradecraft_lookup`'s Tool Matrix row (all three by default), shared by all three tools. **Not dangerous.** They read your library and the resources' own sites, never the target.
+**Requires:** at least one Tradecraft resource on in the project. `tradecraft_ask` is offered only while *Librarian use* is **Agent decides** (Configure search); with no librarian model it answers the plain search results and says why.
+
+**Phases:** those of `tradecraft_lookup`'s Tool Matrix row (all three by default), shared by all three tools. **Not dangerous.** They read your library and the resources' own sites, never the target: a read reaches only a page of the resource it names. A Rules of Engagement ban on `tradecraft_lookup` does not cover the other two; see [Tradecraft Lookup → Known limits](Tradecraft-Lookup#known-limits).
 
 ---
 

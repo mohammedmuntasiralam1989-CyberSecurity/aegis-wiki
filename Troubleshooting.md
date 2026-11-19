@@ -283,6 +283,22 @@ See [Rules of Engagement](Rules-of-Engagement#document-upload-and-parsing) for h
 
 ---
 
+## Tradecraft Issues
+
+The library's own problems (a card that reads *Failed (&lt;code&gt;)*, a crawl that stops early, the librarian model)
+are in [Tradecraft Library → Troubleshooting](Tradecraft-Library#troubleshooting) and
+[Error codes](Tradecraft-Library#error-codes); what the agent does with it, in
+[Tradecraft Lookup → Troubleshooting](Tradecraft-Lookup#troubleshooting). Operator cases:
+
+| Problem | Cause | Fix |
+|---|---|---|
+| After an update, resources of the previous version never read *Ingested before 2.0*, and `docker compose logs agent \| grep tradecraft` shows only `[tradecraft] recovery skipped error=…` lines | The agent started before the webapp created the new tables, and stopped retrying after about 13 minutes | `docker compose restart agent`; then expect `[tradecraft] convert sweep code= users=N resources=M` |
+| The update warns *The old Tradecraft page cache (volume redamon_tradecraft_cache) is still in use; it is removed at the next update.* | A container still used the old cache volume | Once no container uses it: `docker volume rm redamon_tradecraft_cache`, then `touch .tradecraft-cache-removed` |
+| Every card reads *Saved, but the ingestion did not start (agent_unreachable)*, or *Failed (agent_unreachable)* | The webapp could not reach the agent | Check `docker compose ps agent` and `docker compose logs agent`, then **Refresh** |
+| A collaborator's chat cannot read a private GitHub resource | Only the owner's own chats use a GitHub token | The owner makes the resource Stored |
+
+---
+
 ## Reconnaissance Issues
 
 ### Recon scan hangs

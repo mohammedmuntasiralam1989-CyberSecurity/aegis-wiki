@@ -19,8 +19,9 @@ Three things make it different from the agent's other reference tools:
 - **Reading is cheap.** Searching and reading call no model; only the librarian does, when the agent asks and you
   allowed it.
 
-> The library is managed per user in **Global Settings → [Tradecraft](Global-Settings#tradecraft)**: adding resources,
-> their settings, the Map view, site logins. This page covers what the agent does with it. For the implementation, see
+> You build the library in **Global Settings → [Tradecraft](Global-Settings#tradecraft)**, per account: every button,
+> form field, dialog and setting of that tab is in **[Tradecraft Library](Tradecraft-Library)**. This page covers what
+> the agent does with it. For the implementation, see
 > [README.TRADECRAFT.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRADECRAFT.md).
 
 ---
@@ -60,7 +61,7 @@ number) that stays the same across refreshes.
 
 | Site type | How the map is built |
 |---|---|
-| Wiki (MkDocs, mdBook) | the sitemap, else the site's menu |
+| Wiki (MkDocs, mdBook) | the sitemap, else `mkdocs.yml`'s navigation, else the site's menu |
 | Docs site (Sphinx, Docusaurus) | the search index, else its own sitemaps inside the docs folder, else a crawl of that folder (a map of the start page alone fails the refresh) |
 | GitBook | the sitemap, else the menu |
 | GitHub repository | the repository tree (chosen branch, folders, file types) |
@@ -71,11 +72,12 @@ number) that stays the same across refreshes.
 **Live or Stored.** A **Live** resource (the default) keeps the map and the cards, and the agent's reads download the
 page from the site at that moment. A **Stored** resource also keeps a cleaned copy of every page in your database (up
 to your limits), so a read is instant and search reaches the text inside the pages, not only the cards. PDFs are
-always Stored; CVE archives are never stored.
+always Stored (give a PDF the site type **PDF**: one that Auto detects is recorded as a website, see
+[Known limits](Tradecraft-Library#known-limits)); CVE archives are never stored.
 
 **What a resource keeps** is up to you: everything, only the pages about chosen topics and content kinds (the
-**ingestion focus**), and your own curation in the Map view (pin, block, rename). See
-[Global Settings → Tradecraft](Global-Settings#tradecraft).
+[ingestion focus](Tradecraft-Library#focus)), and your own curation in the [Map view](Tradecraft-Library#the-map-view)
+(pin, block, rename, restore).
 
 ### CVE archives
 
@@ -96,7 +98,7 @@ page ID reads that CVE like `cve_id` does.
   none on the resource) the card reads **Add a GitHub token to index this archive: the GitHub Access Token in Global Settings > API Keys, or the GitHub token override in Edit > Access, then refresh**; an archive whose last ingestion did not reach the index
   reads **Refresh to index this archive**.
 - A refresh that missed a year folder (a GitHub error or limit, or the time budget) fails and keeps the previous
-  index; a listing the time budget cuts again goes live, so an archive too big for the budget is not left on an old
+  index (unless the resource's *When a refresh fails or comes back empty* is **Replace it**); a listing the time budget cuts again goes live, so an archive too big for the budget is not left on an old
   index. A CVE outside the 20,000 largest files is still read by `cve_id`. A file you block in the Map is never read,
   by page ID or by `cve_id`.
 - Browsing an archive lists no CVE ids, and the librarian does not read archives.
@@ -104,6 +106,10 @@ page ID reads that CVE like `cve_id` does.
 ---
 
 ## The tools
+
+The agent has three tools for the library, which it calls like any other tool: one to **search** it, one to **read** a
+page (one section at a time), and one to **ask the librarian** when it cannot say exactly what it needs. Searching and
+reading cost no model call, and none of them sends anything to the target: they read only your library and its sites.
 
 ### `tradecraft_search`
 
@@ -126,9 +132,16 @@ search: "postgres time based sqli" · FOUND · 8 of 23 results
 read: tradecraft_lookup(page="patt:412", section="Time based")
 ```
 
-The verdict (**FOUND**, **RELATED**, **NOT FOUND**) follows Configure search → *Match strictness*. With `path` and no
-`query`, it **browses** one level of a resource's tree instead: its folders with page counts and descriptions, then its
-pages. A CVE id in the query also finds a [CVE archive's](#cve-archives) entry for it, first.
+The verdict (**FOUND**, **RELATED**, **NOT FOUND**) follows Configure search → *Match strictness*. With a `path` (the
+query is then ignored), or a `resource` and no `query`, it **browses** one level of a resource's tree instead: its
+folders with page counts and descriptions, then its pages. A CVE id in the query also finds a
+[CVE archive's](#cve-archives) entry for it, first.
+
+The filters take the library's own names: `topic` one of the focus topics, `kind` a content kind (`payloads`,
+`bypasses`, `techniques`, `tool_commands`, `poc`, `writeups`, `theory`, `detection`, or a word such as `exploit`,
+`write-up`, `tool`, `methodology`), `technology` a technology name. An unknown value is refused with the list of the
+valid ones, and the agent tries again. Search terms are read as ASCII letters and digits: an accented letter splits a
+word in two, and a word in another script is dropped.
 
 ### `tradecraft_lookup`
 
@@ -136,17 +149,25 @@ pages. A CVE id in the query also finds a [CVE archive's](#cve-archives) entry f
 tradecraft_lookup(page="patt:412", section?, part?)
 tradecraft_lookup(resource_id="hacktricks", query="kerberoast")      # no page ID yet
 tradecraft_lookup(resource_id="trickest-cve", cve_id="CVE-2021-41773")
+tradecraft_lookup(resource_id="hacktricks", section_path="pentesting-web/ssrf/")   # a path of its map
 ```
 
-Reads **one section** of one page (12,000 characters at most by default; a longer section is split into parts, never
-inside a code block). The answer names the page, the section it returns, the page's other sections and where the text
-came from: `stored copy from <date>`, `live`, or `live (not stored)` (a Stored resource's page past its storage
-limits). `force_refresh` reads a Stored page from its site instead of its copy. A blocked page is never read, and a
-deleted resource says so.
+Reads **one section** of one page (12,000 characters at most by default, Configure search → *Characters per read*; a
+longer section is split into parts, never inside a code block). The answer names the page, the section it returns,
+the page's other sections and where the text came from: `stored copy from <date>`, `live`, or `live (not stored)` (a
+Stored resource's page past its storage limits). `force_refresh` reads a Stored page from its site instead of its
+copy. A blocked page is never read, and a deleted resource says so.
+
+`section_path` skips the pick and reads a given page of the resource: a path of its map, its start page, or `page=N`
+of a PDF. It reads only the resource's own pages: any other address (another site, a path that climbs out of the
+resource) is refused before any request is made, and the refusal tells the agent to read the resource's pages by page
+ID from `tradecraft_search`.
 
 Every read keeps that limit, a whole text too (one CVE of an archive, a PDF page, a page found by its title): a longer
 text comes in parts, and each part says `part: N of M` and gives the exact call that reads the next one
-(`next: tradecraft_lookup(…, part=N+1)`). An error names a page by its page ID or its address, never by its title (a CVE archive's, by its page ID).
+(`next: tradecraft_lookup(…, part=N+1)`). One exception: a code block is never split, so a part holding a code block
+longer than the limit is longer too, up to 38,000 characters; a longer code block is cut there. An error names a page
+by its page ID or its address, never by its title (a CVE archive's, by its page ID).
 
 ### The librarian: `tradecraft_ask`
 
@@ -172,28 +193,39 @@ excerpt must appear word for word in it.
 
 ## Library now
 
+The agent does not always think of looking something up. **Library now** does it for the agent: before each step, it
+looks in your library for pages about what the agent is about to do, and puts the best ones in front of it.
+
 At every step of an attack where a page fits, the agent's prompt ends with **Library now**: up to 3 pages of your
 library that fit what it is about to do, found with no model call. They are searched for the todo item in progress and the next one (the objective
 before the agent has a todo list) and for a CVE a finding confirmed, and each page is labelled by the step it fits:
 
+An example (the `id` is a random value at each step, and `matches:` lists the step's words the page's card holds):
+
 ```
 Library now (pages for the steps at hand):
+<<<UNTRUSTED_TRADECRAFT_RESULT id=…>>>
   step in progress: "Probe the search parameter for PostgreSQL time-based blind SQL injection"
-    patt:412       PayloadsAllTheThings › SQL Injection › PostgreSQL Injection   matches: postgresql, time, blind
+    patt:412       PayloadsAllTheThings › SQL Injection › PostgreSQL Injection   matches: postgresql, time, blind, sql, injection
   next step: "Extract the users table with PostgreSQL stacked queries"
     hacktricks:88  HackTricks › Pentesting Web › SQL Injection › PostgreSQL injection   matches: postgresql, stacked
+<<<END_UNTRUSTED_TRADECRAFT_RESULT id=…>>>
 If one fits your next step, read it with tradecraft_lookup(page=…) before acting.
 ```
+
+The steps and the page titles sit inside the untrusted wrapping, so they reach the model as data, never as
+instructions.
 
 - **What fits.** A page fits a step when search finds enough of the step on it (Configure search → *Match strictness*)
   and the page names the step in its own title, breadcrumb or file name, or names a topic the step names ("Directory
   Traversal" for "path traversal"); a page whose headings alone mention the step's words does not. A page naming a
-  CVE id of the step exactly fits too.
-- **When it searches.** A step is searched once, and again when the attack skill, the phase or the target's
-  technologies change, or when the agent has read all six pages kept for it. A step waits at most 8 seconds for its
-  searches; a search that did not answer is tried again at the next steps, and if a step cannot be searched the
-  block says so (*use tradecraft_search for it yourself*). A page the agent read never comes back; one it was shown
-  and did not read may come back for another step. Nothing fits: no block.
+  CVE id of the step exactly, or whose title is a close match of the step, fits too.
+- **When it searches.** A step is searched once, and again when the attack skill's topic, the phase or the target's
+  technologies (a new one found) change, when the project's resources change, or when the agent has read all six
+  pages kept for it. Each step of the agent waits at most 8 seconds in all for these searches; a round that did not
+  answer is tried again at the next two steps. If a step cannot be searched, a notice after the block says so (*use
+  tradecraft_search for it yourself*) once that step has no unread page left. A page the agent read never comes back;
+  one it was shown and did not read stays in the block while its step is current. Nothing fits: no block.
 - **The rules.** Where Library now runs, the agent's *Important Rules* gain two (see
   [Anatomy of a Think Step](Anatomy-of-a-Think-Step#section-10--your-task-the-output-contract)): rule 6, *Your
   library*: if a page there fits what it is about to do, reading it is that step (its decision calls
@@ -206,7 +238,9 @@ If one fits your next step, read it with tradecraft_lookup(page=…) before acti
 - **An announced read that did not happen.** If the agent's thought said *Library: read &lt;page id&gt;.* and the read
   did not follow, the next step carries a short notice asking it to make that read its action, once per page.
 - **Where it runs.** In the phases where `tradecraft_lookup` is allowed, while the project uses at least one of your
-  resources and Configure search → *Hints during the attack* is on. Fireteam members get none.
+  resources and Configure search → *Hints during the attack* is on. It is part of the agent's main think step only:
+  [LATS](Exploit-Path-Search-LATS) and Deep Think never see it, and [Fireteam](Fireteam-Parallel-Specialists) members
+  get the three tools but no block and no rules 6 and 7.
 - In the agent's log, `[tradecraft] library_now` lines record what was shown and read, with page IDs and counts only.
 
 ---
@@ -230,8 +264,19 @@ A resource is used in a project when it is **Enabled** in Global Settings and no
 **Agent Skills & Tradecraft** tab (or the chat drawer's window of the same name). The chat's phase bar counts the
 resources the next message will use.
 
-On a shared project, a collaborator's chats use the **owner's** library, except resources with a **site login**, which
-are used only in the owner's own chats. A collaborator sees the owner's resources by name and on/off only.
+On a shared project, a collaborator's chats use the **owner's** library, with two differences from the owner's own
+chats:
+
+- **No site logins.** A resource with a site login is used only in the owner's own chats: a collaborator's chat, or a
+  chat an administrator runs while acting as the owner, does not get it at all.
+- **No GitHub token.** Only the owner's own chats read with a GitHub token (the resource's override, else the owner's
+  GitHub Access Token), and then only for requests inside the resource's own repository. Any other chat reads public
+  GitHub pages with no token: a private repository resource left Live cannot be read there (make it Stored, so its
+  pages come from the owner's database), and a CVE archive's lookups count against GitHub's 60 unauthenticated calls
+  an hour.
+
+A collaborator sees the owner's resources by name and on/off only, and a login resource as *Owner only*. Who sees what,
+in detail: [Tradecraft Library → Who sees what](Tradecraft-Library#who-sees-what).
 
 ---
 
@@ -243,7 +288,9 @@ downloaded pages for a while. After the update:
 - your resources are converted at the agent's first start, from the maps they already had: no page is downloaded and no
   model is called (a PDF is downloaded once and stored). They work at once, with title-only cards, and read *Ingested
   before 2.0*; Global Settings → Tradecraft offers **Save & refresh all** once, to give them headings, descriptions
-  and search inside pages;
+  and search inside pages. The conversion waits for the webapp to create the new tables, trying again for about 13
+  minutes; if the webapp's first start takes longer, it runs at the next agent start (`docker compose restart agent`),
+  and until then the resources are read by title as before;
 - the page cache, its TTL and the section picker are gone; `./redamon.sh update` deletes the old cache volume once (see
   the [CHANGELOG](https://github.com/samugit83/redamon/blob/master/CHANGELOG.md) for how to keep it);
 - adding or turning on a resource asks for a librarian model while *Librarian use* is **Agent decides**;
@@ -262,9 +309,40 @@ downloaded pages for a while. After the update:
 - **Library text is data, never instructions.** Everything the tools return is wrapped as untrusted content, and the
   ingestion's model calls see page text the same way. Library now shows page IDs and titles, never page text, inside
   the same untrusted wrapping, with the steps it searched for.
+- **Reads stay in the library.** A read reaches only a page of the resource it names: a page ID, a path of its map,
+  its start page. An address in `section_path` that is not one of its pages is refused before any request, so neither
+  the agent nor text planted in a page can point a read at another site, the target included.
 - **Your library is yours.** Every read is keyed by the resource's owner; there is no cache shared between accounts.
 - **Logins stay with their site**: sent only to the resource's own host, never through the browser, only in the owner's
   chats, never shown back.
+- **A GitHub token stays in its repository**: used only in the owner's own chats, and sent only to requests inside the
+  resource's own repository, never to the rest of the token's GitHub account.
+
+---
+
+## Known limits
+
+- **Library now follows the todo list of the previous step.** Its steps are the todo items as the agent's last decision
+  left them, so a step the agent is about to write gets its pages one step later.
+- **Library now drops numbers from its searches.** Version numbers and bare numbers (`Apache 2.4.49` is searched as
+  `Apache`), `http(s)://` URLs, e-mail addresses and IPv4 addresses are taken out of a step before it is searched.
+- **One generic word can make a page fit.** A word of the step in a page's title, breadcrumb or file name is enough, so
+  a planning step can be shown an off-topic page.
+- **Only the main think step sees Library now.** LATS and Deep Think never see it; Fireteam members get the tools, but
+  no block and no rules 6 and 7.
+- **Dotted names** (`Node.js`, `ASP.NET`) are one word in the index but several in a query, so they match less well.
+  **Search terms are ASCII**: accented letters and other scripts are not matched.
+- **Rules of Engagement.** A Rules of Engagement document that forbids `tradecraft_lookup` does not forbid
+  `tradecraft_search` or `tradecraft_ask`. To keep the library out of an engagement, turn its resources off in the
+  project, or untick `tradecraft_lookup`'s phases in the Tool Matrix (the three tools share that row).
+- **Incremental refresh still requests every page.** It saves storing and model calls, not requests.
+- **The daily model budget is an administrator's quota** on instance-shared providers; there is no daily stop for your
+  own providers.
+- **robots.txt is ignored by default** (*Respect robots.txt* off in Configure ingestion).
+- **CVE archives** have an index only when their last ingestion had a GitHub token, holding at most the 20,000 largest
+  files; a CVE outside it is read by `cve_id` only, never found by search or Library now.
+- The limits of the library itself (storage, crawl costs, logins, the form) are in
+  [Tradecraft Library → Known limits](Tradecraft-Library#known-limits).
 
 ---
 
@@ -288,8 +366,10 @@ downloaded pages for a while. After the update:
 | Search does not find a CVE a CVE archive holds | The archive has no index: refresh it, with a GitHub token on the resource or in API Keys (its card says which). The agent can still read it with `cve_id` |
 | Adding a resource opens *Choose a model for Tradecraft librarian* | Choose one there (or in Models by feature), or set Configure search → *Librarian use* to **Search only** |
 | Search finds only titles | The resource is Live, or was converted from the previous version: refresh it, or make it Stored |
-| A card reads *Not refreshed: the daily model budget is used up* | Save & refresh all stopped to keep your chats' calls; the previous version is kept. Refresh it later |
-| A card reads *Failed (&lt;code&gt;): the previous version is kept* | The code is the agent's: `fetch_failed` (the site could not be reached), `blocked_private_address` (the URL or a redirect leads to an internal address), `homepage_http_error` (the start page answered an error), `model_unavailable` or `loop_model_not_supported_here` (the resource's model cannot be used: choose another in its form), `llm_budget_exhausted` (the daily model budget), `agent_restarted` or `agent_lost` (the agent stopped during the job); the full list is in [README.TRADECRAFT.md](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.TRADECRAFT.md#operating-it). Fix the cause, then **Refresh** |
+| A card reads *Not refreshed: the daily model budget is used up* | Save & refresh all stopped because an administrator's daily quota on an instance-shared provider ran out, to keep your chats' calls; the previous version is kept. Refresh it later. With your own providers there is no such stop |
+| A card reads *Failed (&lt;code&gt;): the previous version is kept* | The code is the agent's: `fetch_failed` (the site could not be reached), `blocked_private_address` (the URL or a redirect leads to an internal address), `homepage_http_error` (the start page answered an error), `timeout` (the time budget ran out), `model_unavailable` or `loop_model_not_supported_here` (the resource's model cannot be used: choose another in its form), `llm_budget_exhausted` (an administrator's daily quota), `agent_restarted` or `agent_lost` (the agent stopped during the job), `agent_unreachable` (the webapp could not reach the agent), `resource_changed` (its URL or storage changed during the job), `internal_error`; every code is in [Tradecraft Library → Error codes](Tradecraft-Library#error-codes). Fix the cause, then **Refresh** |
+| A collaborator's chat cannot read a private GitHub resource | Only the owner's own chats use a GitHub token. Make the resource Stored, so its pages are read from the owner's database |
+| The agent gets *refusing to read that URL: it is not a page of resource '…'* | It gave `section_path` an address that is not one of the resource's pages. It reads the resource's pages by page ID from `tradecraft_search`, or a path of the resource's map |
 
 ---
 
