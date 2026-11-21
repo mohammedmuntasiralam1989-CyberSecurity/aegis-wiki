@@ -124,6 +124,7 @@ This first admin is the instance's [Root](#root). Then open `http://localhost:30
 Good to know:
 
 - **Too many wrong passwords** lock sign-in for that email: 5 failed attempts within 15 minutes lock it for 15 minutes (`LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCKOUT_SECONDS` in `.env`). The page answers the same way for a wrong password and an unknown email, so it never reveals whether an account exists.
+- **A browser you have signed in with before keeps working through that lock.** Each successful sign-in leaves a signed *known device* cookie for that email in your browser, kept 180 days, so someone typing wrong passwords for your email cannot lock you out of it there; that browser counts its own failed attempts instead. A browser you have never signed in with is locked like any other.
 - **A sign-in may open a notice first**, for example when an admin reset your password or acted as you, or Root opened break-glass on your project. See [What the person is told](#what-the-person-is-told).
 - **How long you stay signed in**: 7 days for a member, 12 hours for an admin or Root, and an admin idle for 60 minutes is signed out. See [Sessions](#sessions).
 

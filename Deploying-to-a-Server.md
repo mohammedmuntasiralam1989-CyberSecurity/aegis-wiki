@@ -79,7 +79,7 @@ Before deploying, configure your cloud provider's firewall (AWS **Security Group
 | **80/tcp** | `0.0.0.0/0` | Required so Let's Encrypt can issue your certificate, and to redirect visitors to HTTPS |
 | **22/tcp** | Your IP only | SSH management |
 
-> **Do not open anything else.** In particular, never open `8090`, `3000`, `5432`, `7687`, `7474`, or `4444`. Those are internal services (including the anonymous root terminal) that stay locked to the server's own loopback interface. Your browser reaches everything it needs through port 443. Opening the others would defeat the entire security design.
+> **Do not open anything else.** In particular, never open `8090`, `3000`, `5432`, `7687`, `7474`, `4444`, or `11434` (the AI attack-surface judge). Those are internal services (including the anonymous root terminal) that stay locked to the server's own loopback interface. Your browser reaches everything it needs through port 443. Opening the others would defeat the entire security design.
 
 ---
 
@@ -118,7 +118,7 @@ ADMIN_PASSWORD=<a-long-strong-password>
 That's enough for a secure, TLS-protected instance. A few notes on the important fields:
 
 - **`OPERATOR_ALLOW_CIDRS`** is your access list. Only these IP ranges can even see the login page. Set it to your office/home IP (e.g. `203.0.113.10/32` for a single address). You can list several, comma-separated. Leave it wide (`0.0.0.0/0`) only if you deliberately want the login page reachable from anywhere.
-- **`ADMIN_PASSWORD`** must be 12 characters to 72 bytes (`init` refuses anything else, because bcrypt reads no further than 72 bytes), and should be long and random. The app locks an email after 5 failed sign-ins in 15 minutes, and nginx rate-limits the login route, but a weak admin password is still a real risk.
+- **`ADMIN_PASSWORD`** must be 12 characters to 72 bytes (`init` refuses anything else, because bcrypt reads no further than 72 bytes), and should be long and random. The app locks an email after 5 failed sign-ins in 15 minutes (a browser that signed in to it before keeps signing in), and nginx rate-limits the login route, but a weak admin password is still a real risk.
 - **`SSH_KEY_PATH`** stays on your laptop and is never copied to the server.
 
 Every other variable has a sensible default. When you need to tune something - extra features, custom TLS, tighter hardening, a non-standard SSH port - the **[Complete `.env` reference](#complete-env-reference-every-variable)** further down this page explains every single variable in detail.
@@ -281,7 +281,7 @@ This is the full configuration surface, grouped exactly as it appears in `.env.e
 |---|---|---|
 | `ADMIN_NAME` | *(required)* | Display name of the first admin user, created automatically during `init`. |
 | `ADMIN_EMAIL` | *(required)* | Login email of the first admin, who is the instance's [Root](Identity-and-Access-Management#root). With `RBAC_IDENTITY_ENABLED=true` in the server's app `.env`, every `update` confirms the admin this email names as Root when it cannot ask (it has no terminal). |
-| `ADMIN_PASSWORD` | *(required)* | The first admin's password: 12 characters to 72 bytes (`init` refuses anything else; bcrypt reads no further than 72 bytes); make it long and random. The app locks an email for 15 minutes after 5 failed sign-ins, and nginx's `limit_req` rate-limits the login route. |
+| `ADMIN_PASSWORD` | *(required)* | The first admin's password: 12 characters to 72 bytes (`init` refuses anything else; bcrypt reads no further than 72 bytes); make it long and random. The app locks an email for 15 minutes after 5 failed sign-ins (a browser that signed in to it before keeps signing in), and nginx's `limit_req` rate-limits the login route. |
 
 ### Optional app config - appended to the server-side `.env`
 
