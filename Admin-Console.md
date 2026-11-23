@@ -43,7 +43,7 @@ Whoever holds at least one console permission sees **IAM** in the header, where 
 | [Shares](#shares) | `users:read`, with [sharing](Sharing-Projects) on and Root's **Administrators see every share** | Every share between accounts, with its level and expiry |
 | [Operations](#operations) | `platform:operations` | Agent runs, scans, triage runs, shell sessions and Kali sandboxes running or queued now |
 | [Audit](#audit) | `audit:read` (export: `audit:export`) | Who did what and when, with filters, export and retention |
-| [Instance](#instance) | `instance:settings`, `instance:quotas` or any `platform:` permission | Security and sharing policy, audit retention, quotas, LLM providers, tunnel, TrafficMind, Nuclei templates |
+| [Instance](#instance) | `instance:settings`, `instance:quotas` or `platform:nuclei_templates` | Security and sharing policy, audit retention, AI Navigator, LLM providers, quotas, Nuclei templates |
 
 *Full admin* (every administrator without a profile) opens every section but Admin profiles, which is Root's. *User manager* opens Users (and Shares); *Platform operator* Operations and the platform panels of Instance; *Security auditor* Users, Projects and Audit (and Shares). While the sharing policy hides other people's shares, Shares says *"Shares are not listed here now"* instead of the list.
 
@@ -218,7 +218,7 @@ The **Act-as** tab lists every time an administrator started or stopped acting a
 
 ## Instance
 
-**IAM → Instance** gathers the instance-wide settings in panels. The bar at the top jumps to each panel, and each panel is shown to whoever holds its permission:
+**IAM → Instance** gathers the instance-wide settings in panels. The bar at the top jumps to each panel, and each panel is shown to whoever holds its permission. Each panel lists its settings one per row, with what the setting does on the left and its value on the right:
 
 ![IAM → Instance: the panel bar](images/admin-console-instance.png)
 
@@ -230,13 +230,20 @@ The **Act-as** tab lists every time an administrator started or stopped acting a
 | [Defaults for new members](#defaults-for-new-members) | The confirmed Root, with Root's password |
 | [Instance LLM providers](#instance-llm-providers) | The confirmed Root only (other administrators do not see it) |
 | [Quotas](#quotas) | `instance:quotas` (*Full admin*, Root) |
-| [Tunnel](#tunnel) | `platform:tunnels` |
-| [TrafficMind and egress policy](#trafficmind-and-egress-policy) | `platform:traffic_capture` ([TrafficMind](TrafficMind)) |
 | [Nuclei templates](#nuclei-templates) | `platform:nuclei_templates` |
-| [Plugins](#plugins-and-the-other-platform-tools) | `platform:plugins` (a link to the [Plugins](Plugins) page) |
-| [Platform tools used elsewhere](#plugins-and-the-other-platform-tools) | Any other `platform:` permission (where to find the tool) |
 
-Root's panels show their values to the other administrators read-only, with *"Only Root changes these settings."* On an instance whose Root the host has not confirmed yet, they say to confirm Root first (`./redamon.sh set-root`). Tunnels are per person, so Global Settings' **Tunneling** section is each person's own: whoever holds `platform:tunnels` gets the fields of their own tunnel, everyone the status of their own (see [Tunnel](#tunnel)).
+Root's panels show their values to the other administrators read-only, with *"Only Root changes these settings."* On an instance whose Root the host has not confirmed yet, they say to confirm Root first (`./redamon.sh set-root`).
+
+The other platform permissions have nothing to set here, so they do not open this section; each is used where its tool lives:
+
+| Permission | Where |
+|---|---|
+| `platform:traffic_capture` | **⚙ Settings** on the [TrafficMind](TrafficMind#turning-it-on) page: the capture proxy, egress guard and per-project routing, plus **Enable** / **Disable** beside the current project's capture status |
+| `platform:tunnels` | Each person's own tunnel, in [Global Settings → Tunneling](Global-Settings#tunneling); it runs in their own Kali sandbox (see [Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat)) |
+| `platform:plugins` | The [Plugins](Plugins) page |
+| `platform:kali_terminal`, `platform:shell_sessions`, `platform:emergency_stop` | A project's graph page: the RedAmon Terminal and Reverse Shell tabs, and **Pause All** |
+| `platform:agent_mcp` | [Global Settings → MCP Tool Plugins](Global-Settings) |
+| `platform:operations` | [Operations](#operations) |
 
 ### Security policy
 
@@ -273,13 +280,13 @@ Whether accounts share projects with each other, up to which level, and what adm
 
 ![Audit retention](images/admin-console-instance-retention.png)
 
-By default audit rows are kept forever. Root picks **For a number of days** (from 90) or **Forever** and clicks **Ask for this retention**, with Root's password. Every change waits 7 days before it applies (**Change waiting**, which Root can cancel), so a deletion is never immediate; the request, the cancel and the moment it comes into force are each recorded. The deletion runs every 5 minutes, only with the console on, and only on the audit log: act-as and Fireteam settings rows are kept. RedAmon keeps the rows it reads back itself whatever their age (the upgrade's markers, the legacy-grant decisions and their conversion, the permission changes of legacy-grant holders, the Root assignment, the *What changed in this update* dismissal). The Audit page says which retention is in force and which change waits.
+By default audit rows are kept forever. Root picks **For a number of days** (from 90) or **Forever** and clicks **Ask for this retention**, with Root's password. Every change waits 7 days before it applies (**Change waiting**, with **Cancel the waiting change**), so a deletion is never immediate; the request, the cancel and the moment it comes into force are each recorded. The deletion runs every 5 minutes, only with the console on, and only on the audit log: act-as and Fireteam settings rows are kept. RedAmon keeps the rows it reads back itself whatever their age (the upgrade's markers, the legacy-grant decisions and their conversion, the permission changes of legacy-grant holders, the Root assignment, the *What changed in this update* dismissal). The Audit page says which retention is in force and which change waits.
 
 ### AI Navigator
 
 ![AI Navigator](images/admin-console-instance-navigator.png)
 
-[AI Navigator](AI-Navigator), the read-only chat on every page, on or off for the whole server. Off hides its button for everyone and ends every answer being written; on, it shows again to everyone who holds `navigator:use`. Only the confirmed Root changes it, with their password; anyone else who opens the panel sees its state. Below the switch, the panel says whether the documentation AI Navigator answers from is installed on this server (if not, run `./redamon.sh update`).
+[AI Navigator](AI-Navigator), the read-only chat on every page, on or off for the whole server. Off hides its button for everyone and ends every answer being written; on, it shows again to everyone who holds `navigator:use`. Only the confirmed Root changes it (**AI Navigator for everyone**), with their password; anyone else who opens the panel sees its state. The **Documentation** row says whether the documentation AI Navigator answers from is installed on this server (if not, run `./redamon.sh update`).
 
 ### Defaults for new members
 
@@ -312,31 +319,11 @@ Every quota is unlimited until set, so nothing is refused after turning the cons
 
 An account's own value wins; otherwise the most permissive value among the sets it holds; otherwise the value for everyone. An empty value is unlimited, `0` refuses the first. Root is never limited. A refusal says *"Quota reached: your limit is …"* and is logged (`[rbac] quota_exceeded`). When RedAmon cannot read an account's quota or the agent's run count, it refuses rather than guess; the daily model-call budget is the exception (an unreadable budget lets the call through and logs `[rbac] llm_budget_unreadable`), and a stored quota setting that cannot be parsed counts as unlimited, logged. **My account** and the account's page in Users show a **Quota** table with the limits and the current use.
 
-### Tunnel
-
-![Tunnel](images/admin-console-instance-tunnels.png)
-
-Tunnels are per person: each person turns on their own, with their own ngrok or chisel credentials, in [Global Settings → Tunneling](Global-Settings#tunneling), and it runs in their own Kali sandbox. This panel has no controls: a holder of `platform:tunnels` reads that notice (*"… The instance tunnel is not used."*), anyone else their own tunnel's status. The instance settings keep the old instance tunnel only so it can be turned off; any other change to it is refused. See [Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat).
-
-### TrafficMind and egress policy
-
-![TrafficMind and egress policy](images/admin-console-instance-traffic.png)
-
-The capture proxy every user's scans and agent runs share, and the destinations it refuses to reach: whether it is on, its scope, port, retention and egress guard. **Edit TrafficMind settings** opens the full form; see [TrafficMind](TrafficMind).
-
 ### Nuclei templates
 
 ![Nuclei templates](images/admin-console-instance-nuclei.png)
 
 Every custom template in the shared templates folder, with its severity and owner. An *Instance* template is selectable in every project; any other belongs to the account that uploaded it. **Make instance** turns a member's template into an instance one; **Delete** removes a template. Each person's [Kali sandbox](AI-Agent-Guide#your-kali-sandbox) holds a copy of only that person's own templates and the instance's, made when it starts, so a change here reaches a running sandbox at its next start.
-
-### Plugins and the other platform tools
-
-| Plugins | Platform tools used elsewhere |
-|---|---|
-| ![Plugins](images/admin-console-instance-plugins.png) | ![Platform tools used elsewhere](images/admin-console-instance-other-tools.png) |
-
-**Plugins** links to the [Plugins](Plugins) page, where plugins are installed, updated, enabled, disabled and uninstalled. **Platform tools used elsewhere** tells a holder of the other platform permissions where each tool lives: the Kali terminal and every shell session on a project's graph page, the emergency **Pause All**, the agent's MCP servers in Global Settings, and Operations. A member who holds one of them as a personal override sees this page for that reason, and is told so.
 
 ---
 

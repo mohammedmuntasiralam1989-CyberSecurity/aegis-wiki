@@ -79,8 +79,8 @@ project by project.
 
 Open the **TrafficMind** page and click the **⚙ Settings** button on the
 top-right of the toolbar (next to *Delete all matching*). This button is
-**admin-only** and opens the **TrafficMind settings** dialog, a centered modal
-that scrolls vertically. Flip the master toggle on to start the capture proxy and
+**admin-only** (`platform:traffic_capture`) and opens the **TrafficMind settings**
+dialog right there, a centered modal that scrolls vertically. Flip the master toggle on to start the capture proxy and
 ingest containers, or off to stop them, then click **Apply** to commit the change
 (the master switch, like every other setting in the dialog, takes effect on Apply
 — see [Settings reference](#settings-reference)).
@@ -99,7 +99,12 @@ a matrix of all your projects, each with its own toggle. It appears when the
 master switch is on, and is **admin-only** (like the rest of the dialog).
 
 The **TrafficMind page top bar** shows the current project's capture status
-(**Enabled** / **Disabled**), read-only.
+(**Enabled** / **Disabled**). Beside it, whoever may change the capture gets an
+**Enable** / **Disable** button that does exactly what that project's switch in the
+matrix does, without opening the dialog. Anyone else reads the status only, and is
+told to ask an administrator when it is off.
+
+![TrafficMind top bar: a project with capture off and its Enable button, and one with capture on and its Disable button, next to Settings](images/traffic-capture-status.png)
 
 Changes apply immediately and take effect on the project's next session.
 
@@ -128,10 +133,9 @@ capture-config writes from non-admins (defense in depth).
 > member saves them for the instance, never into that member's account. See
 > [Identity Controls](Identity-and-Access-Management#identity-controls-rbac_identity_enabled).
 >
-> With the [IAM console](Admin-Console#instance) on, **IAM → Instance → TrafficMind and
-> egress policy** also shows the settings in force (the capture proxy on or off, its scope,
-> port and retention, and which classes of destination the egress guard relaxes) with **Edit TrafficMind settings**, which opens this same dialog, and **Open
-> TrafficMind**. The **⚙ Settings** button here keeps working.
+> With the [IAM console](Admin-Console#instance) on as well, the settings stay here: the
+> **⚙ Settings** button opens this same dialog, and the console's Instance page has no
+> TrafficMind panel.
 
 | Setting | Default | What it controls |
 |---|---|---|
@@ -150,8 +154,9 @@ capture-config writes from non-admins (defense in depth).
 
 The per-project routing toggle (in the **Per-project routing** matrix at the
 bottom of the dialog) has no sub-options: it is purely the on/off routing gate for
-that project. The **TrafficMind** page top bar only *displays* that project's
-routing status (Enabled / Disabled); it is read-only.
+that project. The **TrafficMind** page top bar shows the current project's routing
+status (Enabled / Disabled), with an **Enable** / **Disable** button for whoever may
+change the capture: the same change as the matrix's switch for that project.
 
 ### Body storage
 
@@ -452,9 +457,9 @@ space.
 Check both levels of the switch: the **master toggle** in the TrafficMind
 settings dialog (**⚙ Settings** on the page toolbar) must be on (it starts the
 proxy), and the **per-project routing** must be on for that project. Flip it in
-the **Per-project routing** matrix in the same dialog (admin-only); the
-**TrafficMind** page top bar shows the current status but does not change it. If
-only one level is on, nothing is captured.
+the **Per-project routing** matrix in the same dialog (admin-only), or with
+**Enable** beside the status in the **TrafficMind** page top bar. If only one level
+is on, nothing is captured.
 
 ### Some tools show up but others do not
 
