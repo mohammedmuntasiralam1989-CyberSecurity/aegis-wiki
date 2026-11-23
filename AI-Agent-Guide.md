@@ -261,7 +261,7 @@ When the agent identifies a viable attack path, it moves to a **phase transition
 |-------------|-------|-------------|
 | **CVE (MSF)** | CVE/MSF (orange) | The agent finds a matching Metasploit module, configures payload (reverse/bind shell), and fires the exploit |
 | **Hydra Credential Testing** | BRUTE (purple) | Uses THC Hydra to test credentials on 50+ protocols (SSH, FTP, RDP, SMB, MySQL, HTTP forms, etc.) |
-| **Social Engineering Simulation** | PHISH (pink) | Generates malicious payloads, documents, or delivery links for human targets. Supports msfvenom, Office macros, PDF, web delivery, HTA, and email sending |
+| **Social Engineering Simulation** | PHISH (pink) | Generates malicious payloads or documents for human targets. Supports msfvenom, Office macros, PDF, and email sending (web delivery and an HTA server need a second inbound port your sandbox does not have) |
 | **Unclassified Fallback** | grey | For techniques that don't match the above (e.g., SQL injection, XSS, SSRF). Uses available tools generically |
 
 When an exploit succeeds, the agent records a **ChainFinding(exploit_success)** in the [EvoGraph](EvoGraph-Attack-Chain-Evolution) — recording the attack type, target IP, CVE IDs, module used, payload, and credentials discovered. This finding is linked to the attack chain step and bridged to the recon graph, making it queryable across sessions.
@@ -272,21 +272,21 @@ The phishing attack path targets **human factors** rather than software vulnerab
 
 **6-Step Workflow:**
 
-1. **Determine target platform & delivery method** — Windows/Linux/macOS/Android + standalone payload, malicious document, web delivery, or HTA delivery
+1. **Determine target platform & delivery method** — Windows/Linux/macOS/Android + standalone payload or malicious document
 2. **Set up handler** — `exploit/multi/handler` with matching payload, runs in background
-3. **Generate payload/document** — msfvenom (exe/elf/apk/ps1/war/vba), Metasploit fileformat modules (Word/Excel/PDF/RTF/LNK), web_delivery (one-liner), or HTA server (URL)
+3. **Generate payload/document** — msfvenom (exe/elf/apk/ps1/war/vba/hta-psh), or Metasploit fileformat modules that embed the payload (Word/Excel/PDF/RTF/LNK)
 4. **Verify generation** — confirm file exists, job is running
 5. **Deliver** — chat download (`docker cp`), email via Python smtplib, or web link
 6. **Wait for callback** — check `sessions -l`, transition to post-exploitation
 
-**Four generation methods:**
+**Two generation methods:**
 
 | Method | Tool | Output | Delivery |
 |--------|------|--------|----------|
-| **A) Standalone Payload** | msfvenom via `kali_shell` | Binary/script file (exe, elf, apk, ps1, etc.) | File download or email attachment |
-| **B) Malicious Document** | Metasploit fileformat modules | Weaponized Word/Excel/PDF/RTF/LNK | File download or email attachment |
-| **C) Web Delivery** | `exploit/multi/script/web_delivery` | One-liner command (Python/PHP/PSH/Regsvr32) | Paste command in target's terminal |
-| **D) HTA Delivery** | `exploit/windows/misc/hta_server` | URL serving an HTA payload | Target visits URL in browser |
+| **A) Standalone Payload** | msfvenom via `kali_shell` | Binary/script file (exe, elf, apk, ps1, hta, etc.) | File download or email attachment |
+| **B) Malicious Document** | Metasploit fileformat modules | Weaponized Word/Excel/PDF/RTF/LNK that carries its payload | File download or email attachment |
+
+Web delivery (`exploit/multi/script/web_delivery`), an HTA server (`exploit/windows/misc/hta_server`) and the RTF-with-HTA document (`office_word_hta`) are not offered: each opens a second port (`SRVPORT`) the target must download from, and your Kali sandbox has only one port a target reaches, your reverse-shell port (the pool port, or 4444 through your tunnel). The same holds for any payload or stager that makes the target fetch from you. Once a session is open, upload anything further over it.
 
 **Email delivery** uses `execute_code` with Python `smtplib` to send payloads as email attachments. SMTP settings (host, port, credentials) are configured in the project's **Agent Skills** tab. If no SMTP is configured, the agent asks the user at runtime.
 
@@ -298,7 +298,9 @@ The phishing attack path targets **human factors** rather than software vulnerab
 
 When your target is on the same local network as RedAmon (a typical **internal pentest**), a reverse shell can come straight back without a tunnel, if the operator gave the Kali sandboxes a **port pool**. The agent's tools run inside your own [Kali sandbox](#your-kali-sandbox), on a private Docker network the target cannot reach, and by default no port of it is published on the host: without a pool or a tunnel, a reverse payload's connection never reaches it, and the agent tells you to turn on a tunnel or use a bind payload instead.
 
-With `KALI_SANDBOX_PORT_POOL` set in `.env` to your host's LAN address and a port range (for example `KALI_SANDBOX_PORT_POOL=192.168.1.50:45000-45019`, then `./redamon.sh up`; `0.0.0.0` would put the unauthenticated listeners on every interface the host has), each sandbox gets one free host port of the range when it starts, and its reverse-shell listener listens on that same port. **LPORT** is your sandbox's port, which the agent names when it prepares a reverse payload, and **LHOST** is your **host machine's LAN IP** (e.g. your Kali VM's `192.168.x.x`), never the container's private address. Without an address in front (`45000-45019`) the ports are bound on `127.0.0.1` only, which a target on the LAN cannot reach; name the address the target can reach, and open only the range you need. A sandbox that starts when every port of the pool is taken starts without one. On a server deployed with `tooling/deploy/single-host`, the pool is loopback only and opened to your targets with `./deploy.sh revshell-open` (see [Catching reverse shells](Deploying-to-a-Server#catching-reverse-shells-during-an-engagement)).
+With `KALI_SANDBOX_PORT_POOL` set in `.env` to your host's LAN address and a port range (for example `KALI_SANDBOX_PORT_POOL=192.168.1.50:45000-45019`, then `./redamon.sh up`; `0.0.0.0` would put the unauthenticated listeners on every interface the host has), each sandbox gets one free host port of the range when it starts, reached at that same port inside it (`MSF_REVERSE_PORT`). **LPORT** is your sandbox's port, which the agent uses without asking, Metasploit in your sandbox takes as its default, and the [Sessions panel](Reverse-Shells#your-reverse-shell-port) and the terminal show; **LHOST** is your **host machine's LAN IP** (e.g. your Kali VM's `192.168.x.x`), never the container's private address. The project's **LPORT** setting is not used: only your sandbox's port reaches it. Without an address in front (`45000-45019`) the ports are bound on `127.0.0.1` only, which a target on the LAN cannot reach; name the address the target can reach, and open only the range you need.
+
+When your sandbox stops, its port stays yours for `KALI_SANDBOX_PORT_HOLD_HOURS` (24 by default; `0` frees it at once): nobody else gets it, and your next sandbox gets the same port back, so a late callback never lands in someone else's sandbox. A sandbox that starts when every free port is in use or kept for someone else starts without one, and the agent and the Sessions panel say the pool is full. The one port is shared by all of your chats and projects: the agent reuses a handler already listening on it. On a server deployed with `tooling/deploy/single-host`, the pool is loopback only and opened to your targets with `./deploy.sh revshell-open` (see [Catching reverse shells](Deploying-to-a-Server#catching-reverse-shells-during-an-engagement)).
 
 RedAmon detects your host's LAN IP automatically and offers it for you:
 
@@ -313,7 +315,7 @@ If the default-route interface is not the one that reaches the target (for examp
 
 If your attacker machine is behind NAT or in a cloud environment, you can route reverse shell traffic through a **TCP tunnel** instead of manually configuring LHOST/LPORT. RedAmon supports two tunnel providers:
 
-> **Each person has their own tunnel.** A tunnel runs in your own [Kali sandbox](#your-kali-sandbox), with your own ngrok or chisel credentials from **Global Settings → Tunneling**, and carries only your reverse shells. Turning one on, or changing its settings, needs the **Tunnels** permission (`platform:tunnels`: admins, and members who kept the **Tunnel settings** legacy grant at the update, see [Shared Tools and Legacy Access](Identity-and-Access-Management#shared-tools-and-legacy-access)); anyone may turn their own tunnel off. Saving with **Enable tunnels** ticked starts your sandbox if needed and starts the tunnel in it: no restart. A sandbox that starts again starts without a tunnel and turns **Enable tunnels** off, so a tunnel never comes back by itself: turn it on again after your sandbox has stopped (it stops after a while unused; an active tunnel keeps it running for up to 8 hours without use). Changing the chisel server URL asks for the chisel auth again and for your password, so a saved credential is never sent to a new server. A tunnel cannot be turned on or changed while an admin acts as you. Each change is recorded in the audit log (which fields, never their values).
+> **Each person has their own tunnel.** A tunnel runs in your own [Kali sandbox](#your-kali-sandbox), with your own ngrok or chisel credentials from **Global Settings → Tunneling**, and carries only your reverse shells. A chat uses it only when **both** switches say so: your own tunnel is on in Global Settings → Tunneling, **and** the project's **Tunnel Provider** names it. It delivers to port 4444 inside your sandbox, whatever your pool port, and the agent prefers it to the pool port when it is on. Turning one on, or changing its settings, needs the **Tunnels** permission (`platform:tunnels`: admins, and members who kept the **Tunnel settings** legacy grant at the update, see [Shared Tools and Legacy Access](Identity-and-Access-Management#shared-tools-and-legacy-access)); anyone may turn their own tunnel off. Saving with **Enable tunnels** ticked starts your sandbox if needed and starts the tunnel in it: no restart. A sandbox that starts again starts without a tunnel and turns **Enable tunnels** off, so a tunnel never comes back by itself: turn it on again after your sandbox has stopped (it stops after a while unused; an active tunnel keeps it running for up to 8 hours without use). Changing the chisel server URL asks for the chisel auth again and for your password, so a saved credential is never sent to a new server. A tunnel cannot be turned on or changed while an admin acts as you. Each change is recorded in the audit log (which fields, never their values).
 
 ##### Option 1: ngrok (Single Port — Free, No VPS)
 
@@ -323,7 +325,7 @@ Best for quick testing. Only tunnels port 4444 (handler). Web delivery / HTA att
 2. In the webapp, go to **Global Settings → Tunneling**, paste your authtoken into the **ngrok Authtoken** field, tick **Enable tunnels** and click **Save Settings**. The tunnel starts in your own Kali sandbox (starting the sandbox if needed); after a reload, **Tunnel status** in the same section reads *On (ngrok)*.
 3. In project settings, set **Tunnel Provider** to **"ngrok"**
 
-When enabled, ngrok starts automatically inside your Kali sandbox and exposes a public TCP endpoint (e.g., `tcp://7.tcp.eu.ngrok.io:12345`). The agent auto-detects the public host and port from the ngrok API — LHOST and LPORT fields are hidden in the UI since they're no longer needed.
+When enabled, ngrok starts automatically inside your Kali sandbox and exposes a public TCP endpoint (e.g., `tcp://7.tcp.eu.ngrok.io:12345`). The agent auto-detects the public host and port from the ngrok API — LHOST and LPORT fields are hidden in the UI since they're no longer needed. LHOST and LPORT are that public host and port, and the handler listens on `127.0.0.1:4444` inside your sandbox (`ReverseListenerBindAddress` / `ReverseListenerBindPort`), where ngrok delivers.
 
 ##### Option 2: Chisel (Requires VPS)
 
@@ -340,6 +342,8 @@ Uses a VPS of your own instead of ngrok's service. Tunnels port 4444 (the handle
    ```
    > **Firewall:** Ensure ports 9090 (chisel control) and 4444 (handler) are open.
 
+   > **One chisel server per person.** Every RedAmon chisel client asks its server for the same remote port, 4444. On a server another person's tunnel already uses, yours is refused, and **Tunnel status** reads *Failed (chisel): remote port 4444 in use on the chisel server (another client holds it; each person needs their own chisel server)*.
+
 2. In the webapp, go to **Global Settings → Tunneling**, enter your **Chisel Server URL** (e.g., `http://your-vps-ip:9090`) and **Chisel Auth** credentials (e.g., `user:pass`), tick **Enable tunnels** and click **Save Settings**. The tunnel starts in your own Kali sandbox (starting the sandbox if needed); after a reload, **Tunnel status** reads *On (chisel)*.
 3. In project settings, set **Tunnel Provider** to **"chisel"**
 
@@ -347,7 +351,9 @@ When enabled, the chisel client starts automatically inside your Kali sandbox an
 ```
 Victim --> your-vps:4444 --> chisel tunnel --> your Kali sandbox:4444 (Metasploit handler)
 ```
-The chisel client auto-reconnects with exponential backoff if the VPS connection drops.
+LHOST is your VPS and LPORT is 4444; the handler listens on `127.0.0.1:4444` inside your sandbox. The chisel client auto-reconnects with exponential backoff if the VPS connection drops.
+
+**Tunnel status** in Global Settings → Tunneling, and the tunnel badge on the graph page, say whether the tunnel forwards, from the tunnel client's own log: *On (…)*, *Connecting (…)*, *Failed (…): reason* (for chisel: the remote port in use, authentication failed, or the client's own error, such as a server it cannot reach), or *Off*. The agent uses a tunnel only while it is on; while it connects the agent waits for it, for at most 45 seconds (after that it counts as off and the agent uses your pool port, if you have one), and a failed one is named as failed.
 
 ---
 
@@ -513,7 +519,7 @@ This ensures chisel survives reboots and restarts automatically if it crashes.
 
 ##### Verify the Connection
 
-After saving **Global Settings → Tunneling** with **Enable tunnels** ticked, reload the page: **Tunnel status** in the same section reads *On (chisel)* while your tunnel runs. On the RedAmon host you can also look inside your sandbox, which is not a compose service: list the sandboxes with their person and view, then read yours.
+After saving **Global Settings → Tunneling** with **Enable tunnels** ticked, reload the page: **Tunnel status** in the same section reads *On (chisel)* once your tunnel forwards (*Connecting (chisel)* before, *Failed (chisel): …* when the server refused it). On the RedAmon host you can also look inside your sandbox, which is not a compose service: list the sandboxes with their person and view, then read yours.
 
 ```bash
 # 1. Find your Kali sandbox (one container per person and view)
@@ -528,7 +534,8 @@ nc -zv your-vps-ip 4444    # should connect
 
 # 4. Check the chisel client log inside your sandbox
 docker exec <container> cat /var/log/chisel.log
-# Expected: "client: Connected" or "client: Fingerprint ..."
+# Expected: "client: Connected" ("Server cannot listen on R:4444" means another
+# person's tunnel holds the port on that server: each person needs their own)
 ```
 
 ### Phase 3: Post-Exploitation
@@ -820,7 +827,7 @@ Full bash shell access with 70+ Kali tools organized by category:
 - **DoS / stress:** hping3, slowhttptest
 - **Node.js runtime:** node + npm (for prototype-pollution gadget testing and any JS exploit POC)
 - **Python libs available** (importable via `python3 -c` or `execute_code`): requests, beautifulsoup4, pycryptodome, PyJWT, paramiko, impacket, pwntools, websockets (CSWSH probes), zeep (SOAP / WS-Security), python3-saml (XSW / Comment Injection / Golden SAML), boto3 (AWS), msal / azure-identity / azure-mgmt-resource (Entra ID + Azure resources), google-auth / google-api-python-client / google-cloud-storage (GCP)
-- **Pre-staged post-exploit toolkits** (served to footholds via `python3 -m http.server`):
+- **Pre-staged post-exploit toolkits** (run locally, or pushed to a foothold over an existing session with `upload`, or over SMB/SCP with credentials; a `python3 -m http.server` in the sandbox is unreachable for targets on any port but your one reverse-shell port, which it would then hold):
   - `/opt/tools/linux/`: `linpeas.sh` (PEASS-ng auditor), `LinEnum.sh` (rebootuser/LinEnum), `pspy64` (real-time process snooper, no root), `deepce.sh` (Docker container-escape primitive scanner)
   - `/opt/tools/windows/`: `winPEASx64.exe` (PEASS-ng), `PowerUp.ps1` (PowerSploit), `PrivescCheck.ps1` (itm4n)
 - **General utils:** netcat, socat, rlwrap, jq, git, wget, perl, gcc/g++/make
@@ -1009,9 +1016,11 @@ worked examples, and the practice target.
 The tools of the five system MCP servers (network recon, nuclei, nmap, Metasploit, Playwright), so `kali_shell`, `execute_code`, `metasploit_console`, `execute_playwright`, the `execute_*` scanners and `proxy_brain`, run in **your own Kali sandbox**: a container started for you from the Kali image, one per person. The [RedAmon Terminal](Red-Zone#redamon-terminal) and an [MCP](MCP-Server) `kali_exec` command use the same one.
 
 - **Started on first need.** The first Kali tool a chat run calls starts it (a run that uses none starts none), and so do opening the terminal and an MCP command; opening the chat or the terminal also starts it in the background. The chat shows *Starting your Kali sandbox…* and the terminal *Starting sandbox…* meanwhile. A start takes a few seconds; the first Metasploit command in a fresh sandbox waits about 15-20 seconds more while `msfconsole` loads.
-- **What it holds.** `/workspace/<projectId>/` for every project you may run the agent on (yours, and the ones shared with you with **Use AI agent** or **Exploitation & shells**), your output folder `/opt/output`, which outlives the sandbox, and the tool servers and templates read-only. It has its own Metasploit console and sessions, its own [tunnel](#tunnel-providers-reverse-shells-over-nat), its own random tokens and its own Docker network, which only the agent, the capture proxy and a lab an operator connects join. Nothing of anyone else's is in it.
+- **What it holds.** `/workspace/<projectId>/` for every project you may run the agent on (yours, and the ones shared with you with **Use AI agent** or **Exploitation & shells**), your output folder `/opt/output`, which outlives the sandbox, and the tool servers and templates read-only. Of the custom nuclei templates it holds only yours and the instance's, copied when it starts: a template uploaded later reaches it at its next start. It has its own Metasploit console and sessions, its own [tunnel](#tunnel-providers-reverse-shells-over-nat), its own random tokens and its own Docker network, which only the agent, the capture proxy and a lab an operator connects join. Nothing of anyone else's is in it.
 - **Its limits.** 1 GiB of memory by default, admitted by the [memory governor](Memory-Management) like a scan, 4096 processes, and half the host's CPU cores (at least 1, at most 4).
 - **When it stops.** After 20 minutes without use (`KALI_SANDBOX_IDLE_MINUTES`), or, while it holds a live session, a background job or an active tunnel, after 8 hours without use (the [Sessions panel](Reverse-Shells#how-long-a-session-lives) warns from the seventh). Also when you lose access to a project it mounts, at an emergency stop (PAUSE ALL), when an administrator stops it in **IAM → Operations**, and when your account is disabled or deleted. Stopping removes the container: `/tmp`, packages installed at run time and everything outside the project folders and `/opt/output` are gone, and its sessions and tunnel end. The next use starts a new one.
+- **Its reverse-shell port.** At most one port of the operator's pool, your LPORT for every chat and project, kept for you for 24 hours after a stop (see [Reverse Shells on the Same LAN](#reverse-shells-on-the-same-lan-no-tunnel)).
+- **A restart.** The first Kali call of a chat that lands in a new sandbox tells the agent so: the earlier sessions, handlers and tunnels are gone, and its reverse-shell port is the same, another one, or none.
 - **When it cannot start**, the chat and the terminal say why: *Not enough memory*, *Sandbox limit reached*, *Kali sandbox not available*, *Kali sandbox could not start*. See [Troubleshooting](Troubleshooting#the-kali-sandbox-cannot-start-or-stopped).
 - **Acting as a member.** An admin acting as a member works in a separate sandbox of that member, which mounts only the member's own projects, never the ones shared with them, and never carries a tunnel.
 - **New tool code or a rebuilt image** reaches a running sandbox by itself: within a minute it is marked for replacement, the work that holds it finishes there, and the next use starts a fresh one.

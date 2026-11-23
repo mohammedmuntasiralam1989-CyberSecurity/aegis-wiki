@@ -171,6 +171,8 @@ The shell runs as root in your own Kali sandbox, which holds the project folders
 
 The shell has no service keys in its environment (no `INTERNAL_API_KEY`, `SCANNER_API_KEY`, `MCP_AUTH_TOKEN` or other `*_KEY`/`*_TOKEN`/`*_SECRET`), and it runs as the user and project of the signed ticket the webapp issued for this socket, whatever the browser sends afterwards.
 
+Your reverse-shell port shows above the terminal and in the shell's login message (*Your reverse-shell port (LPORT): …*, or that the sandbox has none and a reverse shell needs your own tunnel or a bind payload); in the shell it is `$MSF_REVERSE_PORT`, which Metasploit there also takes as its default LPORT. It is shared by all of your chats: a listener you start on it (`nc -lvnp $MSF_REVERSE_PORT`) holds it until you stop it, and a handler the agent then tries to start there is told so. See [Your reverse-shell port](Reverse-Shells#your-reverse-shell-port).
+
 ### Architecture
 
 ```

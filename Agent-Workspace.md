@@ -198,6 +198,7 @@ A file of 32 MiB or less is sent in one request, as before: when its name is tak
 | Entries in one upload | 50,000 | Refused with `too_many_entries`; a folder over the limit is refused before any byte is sent. |
 | Free disk | The scan floor (10 GiB, `JOB_QUEUE_MIN_FREE_DISK`) plus 1 GiB must remain free after the upload | A chunked upload is refused before any byte is sent, with "Not enough free disk space on the server (insufficient_storage)". The scan floor is the free space recon keeps for its scans, so an upload never stops a scan from starting. |
 | Uploads placed at once | 4 per server | The next one waits until one finishes. |
+| The project's `jobs/` folder | A plain folder | Replaced by a link or anything else (a Kali sandbox writes the project folder), it refuses every upload and import: "The project's jobs folder is not a plain folder (a link, say), so no upload or import can start. Remove it from the workspace" (`jobs_folder_refused`). A job log that cannot be created fails it with `job_store_error`. |
 
 The defaults are environment variables of the `agent` service; see [README.DEV §8](https://github.com/samugit83/redamon/blob/master/docs/readmes/README.DEV.md#8-environment-variables).
 
@@ -328,13 +329,13 @@ Fireteam members share the same workspace as the root agent — see [Fireteam �
 
 ## Filesystem Tools Reference — 24 `fs_*`
 
-These 24 tools are available to the agent in all three operational phases (Informational, Exploitation, Post-Exploitation). They operate **only** on paths inside the project workspace; any attempt to escape via `..` or symlink resolution returns a clean error.
+These 24 tools are available to the agent in all three operational phases (Informational, Exploitation, Post-Exploitation). They operate **only** on paths inside the project workspace; any attempt to escape via `..` or symlink resolution returns a clean error. A project folder is also written by the [Kali sandbox](AI-Agent-Guide#your-kali-sandbox) of everyone who may run the agent on it, so each tool works through the folder it opened, never through a path a sandbox could swap for a link in the meantime: no link is followed at the end of a path, only regular files are read, and every read and copy is bounded.
 
 ### Read & Inspect
 
 | Tool | Purpose |
 |------|---------|
-| `fs_read` | Read a file with line numbers. Auto-detects binary content. Stores an internal snapshot for `fs_diff vs_last_read`. |
+| `fs_read` | Read a file with line numbers, a page at a time (`offset` / `limit`, 2000 lines by default), whatever its size. Auto-detects binary content, returned whole as base64 up to 32 MiB. Stores an internal snapshot for `fs_diff vs_last_read`. |
 | `fs_read_many` | Batched read of multiple files in one call, capped at `max_total_bytes` (default 200 KB). |
 | `fs_stat` | Metadata only — size, mtime, mode, type, optional SHA-256. |
 
@@ -348,7 +349,7 @@ These 24 tools are available to the agent in all three operational phases (Infor
 | `fs_undo_edit` | Roll back the last `fs_edit` / `fs_multi_edit`. In-memory undo stack, capped at 20 entries per file, cleared on agent restart. |
 | `fs_delete` | Delete a file or directory. Recursive flag required for directories. |
 | `fs_move` | Move / rename a path. Auto-creates destination parents. Works across subdirectories. |
-| `fs_copy` | Copy a file or directory tree. Recursive flag required for directories. Permissions normalized so the host user can edit the copy. |
+| `fs_copy` | Copy a file or directory tree. Recursive flag required for directories. Permissions normalized so the host user can edit the copy. Links stay links, pipes and devices are left out, and a copy writes at most 2 GiB (`FS_COPY_MAX_BYTES`). |
 | `fs_mkdir` | Create a directory. Idempotent. The four default subdirectories are auto-created on first workspace access. |
 | `fs_chmod` | Change permission bits, octal (`0o755`) or symbolic (`+x`, `-w`). |
 | `fs_symlink_create` | Create a symlink. Refuses if the link already exists or if either endpoint would escape the workspace. |
@@ -357,7 +358,7 @@ These 24 tools are available to the agent in all three operational phases (Infor
 
 | Tool | Purpose |
 |------|---------|
-| `fs_grep` | Ripgrep over the workspace with full regex support. 30s timeout, 1000-match cap. Works on in-flight job logs in `jobs/`. |
+| `fs_grep` | Regex search over the workspace, in Python `re` syntax (no `\p{L}`-style classes). The glob takes `{a,b}` alternatives and a leading `!` to exclude; `.gitignore` is not read, and hidden and binary files are skipped. 25s per search (what was found by then comes back, marked incomplete), 2s per line (a backtracking pattern is refused), 256 MiB per file (16 MiB with `multiline`), 1000 matches per file, 64 folder levels, at most 2 searches at once. Works on in-flight job logs in `jobs/`. |
 | `fs_glob` | Glob pattern search (`**/*.json`, `notes/*.md`) sorted newest-first. Capped at 500 results. |
 | `fs_find` | Metadata-driven search — name glob plus filters on mtime, size, type. 30s walk timeout, 5000-result ceiling. |
 | `fs_list` | Single-directory listing with type, size, mtime. Capped at 200 entries per call. |
@@ -369,10 +370,10 @@ These 24 tools are available to the agent in all three operational phases (Infor
 
 | Tool | Purpose |
 |------|---------|
-| `fs_hash` | SHA-256 or MD5 hash of a file. Streams in 64 KB chunks so large files don't blow memory. |
+| `fs_hash` | SHA-256 or MD5 hash of a file, streamed, up to 256 MiB (`FS_HASH_MAX_BYTES`). |
 | `fs_diff` | Unified diff between two files, or between a file and its last `fs_read` snapshot (`vs_last_read` mode — catches concurrent writes in fireteam sessions). |
-| `fs_extract` | Safe extraction of tar / zip / gz archives. Refuses zip-slip and tar-slip paths that would write outside the destination. |
-| `fs_archive` | Bundle workspace paths into a tar.gz or zip for one-click operator download. |
+| `fs_extract` | Safe extraction of tar / zip / gz archives. Refuses zip-slip and tar-slip paths that would write outside the destination, and a member nested deeper than 64 levels; at most 5,000 entries and 500 MB. |
+| `fs_archive` | Bundle workspace paths into a tar.gz or zip for one-click operator download. Reads at most 2 GiB (`FS_ARCHIVE_MAX_BYTES`). |
 
 For deeper UI use of files and notes, see also the dedicated [Pentest Reports](Pentest-Reports) page — agent-drafted reports typically land in `notes/` before being exported.
 

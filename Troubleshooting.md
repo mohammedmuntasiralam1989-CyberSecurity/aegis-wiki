@@ -295,7 +295,13 @@ Each person's Kali tools, terminal and MCP `kali_exec` commands run in their own
 
 **The first command waits.** A sandbox takes a few seconds to start, and the first Metasploit command in a new one about 15-20 seconds more.
 
-**Files in `/tmp`, installed packages, a session or a tunnel are gone.** The sandbox stopped: after 20 minutes without use (`KALI_SANDBOX_IDLE_MINUTES`), or 8 hours while it held a live session or tunnel; or it was stopped when you lost access to a project it mounts, at an emergency stop, or by an administrator. A new one starts empty, with your tunnel off. Keep files in the project workspace and turn the tunnel on again.
+**Files in `/tmp`, installed packages, a session or a tunnel are gone.** The sandbox stopped: after 20 minutes without use (`KALI_SANDBOX_IDLE_MINUTES`), or 8 hours while it held a live session or tunnel; or it was stopped when you lost access to a project it mounts, at an emergency stop, or by an administrator. A new one starts empty, with your tunnel off. Keep files in the project workspace and turn the tunnel on again. The agent is told at its first Kali call in the new sandbox, and it gets the same reverse-shell port back within 24 hours of the stop (`KALI_SANDBOX_PORT_HOLD_HOURS`).
+
+**No reverse-shell port: the port pool is full.** Every port of the operator's pool (`KALI_SANDBOX_PORT_POOL`) is in use by another sandbox or kept, for 24 hours after a stop, for the person who had it. Use your tunnel or a bind payload, or ask the operator for a larger pool or a shorter `KALI_SANDBOX_PORT_HOLD_HOURS`; the next start of your sandbox tries again.
+
+**A handler did not start: the port is already in use.** All of your chats and projects share your sandbox's one reverse-shell port. The Metasploit output names the job that holds it (`jobs -k <id>` stops it, or reuse it) or the other process (a listener you started with `nc`, say). Your own sandbox's jobs are listed, and can be stopped, in the [Reverse Shell](Reverse-Shells#who-sees-which-session) tab.
+
+**Tunnel status: Failed (chisel): remote port 4444 in use on the chisel server.** Another person's tunnel already uses your chisel server: each person needs their own chisel server.
 
 **Triage ranks without CVE intelligence, or Tradecraft cannot render a page.** Both use the sandbox of the person who started them. An account that cannot have a Kali sandbox (one holding none of the agent chat, MCP Kali commands and Kali terminal permissions, such as one with only the triage permission) gets no refresh of the CVE intelligence cache, so CVEs it does not hold yet rank on their class priors, and no browser rendering in Tradecraft.
 

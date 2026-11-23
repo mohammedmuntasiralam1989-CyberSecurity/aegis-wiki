@@ -190,7 +190,7 @@ The confirmed Root can **Revoke** a share after a confirmation and Root's passwo
 ![IAM → Operations](images/admin-console-operations.png)
 
 - **Stop** on an agent run ends it after a confirmation; **Stop every agent run** stops every user's running agent runs at once, with the tool calls in flight, and then every Kali sandbox, which ends their shells, sessions and tunnels (scans and triage runs are not touched). Both need `platform:emergency_stop` too, and are recorded.
-- **Kali sandboxes** lists every person's running [Kali sandbox](AI-Agent-Guide#your-kali-sandbox): the person, whether it works as them or for an admin acting as them, its state, when it started and was last used, and when it will stop. **Stop**, for holders of `platform:emergency_stop`, stops that person's sandboxes after a confirmation: its shells, sessions and tunnels end, and files outside its project folders are lost. The stop is recorded.
+- **Kali sandboxes** lists every person's running [Kali sandbox](AI-Agent-Guide#your-kali-sandbox): the person, whether it works as them or for an admin acting as them, its state, its **Reverse port** (the sandbox's port from the port pool, *none (pool full)* when every free port was in use or kept for someone else, or *none*), when it started and was last used, and when it will stop. **Stop**, for holders of `platform:emergency_stop`, stops that person's sandboxes after a confirmation: its shells, sessions and tunnels end, and files outside its project folders are lost. The stop is recorded.
 - Scans and triage runs are stopped by their owners' own controls. Shell sessions show no target or connection details, and name the sandbox they run in.
 - A source that cannot be reached (the agent, the orchestrator) is named in its section; the others still show.
 
@@ -236,7 +236,7 @@ The **Act-as** tab lists every time an administrator started or stopped acting a
 | [Plugins](#plugins-and-the-other-platform-tools) | `platform:plugins` (a link to the [Plugins](Plugins) page) |
 | [Platform tools used elsewhere](#plugins-and-the-other-platform-tools) | Any other `platform:` permission (where to find the tool) |
 
-Root's panels show their values to the other administrators read-only, with *"Only Root changes these settings."* On an instance whose Root the host has not confirmed yet, they say to confirm Root first (`./redamon.sh set-root`). With the console on, Global Settings' **Tunneling** section offers whoever may change the tunnel a link to this page instead of the fields; members keep the tunnel status.
+Root's panels show their values to the other administrators read-only, with *"Only Root changes these settings."* On an instance whose Root the host has not confirmed yet, they say to confirm Root first (`./redamon.sh set-root`). Tunnels are per person, so Global Settings' **Tunneling** section is each person's own: whoever holds `platform:tunnels` gets the fields of their own tunnel, everyone the status of their own (see [Tunnel](#tunnel)).
 
 ### Security policy
 
@@ -328,7 +328,7 @@ The capture proxy every user's scans and agent runs share, and the destinations 
 
 ![Nuclei templates](images/admin-console-instance-nuclei.png)
 
-Every custom template in the shared templates folder, with its severity and owner. An *Instance* template is selectable in every project; any other belongs to the account that uploaded it. **Make instance** turns a member's template into an instance one; **Delete** removes a template.
+Every custom template in the shared templates folder, with its severity and owner. An *Instance* template is selectable in every project; any other belongs to the account that uploaded it. **Make instance** turns a member's template into an instance one; **Delete** removes a template. Each person's [Kali sandbox](AI-Agent-Guide#your-kali-sandbox) holds a copy of only that person's own templates and the instance's, made when it starts, so a change here reaches a running sandbox at its next start.
 
 ### Plugins and the other platform tools
 

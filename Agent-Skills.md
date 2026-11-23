@@ -728,13 +728,13 @@ Uses THC Hydra to test credentials against 50+ authentication protocols. The age
 
 **Classification**: `phishing_social_engineering`
 **Badge**: SE (pink)
-**Tools**: `kali_shell` (msfvenom), `metasploit_console` (handler, web_delivery), `execute_code` (email sending)
+**Tools**: `kali_shell` (msfvenom), `metasploit_console` (handler, fileformat documents), `execute_code` (email sending)
 
 This skill covers authorized social engineering simulation as part of a penetration testing engagement. It guides the agent through payload generation, delivery mechanism setup, and handler configuration for testing an organization's human-layer defenses.
 
 **Requires**: Explicit written authorization for social engineering testing in the Rules of Engagement (RoE). The skill is automatically disabled when the RoE does not permit social engineering.
 
-**Workflow**: The agent follows a structured workflow — determine target platform and delivery method, set up the Metasploit handler, generate the payload or delivery mechanism, verify generation, and report the artifacts for the tester to deliver through the agreed-upon channel.
+**Workflow**: The agent follows a structured workflow — determine target platform and delivery method, set up the Metasploit handler, generate the payload or document, verify generation, and report the artifacts for the tester to deliver through the agreed-upon channel. It offers a standalone payload or a self-contained document only: web delivery, an HTA server and `office_word_hta` need a second inbound port that a Kali sandbox does not have (it has one, the reverse-shell port).
 
 **Configuration**: Social engineering simulation settings (SMTP configuration for authorized email delivery) are configurable per project in the **Agent Skills** tab.
 

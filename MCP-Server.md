@@ -215,6 +215,8 @@ It waits briefly and returns the output if the command finished. If it is still 
 | `sandbox_error` | The sandbox could not start | Once, a little later |
 | `sandbox_stopped` | The sandbox stopped while the command ran; the output is **incomplete** | Run it again if still needed |
 
+**Reverse shells.** The sandbox's reverse-shell port is `$MSF_REVERSE_PORT` inside it (the tool's description says so too): its port from the operator's pool, shared by all of the owner's chats and commands, or `4444`, meaning it has none and a callback needs the owner's own tunnel (or use a bind payload). `kali_exec` stops waiting at the 300-second cap, so start a listener in the background (`nohup nc -lvnp $MSF_REVERSE_PORT >/tmp/l.log 2>&1 &`): it keeps running until the sandbox stops, and you read what it caught from its file. The output of `kali_exec` and `kali_output` is the command's own, byte for byte: a note the in-app agent gets when its sandbox has restarted is never added to it.
+
 **The token's project limits do not limit the sandbox.** A Kali command is accepted on the token owner's own projects, and on a project shared with them for **Exploitation & shells** when the token reaches it; it always runs in the token owner's own sandbox, which mounts every project the person may run the agent on, the projects shared with them for **Use AI agent** or **Exploitation & shells** included. A shell can therefore read and write those projects' folders under `/workspace/` even when the token was minted without **Include projects shared with me**, or limited to a few of them. Untick *Shell access to the Kali sandbox* on a token that must stay inside your own projects.
 
 > ### Nothing checks what you aim at
