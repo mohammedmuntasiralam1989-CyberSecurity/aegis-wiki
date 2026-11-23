@@ -137,11 +137,11 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `agentLatsPruneFloor` | 0–1 ratio | `0.15` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
 | `agentLatsShadowMode` | true / false | `false` | settable | Runs the LATS search without acting on its choices, so its behaviour can be observed before it is trusted. |
 | `agentLatsUctC` | 0–10 ratio | `1.4` | settable | Part of the agent's LATS search configuration, which is how it explores several candidate actions before committing to one. |
-| `agentLhost` | `free_text` | (empty) | settable | Your host machine&apos;s LAN IP that the target can reach (not the container&apos;s 172.x address). Leave empty for bind mode. A Rules of Engagement document may never set this. |
+| `agentLhost` | `free_text` | (empty) | settable | The address of the RedAmon host that the target can reach (its LAN or public IP), never the Kali sandbox's own 10.214.x address. With a tunnel the tunnel's address is used instead. Leave empty for bind mode. A Rules of Engagement document may never set this. |
 | `agentLlmParseMaxRetries` | 0–20 count | `3` | settable | How many times agent retries a failed request before giving up on it. |
 | `agentLogBackupCount` | 0–100 count | `5` | settable | Rotated backups to keep |
 | `agentLogMaxMb` | 1–1024 count | `10` | settable | The size at which the agent's log file rolls, in megabytes. |
-| `agentLport` | 1–65535 port | — | settable | Leave empty for bind mode A Rules of Engagement document may never set this. |
+| `agentLport` | 1–65535 port | — | settable | Not used as LPORT: with a port pool the agent uses the person's own sandbox port; with a tunnel, the tunnel's; with neither, only bind payloads work. Leave it empty. A Rules of Engagement document may never set this. |
 | `agentMaxIterations` | 1–1000 count | `100` | settable | LLM reasoning iterations limit |
 | `agentNgrokTunnelEnabled` | true / false | `false` | settable | Whether the agent may expose a local listener through ngrok, which makes it reachable from the public internet. A Rules of Engagement document may only set it to `false`. A safety gate: a collaborator with Write may tighten it; loosening it needs Manage. |
 | `agentOpenaiModel` | `free_text` | `claude-opus-4-6` | settable | Model used by the agent. Configure providers in Global Settings. It may also be Agent in the Loop (`loop/mcp`), where your own Claude Code or Codex answers each step; only a person selects that, in the project form, and MCP writes cannot set it. A Rules of Engagement document may never set this. |

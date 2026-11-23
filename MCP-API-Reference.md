@@ -3239,6 +3239,8 @@ YOU ARE RESPONSIBLE FOR STAYING IN SCOPE. Nothing here checks the command agains
 
 Files persist in /tmp between calls while the sandbox runs, so you can stage multi-step work through them; a sandbox left unused may be stopped (by default after 20 minutes) and then starts again with an empty /tmp. One command is capped at 300 seconds by the sandbox: split long scans (fewer nuclei -tags, a smaller nmap port range, testssl --fast) rather than having them killed mid-run.
 
+Your reverse-shell port is $MSF_REVERSE_PORT inside the sandbox (4444 means it has no pool port: a callback then needs your own tunnel, or use a bind payload). kali_exec stops waiting at the 300-second cap, so start a listener in the background (`nohup nc -lvnp $MSF_REVERSE_PORT >/tmp/l.log 2>&1 &`): it keeps running until your sandbox stops, and you read what it caught from its file.
+
 It waits briefly and returns the output if the command finished. If it is still running you get a jobId: poll kali_output with it, and kali_cancel stops it.
 
 Status "starting": your sandbox is starting and the command has not run yet; poll kali_output with the jobId until it runs, and do not start it again. When the sandbox cannot be used the job fails with an `errorCode`: "ram" - the instance's memory is in use by scans and other sandboxes, so retry later; "hard" - the instance's limit on running sandboxes is reached, so retry later; "sandbox_refused" - the token's owner may not use the Kali sandbox on this project, and retrying will not help; "sandbox_error" - the sandbox could not start, so retry once later, then tell a person; "sandbox_stopped" - the sandbox stopped during the command, so its output is INCOMPLETE.
