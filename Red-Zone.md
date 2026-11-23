@@ -71,7 +71,7 @@ The toolbar is organized into **two rows** with action groups. The **Render**, *
 | **Stealth Indicator** | Shows if stealth mode is active (passive-only scanning) |
 | **Limits badge** | Shown while the engagement's limits are live: a rate ceiling, an excluded host or a scanning window. See [Rules of Engagement](Rules-of-Engagement#when-limits-are-active) |
 | **Version selector** | `Scan N — <date> UTC`. Switches the graph to a saved [Scan Timeline](Scan-Timeline) version. While a past version is being viewed, every scan's Start is disabled |
-| **PAUSE ALL** | Emergency button (red/yellow) — instantly freezes this project's running pipelines (Recon, GVM, GitHub Hunt) and stops AI agent runs: **every user's** when an admin presses it, **only your own** when a member does (the tooltip says which). The [Secret Multiscanner](Secret-Multiscanner) and partial recon have no pause, so their live runs are **stopped** instead. CypherFix triage and CodeFix runs are not stopped. Disabled when nothing is running. Shows "PAUSING..." with a spinner while the operation is in progress, then how many runs it stopped |
+| **PAUSE ALL** | Emergency button (red/yellow) — instantly freezes this project's running pipelines (Recon, GVM, GitHub Hunt) and stops AI agent runs: **every user's** when an admin presses it, **only your own** when a member does (the tooltip says which). The [Secret Multiscanner](Secret-Multiscanner) and partial recon have no pause, so their live runs are **stopped** instead. CypherFix triage and CodeFix runs are not stopped. The [Kali sandboxes](AI-Agent-Guide#your-kali-sandbox) in the same scope are stopped too (every user's, or your own), so their shells, Metasploit sessions and tunnels end. Disabled when nothing is running. Shows "PAUSING..." with a spinner while the operation is in progress, then how many runs it stopped |
 
 > **When to use PAUSE ALL:** If you notice the recon, GVM scanner, or AI agent are targeting something unintended, click this button immediately. It freezes containers via Docker cgroups (no data loss) and cancels the agent runs in its scope together with their running tools. You can resume individual pipelines afterwards using their respective Resume buttons. A member's press leaves other users' runs going; stopping everyone's is an admin's (or, under the [escape hatch](Identity-and-Access-Management#the-escape-hatch), a pre-update account's). Every press is recorded in the audit log with its scope and the number of runs stopped.
 
@@ -140,7 +140,7 @@ Just below the toolbar, a strip of tabs switches views:
 | **Mute Rules** | SlidersHorizontal | The project's mute rules, with a pill while they are armed for new scans; see [Mute Rules](Mute-Rules) |
 | **Data Table** | (varies) | Dropdown tab listing the base views (Node Inspector, All Nodes, Muted Nodes, JS Recon) and the Red Zone finding tables (incl. AI Surface, AI Risk, Web Cache Poisoning, and Supply-Chain SCA). See [Data Table](#data-table) below. |
 | **Reverse Shell** | Terminal | Manage agent-opened sessions (meterpreter, netcat, reverse/bind shells, listeners — formerly "Remote Shells") |
-| **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to the Kali sandbox container via xterm.js |
+| **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to your own Kali sandbox via xterm.js |
 | **RoE** | Shield | The engagement's limits and record, with **Upload RoE**, **Replace RoE**, **Remove** and the document download. See [Rules of Engagement](Rules-of-Engagement#the-engagement-panel) |
 
 When in **Data Table** mode, a header chevron opens the preset picker. Each preset renders its own header row with per-table search, refresh, and three export buttons — **XLSX**, **JSON**, and **MD** (Markdown). See [Data Export & Import](Data-Export-and-Import) for format details.
@@ -163,18 +163,18 @@ All three are saved per user, per project.
 
 ## RedAmon Terminal
 
-The **RedAmon Terminal** tab provides full interactive shell access to the **kali-sandbox** Docker container directly from the browser. It uses [xterm.js](https://xtermjs.org/) with a WebSocket-based PTY connection, giving you a real Kali Linux terminal with all pre-installed pentesting tools.
+The **RedAmon Terminal** tab provides full interactive shell access to your own [Kali sandbox](AI-Agent-Guide#your-kali-sandbox) directly from the browser. It uses [xterm.js](https://xtermjs.org/) with a WebSocket-based PTY connection, giving you a real Kali Linux terminal with all pre-installed pentesting tools.
 
 ### Who can open it
 
-The sandbox is one container shared by every user and the shell runs as root, so other users' files are reachable from it. The terminal opens for **admins** and for members who kept the **Kali terminal** at the update ([Shared Tools and Legacy Access](Identity-and-Access-Management#shared-tools-and-legacy-access)); for anyone else the tab says *"Terminal not available: The Kali terminal is open to administrators and to accounts that kept it at the upgrade."* An admin acting as a member uses the admin's own access, never the member's. Every open is recorded in the audit log. While connected, a permanent banner reads *"Shared environment: other projects' files are visible here."* When an admin removes a member's terminal grant, that member's open terminals close.
+The shell runs as root in your own Kali sandbox, which holds the project folders you may run the agent on (`/workspace/<projectId>/`) and nothing of anyone else's. When the sandbox is not running, opening the terminal starts it and shows *Starting sandbox…*; when it cannot start, the terminal says why (see [Troubleshooting](Troubleshooting#the-kali-sandbox-cannot-start-or-stopped)). The terminal opens for whoever holds `platform:kali_terminal` (**admins**, and members who kept the **Kali terminal** at the update, see [Shared Tools and Legacy Access](Identity-and-Access-Management#shared-tools-and-legacy-access)); for anyone else the tab says *"Terminal not available: The Kali terminal is open to whoever holds platform:kali_terminal, and to accounts that kept it at the upgrade."* An admin acting as a member uses the admin's own access, never the member's, and works in the member's separate act-as sandbox, which mounts only the member's own projects. Every open is recorded in the audit log. When an admin removes a member's terminal grant, that member's open terminals close. Each sandbox holds at most `TERMINAL_MAX_SESSIONS` terminals (5 by default).
 
 The shell has no service keys in its environment (no `INTERNAL_API_KEY`, `SCANNER_API_KEY`, `MCP_AUTH_TOKEN` or other `*_KEY`/`*_TOKEN`/`*_SECRET`), and it runs as the user and project of the signed ticket the webapp issued for this socket, whatever the browser sends afterwards.
 
 ### Architecture
 
 ```
-Browser (xterm.js) → WebSocket → Agent proxy (/ws/kali-terminal) → kali-sandbox terminal server (port 8016) → PTY /bin/bash
+Browser (xterm.js) → WebSocket → Agent proxy (/ws/kali-terminal) → your Kali sandbox's terminal server (port 8016) → PTY /bin/bash
 ```
 
 ### Features
@@ -203,7 +203,7 @@ Browser (xterm.js) → WebSocket → Agent proxy (/ws/kali-terminal) → kali-sa
 
 ## redagraph CLI (in-terminal graph queries)
 
-`redagraph` is a small command-line tool installed on the **kali-sandbox** image and reachable from the RedAmon Terminal tab. It lets you query the project's Neo4j attack-surface graph from inside the shell, with the active **user_id** and **project_id** automatically injected into every query so cross-tenant data is never returned.
+`redagraph` is a small command-line tool installed on the **Kali sandbox** image and reachable from the RedAmon Terminal tab. It lets you query the project's Neo4j attack-surface graph from inside the shell, with the active **user_id** and **project_id** automatically injected into every query so cross-tenant data is never returned.
 
 The point of `redagraph` is to close the loop between **what the recon pipeline already discovered** and **what you want to throw a Kali tool at next**. Instead of opening the Graph view, copying URLs or IPs by hand, and pasting them into a tool, you run a one-liner:
 

@@ -200,8 +200,9 @@ The final gate before submitting your PR. Build, deploy, and verify the full int
    docker compose build webapp kali-sandbox
    docker compose up -d
    docker compose exec webapp npx prisma db push
-   docker compose restart agent kali-sandbox
+   docker compose restart agent
    ```
+   The Kali tools run in a sandbox per person, started on first need: a running one moves to the rebuilt image, and to changed `mcp/servers/` code, by itself at its next use, so it needs no restart.
 
 2. **Verify the UI end-to-end:**
    - Open `http://localhost:3000` → create or open a project
@@ -211,7 +212,7 @@ The final gate before submitting your PR. Build, deploy, and verify the full int
    - **Agent chat** — start a session and ask the agent to use the new tool. Verify: the agent sees the tool, calls it with correct arguments, output renders in the chat timeline, and execution cards display properly.
    - **Phase restriction** — disable the tool in the current phase via Tool Matrix, then ask the agent to use it. Verify the agent refuses.
    - **Dangerous tool confirmation** (if applicable) — verify the Allow/Deny prompt appears before execution.
-   - **Container logs** — check `docker compose logs kali-sandbox` and `docker compose logs agent` for errors.
+   - **Container logs** — check `docker compose logs agent` and your Kali sandbox's log for errors (`docker ps --filter label=redamon.sandbox=1` lists the sandboxes, `docker logs <name>` reads one).
 
 > *"I've built and deployed the stack. Walk me through every UI verification I should perform to confirm the integration is fully working end-to-end."*
 
@@ -269,7 +270,7 @@ AI:  [Writes and runs tests — all pass]
 ```bash
 docker compose build webapp kali-sandbox
 docker compose up -d
-docker compose restart agent kali-sandbox
+docker compose restart agent
 ```
 
 Open `http://localhost:3000` and manually check:
@@ -277,7 +278,7 @@ Open `http://localhost:3000` and manually check:
 - Phase toggles persist after save and page reload ✓
 - Agent chat — ask the agent to use the tool, output renders correctly ✓
 - Phase restriction — disable the tool's phase, agent refuses to use it ✓
-- Container logs (`docker compose logs agent kali-sandbox`) — no errors ✓
+- Container logs (`docker compose logs agent`, `docker logs <your Kali sandbox>`) — no errors ✓
 
 **Result:** A PR that touches every required file, follows every naming convention, handles every edge case, and passes review on the first submission.
 

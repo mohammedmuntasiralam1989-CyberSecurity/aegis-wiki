@@ -8,7 +8,7 @@ The **MCP Tool Plugins** section in Global Settings lets you plug any Model-Cont
 
 > **Not the same as [Plugins](Plugins)**: RedAmon Plugins are optional features an admin installs from the signed plugin catalog on the **Plugins** page. MCP Tool Plugins, on this page, are MCP servers you connect to the agent from Global Settings.
 
-> **Naming**: a *tool plugin* is, technically, a Model-Context-Protocol server that the agent connects to. The product term **MCP Tool Plugin** disambiguates these from the **5 baseline system MCP servers** that ship inside the kali-sandbox container (`network_recon`, `nmap`, `nuclei`, `metasploit`, `playwright`) and back the agent's built-in pentest toolset.
+> **Naming**: a *tool plugin* is, technically, a Model-Context-Protocol server that the agent connects to. The product term **MCP Tool Plugin** disambiguates these from the **5 baseline system MCP servers** that ship inside every person's Kali sandbox (`network_recon`, `nmap`, `nuclei`, `metasploit`, `playwright`) and back the agent's built-in pentest toolset.
 
 > **Why this matters**: RedAmon's agent ships with a baseline toolset: the tools of the 5 system MCP servers wrapping Kali Linux, plus the tools built into the agent itself (graph queries, web search, Shodan, Google dorking, the project workspace and more). Beyond those, the offensive-security ecosystem has hundreds of MCP servers you can plug in — covering everything from CVE intel to cloud audit to reverse engineering. This page is the operator manual for adding them.
 
@@ -22,7 +22,7 @@ The **MCP Tool Plugins** section in Global Settings lets you plug any Model-Cont
 |---|---|
 | **MCP** (Model Context Protocol) | An open spec from Anthropic that lets LLMs call tools hosted outside the model. Think "OpenAPI for AI tools" — but designed around JSON Schema, streaming, and three transports (stdio / SSE / streamable_http). |
 | **MCP server** | A process (or HTTP endpoint) that exposes one or more tools. Each tool has a name, description, and `inputSchema`. |
-| **System MCP server** | One of the 5 baseline MCPs RedAmon ships inside the kali-sandbox container: `network_recon`, `nmap`, `nuclei`, `metasploit`, `playwright`. Always available, can't be removed. |
+| **System MCP server** | One of the 5 baseline MCPs RedAmon ships inside every person's Kali sandbox: `network_recon`, `nmap`, `nuclei`, `metasploit`, `playwright`. Always available, can't be removed. |
 | **User MCP server** | What you add via this page. Stored per-user in the database (`UserSettings.mcpServers` JSON). |
 | **Transport** | How the agent talks to the server. `stdio` = subprocess, `streamable_http` = HTTP POST, `sse` = legacy HTTP streaming. |
 

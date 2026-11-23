@@ -436,7 +436,7 @@ Plugin code is downloaded from another repository and runs inside a security too
   needs a model, the agent makes the call for it.
 - **No way out.** The runner sits alone on an internal Docker network with no route to the
   internet, no published port and no address on the host. Its only neighbour is the proxy, which
-  is not on the network where Postgres, Neo4j, the agent and the Kali sandbox listen.
+  is neither on the network where Postgres, Neo4j and the agent listen nor on any Kali sandbox's network.
 - **One process per plugin version.** Each worker runs under its own user id, starts with a
   minimal environment (a path, the locale, the Gateway's address) and none of the runner's
   variables or secrets, and has its own memory, process-count and file limits at a lower

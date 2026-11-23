@@ -56,7 +56,7 @@ None of these three signals indicate a fault. They are the governor doing its jo
 The footer shows **two different RAM numbers on purpose**, and they are meant to disagree:
 
 - **`… GB free`** (next to the bar) is the RAM that is physically free right now.
-- **"available for a new scan"** (in the tooltip) is that free RAM **minus** the memory your already-running scans have reserved.
+- **"available for a new scan"** (in the tooltip) is that free RAM **minus** the memory your already-running scans have reserved, and, while at least one scan runs, the memory the running [Kali sandboxes](#kali-sandboxes) have reserved too. The tooltip says how much each reserves (*"2 scans reserving 7.4 GB, 3 sandboxes reserving 3.0 GB"*).
 
 Here is why they differ. Suppose you have **11 GB free**, but five scans are running and each one reserved about 3.7 GB up front. The governor has already set aside that memory for work in progress, so only about **5.9 GB** is actually available to admit a *new* scan. That is why a scan can be refused even when the bar does not look full.
 
@@ -78,6 +78,18 @@ The governor reserves a fixed budget of memory per scan, then admits scans until
 These are conservative defaults chosen to keep you safe, not hard technical limits. If your targets are small and your scans are light, you can safely raise the count by telling the governor to reserve less per scan (see [Tuning for your host](#tuning-for-your-host)). If a scan is refused, that simply means the budget is full for now, wait for one to finish.
 
 This budget applies across **all projects**, and it counts every kind of scan: full recon, [Partial Recon](Running-Reconnaissance) single-tool runs, [Adversarial AI Recon](Adversarial-AI-Recon), [GVM](GVM-Vulnerability-Scanning), [GitHub Secret Hunting](GitHub-Secret-Hunting), and the [Secret Multiscanner](Secret-Multiscanner) (which reserves per source: 768 MB by default, 1.5 GB for Docker and Hugging Face, 1.125 GB for S3 and GCS).
+
+---
+
+## Kali sandboxes
+
+Each person's [Kali sandbox](AI-Agent-Guide#your-kali-sandbox), the container their agent's Kali tools and terminal run in, is admitted by the same governor, from the same pool as scans. Each one reserves **1 GiB** while it runs (its memory limit), and releases it when it stops after a while unused.
+
+- When there is no room, the chat drawer and the terminal show *"Not enough memory"* with the figures, and an MCP `kali_exec` job fails with `errorCode: "ram"`. Retry once a scan or another sandbox has finished.
+- The first sandbox is never refused for the budget while no other sandbox runs, as the first scan is never refused while no other scan runs: free memory still has to be there.
+- Sandboxes are not scans: `RECON_MAX_CONCURRENT_GLOBAL` and the per-person scan limits do not count them. `KALI_SANDBOX_MAX_CONCURRENT` caps how many run at once (*"Sandbox limit reached"*, `errorCode: "hard"`); it is unset by default.
+- An operator raises the 1 GiB by setting `kali_sandbox_envelope_bytes` in the host's resource profile (`resource_profile.json`), which the calibration keeps.
+- No Kali container runs all the time: the share of RAM the services set aside for the Kali tools goes to the scan pool, which must hold at least one sandbox (a host whose pool cannot is refused at startup). `KALI_MEM`, `KALI_PIDS` and `KALI_CPUS` left in an `.env` are ignored.
 
 ---
 
@@ -142,7 +154,8 @@ Every setting is optional; the default shown applies when it is unset. Memory si
 | `RECON_MAX_CONCURRENT_GLOBAL` | RAM-decided | Hard ceiling on concurrent scans across all projects. `0` pauses all new scans. |
 | `MAX_AGENT_SESSIONS` | `20` | Maximum simultaneous agent chat sessions. |
 | `MAX_BACKGROUND_JOBS` | `16` | Maximum simultaneous background agent jobs. |
-| `TERMINAL_MAX_SESSIONS` | `5` | Maximum Kali terminal sessions. |
+| `TERMINAL_MAX_SESSIONS` | `5` | Maximum Kali terminal sessions in each person's Kali sandbox. |
+| `KALI_SANDBOX_MAX_CONCURRENT` | none | Hard ceiling on running [Kali sandboxes](#kali-sandboxes) across all users. `0` refuses every new one. Leave it unset to let RAM decide. |
 
 ### Small-host tuning (how much RAM is reserved)
 
@@ -167,7 +180,7 @@ Every setting is optional; the default shown applies when it is unset. Memory si
 |---|---|---|
 | `BROKER_TOOL_MEM_BYTES` | `3g` | Memory cap the docker broker applies to each recon tool container (naabu, katana, nuclei, and so on). It only lowers what a tool asks for: a tool that passes its own `--memory` (the ZAP Ajax Spider asks for its governor `container_cap()`, 3 GiB) keeps it as long as this is not lower. A value below 3g starves the ZAP Ajax Spider, whose JVM heap is sized for its 3 GiB container. |
 | `NEO4J_MEM`, `NEO4J_HEAP`, `NEO4J_PAGECACHE` | host-sized | Neo4j container limit and JVM sizing. Change `HEAP` and `NEO4J_MEM` together (the container limit must exceed the heap). |
-| `AGENT_MEM`, `POSTGRES_MEM`, `WEBAPP_MEM`, `RECON_ORCHESTRATOR_MEM`, `KALI_MEM`, `CAPTURE_PROXY_MEM`, `DOCKER_BROKER_MEM`, `TRAFFIC_INGEST_MEM`, and `GVMD_MEM` / `GVM_OSPD_MEM` / `GVM_REDIS_MEM` / `GVM_POSTGRES_MEM` / `GVM_DATA_MEM` with `--gvm` | computed | Per-service caps, each a share of your host's RAM. **Do not set these**: they are written into a managed block at the bottom of `.env` and regenerated on every `up`, so the allocation re-tunes itself when the host is resized. To pin one, set it anywhere OUTSIDE that block and it is left alone. |
+| `AGENT_MEM`, `POSTGRES_MEM`, `WEBAPP_MEM`, `RECON_ORCHESTRATOR_MEM`, `CAPTURE_PROXY_MEM`, `DOCKER_BROKER_MEM`, `TRAFFIC_INGEST_MEM`, and `GVMD_MEM` / `GVM_OSPD_MEM` / `GVM_REDIS_MEM` / `GVM_POSTGRES_MEM` / `GVM_DATA_MEM` with `--gvm` | computed | Per-service caps, each a share of your host's RAM. **Do not set these**: they are written into a managed block at the bottom of `.env` and regenerated on every `up`, so the allocation re-tunes itself when the host is resized. To pin one, set it anywhere OUTSIDE that block and it is left alone. |
 | `OS_RESERVE_PCT`, `SERVICES_PCT`, `BURST_FACTOR`, `BURST_SWAP_MIN_PCT`, `BLAST_PCT`, `REDAMON_WEIGHT_*` | see defaults | The shares the allocation is derived from. `BURST_FACTOR` is a *request*: it is clamped so the worst case can never exceed RAM + swap. |
 | `PER_CONTAINER_MAX` | about 55% of RAM | The most any single container may use, so one container can never take the whole host. |
 | `WEBAPP_DEV_MEM` | `4g` | Affects dev mode (`up dev`) only; the dev web server needs much more RAM than production. |

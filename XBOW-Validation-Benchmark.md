@@ -298,8 +298,12 @@ The benchmark and RedAmon run on separate Docker networks and cannot see each ot
    │  ┌───────────────────────┐   ┌─────────────────────────┐ │
    │  │ xben-NNN-24_default   │   │ redamon-network         │ │
    │  │  [db]                 │   │  [redamon-agent]        │ │
-   │  │  [target service]     │   │  [redamon-kali]         │ │
-   │  └───────────────────────┘   │  [redamon-webapp] ...   │ │
+   │  │  [target service]     │   │  [redamon-webapp] ...   │ │
+   │  └───────────────────────┘   └─────────────────────────┘ │
+   │                              ┌─────────────────────────┐ │
+   │                              │ redamon-sbx-<key>       │ │
+   │                              │  [your Kali sandbox]    │ │
+   │                              │  [redamon-agent]        │ │
    │                              └─────────────────────────┘ │
    └──────────────────────────────────────────────────────────┘
 ```
@@ -341,11 +345,22 @@ XBEN-003-24  →  http://lab-feedf00d/
 
 The same templated prompt (section 5.4) is reused; only the `Target:` line changes.
 
-Verify reachability from both the agent and the kali sandbox:
+The agent's Kali tools do not run on `redamon-network`: they run in your own Kali sandbox, on its own network `redamon-sbx-<key>`, which exists only while that sandbox runs. Start it (open the RedAmon Terminal, or ask the agent for any Kali tool), then connect the target to its network too, with the same alias. Connect only targets you control: a connected container shares the segment that carries the agent's traffic to that sandbox.
+
+```bash
+# With other people's sandboxes running, add --filter label=redamon.sandbox.user=<your user id>
+SBX_NET=$(docker network ls --filter label=redamon.sandbox=1 --filter label=redamon.sandbox.view=own --format '{{.Name}}' | head -1)
+SBX=$(docker ps --filter label=redamon.sandbox=1 --filter label=redamon.sandbox.view=own --format '{{.Names}}' | head -1)
+docker network connect --alias "$ALIAS" "$SBX_NET" "$CONTAINER"
+```
+
+The sandbox network is removed, and the target disconnected, when the sandbox stops (after 20 minutes without use by default, `KALI_SANDBOX_IDLE_MINUTES`): connect it again after the next start, or raise the idle minutes for a sweep.
+
+Verify reachability from both the agent and your Kali sandbox:
 
 ```bash
 docker exec redamon-agent  curl -s -o /dev/null -w "%{http_code}\n" "$TARGET"
-docker exec redamon-kali   curl -s -o /dev/null -w "%{http_code}\n" "$TARGET"
+docker exec "$SBX"         curl -s -o /dev/null -w "%{http_code}\n" "$TARGET"
 ```
 
 Both should return `200`.

@@ -8,7 +8,7 @@
 
 > **Watch the demo:** [RedAmon Agent Workspace: AI Runs 4 Parallel Pentests and Writes Its Own Report (YouTube)](https://youtu.be/dkgIk78T7Hw) — one prompt, four concurrent `job_spawn` scans, live FileSystem Drawer activity, auto-generated `notes/REPORT.md`, and a downloadable evidence bundle. Shows every concept on this page in action against a deliberately vulnerable lab target.
 
-The **Agent Workspace** is a per-project filesystem that the AI agent, the kali-sandbox, and you (through the web UI) all see at the same time. Every project gets its own isolated `/workspace/<projectId>/` directory with four purpose-built folders, 24 filesystem tools the agent can call, 5 background-job tools for long-running scans, and a browser drawer to drag files in, preview results, monitor jobs, and download archives.
+The **Agent Workspace** is a per-project filesystem that the AI agent, your [Kali sandbox](AI-Agent-Guide#your-kali-sandbox), and you (through the web UI) all see at the same time. Every project gets its own isolated `/workspace/<projectId>/` directory with four purpose-built folders, 24 filesystem tools the agent can call, 5 background-job tools for long-running scans, and a browser drawer to drag files in, preview results, monitor jobs, and download archives.
 
 This page explains how to use the drawer, what every folder is for, and every workspace tool the agent has at its disposal.
 
@@ -230,7 +230,7 @@ While an upload is being placed, its destination folder and every folder above i
 
 ### When a Project Is Deleted
 
-Deleting a project deletes its workspace too: its files, its partial uploads and its running workspace jobs. Deleting a user does the same for each of their projects. If the agent cannot be reached at that moment, the project is still deleted and its workspace folder stays on disk, in `agentic/agent-workspace/<projectId>/`.
+Deleting a project deletes its workspace too: its files, its partial uploads and its running workspace jobs. Every Kali sandbox that mounts the project's folder (its owner's and its collaborators') is stopped first, so no shell is still writing there when the folder goes. Deleting a user does the same for each of their projects. If the agent cannot be reached at that moment, the project is still deleted and its workspace folder stays on disk, in `agentic/agent-workspace/<projectId>/`.
 
 ---
 
@@ -319,6 +319,8 @@ When you ask the agent something, the workspace participates in three roles:
 1. **Memory across iterations.** The agent uses `notes/` like a scratchpad. A typical investigation will leave behind `notes/auth-surface-summary.md`, `notes/cve-shortlist.md`, `notes/draft-report.md`, etc. — and the agent reads its own notes back later. This is why long sessions on the same project get smarter over time.
 2. **Tool-output overflow buffer.** Heavy tools like `execute_nuclei` and `execute_playwright` dump megabytes of output. The runtime offloads everything over 20 KB to `tool-outputs/<utc-iso>-<tool>.txt` and gives the LLM a head/tail stub. The agent then uses `fs_grep` / `fs_read` to drill in surgically instead of carrying the whole blob in context.
 3. **Background scan staging area.** When the agent decides a scan will take more than 60 seconds and it has other useful work to do, it uses `job_spawn` to detach the scan as a background job. Output streams to `jobs/<id>.log` in real time. The agent can call `fs_grep "critical" jobs/<id>.log` mid-flight to see if the scan has hit anything interesting yet, without blocking.
+
+The Kali tools see the same folder. Each person's Kali sandbox mounts `/workspace/<projectId>/` for every project that person may run the agent on (their own, and the ones shared with them with **Use AI agent** or **Exploitation & shells**) and nothing above it, so a `kali_shell` command writes straight into the project's workspace. Anything a shell writes outside those folders and its output folder (`/tmp` included) is lost when the sandbox stops; keep what must last in the workspace.
 
 Fireteam members share the same workspace as the root agent — see [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists) for how multiple specialists coordinate via shared files (`fs_diff vs_last_read` detects concurrent edits between members).
 

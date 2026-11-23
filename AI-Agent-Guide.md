@@ -296,12 +296,14 @@ The phishing attack path targets **human factors** rather than software vulnerab
 
 #### Reverse Shells on the Same LAN (No Tunnel)
 
-When your target is on the same local network as RedAmon (a typical **internal pentest**), you do **not** need a tunnel. The catch is which IP to use as **LHOST**: the agent's tools run inside the `kali-sandbox` container on a private `172.x` Docker network that the target cannot reach, so the address a target must connect back to is your **host machine's LAN IP** (e.g. your Kali VM's `192.168.x.x`). RedAmon forwards port `4444` from the host into the sandbox, so a reverse shell arrives at `host-LAN-IP:4444` and is handed to the listener inside the container.
+When your target is on the same local network as RedAmon (a typical **internal pentest**), a reverse shell can come straight back without a tunnel, if the operator gave the Kali sandboxes a **port pool**. The agent's tools run inside your own [Kali sandbox](#your-kali-sandbox), on a private Docker network the target cannot reach, and by default no port of it is published on the host: without a pool or a tunnel, a reverse payload's connection never reaches it, and the agent tells you to turn on a tunnel or use a bind payload instead.
+
+With `KALI_SANDBOX_PORT_POOL` set in `.env` to your host's LAN address and a port range (for example `KALI_SANDBOX_PORT_POOL=192.168.1.50:45000-45019`, then `./redamon.sh up`; `0.0.0.0` would put the unauthenticated listeners on every interface the host has), each sandbox gets one free host port of the range when it starts, and its reverse-shell listener listens on that same port. **LPORT** is your sandbox's port, which the agent names when it prepares a reverse payload, and **LHOST** is your **host machine's LAN IP** (e.g. your Kali VM's `192.168.x.x`), never the container's private address. Without an address in front (`45000-45019`) the ports are bound on `127.0.0.1` only, which a target on the LAN cannot reach; name the address the target can reach, and open only the range you need. A sandbox that starts when every port of the pool is taken starts without one. On a server deployed with `tooling/deploy/single-host`, the pool is loopback only and opened to your targets with `./deploy.sh revshell-open` (see [Catching reverse shells](Deploying-to-a-Server#catching-reverse-shells-during-an-engagement)).
 
 RedAmon detects your host's LAN IP automatically and offers it for you:
 
 - **In the settings UI** — the LHOST field shows a **"Detected (default route): 192.168.x.x — Use this"** one-click fill (Agent Behaviour tab, and the in-graph Agent settings drawer).
-- **In chat** — when LHOST is unset, the agent proposes the detected IP instead of guessing the unreachable `172.x` address.
+- **In chat** — when LHOST is unset and your sandbox has a pool port, the agent proposes the detected IP with that port instead of guessing the unreachable container address.
 
 If the default-route interface is not the one that reaches the target (for example you reach an internal target over a **VPN**), override detection by setting `HOST_LAN_IP=<ip>` in your `.env` and running `./redamon.sh up`. Detection is never persisted, so it re-detects whenever you change networks.
 
@@ -311,22 +313,21 @@ If the default-route interface is not the one that reaches the target (for examp
 
 If your attacker machine is behind NAT or in a cloud environment, you can route reverse shell traffic through a **TCP tunnel** instead of manually configuring LHOST/LPORT. RedAmon supports two tunnel providers:
 
-> **Admins manage the tunnel.** There is one tunnel per RedAmon instance (it runs in the shared Kali sandbox), so only an admin, or a member who kept the **Tunnel settings** legacy grant at the update (see [Shared Tools and Legacy Access](Identity-and-Access-Management#shared-tools-and-legacy-access)), can change the ngrok authtoken, the chisel server URL and auth, or turn the tunnel on and off. Other members see its status (*On (ngrok)*, *On (chisel)*, *Off*) and *"The tunnel is managed by an administrator."*; their saves and key imports leave the tunnel fields alone, and a request that changes one is refused. Changing the chisel server URL asks for the chisel auth again and for your password, so a saved credential is never sent to a new server. When more than one account has saved a tunnel, the sandbox uses the enabled one saved most recently. Each change is recorded in the audit log (which fields, never their values). With `RBAC_IDENTITY_ENABLED` on the tunnel is one instance setting, saved with its own **Save tunnel settings** button in Global Settings; the update copied the tunnel in force into it. At start the sandbox asks the webapp for the tunnel with its own token (`TUNNEL_AUTH_TOKEN`), which no browser holds.
+> **Each person has their own tunnel.** A tunnel runs in your own [Kali sandbox](#your-kali-sandbox), with your own ngrok or chisel credentials from **Global Settings → Tunneling**, and carries only your reverse shells. Turning one on, or changing its settings, needs the **Tunnels** permission (`platform:tunnels`: admins, and members who kept the **Tunnel settings** legacy grant at the update, see [Shared Tools and Legacy Access](Identity-and-Access-Management#shared-tools-and-legacy-access)); anyone may turn their own tunnel off. Saving with **Enable tunnels** ticked starts your sandbox if needed and starts the tunnel in it: no restart. A sandbox that starts again starts without a tunnel and turns **Enable tunnels** off, so a tunnel never comes back by itself: turn it on again after your sandbox has stopped (it stops after a while unused; an active tunnel keeps it running for up to 8 hours without use). Changing the chisel server URL asks for the chisel auth again and for your password, so a saved credential is never sent to a new server. A tunnel cannot be turned on or changed while an admin acts as you. Each change is recorded in the audit log (which fields, never their values).
 
 ##### Option 1: ngrok (Single Port — Free, No VPS)
 
 Best for quick testing. Only tunnels port 4444 (handler). Web delivery / HTA attacks are **not** supported. Stageless payloads required.
 
 1. Create a free account at [ngrok.com](https://ngrok.com) and complete [identity verification](https://dashboard.ngrok.com/settings#id-verification) (required for TCP tunnels)
-2. In the webapp, go to **Global Settings → Tunneling** and paste your authtoken into the **ngrok Authtoken** field. Click **Save Settings**.
-3. Restart kali-sandbox: `docker compose up -d kali-sandbox`
-4. In project settings, set **Tunnel Provider** to **"ngrok"**
+2. In the webapp, go to **Global Settings → Tunneling**, paste your authtoken into the **ngrok Authtoken** field, tick **Enable tunnels** and click **Save Settings**. The tunnel starts in your own Kali sandbox (starting the sandbox if needed); after a reload, **Tunnel status** in the same section reads *On (ngrok)*.
+3. In project settings, set **Tunnel Provider** to **"ngrok"**
 
-When enabled, ngrok starts automatically inside the kali-sandbox container and exposes a public TCP endpoint (e.g., `tcp://7.tcp.eu.ngrok.io:12345`). The agent auto-detects the public host and port from the ngrok API — LHOST and LPORT fields are hidden in the UI since they're no longer needed.
+When enabled, ngrok starts automatically inside your Kali sandbox and exposes a public TCP endpoint (e.g., `tcp://7.tcp.eu.ngrok.io:12345`). The agent auto-detects the public host and port from the ngrok API — LHOST and LPORT fields are hidden in the UI since they're no longer needed.
 
-##### Option 2: Chisel (Multi-Port — Requires VPS)
+##### Option 2: Chisel (Requires VPS)
 
-Best for full attack path support including web delivery and HTA delivery. Tunnels **both** port 4444 (handler) and port 8080 (web delivery/HTA server). Both staged and stageless payloads work.
+Uses a VPS of your own instead of ngrok's service. Tunnels port 4444 (the handler) only: web delivery and HTA delivery, which need a second port, are not tunneled. Prefer stageless payloads: a staged payload's second connection often breaks through a TCP-forwarding tunnel.
 
 **Prerequisites:** A VPS with a public IP. Any cloud provider works — AWS, Azure, DigitalOcean, Linode, Vultr, etc. See [VPS Setup Guides](#vps-setup-for-chisel) below for step-by-step instructions.
 
@@ -337,16 +338,14 @@ Best for full attack path support including web delivery and HTA delivery. Tunne
    curl https://i.jpillora.com/chisel! | bash
    chisel server -p 9090 --reverse --auth user:pass
    ```
-   > **Firewall:** Ensure ports 9090 (chisel control), 4444 (handler), and 8080 (web delivery) are open.
+   > **Firewall:** Ensure ports 9090 (chisel control) and 4444 (handler) are open.
 
-2. In the webapp, go to **Global Settings → Tunneling** and enter your **Chisel Server URL** (e.g., `http://your-vps-ip:9090`) and **Chisel Auth** credentials (e.g., `user:pass`). Click **Save Settings**.
-3. Restart kali-sandbox: `docker compose up -d kali-sandbox`
-4. In project settings, set **Tunnel Provider** to **"chisel"**
+2. In the webapp, go to **Global Settings → Tunneling**, enter your **Chisel Server URL** (e.g., `http://your-vps-ip:9090`) and **Chisel Auth** credentials (e.g., `user:pass`), tick **Enable tunnels** and click **Save Settings**. The tunnel starts in your own Kali sandbox (starting the sandbox if needed); after a reload, **Tunnel status** reads *On (chisel)*.
+3. In project settings, set **Tunnel Provider** to **"chisel"**
 
-When enabled, the chisel client starts automatically inside kali-sandbox and creates reverse tunnels:
+When enabled, the chisel client starts automatically inside your Kali sandbox and creates the reverse tunnel:
 ```
-Victim --> your-vps:4444 --> chisel tunnel --> kali-sandbox:4444 (Metasploit handler)
-Victim --> your-vps:8080 --> chisel tunnel --> kali-sandbox:8080 (web delivery / HTA server)
+Victim --> your-vps:4444 --> chisel tunnel --> your Kali sandbox:4444 (Metasploit handler)
 ```
 The chisel client auto-reconnects with exponential backoff if the VPS connection drops.
 
@@ -368,7 +367,6 @@ Choose your cloud provider below. The goal is the same for every provider: creat
    |------|-----------|--------|-------------|
    | Custom TCP | 9090 | 0.0.0.0/0 | chisel control channel |
    | Custom TCP | 4444 | 0.0.0.0/0 | Metasploit handler (reverse shell) |
-   | Custom TCP | 8080 | 0.0.0.0/0 | Web delivery / HTA server |
    | SSH | 22 | My IP | SSH access |
 
 4. Click **Create security group**
@@ -410,13 +408,7 @@ In the webapp, go to **Global Settings → Tunneling** and set:
 - **Chisel Server URL**: `http://54.xx.xx.xx:9090`
 - **Chisel Auth**: `user:pass`
 
-Click **Save Settings**, then restart kali-sandbox:
-
-```bash
-docker compose up -d kali-sandbox
-docker compose logs kali-sandbox | grep chisel
-# Expected: "[*] chisel started (tunneling ports 4444 + 8080 to VPS)"
-```
+Tick **Enable tunnels** and click **Save Settings**: the tunnel starts in your own Kali sandbox, with no restart. Check it as in [Verify the Connection](#verify-the-connection).
 
 **Cost:** A `t2.micro` is free tier eligible for 12 months. After that, ~$8/month (or ~$3/month with a reserved instance). You can stop the instance when not pentesting to avoid charges.
 
@@ -430,13 +422,12 @@ docker compose logs kali-sandbox | grep chisel
 2. **Name:** `chisel-tunnel-nsg`
 3. **Region:** Choose the closest region to your targets
 4. Click **Create**, then open the new NSG and go to **Inbound security rules → Add**
-5. Add three rules:
+5. Add two rules:
 
    | Priority | Name | Port | Protocol | Source | Action |
    |----------|------|------|----------|--------|--------|
    | 100 | chisel-control | 9090 | TCP | Any | Allow |
    | 110 | msf-handler | 4444 | TCP | Any | Allow |
-   | 120 | web-delivery | 8080 | TCP | Any | Allow |
 
 > SSH (port 22) is allowed by default in Azure VMs. You can restrict its source to your IP for security.
 
@@ -480,13 +471,7 @@ In the webapp, go to **Global Settings → Tunneling** and set:
 - **Chisel Server URL**: `http://20.xx.xx.xx:9090`
 - **Chisel Auth**: `user:pass`
 
-Click **Save Settings**, then restart kali-sandbox:
-
-```bash
-docker compose up -d kali-sandbox
-docker compose logs kali-sandbox | grep chisel
-# Expected: "[*] chisel started (tunneling ports 4444 + 8080 to VPS)"
-```
+Tick **Enable tunnels** and click **Save Settings**: the tunnel starts in your own Kali sandbox, with no restart. Check it as in [Verify the Connection](#verify-the-connection).
 
 **Cost:** `Standard_B1s` costs ~$3.80/month. You can deallocate the VM when not pentesting (you only pay for disk storage when stopped, ~$0.40/month for a 30 GB disk).
 
@@ -528,19 +513,21 @@ This ensures chisel survives reboots and restarts automatically if it crashes.
 
 ##### Verify the Connection
 
-After configuring **Global Settings → Tunneling** and restarting kali-sandbox, verify the tunnel is working:
+After saving **Global Settings → Tunneling** with **Enable tunnels** ticked, reload the page: **Tunnel status** in the same section reads *On (chisel)* while your tunnel runs. On the RedAmon host you can also look inside your sandbox, which is not a compose service: list the sandboxes with their person and view, then read yours.
 
 ```bash
-# 1. Check kali-sandbox logs
-docker compose logs kali-sandbox | grep chisel
-# Expected: "[*] chisel started (tunneling ports 4444 + 8080 to VPS)"
+# 1. Find your Kali sandbox (one container per person and view)
+docker ps --filter label=redamon.sandbox=1 --format '{{.Names}}  {{.Label "redamon.sandbox.user"}}  {{.Label "redamon.sandbox.view"}}'
 
-# 2. From another machine, test that the VPS ports are reachable
+# 2. Check its tunnel manager
+docker logs <container> 2>&1 | grep chisel
+# Expected: "[tunnel_manager] chisel started (pid ..., tunneling port 4444)"
+
+# 3. From another machine, test that the VPS port is reachable
 nc -zv your-vps-ip 4444    # should connect
-nc -zv your-vps-ip 8080    # should connect
 
-# 3. Check chisel client logs inside kali-sandbox
-docker compose exec kali-sandbox cat /var/log/chisel.log
+# 4. Check the chisel client log inside your sandbox
+docker exec <container> cat /var/log/chisel.log
 # Expected: "client: Connected" or "client: Fingerprint ..."
 ```
 
@@ -817,7 +804,7 @@ Detects vulnerable plugins, themes, users, and misconfigurations on WordPress si
 
 ### kali_shell
 
-**Purpose:** General shell execution in the Kali Linux sandbox.
+**Purpose:** General shell execution in your [Kali sandbox](#your-kali-sandbox).
 
 Full bash shell access with 70+ Kali tools organized by category:
 
@@ -842,7 +829,7 @@ Full bash shell access with 70+ Kali tools organized by category:
 
 **Timeout:** 300 seconds (5 minutes).
 
-**Library Installation:** Controlled via Agent Behaviour settings. When enabled, the agent may `pip install` or `apt install` packages as needed. An authorized packages whitelist and/or forbidden packages blacklist can be configured. See [Project Settings Reference > Agent Behavior](Project-Settings-Reference#agent-behavior).
+**Library Installation:** Controlled via Agent Behaviour settings. When enabled, the agent may `pip install` or `apt install` packages as needed; they live in your Kali sandbox and are gone the next time it starts. An authorized packages whitelist and/or forbidden packages blacklist can be configured. See [Project Settings Reference > Agent Behavior](Project-Settings-Reference#agent-behavior).
 
 **Phases:** Informational, Exploitation, Post-Exploitation
 
@@ -858,7 +845,7 @@ Code is passed as a clean string parameter, written to a file, and executed with
 
 **Timeout:** 120 seconds for execution. Compiled languages (C/C++): 60 seconds compile + 120 seconds run.
 
-**Files persist** at `/tmp/{filename}.{ext}` and can be re-run via `kali_shell` if needed.
+**Files are kept** at `/tmp/{filename}.{ext}` in your Kali sandbox and can be re-run via `kali_shell` while it runs. A sandbox left unused stops (after 20 minutes by default) and starts again with an empty `/tmp`; write what must last to the project workspace (`/workspace/<projectId>/`).
 
 #### Pre-installed Python Libraries
 
@@ -1014,6 +1001,20 @@ a per-session send budget.
 
 See the **[proxy_brain](Proxy-Brain)** page for the full SDK, the capability map,
 worked examples, and the practice target.
+
+---
+
+## Your Kali Sandbox
+
+The tools of the five system MCP servers (network recon, nuclei, nmap, Metasploit, Playwright), so `kali_shell`, `execute_code`, `metasploit_console`, `execute_playwright`, the `execute_*` scanners and `proxy_brain`, run in **your own Kali sandbox**: a container started for you from the Kali image, one per person. The [RedAmon Terminal](Red-Zone#redamon-terminal) and an [MCP](MCP-Server) `kali_exec` command use the same one.
+
+- **Started on first need.** The first Kali tool a chat run calls starts it (a run that uses none starts none), and so do opening the terminal and an MCP command; opening the chat or the terminal also starts it in the background. The chat shows *Starting your Kali sandbox…* and the terminal *Starting sandbox…* meanwhile. A start takes a few seconds; the first Metasploit command in a fresh sandbox waits about 15-20 seconds more while `msfconsole` loads.
+- **What it holds.** `/workspace/<projectId>/` for every project you may run the agent on (yours, and the ones shared with you with **Use AI agent** or **Exploitation & shells**), your output folder `/opt/output`, which outlives the sandbox, and the tool servers and templates read-only. It has its own Metasploit console and sessions, its own [tunnel](#tunnel-providers-reverse-shells-over-nat), its own random tokens and its own Docker network, which only the agent, the capture proxy and a lab an operator connects join. Nothing of anyone else's is in it.
+- **Its limits.** 1 GiB of memory by default, admitted by the [memory governor](Memory-Management) like a scan, 4096 processes, and half the host's CPU cores (at least 1, at most 4).
+- **When it stops.** After 20 minutes without use (`KALI_SANDBOX_IDLE_MINUTES`), or, while it holds a live session, a background job or an active tunnel, after 8 hours without use (the [Sessions panel](Reverse-Shells#how-long-a-session-lives) warns from the seventh). Also when you lose access to a project it mounts, at an emergency stop (PAUSE ALL), when an administrator stops it in **IAM → Operations**, and when your account is disabled or deleted. Stopping removes the container: `/tmp`, packages installed at run time and everything outside the project folders and `/opt/output` are gone, and its sessions and tunnel end. The next use starts a new one.
+- **When it cannot start**, the chat and the terminal say why: *Not enough memory*, *Sandbox limit reached*, *Kali sandbox not available*, *Kali sandbox could not start*. See [Troubleshooting](Troubleshooting#the-kali-sandbox-cannot-start-or-stopped).
+- **Acting as a member.** An admin acting as a member works in a separate sandbox of that member, which mounts only the member's own projects, never the ones shared with them, and never carries a tunnel.
+- **New tool code or a rebuilt image** reaches a running sandbox by itself: within a minute it is marked for replacement, the work that holds it finishes there, and the next use starts a fresh one.
 
 ---
 

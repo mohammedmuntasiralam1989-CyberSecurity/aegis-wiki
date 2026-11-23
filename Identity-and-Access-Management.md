@@ -559,6 +559,7 @@ Rules:
 - While acting, you hold a member permission only when **both** you and the person hold it; your administration permissions stay yours.
 - Some things stay with the person even while you act as them: their password and credentials, their sign-in email, deleting their account, creating MCP tokens in their name, revealing their secrets, using their GitHub token (an agent chat you run on their project reads their [Tradecraft](Tradecraft-Library#who-sees-what) library with no GitHub token and without the resources that have a site login), using their saved site logins (the stored page text of a [Tradecraft](Tradecraft-Lookup) resource that has a login and Read now on it, whose Map view then lists only titles and URLs; on a passwordless managed account also adding, refreshing or checking such a resource) and changing their saved site logins (on a passwordless managed account: an account that can sign in already refuses every Tradecraft write with *Only the account itself can change this*, which writes no `act_as.refused` row), writing their agent or chat skills, adding MCP servers, and changing where an MCP server or an LLM provider sends their keys. Each attempt answers *"not available while acting as &lt;name&gt;"* and is recorded (`act_as.refused`).
 - Opening a URL of another person's project answers *not found* while you act as someone. With [sharing](Sharing-Projects) on, the projects shared with the person are included, read-only, never more.
+- Kali work you do as them (the agent's Kali tools, the terminal) runs in a separate [Kali sandbox](AI-Agent-Guide#your-kali-sandbox) of that person, which mounts only the person's own projects, never the ones shared with them, and never carries a tunnel; their own sandbox is not used for it. A tunnel is never turned on or changed while acting.
 - It ends when you press **Stop**, when the time runs out, when you sign out, when the account is disabled, deleted or made an admin, and when you lose `users:impersonate` or your sessions end. Ending it closes the agent chats you opened as them. A reload or a new tab shows the same session's banner; nothing restarts silently.
 - **The person is told** at their next sign-in (unless Root turned that off), and finds each session in **My activity**: who, why, for how long and how it ended. Every start and end is in the audit log.
 
@@ -695,14 +696,14 @@ With a switch off, the matching part of this page does not apply: see [Turning t
 
 ## Shared Tools and Legacy Access
 
-Five tools act on the whole instance rather than on one project, so they belong to admins:
+Five tools reach beyond a single project, so they belong to admins:
 
 | Tool | A member without access |
 |---|---|
-| **Kali terminal** ([Red Zone](Red-Zone#redamon-terminal)) | Cannot open it: *"The Kali terminal is open to administrators and to accounts that kept it at the upgrade."* |
+| **Kali terminal** ([Red Zone](Red-Zone#redamon-terminal)) | Cannot open it: *"Terminal not available: The Kali terminal is open to whoever holds platform:kali_terminal, and to accounts that kept it at the upgrade."* |
 | **Every user's shell sessions** ([Reverse Shells](Reverse-Shells)) | Sees and drives only the sessions and listeners of their own projects |
-| **Tunnel settings** ([Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat)) | Sees the tunnel's status only |
-| **Instance-wide emergency stop** (PAUSE ALL) | Stops only their own agent runs |
+| **Tunnel settings** ([Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat)) | Cannot turn on or change a tunnel in their own Kali sandbox; sees their own tunnel's status and may turn it off |
+| **Instance-wide emergency stop** (PAUSE ALL) | Stops only their own agent runs and their own Kali sandbox |
 | **Every Nuclei template** | Replaces and deletes only their own templates; selects their own and the instance ones |
 
 Each tool is a permission (`platform:kali_terminal`, `platform:shell_sessions`, `platform:tunnels`, `platform:emergency_stop`, `platform:nuclei_templates`). An admin holds them through the profile (*Full admin* holds all five, *Platform operator* all but the terminal, *User manager* none). A member gets one only through an [override](#giving-permissions-step-by-step), which asks for your password.
@@ -713,7 +714,7 @@ The update that made these tools admin-only kept what members already used. A me
 
 Admins review the grants at the top of **IAM → Users** (the classic Users page without the console), in the card *"N people kept access to shared tools from the previous version"*:
 
-- **Keep** or **Remove** each grant of each person; **Keep all**; **Remove all (recommended for shared servers)**, since these tools let a member reach other users' files and shells; or **Decide later**.
+- **Keep** or **Remove** each grant of each person; **Keep all**; **Remove all (recommended for shared servers)**, since **All shell sessions** lets a member reach other users' shells; or **Decide later**.
 - Removing the Kali terminal also closes that person's open terminals.
 - Every decision is in the audit log. Until every grant is decided, admins see a banner *"N legacy grants from the previous version wait for your review"* under the header.
 
@@ -823,7 +824,7 @@ Everything below comes from RedAmon's permission registry: 99 permissions, 28 on
   | **Manage (co-owner)** | Sharing, scope, Rules of Engagement, exports |
   | **Owner only** | Only the project's owner, whatever the share |
 
-- **Good to know** flags the permissions that need extra care: those only Root holds, those that reach every user's work, those whose grant asks for your password, and those that run in the Kali sandbox shared by every project.
+- **Good to know** flags the permissions that need extra care: those only Root holds, those that reach every user's work, and those whose grant asks for your password.
 
 ### What each member set holds
 
@@ -978,12 +979,12 @@ Tools that act on the whole server and reach every user's work. An admin holds t
 |---|---|---|
 | `platform:plugins` | Install, update, enable, disable, roll back and uninstall plugins; read their logs; grant plugin permissions. | Giving it asks for your password |
 | `platform:traffic_capture` | Configure the instance-wide traffic capture: the capture proxy, egress policy, retention and SCA ignore list. | Giving it asks for your password |
-| `platform:tunnels` | Configure and enable the ngrok or chisel tunnel every user shares. | Giving it asks for your password |
+| `platform:tunnels` | Turn on a reverse-shell tunnel (ngrok or chisel) from your own Kali sandbox, with your own credentials. | Giving it asks for your password |
 | `platform:nuclei_templates` | Manage every custom Nuclei template: the instance's and other people's. | Giving it asks for your password |
 | `platform:agent_mcp` | Own stdio MCP servers, whose commands run as root inside the shared agent beside every user's data and the platform secrets; reload the agent's MCP servers and manage the system MCP servers. | Giving it asks for your password |
-| `platform:emergency_stop` | Stop every user's running agent runs at once. | Giving it asks for your password |
+| `platform:emergency_stop` | Stop every user's running agent runs and Kali sandboxes at once. | Giving it asks for your password |
 | `platform:shell_sessions` | See, use and kill every Metasploit and shell session on the instance. | Giving it asks for your password |
-| `platform:kali_terminal` | Open the raw Kali terminal: a shared sandbox where every project's files are visible. | Giving it asks for your password |
+| `platform:kali_terminal` | Open the raw Kali terminal in your own Kali sandbox, where the projects you may run the agent on are mounted. | Giving it asks for your password |
 | `platform:operations` | See every user's running and queued scans, agent runs and triage runs, and the system load. | Giving it asks for your password |
 
 #### Your own account (8)
@@ -1054,7 +1055,7 @@ The agent chat, its approvals and the tools around it.
 | `agent:fireteam` | Use Fireteam multi-agent waves. | Read & Write + Use AI agent |  |
 | `agent:loop` | Use Agent in the Loop: pick the loop model and drive it over MCP. | Read & Write + Use AI agent |  |
 | `agent:sessions` | Use this project's shell sessions. | Read & Write + Exploitation & shells | Giving it asks for your password |
-| `agent:kali_exec` | Run commands in the Kali sandbox over MCP. The sandbox is shared with every other project on this server. | Read & Write + Exploitation & shells | Giving it asks for your password; runs in the Kali sandbox every project shares |
+| `agent:kali_exec` | Run commands in the Kali sandbox over MCP. Each person's commands run in their own Kali sandbox. | Read & Write + Exploitation & shells | Giving it asks for your password |
 | `agent:assistants` | Use the text-to-Cypher and command assistants (spends LLM credits). | Read & Write + Use AI agent |  |
 | `agent:conversations_share` | Share your conversations with the members of the project. | Read & Write + Use AI agent |  |
 | `navigator:use` | Ask [AI Navigator](AI-Navigator) about RedAmon's documentation and about this project's data. It reads only what you may read, runs on your own model, and on a project shared with you only when its owner allows it. | Read | New in this release: custom sets show it as available, not granted |

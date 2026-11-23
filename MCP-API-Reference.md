@@ -3231,6 +3231,8 @@ Every write is a compare-and-swap on the project's updatedAt. Pass expectedUpdat
 
 Run a shell command in RedAmon's Kali sandbox. This is `bash -c` with the sandbox's full toolset - the SAME access RedAmon's own in-app agent has.
 
+It runs in the token owner's own Kali sandbox, which holds every project the owner may use with the agent (their own, and those shared with them for Use AI agent or Exploitation & shells), whatever projects this token is limited to.
+
 Pipelines, redirection, command substitution, chained commands and shell syntax all work: `subfinder -d target -silent | httpx -silent -sc | tee /tmp/live.txt` is one call. Every program in kali_toolbox is available. Call kali_toolbox first to see what is installed rather than guessing.
 
 YOU ARE RESPONSIBLE FOR STAYING IN SCOPE. Nothing here checks the command against the project's target, its Rules of Engagement, or its excluded hosts - that enforcement does not exist on this path. Read the project's target with get_recon_settings and aim only at what it names. Scanning or attacking a host you are not authorised for is illegal in most jurisdictions, and this tool will not stop you doing it.

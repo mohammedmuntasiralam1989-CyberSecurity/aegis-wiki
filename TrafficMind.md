@@ -209,7 +209,7 @@ carries an info tooltip explaining precisely what it refuses.
 | **Sensitive hostnames** | Block | `.gov` / `.mil` / `.edu` / `.int` domains + the built-in hard-guardrail denylist. |
 | **Unresolvable hosts** | Block | Hosts that do not resolve / have a bad IDNA label. *Structural:* with no IP there is nothing to connect to, so these are never forwarded regardless. |
 | **Empty host** | Block | Requests with no `Host`. *Structural*, as above. |
-| **Fail closed on guard error** ⚠ | Block | If the guard itself errors, refuse (safe). Turning this **off** makes it *fail-open*: forwarding without vetting or IP pinning. Dangerous; leave on. |
+| **Fail closed on guard error** ⚠ | Block | If the guard itself errors, refuse (safe). Turning this **off** makes it *fail-open*: a request or connection whose check itself errors is forwarded without vetting or IP pinning. A check that ran still applies, and a name the proxy could not look up in time is refused either way. Dangerous; leave on. |
 
 > **⚠ Security: the private-IP toggle.** The guard cannot tell an *authorized*
 > private target (a lab box on `172.x`) from RedAmon's *own* services on the same
@@ -220,6 +220,23 @@ carries an info tooltip explaining precisely what it refuses.
 > of these toggles), so unblocking private targets can never turn the proxy into
 > an SSRF pivot into RedAmon itself. Relax the narrowest set of checks you need,
 > and turn them back on when the engagement is done.
+
+**What the guard checks.** It judges the address the proxy really dials, not what the
+client claims: every connection, a `CONNECT` tunnel and a DNS lookup sent through the
+proxy included, is checked when it is opened, against every address the target resolves
+to, and the dial is pinned to the checked address, so a name that re-resolves elsewhere
+cannot slip past. A request is also checked by name against the hard guardrail before its
+body is read, with every `Host` header, the HTTP/2 `:authority` and the TLS SNI it carries; a `Host` naming
+another host does not change where it goes, and it is recorded under its real target.
+Raw TCP after a `CONNECT` is off.
+
+**The proxy and the Kali sandboxes.** The agent's tools run in each person's own Kali
+sandbox, on that person's own Docker network, and the proxy joins every one of those
+networks so their tools can reach it. It forwards no packets between them
+(`net.ipv4.ip_forward=0`), and its always-enforced `CAPTURE_BLOCKED_IPS` always holds the
+sandbox range `10.214.0.0/16`, so one person's sandbox can never reach another's through
+it, whatever the toggles say. Captured traffic reaches a guinea-pig lab by its address on
+`redamon_pentest-net`, never by an address on a sandbox network.
 
 The whole global config is batched behind a single **Apply** button. Editing any
 control (the master toggle, number fields, selects, switches, body-storage

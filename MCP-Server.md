@@ -205,6 +205,18 @@ This is the most powerful thing on this surface, and it is deliberately the same
 
 It waits briefly and returns the output if the command finished. If it is still running you get a `jobId`: poll **`kali_output`** with it, and **`kali_cancel`** stops it. Output is paged from a byte `cursor`, never silently cut.
 
+**It runs in the token owner's own Kali sandbox**, the same container that person's in-app agent and terminal use (see [Your Kali Sandbox](AI-Agent-Guide#your-kali-sandbox)). When it is not running, the first command starts it: the answer is `status: "starting"` with a `jobId`, the command runs as soon as the sandbox is ready (seconds; a first Metasploit command about 20 more), and `kali_output` follows it. Do not send it again. When the sandbox cannot be used the job fails with an `errorCode`:
+
+| `errorCode` | Meaning | Retry? |
+|---|---|---|
+| `ram` | The instance's memory is in use by scans and other sandboxes | Later, in minutes |
+| `hard` | The instance's limit on running sandboxes (`KALI_SANDBOX_MAX_CONCURRENT`) is reached | Later, once another sandbox stopped |
+| `sandbox_refused` | The token's owner may not use the Kali sandbox on this project | No: tell a person |
+| `sandbox_error` | The sandbox could not start | Once, a little later |
+| `sandbox_stopped` | The sandbox stopped while the command ran; the output is **incomplete** | Run it again if still needed |
+
+**The token's project limits do not limit the sandbox.** A Kali command is accepted on the token owner's own projects, and on a project shared with them for **Exploitation & shells** when the token reaches it; it always runs in the token owner's own sandbox, which mounts every project the person may run the agent on, the projects shared with them for **Use AI agent** or **Exploitation & shells** included. A shell can therefore read and write those projects' folders under `/workspace/` even when the token was minted without **Include projects shared with me**, or limited to a few of them. Untick *Shell access to the Kali sandbox* on a token that must stay inside your own projects.
+
 > ### Nothing checks what you aim at
 >
 > There is **no target check on this path**. Not the project's scope, not its engagement limits, not its excluded-host list. If a command names a host, that host is contacted. This is the one place in RedAmon where the scope boundary is not enforced in software.
@@ -230,7 +242,7 @@ Switch 3 cannot be set over MCP. It is denied to `update_recon_settings` by name
 - **300 seconds per command.** The sandbox caps every command, and a broad `nuclei -severity info,low,medium` or a full `testssl` will exceed it. A run that hits the cap comes back `status: failed` with the reason and whatever it printed first — never as a clean result. Split the work rather than having it killed.
 - **Output is not streamed.** `kali_shell` returns everything when the process exits, so `kali_output` reads nothing until the command finishes. Poll with a budget longer than 300 seconds, or a slow command is indistinguishable from a killed one.
 
-`/tmp` persists between calls, so multi-step work can be staged through files.
+Files in `/tmp` persist between calls while the sandbox runs, so multi-step work can be staged through them. A sandbox left unused is stopped (after 20 minutes by default) and starts again with an empty `/tmp`; keep what must last in the project's workspace, `/workspace/<projectId>/`.
 
 ### Recon presets: `list`, `create`, `update`, `delete` and `apply_recon_preset`
 
@@ -424,7 +436,7 @@ The form groups them the way you should think about them, and this table follows
 
 **Your own permissions cap every token.** With per-person permissions switched on (`RBAC_PERMISSIONS_ENABLED=true`), you can tick only what your RedAmon permission sets give you: the form shows the rest disabled, each with the permission it lacks, and minting or editing refuses them. The cap is applied again on every call, so when an administrator later takes a permission away from you, every token that holds the matching box stops being able to use it at its next call, and gets it back when the permission returns. Nothing on the token changes, and removing a box from a token is always allowed.
 
-**Projects shared with you reach a token only when you say so.** With project sharing on, the form has **Include projects shared with me**. Off (every token made before sharing, and the default), the token reaches only your own projects. On, it can also read the projects other people shared with you, all of them or only the ones you tick, and `list_projects` shows each one's `myAccess`. On a shared project only the read tools answer: anything that changes the project, starts work on it, runs a Kali command or asks a natural-language question (which spends the owner's model key) is refused with a message that says why, and raw Cypher and saved views need a share that includes raw data. Turning the option on, or letting it reach more projects, asks for your password; turning it off never does. When the owner revokes the share, or it expires, the token's next call on that project answers `Project not found`. An administrator's oversight never opens a project to a token.
+**Projects shared with you reach a token only when you say so.** With project sharing on, the form has **Include projects shared with me**. Off (every token made before sharing, and the default), the token reaches only your own projects. On, it can also read the projects other people shared with you, all of them or only the ones you tick, and `list_projects` shows each one's `myAccess`. On a shared project the read tools answer; anything that changes the project, starts work on it, runs a Kali command or asks a natural-language question (which spends the owner's model key) answers only when the share grants the permission behind it (**Exploitation & shells** for a Kali command), and is otherwise refused with a message that says why; raw Cypher and saved views need a share that includes raw data. A Kali command still runs in your own Kali sandbox, which mounts the projects shared with you for the agent too, whatever this option says (see [`kali_exec`](#kali_exec-a-shell-in-the-sandbox)). Turning the option on, or letting it reach more projects, asks for your password; turning it off never does. When the owner revokes the share, or it expires, the token's next call on that project answers `Project not found`. An administrator's oversight never opens a project to a token.
 
 **Read and query.** Nothing here changes any state.
 
@@ -852,7 +864,7 @@ The reason is blunt: if a token could set `targetDomain` and switch off the guar
 
 It also cannot reach the other scanners' targets without `project:rescope`, the wordlists, templates, custom headers or out-of-band callbacks beyond their validators, or one stored credential.
 
-**`kali_exec` is the exception, and you should read it as one.** Everything above describes what a token cannot do *by enforcement*. `kali_exec` is not enforced: it is a shell, it has no target check, and an agent holding `kali:exec` can reach any host the sandbox can - including one this project is not for.
+**`kali_exec` is the exception, and you should read it as one.** Everything above describes what a token cannot do *by enforcement*. `kali_exec` is not enforced: it is a shell, it has no target check, and an agent holding `kali:exec` can reach any host the sandbox can - including one this project is not for - and every project folder the token owner's sandbox mounts, the projects shared with them for the agent included.
 
 That is the same position RedAmon's in-app agent is in, and it is why the permission can be withdrawn at three independent levels and why the per-project switch cannot be changed over MCP. All three are on by default, so the protection is a human deciding which tokens keep the permission, not the software catching a bad command afterwards. Untick it for any agent you would not trust with a terminal.
 

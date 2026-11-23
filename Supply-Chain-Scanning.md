@@ -237,7 +237,7 @@ You can also run just this module with **Run partial recon** on the section (too
 
 ## Layer L3: agent tools
 
-Two MCP tools the AI agent calls mid-engagement, exposed on the `network_recon` server inside the `kali-sandbox`. Neither writes graph nodes; each returns a compact text summary the agent reasons over. See the full entries in the [AI Agent Guide](AI-Agent-Guide#execute_osv_scanner).
+Two MCP tools the AI agent calls mid-engagement, exposed on the `network_recon` server inside each person's Kali sandbox. Neither writes graph nodes; each returns a compact text summary the agent reasons over. See the full entries in the [AI Agent Guide](AI-Agent-Guide#execute_osv_scanner).
 
 - **`execute_osv_scanner`** is passive and fully offline. It accepts a purl (for example `pkg:npm/lodash@4.17.21`, synthesized into a one-component SBOM), a workspace lockfile path, or an SBOM path, and returns the OSV verdict. `MAL-` is a terminal malicious verdict; `CVE-` / `GHSA-` are known-vulnerable. Available in all phases.
 - **`execute_guarddog`** runs GuardDog behavioural analysis of one named package (`<ecosystem> <name> [version]`). It is **DANGEROUS** (it downloads the attacker-authored tarball), so it dispatches to the hardened analyzer container rather than unpacking anything in the sandbox. A hit is `suspicious`, never a terminal verdict. Restricted to the informational and exploitation phases.

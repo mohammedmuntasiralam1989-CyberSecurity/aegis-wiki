@@ -281,6 +281,24 @@ Nothing is written when an upload fails or a change is refused, so you can alway
 
 See [Rules of Engagement](Rules-of-Engagement#document-upload-and-parsing) for how uploading, replacing and removing work.
 
+### The Kali sandbox cannot start, or stopped
+
+Each person's Kali tools, terminal and MCP `kali_exec` commands run in their own [Kali sandbox](AI-Agent-Guide#your-kali-sandbox), started on first need. When it cannot be used, the chat drawer and the terminal show a window, and an MCP `kali_exec` job fails with the `errorCode` in brackets:
+
+| Window | Why | What to do |
+|---|---|---|
+| *Not enough memory* (`ram`) | The instance's memory is in use by scans and other sandboxes; the window shows the governor's figures in GB | **Retry** once a scan or another sandbox has finished. See [Memory Management](Memory-Management#kali-sandboxes) |
+| *Sandbox limit reached* (`hard`) | The operator's limit on running sandboxes (`KALI_SANDBOX_MAX_CONCURRENT`) is reached | **Retry** once another sandbox has stopped, or ask the operator to raise it |
+| *Kali sandbox not available* (`sandbox_refused`) | You may not use the Kali sandbox on this project: your account holds none of the agent chat, MCP Kali commands and Kali terminal permissions, or the project is shared with you without **Use AI agent** or **Exploitation & shells** | Ask the project's owner for one of those toggles; retrying does not help |
+| *Kali sandbox could not start* (`sandbox_error`) | The orchestrator could not start it (the Kali image is missing, the start failed, or it never became healthy) | **Retry** in a moment; if it keeps failing, an administrator reads `docker compose logs recon-orchestrator` |
+| *Kali sandbox stopped* (`sandbox_stopped`) | It stopped while in use | **Retry** starts a new one; output printed before the stop is incomplete |
+
+**The first command waits.** A sandbox takes a few seconds to start, and the first Metasploit command in a new one about 15-20 seconds more.
+
+**Files in `/tmp`, installed packages, a session or a tunnel are gone.** The sandbox stopped: after 20 minutes without use (`KALI_SANDBOX_IDLE_MINUTES`), or 8 hours while it held a live session or tunnel; or it was stopped when you lost access to a project it mounts, at an emergency stop, or by an administrator. A new one starts empty, with your tunnel off. Keep files in the project workspace and turn the tunnel on again.
+
+**Triage ranks without CVE intelligence, or Tradecraft cannot render a page.** Both use the sandbox of the person who started them. An account that cannot have a Kali sandbox (one holding none of the agent chat, MCP Kali commands and Kali terminal permissions, such as one with only the triage permission) gets no refresh of the CVE intelligence cache, so CVEs it does not hold yet rank on their class priors, and no browser rendering in Tradecraft.
+
 ---
 
 ## Tradecraft Issues
@@ -355,13 +373,14 @@ docker compose up -d
 
 ## Python Service Changes Not Taking Effect
 
-Python services (`agent`, `recon-orchestrator`, `kali-sandbox`) have source code volume-mounted but cache modules at import time. After modifying `.py` files:
+Python services (`agent`, `recon-orchestrator`) have source code volume-mounted but cache modules at import time. After modifying `.py` files:
 
 ```bash
 docker compose restart agent              # AI agent
 docker compose restart recon-orchestrator  # Recon orchestrator
-docker compose restart kali-sandbox       # MCP tool servers
 ```
+
+The MCP tool servers (`mcp/servers/*.py`) need no restart: every Kali sandbox mounts them read-only, and a running one notices changed files within a minute and is replaced at its next use, once the work that holds it ends.
 
 ---
 

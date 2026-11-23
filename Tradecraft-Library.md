@@ -631,7 +631,7 @@ How RedAmon recognises each kind of source and builds its list of pages (the kin
   folder, the host scope, links with a query string, and robots.txt when turned on. Each skipped page is counted in the
   report by reason.
 - **Fetching**: a page is downloaded with a plain request first; when it has too little text (or the resource asks for
-  it every time), it is rendered in the sandbox browser. Every request passes the address guard on every redirect hop.
+  it every time), it is rendered in the browser of the Kali sandbox of the person the work is for (the job's owner, the chat run's person). An account that cannot have a Kali sandbox (one with none of the agent chat, MCP Kali command and Kali terminal permissions) renders nothing. Every request passes the address guard on every redirect hop.
 
 ---
 

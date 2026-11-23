@@ -51,7 +51,7 @@ RedAmon is heavy. Pick a size:
 
 > **Disk sizing.** The **fixed platform footprint** is **~70 GB without GVM** (OS ~9 GB + all built and pulled images ~44 GB after deduplicating shared Kali base layers + build cache ~15-20 GB) and **~95 GB with GVM** (its images plus the vulnerability-feed volumes/DB add ~20-25 GB and keep growing on feed updates). On top of that, plan for **~100 GB of free space for operational data** - the Neo4j attack graph, scan artifacts/outputs, Postgres, and container logs all grow as you use it. So: **200 GB without GVM, 250 GB with GVM**, each leaving about 100 GB free for operations. gp3-style volumes resize online, so you can start smaller and grow in place; set [`DOCKER_BUILD_CACHE_MAX_GB`](#resources--host-tuning) so the build cache can't slowly eat that headroom.
 
-> **RAM is checked at start.** RedAmon refuses to start when the memory Docker can use does not cover the minimum of every service the profile runs (the memory allocator's per-service floors): about 6.5 GB for the core stack and about 9.6 GB with GVM, at the default reserves. If you must run on something smaller, you can override the check (see [Troubleshooting](#troubleshooting)), but expect it to be painful.
+> **RAM is checked at start.** RedAmon refuses to start when the memory Docker can use does not cover the minimum of every service the profile runs (the memory allocator's per-service floors): about 6.1 GB for the core stack and about 9.4 GB with GVM, at the default reserves, including room in the scan pool for one Kali sandbox. If you must run on something smaller, you can override the check (see [Troubleshooting](#troubleshooting)), but expect it to be painful.
 
 ### 2. A domain name (strongly recommended)
 
@@ -79,7 +79,7 @@ Before deploying, configure your cloud provider's firewall (AWS **Security Group
 | **80/tcp** | `0.0.0.0/0` | Required so Let's Encrypt can issue your certificate, and to redirect visitors to HTTPS |
 | **22/tcp** | Your IP only | SSH management |
 
-> **Do not open anything else.** In particular, never open `8090`, `3000`, `5432`, `7687`, `7474`, `4444`, or `11434` (the AI attack-surface judge). Those are internal services (including the anonymous root terminal) that stay locked to the server's own loopback interface. Your browser reaches everything it needs through port 443. Opening the others would defeat the entire security design.
+> **Do not open anything else.** In particular, never open `8090`, `3000`, `5432`, `7687`, `7474` or `11434` (the AI attack-surface judge), nor a port of the Kali sandboxes' reverse-shell pool outside `./deploy.sh revshell-open`. Those are internal services that stay locked to the server's own loopback interface. Your browser reaches everything it needs through port 443. Opening the others would defeat the entire security design.
 
 ---
 
@@ -272,8 +272,11 @@ This is the full configuration surface, grouped exactly as it appears in `.env.e
 
 | Variable | Default | Detail |
 |---|---|---|
-| `REVSHELL_TARGET_CIDRS` | *(empty)* | The Rules-of-Engagement target scope for `./deploy.sh revshell-open`. It scopes the temporary ufw rule for port 4444 to just these CIDRs. Empty means port 4444 stays fully closed. See [Catching reverse shells](#catching-reverse-shells-during-an-engagement). |
-| `TUNNELS_ENABLED` | `false` | Keep **off** on an internet-exposed host. It controls the outbound tunnel managers (ngrok/chisel-style); you don't want those available on a public box unless you're deliberately using one, and never alongside a world-open 4444. |
+| `REVSHELL_TARGET_CIDRS` | *(empty)* | The Rules-of-Engagement target scope for `./deploy.sh revshell-open`. It scopes the temporary ufw rule for the reverse-shell pool's ports to just these CIDRs. Empty means the pool stays fully closed. See [Catching reverse shells](#catching-reverse-shells-during-an-engagement). |
+| `KALI_SANDBOX_PORT_POOL` | *(empty)* | `first-last` host ports for direct reverse shells: each running Kali sandbox (one per person) gets one, published on `127.0.0.1` only. The deploy refuses a pool bound on any other address, starting below 1024, holding more than 100 ports, or covering a port the server already serves (SSH, HTTP, HTTPS, `5432`, `7474`, `7687`, `8010`, `4444`, `11434` and every port the compose files publish). It is reached from outside only through `revshell-open`. Empty: no pool, and a reverse shell needs the person's own [tunnel](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat). |
+| `KALI_SANDBOX_MAX_CONCURRENT` | *(empty)* | A hard count of running Kali sandboxes (each reserves 1 GiB). Advised on a server several people use. Empty: memory decides. |
+| `KALI_SANDBOX_IDLE_MINUTES` | *(empty)* | Minutes without use before a person's Kali sandbox stops. Empty: 20. |
+| `TUNNELS_ENABLED` | `false` | Unused: the deploy still writes it to the server `.env`, but nothing reads it. Tunnels (ngrok, chisel) are per person, each in that person's own Kali sandbox, turned on in **Settings → Tunneling** by whoever holds the **Tunnels** permission (`platform:tunnels`). |
 
 ### First admin - required for `init`
 
@@ -314,8 +317,8 @@ All of these run from your laptop, from the same `tooling/deploy/single-host` di
 | Command | What it does |
 |---|---|
 | `./deploy.sh update` | Pull the latest code and rebuild only what changed. **Keeps all your data.** |
-| `./deploy.sh status` | Health check: containers, firewall, nginx config, certificate expiry. |
-| `./deploy.sh logs [service]` | Tail live logs (defaults to the `agent` service, e.g. `./deploy.sh logs webapp`). |
+| `./deploy.sh status` | Health check: containers, firewall, nginx config, certificate expiry. It also lists the running Kali sandboxes, and reports an error while the old shared `redamon-kali` container still runs (`./redamon.sh update` removes it). |
+| `./deploy.sh logs [service]` | Tail live logs of a compose service (defaults to the `agent` service, e.g. `./deploy.sh logs webapp`). A person's Kali sandbox is not a compose service: on the server, `docker ps --filter label=redamon.sandbox=1` lists the sandboxes and `docker logs <name>` reads one. |
 | `./deploy.sh ssl-renew` | Renew or re-install the TLS certificate and reload nginx. |
 | `./deploy.sh harden` | Re-apply host hardening + nginx/TLS only, without rebuilding. |
 | `./deploy.sh down` | Stop the stack (keeps all data and images). |
@@ -417,24 +420,26 @@ You don't need this to deploy, but it demystifies what the one command is doing.
 
 **nginx runs on the host, not in a container, and only at the edge.** It listens on 80/443 and reverse-proxies to two loopback backends: the **webapp** (`127.0.0.1:3000`, serving `/` and `/api/*`) and the **agent** (`127.0.0.1:8090`, serving *only* the four `/ws/*` WebSocket paths - never any agent REST route). It is **not** a middlebox between containers: all internal service-to-service traffic (webapp ↔ agent ↔ orchestrator ↔ databases ↔ Kali) flows directly over the Docker bridge networks and never passes through nginx. That's the whole reason only port 443 needs to be public - the browser reaches the agent's WebSockets at `wss://<domain>/ws/…` on 443, and nginx forwards them to `127.0.0.1:8090` internally.
 
-**The prod overlay makes the loopback binds stick.** The deploy ships a production compose overlay and points `redamon.sh` at it via a sticky `COMPOSE_FILE`. That overlay is what rebinds 3000/8090/4444 to `127.0.0.1`. It holds only while that overlay is active - which is exactly why a bare `docker compose up` (or `redamon.sh up dev`) on the host is forbidden: it would reload the base file and republish those ports on `0.0.0.0`.
+**The prod overlay makes the loopback binds stick.** The deploy ships a production compose overlay and points `redamon.sh` at it via a sticky `COMPOSE_FILE`. That overlay is what rebinds 3000/8090 to `127.0.0.1`. It holds only while that overlay is active - which is exactly why a bare `docker compose up` (or `redamon.sh up dev`) on the host is forbidden: it would reload the base file and republish those ports on `0.0.0.0`.
 
 ---
 
 ## Catching reverse shells during an engagement
 
-Port `4444` (the reverse-shell catcher) is **closed by default**. To catch a direct reverse shell during an authorized engagement, scope it to your target's IP range and open it only for as long as you need:
+No reverse-shell port is open by default: every person's Kali sandbox runs on its own private network and publishes nothing. To catch direct reverse shells during an authorized engagement, give the sandboxes a loopback port pool (one port per running sandbox), scope it to your target's IP range, and open it only for as long as you need:
 
 ```bash
-# in .env, set your Rules-of-Engagement target scope:
+# in .env, set the pool (loopback only) and your Rules-of-Engagement target scope:
+KALI_SANDBOX_PORT_POOL=4500-4509
 REVSHELL_TARGET_CIDRS=198.51.100.0/24
 
-./deploy.sh revshell-open     # opens 4444 to those targets only
+./deploy.sh update            # carries the pool to the server
+./deploy.sh revshell-open     # one forwarder per pool port on the public IP, ufw-scoped to those targets
 # ... run your engagement ...
 ./deploy.sh revshell-close    # close it the moment you're done
 ```
 
-Set your payload's `LHOST` to the server's public IP and start the handler inside RedAmon. The opening is deliberately fragile - a server **reboot closes it automatically** - so it can never be left open by accident. See [Reverse Shells](Reverse-Shells) for how to work with the sessions themselves.
+Each person's `LPORT` is their own sandbox's pool port, which the agent names when it prepares a reverse payload; set `LHOST` to the server's public IP and start the handler inside RedAmon. Without a pool, `revshell-open` refuses and points to each person's own [tunnel](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat). `revshell-close` also removes the single 4444 forwarder and its rules of a server opened before per-user sandboxes. The opening is deliberately fragile - a server **reboot closes it automatically** - so it can never be left open by accident. See [Reverse Shells](Reverse-Shells) for how to work with the sessions themselves.
 
 ---
 
@@ -442,7 +447,7 @@ Set your payload's `LHOST` to the server's public IP and start the handler insid
 
 You don't need to understand the internals, but it helps to know why the "open only three ports" rule is non-negotiable. In plain terms, the deploy gives you:
 
-- **One public door.** Only the webapp login (over HTTPS) is reachable from the internet. The agent API, the databases, the Kali sandbox, and the **anonymous root terminal** all stay bound to the server's loopback interface, unreachable from outside.
+- **One public door.** Only the webapp login (over HTTPS) is reachable from the internet. The agent API and the databases stay bound to the server's loopback interface, and the Kali sandboxes publish no port at all (only an optional reverse-shell pool, on loopback), so none of them is reachable from outside.
 - **A login gate before the app even loads.** Your `OPERATOR_ALLOW_CIDRS` allowlist (or optional basic-auth) sits in front of everything.
 - **A logged-in-session requirement** on the agent's live connections, on top of a signed-ticket check in the app itself.
 - **A hardened edge** - modern TLS only, strict security headers, brute-force rate-limiting on the login endpoint, stripping of any headers a client might use to fake its identity, and the internal-only routes (`/api/internal/`, the tunnel configuration) closed to the internet.

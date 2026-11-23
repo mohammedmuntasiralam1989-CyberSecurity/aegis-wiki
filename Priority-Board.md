@@ -88,7 +88,10 @@ is stronger than it sounds.
 
 One run, in this order. Everything up to the publish happens **in memory**; the
 publish is the only step that writes findings. (Scoring does refresh the shared
-CVE intelligence cache, which is not project data.)
+CVE intelligence cache, which is not project data. The refresh runs in the Kali sandbox
+of the person who started the run; an account that cannot have one, such as one holding
+only the triage permission, gets no refresh, and the CVEs the cache does not hold yet rank
+on their class priors.)
 
 | Step | What happens | AI? |
 | --- | --- | --- |

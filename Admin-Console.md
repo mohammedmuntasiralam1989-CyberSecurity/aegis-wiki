@@ -41,7 +41,7 @@ Whoever holds at least one console permission sees **IAM** in the header, where 
 | [Admin profiles](#admin-profiles) | `admin_profiles:manage` (the confirmed Root only) | What each kind of administrator may do |
 | [Projects](#projects) | `projects:oversee` | Every project, with its owner and its shares |
 | [Shares](#shares) | `users:read`, with [sharing](Sharing-Projects) on and Root's **Administrators see every share** | Every share between accounts, with its level and expiry |
-| [Operations](#operations) | `platform:operations` | Agent runs, scans, triage runs and shell sessions running or queued now |
+| [Operations](#operations) | `platform:operations` | Agent runs, scans, triage runs, shell sessions and Kali sandboxes running or queued now |
 | [Audit](#audit) | `audit:read` (export: `audit:export`) | Who did what and when, with filters, export and retention |
 | [Instance](#instance) | `instance:settings`, `instance:quotas` or any `platform:` permission | Security and sharing policy, audit retention, quotas, LLM providers, tunnel, TrafficMind, Nuclei templates |
 
@@ -185,12 +185,13 @@ The confirmed Root can **Revoke** a share after a confirmation and Root's passwo
 
 ## Operations
 
-**IAM → Operations** shows what runs on the instance now, whoever started it: **Agent runs**, **Scans running**, **Queued scans**, **Triage runs** and **Shell sessions**, each with its project, its owner and the person who started it (and the administrator behind an act-as). It reads everything again every 10 seconds; **Refresh now** does it at once. It shows names only, never a project's content.
+**IAM → Operations** shows what runs on the instance now, whoever started it: **Agent runs**, **Scans running**, **Queued scans**, **Triage runs** and **Shell sessions**, each with its project, its owner and the person who started it (and the administrator behind an act-as), and the **Kali sandboxes** with their person. It reads everything again every 10 seconds; **Refresh now** does it at once. It shows names only, never a project's content.
 
 ![IAM → Operations](images/admin-console-operations.png)
 
-- **Stop** on an agent run ends it after a confirmation; **Stop every agent run** stops every user's running agent runs at once, with the tool calls in flight (scans and triage runs are not touched). Both need `platform:emergency_stop` too, and are recorded.
-- Scans and triage runs are stopped by their owners' own controls. Shell sessions show no target or connection details.
+- **Stop** on an agent run ends it after a confirmation; **Stop every agent run** stops every user's running agent runs at once, with the tool calls in flight, and then every Kali sandbox, which ends their shells, sessions and tunnels (scans and triage runs are not touched). Both need `platform:emergency_stop` too, and are recorded.
+- **Kali sandboxes** lists every person's running [Kali sandbox](AI-Agent-Guide#your-kali-sandbox): the person, whether it works as them or for an admin acting as them, its state, when it started and was last used, and when it will stop. **Stop**, for holders of `platform:emergency_stop`, stops that person's sandboxes after a confirmation: its shells, sessions and tunnels end, and files outside its project folders are lost. The stop is recorded.
+- Scans and triage runs are stopped by their owners' own controls. Shell sessions show no target or connection details, and name the sandbox they run in.
 - A source that cannot be reached (the agent, the orchestrator) is named in its section; the others still show.
 
 ---
@@ -315,7 +316,7 @@ An account's own value wins; otherwise the most permissive value among the sets 
 
 ![Tunnel](images/admin-console-instance-tunnels.png)
 
-The ngrok or chisel tunnel every user's reverse shells share (port 4444): **Enable tunnels**, the **ngrok Auth Token**, or the **Chisel Server URL** and **Chisel Auth**, then **Save tunnel settings**. Changing the chisel server URL asks for the chisel auth again and for your password. See [Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat).
+Tunnels are per person: each person turns on their own, with their own ngrok or chisel credentials, in [Global Settings → Tunneling](Global-Settings#tunneling), and it runs in their own Kali sandbox. This panel has no controls: a holder of `platform:tunnels` reads that notice (*"… The instance tunnel is not used."*), anyone else their own tunnel's status. The instance settings keep the old instance tunnel only so it can be turned off; any other change to it is refused. See [Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat).
 
 ### TrafficMind and egress policy
 
