@@ -650,7 +650,7 @@ An ingestion is the background job that reads a site and builds its map. These a
   Stored resource downloads its pages one at a time.
 - **Model calls** go to the resource's own model, on your providers. A failed call is not retried (an unreadable crawl
   answer gets one stricter request). If an
-  [administrator's daily quota](Admin-Console#quotas) on an instance-shared provider stops a call, the job fails
+  [administrator's daily quota](Identity-and-Access-Management#quotas) on an instance-shared provider stops a call, the job fails
   (`llm_budget_exhausted`) and the previous version stays.
 - **If the agent restarts** during a job, the job fails (`agent_restarted`) and the previous version stays; click
   **Refresh** again.

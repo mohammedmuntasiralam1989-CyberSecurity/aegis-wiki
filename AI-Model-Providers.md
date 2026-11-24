@@ -211,7 +211,7 @@ The easiest way to run local LLMs:
 
 ## Instance providers (shared by Root)
 
-With the [IAM console](Admin-Console#instance-llm-providers) on (`RBAC_GOVERNANCE_ENABLED`), the confirmed Root can add providers for the whole instance on **IAM → Instance → Instance LLM providers**: any of the chat provider types above (not Jev), each saved with Root's password, and assigned to permission sets. Whoever holds an assigned set sees its models in every model picker as **Instance: &lt;name&gt;**, without a key of their own and even without the right to add providers; Global Settings lists them under **Provided by your administrator**. Root uses every instance provider.
+With the [IAM console](Identity-and-Access-Management#instance-llm-providers) on (`RBAC_GOVERNANCE_ENABLED`), the confirmed Root can add providers for the whole instance on **IAM → Instance → Instance LLM providers**: any of the chat provider types above (not Jev), each saved with Root's password, and assigned to permission sets. Whoever holds an assigned set sees its models in every model picker as **Instance: &lt;name&gt;**, without a key of their own and even without the right to add providers; Global Settings lists them under **Provided by your administrator**. Root uses every instance provider.
 
 - **Keys stay hidden.** An instance provider's key is masked on every screen, never shown again after saving, never sent to a scan container, and changing its endpoint or type asks for the key again.
 - **No silent fallback.** A project on an instance model runs only on that provider. If it is deleted, no longer assigned to the owner's sets, or the IAM console is turned off, the agent refuses with *instance_provider_unavailable* until the owner picks another model.

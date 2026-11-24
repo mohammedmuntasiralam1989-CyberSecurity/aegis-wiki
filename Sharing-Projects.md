@@ -25,7 +25,7 @@ A project has one owner. With sharing on, the owner can let colleagues open it *
 Sharing needs two things, and with either one off every project is private exactly as before:
 
 1. **The switch.** `RBAC_SHARING_ENABLED` (with `RBAC_IDENTITY_ENABLED` and `RBAC_PERMISSIONS_ENABLED`, which it needs) is on by default: `./redamon.sh` writes the three lines `true` into `.env` when they are missing or blank. If you set one to `false`, change that line back to `true` rather than adding a new one (see [Identity & Access Management](Identity-and-Access-Management#permissions-rbac_permissions_enabled)), then run `./redamon.sh up`. After turning the permissions switch on or off, also run `docker compose restart agent`. Read & Write needs `RBAC_SHARING_WRITE_ENABLED`, also `true` by default; after updating to a release that brings it, make sure the agent and the web app were rebuilt from it (`./redamon.sh update`) and run `docker compose restart recon-orchestrator` once the web app is up.
-2. **Root's sharing policy.** It is **off until Root turns it on**. In the **IAM console**, **Instance**, **Sharing policy**, Root ticks **Sharing is on** and saves with Root's password. Only a [confirmed Root](Identity-and-Access-Management#root) can change the policy. The [IAM console](Admin-Console#sharing-policy) needs `RBAC_GOVERNANCE_ENABLED`, also `true` by default.
+2. **Root's sharing policy.** It is **off until Root turns it on**. In the **IAM console**, **Instance**, **Sharing policy**, Root ticks **Sharing is on** and saves with Root's password. Only a [confirmed Root](Identity-and-Access-Management#root) can change the policy. The [IAM console](Identity-and-Access-Management#sharing-policy) needs `RBAC_GOVERNANCE_ENABLED`, also `true` by default.
 
 ![IAM → Instance → Sharing policy](images/admin-console-instance-sharing.png)
 
@@ -260,7 +260,7 @@ The owner is told at their next sign-in (and in **My activity**), and the activi
 
 ![The owner's notice at the next sign-in](images/sharing-notice-breakglass.png)
 
-**In the IAM console.** With the [IAM console](Admin-Console#projects-and-shares) on, **IAM → Projects** lists every project with its owner and live share count, with **Open read-only** (oversight, as above), and **IAM → Shares** lists every share on the instance with its level and expiry, while **Administrators see every share** is on. There the confirmed Root can also revoke any share (Root's password; the person's open connections to the project close, and the revoke is recorded as forced, also in the owner's activity) and delete a project.
+**In the IAM console.** With the [IAM console](Identity-and-Access-Management#projects-and-shares) on, **IAM → Projects** lists every project with its owner and live share count, with **Open read-only** (oversight, as above), and **IAM → Shares** lists every share on the instance with its level and expiry, while **Administrators see every share** is on. There the confirmed Root can also revoke any share (Root's password; the person's open connections to the project close, and the revoke is recorded as forced, also in the owner's activity) and delete a project.
 
 ## Acting as a collaborator
 
@@ -279,5 +279,5 @@ Every share, change, revoke, leave and expiry, each email lookup (without the em
 ## Next steps
 
 - [Identity & Access Management](Identity-and-Access-Management): accounts, Root, admins, permissions and acting as a user.
-- [IAM Console](Admin-Console): every project and share from one place.
+- [IAM Console](Identity-and-Access-Management#the-iam-console): every project and share from one place.
 - [MCP Server](MCP-Server): tokens for your own agents.

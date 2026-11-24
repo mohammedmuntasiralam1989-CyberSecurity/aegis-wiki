@@ -162,7 +162,7 @@ do not see failure reasons.
 
 ### Who may use a plugin
 
-With the [IAM console](Admin-Console) switch on (`RBAC_GOVERNANCE_ENABLED`), whoever manages
+With the [IAM console](Identity-and-Access-Management#the-iam-console) switch on (`RBAC_GOVERNANCE_ENABLED`), whoever manages
 plugins (`platform:plugins`) can limit a plugin to chosen member permission sets: on the plugin's
 **Details**, **Who may use it**, tick the sets and **Save** (a confirmation follows). A plugin
 with no set ticked stays available to everyone, as before. Once limited, a person who holds none

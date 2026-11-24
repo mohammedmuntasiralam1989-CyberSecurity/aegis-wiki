@@ -4,30 +4,51 @@
 
 # Identity & Access Management
 
-This page shows how to run the people side of a RedAmon instance: who can sign in, what each person may do, and how to add, change, pause and remove accounts, members and administrators alike. Each task is a few numbered steps with a screenshot of the screen you will see. Administrators do this work in the **[IAM Console](Admin-Console)** (**IAM** in the header); this page explains the tasks, and the IAM Console page tours every screen of the console. The [Permission reference](#permission-reference) at the bottom lists every permission one by one and which built-in set holds it.
+This page is the complete guide to the people side of a RedAmon instance and to the **IAM Console**, where administrators run it: who can sign in, what each person may do, how to add, change, pause and remove accounts (members and administrators alike), and, screen by screen, every project and share, what is running right now, the audit trail and the instance-wide settings. Each task is a few numbered steps with a screenshot of the screen you will see. The [Permission reference](#permission-reference) at the bottom lists every permission one by one and which built-in set holds it.
 
-> **Who is this page for?** Anyone who manages accounts (Root and admins), and members who want to understand their own account. Everything here happens in the web app, except creating the very first admin and recovering a lost password, which you do from the server's terminal.
+> **Who is this page for?** Anyone who manages accounts or runs the instance (Root and admins), and members who want to understand their own account. Everything here happens in the web app, except creating the very first admin and recovering a lost password, which you do from the server's terminal.
 
 **On this page**
+
+**Getting started**
 
 1. [The basics in two minutes](#the-basics-in-two-minutes)
 2. [First start: create the first admin](#first-start-create-the-first-admin)
 3. [Signing in](#signing-in)
 4. [The user menu](#the-user-menu)
-5. [Where accounts are managed: IAM → Users](#where-accounts-are-managed-iam--users) (and [without the IAM Console](#without-the-iam-console))
-6. [Adding people](#adding-people): [invite](#invite-someone-recommended), [temporary password](#create-an-account-with-a-temporary-password), [what the person sees](#what-the-new-person-sees)
-7. [Managing an account](#managing-an-account): [edit](#edit-the-name-and-email), [password](#set-a-password), [reset credentials](#reset-credentials), [disable / enable](#disable-and-enable), [sign out everywhere](#sign-out-everywhere), [make admin / member](#make-someone-an-admin-or-a-member), [delete](#deleting-a-user)
-8. [Managing administrators](#managing-administrators)
-9. [Permissions](#permissions-rbac_permissions_enabled): [sets](#permission-sets-for-members), [admin profiles](#admin-profiles-for-admins), [the Permissions dialog](#giving-permissions-step-by-step), [rules](#the-rules-the-server-enforces), [missing a permission](#what-a-person-without-a-permission-sees)
-10. [Acting as another user](#acting-as-another-user)
-11. [Root](#root)
-12. [My account](#my-account)
-13. [Passwords, sessions and sign-in security](#passwords-sessions-and-sign-in-security)
-14. [Sharing, oversight and the IAM Console](#sharing-oversight-and-the-iam-console)
-15. [Shared Tools and Legacy Access](#shared-tools-and-legacy-access)
-16. [Turning the controls on and off](#turning-the-controls-on-and-off) and [Downgrading](#downgrading)
-17. [How authentication works](#how-authentication-works)
-18. [Permission reference](#permission-reference): [member sets](#what-each-member-set-holds), [admin profiles](#what-each-admin-profile-holds), [every permission](#every-permission-one-by-one)
+5. [The IAM Console](#the-iam-console): [opening it](#opening-the-console), which section opens for whom
+
+**People and accounts**
+
+6. [Where accounts are managed: IAM → Users](#where-accounts-are-managed-iam--users): [an account's page](#an-accounts-page), [without the IAM Console](#without-the-iam-console)
+7. [Adding people](#adding-people): [invite](#invite-someone-recommended), [temporary password](#create-an-account-with-a-temporary-password), [what the person sees](#what-the-new-person-sees)
+8. [Managing an account](#managing-an-account): [edit](#edit-the-name-and-email), [password](#set-a-password), [reset credentials](#reset-credentials), [disable / enable](#disable-and-enable), [sign out everywhere](#sign-out-everywhere), [make admin / member](#make-someone-an-admin-or-a-member), [delete](#deleting-a-user)
+9. [Managing administrators](#managing-administrators)
+10. [Permissions](#permissions-rbac_permissions_enabled): [sets](#permission-sets-for-members), [admin profiles](#admin-profiles-for-admins), [IAM → Permission sets and Admin profiles](#permission-sets-and-admin-profiles), [the Permissions dialog](#giving-permissions-step-by-step), [rules](#the-rules-the-server-enforces), [missing a permission](#what-a-person-without-a-permission-sees), [per-plugin allowlists](#per-plugin-allowlists)
+11. [Acting as another user](#acting-as-another-user)
+12. [Root](#root)
+
+**Your own account**
+
+13. [My account](#my-account)
+14. [Passwords, sessions and sign-in security](#passwords-sessions-and-sign-in-security): [passwords](#passwords), [sessions](#sessions), [device sessions](#device-sessions), [forgotten password](#forgotten-password-the-terminal)
+
+**Running the instance**
+
+15. [Projects and shares](#projects-and-shares): oversight, break-glass, [IAM → Projects](#projects), [IAM → Shares](#shares)
+16. [Operations](#operations)
+17. [Audit](#audit): [forwarding the log](#forwarding-the-audit-log), [what is recorded](#what-is-recorded)
+18. [Instance](#instance): [security policy](#security-policy), [public address](#public-address), [sharing policy](#sharing-policy), [audit retention](#audit-retention), [AI Navigator](#ai-navigator), [defaults for new members](#defaults-for-new-members), [instance LLM providers](#instance-llm-providers), [quotas](#quotas), [Nuclei templates](#nuclei-templates)
+
+**Upgrades and internals**
+
+19. [Shared Tools and Legacy Access](#shared-tools-and-legacy-access)
+20. [Turning the controls on and off](#turning-the-controls-on-and-off), [the IAM Console switch](#the-iam-console-switch-rbac_governance_enabled) and [Downgrading](#downgrading)
+21. [How authentication works](#how-authentication-works)
+
+**Reference**
+
+22. [Permission reference](#permission-reference): [member sets](#what-each-member-set-holds), [admin profiles](#what-each-admin-profile-holds), [every permission](#every-permission-one-by-one)
 
 ---
 
@@ -140,20 +161,47 @@ Click your name at the top right of any page.
 
 - **Users** (admins with `users:impersonate`): the accounts you may act as. Clicking one opens [Act as another account](#acting-as-another-user).
 - **My account**: your profile, password, sessions, permissions, quota and activity. See [My account](#my-account).
-- **Manage Users** (whoever holds `users:read`): opens **IAM → Users**. The header's **IAM** link opens the [IAM Console](Admin-Console) too.
+- **Manage Users** (whoever holds `users:read`): opens **IAM → Users**. The header's **IAM** link opens the [IAM Console](#the-iam-console) too.
 - **Change Password** (members): a quick dialog for your own password, the same as the Password section of My account.
 - **Logout**: signs this browser out.
 
 ---
 
+## The IAM Console
+
+The IAM Console (**IAM** in the header) is where administrators run the instance from one place: the accounts, the permission sets and admin profiles, every project and share, what is running right now, the audit trail, and the instance-wide settings. It also brings quotas, per-plugin allowlists, per-browser sessions and LLM providers that the whole instance shares. It is on by default ([the IAM Console switch](#the-iam-console-switch-rbac_governance_enabled)); with it off, accounts are managed on the classic Users page ([Without the IAM Console](#without-the-iam-console)).
+
+Each section opens only for whoever holds its permission: a *User manager* sees the accounts and nothing else, a *Platform operator* the operations view and the platform tools, a *Security auditor* the accounts, the projects and the audit log. The rest of this page follows the console: [Users](#where-accounts-are-managed-iam--users) and the account tasks, [Permission sets and admin profiles](#permission-sets-and-admin-profiles), [Projects and shares](#projects-and-shares), [Operations](#operations), [Audit](#audit) and [Instance](#instance). [Sharing Projects](Sharing-Projects) explains sharing itself.
+
+### Opening the console
+
+Whoever holds at least one console permission sees **IAM** in the header, where **Users** used to be. Clicking it opens the **first section you may open** (Users, for Root and most administrators); there is no separate overview page. The left navigation lists only the sections you may open. A console address you may not open (for example a bookmarked `/admin/audit`) says which permission it needs, and an account that holds none of them is told *"The IAM console needs an administration permission."*
+
+**Settings → Users** and the user menu's **Manage Users** now take whoever reads the user directory to **IAM → Users** (other console users to `/admin`); members stay where they are, and **Change Password** in a member's user menu works as before.
+
+| Section | Opens with | What it holds |
+|---|---|---|
+| [Users](#where-accounts-are-managed-iam--users) | `users:read` | Accounts, invitations, status, permission sets and sign-ins |
+| [Permission sets](#permission-sets) | `roles:manage` | The sets members hold, their holders, the default for new members |
+| [Admin profiles](#admin-profiles) | `admin_profiles:manage` (the confirmed Root only) | What each kind of administrator may do |
+| [Projects](#projects) | `projects:oversee` | Every project, with its owner and its shares |
+| [Shares](#shares) | `users:read`, with [sharing](Sharing-Projects) on and Root's **Administrators see every share** | Every share between accounts, with its level and expiry |
+| [Operations](#operations) | `platform:operations` | Agent runs, scans, triage runs, shell sessions and Kali sandboxes running or queued now |
+| [Audit](#audit) | `audit:read` (export: `audit:export`) | Who did what and when, with filters, export and retention |
+| [Instance](#instance) | `instance:settings`, `instance:quotas` or `platform:nuclei_templates` | Security and sharing policy, audit retention, AI Navigator, LLM providers, quotas, Nuclei templates |
+
+*Full admin* (every administrator without a profile) opens every section but Admin profiles, which is Root's. *User manager* opens Users (and Shares); *Platform operator* Operations and the Nuclei templates of Instance; *Security auditor* Users, Projects and Audit (and Shares). While the sharing policy hides other people's shares, Shares says *"Shares are not listed here now"* instead of the list.
+
+---
+
 ## Where accounts are managed: IAM → Users
 
-Administrators manage accounts in the **[IAM Console](Admin-Console)**: click **IAM** in the header (or **Manage Users** in the user menu) and open **Users**. It is there for whoever holds `users:read`: Root, and the admins whose profile includes it (*Full admin*, *User manager*, *Security auditor*).
+Administrators manage accounts in the **[IAM Console](#the-iam-console)**: click **IAM** in the header (or **Manage Users** in the user menu) and open **Users**. It is there for whoever holds `users:read`: Root, and the admins whose profile includes it (*Full admin*, *User manager*, *Security auditor*). It lists every account on the instance.
 
 ![IAM → Users: search and filters, one row per account with its type, status, sets, last sign-in, projects and actions](images/admin-console-users.png)
 
-- **At the top**, **Invite user** adds a person, and Root has **Transfer Root**.
-- **Find accounts** by name or email, and filter by status, type and permission set or profile.
+- **At the top**, **Invite user** (with `users:create`) adds a person, and Root has **Transfer Root**. The [legacy-grant](#legacy-grants) review cards stay there until every grant is decided.
+- **Find accounts**: search by **Name or email**, filter by **Status** (Active, Invited, Disabled), **Type** (Root, Admin, Member) and **Set or profile**, then **Search**. The filters stay in the address, so `?set=builtin:recon-operator` lists who holds *Recon operator*. **Load more** at the bottom reads the next page.
 - **Each row** shows the account's type (*Root*, *Admin*, *Member*), its status (*Active*, *Invited*, *Disabled*, plus *Must change password*), its permission sets or admin profile, its last sign-in (*Not recorded* when none was recorded since this version), and the projects it owns and the ones shared with it.
 - **The buttons on a row** are the actions you may take on that account, and only those:
 
@@ -175,7 +223,29 @@ Who gets which buttons:
 - **Permissions** shows on a member's row for whoever holds `users:assign_permissions`, and on an admin's row for whoever holds `admins:manage` (Root). Never on your own row.
 - **Delete** needs `users:delete`; **Act as** needs `users:impersonate`.
 
-Click a name to open the **account's page**: its profile (where Root changes the type), its permissions, projects, MCP tokens, quota, device sessions and recent activity. The [IAM Console page](Admin-Console#users) shows each section.
+### An account's page
+
+Click a name to open the account's page. The header repeats the row's actions; below it:
+
+![An account's page: the header with its actions, and the Profile](images/admin-console-user-page.png)
+
+| Section | What it shows |
+|---|---|
+| **Profile** | Name, email, type, status, permission sets, last sign-in and creation date. Root changes the type here (**Member** / **Admin**, with Root's password). |
+| **Permissions** | The full permission editor ([how it works](#giving-permissions-step-by-step)), or why you cannot change them. |
+| **Projects** | The projects the account owns and, with sharing on, the ones shared with it (unless Root hides shares from administrators). |
+| **MCP tokens** | The account's [MCP Server](MCP-Server) tokens, each with **Revoke** (recorded). |
+| **Quota** | Each limit, its value, the current use and where the value comes from ([Quotas](#quotas)). |
+| **Device sessions** | One row per browser the account signed in from, with **Revoke** ([Device sessions](#device-sessions)). |
+| **Recent activity** | The last 20 audit rows the account wrote or that name it, if you hold `audit:read`. |
+
+| Projects | Quota |
+|---|---|
+| ![The account's projects](images/admin-console-user-projects.png) | ![The account's quota](images/admin-console-user-quota.png) |
+
+![The account's device sessions, each with Revoke](images/admin-console-user-device-sessions.png)
+
+![The account's recent activity](images/admin-console-user-recent-activity.png)
 
 ### Without the IAM Console
 
@@ -230,10 +300,10 @@ Root changes an account's type from the **Type** menu on its row. The page also 
 
 The account appears in the list as *Invited*. An invited account is always a member; Root can [make it an admin](#managing-administrators) from its page.
 
-- The link expires after **7 days** by default (Root sets it in the [security policy](Admin-Console#security-policy)) and works **once**.
+- The link expires after **7 days** by default (Root sets it in the [security policy](#security-policy)) and works **once**.
 - **Lost the link or it expired?** On the invited row, click **Resend**: it makes a new link and the old one stops working.
 - **Changed your mind?** Click **Cancel invite**: the account is removed and the link stops working.
-- **The red warning** (*"This link points to localhost"*) means the instance has no public address yet, so only your own computer can open the link. Root sets the [public address](Admin-Console#public-address); on a [server deploy](Deploying-to-a-Server) the links already use the server's address. On a server behind the deploy's firewall gate, add the invitee's address to `OPERATOR_ALLOW_CIDRS` first, or the link never reaches the app.
+- **The red warning** (*"This link points to localhost"*) means the instance has no public address yet, so only your own computer can open the link. Root sets the [public address](#public-address); on a [server deploy](Deploying-to-a-Server) the links already use the server's address. On a server behind the deploy's firewall gate, add the invitee's address to `OPERATOR_ALLOW_CIDRS` first, or the link never reaches the app.
 
 ### Create an account with a temporary password
 
@@ -267,7 +337,7 @@ Everything here starts from the account's row in **IAM → Users** (or the same 
 
 ### Edit the name and email
 
-**Edit** changes the account's **Name** and **Sign-in email**. Changing the email, or anything on another admin's account, asks for your own password. The person signs in with the new address from then on and is told about the change at their next sign-in.
+**Edit** changes the account's **Name** and **Sign-in email**. Changing the email, or anything on another administrator's account (Root's, or an `admins:manage` holder's), asks for your own password. The person signs in with the new address from then on and is told about the change at their next sign-in.
 
 ![Edit account: name and sign-in email](images/admin-console-edit-account.png)
 
@@ -411,7 +481,7 @@ An admin holds **one admin profile** for the administration side, on top of a me
 
 ![Picking an admin's profile in the Permissions dialog](images/user-mgmt-permissions-admin.png)
 
-The [IAM Console](Admin-Console#opening-the-console) then opens for that admin only the sections the profile allows, and the [Permission reference](#what-each-admin-profile-holds) lists exactly what each profile holds. Overrides on an admin cover member permissions only: the administration side is the profile, whole.
+The [IAM Console](#opening-the-console) then opens for that admin only the sections the profile allows, and the [Permission reference](#what-each-admin-profile-holds) lists exactly what each profile holds. Overrides on an admin cover member permissions only: the administration side is the profile, whole.
 
 ### Delegating admin management
 
@@ -432,7 +502,7 @@ Even a *Full admin* cannot: manage other admins (unless given `admins:manage`), 
 - **Disable** them, or **Delete** them (Root's password).
 - **The last admin with a password** cannot be demoted, disabled or deleted: promote another account first.
 
-Admins sign in for **12 hours** at most and are signed out after **60 minutes** idle (Root sets both in the [security policy](Admin-Console#security-policy)). Everything an admin does is in the audit log under their name.
+Admins sign in for **12 hours** at most and are signed out after **60 minutes** idle (Root sets both in the [security policy](#security-policy)). Everything an admin does is in the audit log under their name.
 
 ---
 
@@ -467,7 +537,7 @@ How sets combine:
 - **Sets only add.** Most built-ins sit inside one another (*Read-only analyst* and *Automation* are inside *Recon operator*, which is inside *Red-team operator*), so ticking a set contained in another one changes nothing. *No access* ticked together with other sets changes nothing either.
 - **Default member is not offered** when you give a set or invite someone. Leave every set unticked for the instance default, or tick *Red-team operator* for the same rights whatever the default becomes. An account that already holds *Default member* still shows it, marked *no longer offered*, so you can untick it; the API still accepts it.
 - A member whose every set was deleted holds *No access*.
-- Built-in sets cannot be edited. An admin holding `roles:manage` creates custom sets (a copy of a built-in, or from scratch) with `POST /api/admin/permission-sets`, and Root picks the instance default set (`PUT /api/admin/permission-sets/<id>` with `"instanceDefault": true` and Root's password). With the [IAM Console](Admin-Console#permission-sets-and-admin-profiles) on, **IAM → Permission sets** and **IAM → Instance** are the forms for this.
+- Built-in sets cannot be edited. An admin holding `roles:manage` creates custom sets (a copy of a built-in, or from scratch) with `POST /api/admin/permission-sets`, and Root picks the instance default set (`PUT /api/admin/permission-sets/<id>` with `"instanceDefault": true` and Root's password). With the [IAM Console](#permission-sets-and-admin-profiles) on, **IAM → Permission sets** and **IAM → Instance** are the forms for this.
 
 The full list of what each set holds is in [What each member set holds](#what-each-member-set-holds).
 
@@ -483,6 +553,38 @@ An admin holds **one admin profile** for the administration side, on top of a me
 | **Security auditor** | Reads and exports the audit log, reads the user directory and reads any project. Changes nothing. | 4 |
 
 **Root** holds everything, including the five Root-only permissions. Only Root creates custom admin profiles (`POST /api/admin/admin-profiles`, or **IAM → Admin profiles** with the console on) and gives `admins:manage`, which lets an admin manage the admins whose profile is strictly inside their own, each time with their own password. See [What each admin profile holds](#what-each-admin-profile-holds).
+
+### Permission sets and admin profiles
+
+With the IAM Console on, **IAM → Permission sets** and **IAM → Admin profiles** are the forms for the sets and profiles above.
+
+#### Permission sets
+
+**IAM → Permission sets** lists the built-in member sets (read-only; **Clone** makes an editable copy) and your custom ones (**Edit**, **Clone**, **Delete**). Each row shows how many permissions it holds (click to list them by area) and how many people hold it. The set tagged **Default for new members** is chosen on the [Instance](#defaults-for-new-members) page.
+
+![IAM → Permission sets: the built-in sets, the default for new members, and a custom set](images/admin-console-permission-sets.png)
+
+![A custom set's permissions, listed by area](images/admin-console-set-row-expanded.png)
+
+**New set** (or **Clone**, or **Edit**) opens the editor: a **Name**, a **Description**, and the member permissions by area. It offers only the permissions you hold yourself; a permission you lack is shown disabled with the reason.
+
+![The permission set editor](images/admin-console-set-editor.png)
+
+The holders count opens **Who holds** the set: the first 100 holders, and **Open in the users directory** for the full, filtered list.
+
+![Who holds a set](images/admin-console-set-holders.png)
+
+Deleting a set someone holds is refused and lists them; so is deleting a set a plugin allowlist or an instance LLM provider names.
+
+#### Admin profiles
+
+**IAM → Admin profiles** is the confirmed Root's alone. It lists the four built-in profiles (*Full admin*, *User manager*, *Platform operator*, *Security auditor*) with their permissions and holders, and the custom ones.
+
+![IAM → Admin profiles](images/admin-console-admin-profiles.png)
+
+Root clones a built-in profile or makes a **New profile**, edits and deletes profiles, each time with Root's password. Of Root's own permissions only `admins:manage` can go into a profile. A profile an administrator holds cannot be deleted.
+
+![The admin profile editor, which asks for Root's password](images/admin-console-profile-editor.png)
 
 ### Giving permissions, step by step
 
@@ -537,6 +639,10 @@ This covers the Users link and page, the user switcher, the plugin management bu
 
 In the agent chat, an exploitation approval needs `agent:approve_phase`, a dangerous-tool confirmation `agent:approve_dangerous`, and a [Fireteam](Fireteam-Parallel-Specialists) member confirmation both `agent:fireteam` and `agent:approve_dangerous` (see [AI Agent Guide](AI-Agent-Guide#approval-workflows)). [MCP Server](MCP-Server) tokens never do more than their owner may: a scope whose permission the owner lacks cannot be ticked, and an existing token loses it at its next call.
 
+### Per-plugin allowlists
+
+Whoever manages plugins can limit a plugin to chosen permission sets from its details: see [Plugins](Plugins#who-may-use-a-plugin).
+
 ---
 
 ## Acting as another user
@@ -579,7 +685,7 @@ One account per instance is **Root**: the top account, which no other account ca
 
 - creating an admin, resetting another admin's credentials and acting as another admin (always Root's);
 - promoting members, and editing, disabling, signing out or deleting another admin (Root's, unless Root gave an admin [`admins:manage`](#delegating-admin-management); other admins manage members only);
-- the instance security policy: the password minimum, the session and link lifetimes, the public address used in links, the act-as limits (`PUT /api/admin/instance-settings`, or the [IAM Console's](Admin-Console#instance) **Instance** page when it is on);
+- the instance security policy: the password minimum, the session and link lifetimes, the public address used in links, the act-as limits (`PUT /api/admin/instance-settings`, or the [IAM Console's](#instance) **Instance** page when it is on);
 - the instance default permission set, custom admin profiles, the sharing policy, and break-glass on a project.
 
 ### Transferring Root
@@ -614,7 +720,7 @@ Everyone has **My account** in the user menu (`/account`). It is where you look 
 | **Profile** | Change your name, and your sign-in email (with your current password). If an admin changes your email, you are told. |
 | **Password** | Change your password: current password, then the new one twice. It also revokes your MCP tokens. |
 | **Sessions and tokens** | **Sign out everywhere** (this browser included), every browser you are signed in from, each with **Revoke** (yours is marked *This device*), and a link to your MCP tokens. |
-| **Quota** | Your limits (projects, scans and agent runs at once, MCP tokens, model calls) and what you use now. See [Quotas](Admin-Console#quotas). |
+| **Quota** | Your limits (projects, scans and agent runs at once, MCP tokens, model calls) and what you use now. See [Quotas](#quotas). |
 | **My permissions** | Your sets, your overrides with their expiry and reason, and every permission you hold, with why. |
 | **My activity** | What happened to your account: notices you received, credentials resets and the first sign-in after one (with its address and browser), sign-in email changes, Root changes, and every admin who acted as you. |
 
@@ -632,7 +738,7 @@ Root also finds **Transfer Root** here.
 |---|---|
 | ![My account: My permissions](images/user-mgmt-account-my-permissions.png) | ![My account: My activity](images/user-mgmt-account-my-activity.png) |
 
-Too many wrong current passwords lock the password change for a while, as at sign-in. The browser sessions and the quota come with the [IAM Console](Admin-Console) switch; without it, Sessions and tokens has only **Sign out everywhere**.
+Too many wrong current passwords lock the password change for a while, as at sign-in. The browser sessions and the quota come with the [IAM Console switch](#the-iam-console-switch-rbac_governance_enabled); without it, Sessions and tokens has only **Sign out everywhere**.
 
 ---
 
@@ -657,7 +763,13 @@ A password an admin sets for someone else (**Set Password**, **Reset credentials
 | Admin, Root | 12 hours | Signed out after 60 minutes without activity |
 | Acting as someone | Up to 12 hours (Root's limit) | 1 hour by default |
 
-Disabling an account, signing it out everywhere, changing its type or resetting its credentials ends its sessions at its next request (within a few seconds when several webapp copies run). Your account and type are checked on every request, not only at sign-in: an admin who is demoted loses admin powers at once. With the IAM Console on, each browser you sign in from is a session of its own that you can sign out alone ([Device sessions](Admin-Console#device-sessions)).
+Disabling an account, signing it out everywhere, changing its type or resetting its credentials ends its sessions at its next request (within a few seconds when several webapp copies run). Your account and type are checked on every request, not only at sign-in: an admin who is demoted loses admin powers at once. With the IAM Console on, each browser you sign in from is a session of its own that you can sign out alone ([Device sessions](#device-sessions)).
+
+### Device sessions
+
+With the console on, every sign-in from a browser is a **session**. **My account → Sessions and tokens** lists yours, each with its browser, address, when it was last active and its state, and marks **This device** (see [My account](#my-account)).
+
+**Revoke** on another one signs that browser out at its next click; it also closes every open agent and terminal connection of your account (the other browsers reconnect by themselves). Signing out ends the session of that browser. An administrator holding `users:revoke_sessions` revokes them from the account's page in Users (another administrator's ask for a password; Root's are refused). A session's address and browser are kept while it lives and for 30 days after. A browser signed in before the switch was turned on is not listed, and keeps working until it expires: **Sign out everywhere** ends it.
 
 ### Forgotten password: the terminal
 
@@ -675,9 +787,9 @@ Either command also signs the account out of every browser, enables it if it was
 
 ---
 
-## Sharing, oversight and the IAM Console
+## Projects and shares
 
-Two more parts build on user management, both **on by default**. Each has its own page.
+Sharing builds on user management and is **on by default**; it has its own page.
 
 **[Sharing Projects](Sharing-Projects)** (`RBAC_SHARING_ENABLED`, and `RBAC_SHARING_WRITE_ENABLED` for Read & Write) lets an owner share a project with colleagues at a level they choose, change or revoke it, let them spend the project's credentials, and transfer the project. It waits for Root's **sharing policy**, which is off until Root turns it on in **IAM → Instance → Sharing policy**. What it means for accounts:
 
@@ -688,9 +800,187 @@ Two more parts build on user management, both **on by default**. Each has its ow
 - **Deleting an owner of shared projects** needs a decision for each shared project first ([Deleting a user](#deleting-a-user)).
 - **Accounts that can sign in.** The create form needs a password, and the Projects page's quick **New User** form (which makes only passwordless accounts) becomes a link to the Users page: a project can be shared only with someone who signs in.
 
-**The [IAM Console](Admin-Console)** (`RBAC_GOVERNANCE_ENABLED`) gives administrators one place to run the instance: **IAM** in the header replaces **Users**, and each section opens for whoever holds its permission (Users, Permission sets, Admin profiles, Projects, Shares, Operations, Audit, Instance). The same switch turns on quotas, per-plugin allowlists, per-browser sessions and the LLM providers Root shares with chosen permission sets.
-
 With a switch off, the matching part of this page does not apply: see [Turning the controls on and off](#turning-the-controls-on-and-off).
+
+In the IAM Console, two sections list every project and every share.
+
+### Projects
+
+**IAM → Projects** lists every project on the instance with its owner, its live share count, its last activity and its creation date. **Project or owner** searches by name, owner name or owner email.
+
+![IAM → Projects: every project with its owner, shares and actions](images/admin-console-projects.png)
+
+- **Show N shares** unfolds the project's shares in place.
+- **Open read-only** opens the project through oversight. The first such read each day is recorded and shown to the owner (see [Sharing Projects](Sharing-Projects#oversight-and-break-glass)).
+- **Break-glass** (the confirmed Root) opens it with raw data and files too, for a limited time, with a reason and Root's password.
+- **Delete** (the confirmed Root): after a confirmation and Root's password, the project is deleted exactly as its owner would delete it, and recorded as a forced deletion.
+
+![Deleting a project from the console](images/admin-console-project-delete.png)
+
+While you act as someone, **Projects** offers no **Open read-only** or **Break-glass**; Root's **Delete** and **Revoke** are recorded with the account you act as.
+
+### Shares
+
+**IAM → Shares** lists every share with its project, owner, collaborator, level, expiry and when it was given; an expired one is marked. **Project, owner or person** searches the list.
+
+![IAM → Shares](images/admin-console-shares.png)
+
+The confirmed Root can **Revoke** a share after a confirmation and Root's password: the share is removed, the person's open connections to the project are closed, and the revoke is recorded as forced, also in the owner's project activity. While Root's sharing policy has **Administrators see every share** off, the section is hidden from everyone, Root included.
+
+![Revoking a share from the console](images/admin-console-share-revoke.png)
+
+---
+
+## Operations
+
+**IAM → Operations** shows what runs on the instance now, whoever started it: **Agent runs**, **Scans running**, **Queued scans**, **Triage runs** and **Shell sessions**, each with its project, its owner and the person who started it (and the administrator behind an act-as), and the **Kali sandboxes** with their person. It reads everything again every 10 seconds; **Refresh now** does it at once. It shows names only, never a project's content.
+
+![IAM → Operations](images/admin-console-operations.png)
+
+- **Stop** on an agent run ends it after a confirmation; **Stop every agent run** stops every user's running agent runs at once, with the tool calls in flight, and then every Kali sandbox, which ends their shells, sessions and tunnels (scans and triage runs are not touched). Both need `platform:emergency_stop` too, and are recorded.
+- **Kali sandboxes** lists every person's running [Kali sandbox](AI-Agent-Guide#your-kali-sandbox): the person, whether it works as them or for an admin acting as them, its state, its **Reverse port** (the sandbox's port from the port pool, *none (pool full)* when every free port was in use or kept for someone else, or *none*), when it started and was last used, and when it will stop. **Stop**, for holders of `platform:emergency_stop`, stops that person's sandboxes after a confirmation: its shells, sessions and tunnels end, and files outside its project folders are lost. The stop is recorded.
+- Scans and triage runs are stopped by their owners' own controls. Shell sessions show no target or connection details, and name the sandbox they run in.
+- A source that cannot be reached (the agent, the orchestrator) is named in its section; the others still show.
+
+---
+
+## Audit
+
+**IAM → Audit** reads three tables in tabs: **Audit log**, **Act-as** and **Fireteam settings**. The chip at the top says which retention is in force (and which change waits), with a link to change it.
+
+![IAM → Audit: the audit log filtered to one project](images/admin-console-audit.png)
+
+- **Filters**: actor (email or id, so a deleted account is still found by the email it had), the account an administrator acted as (*On behalf of*), target, target type, project, action (exact, or a prefix such as `project.share.*`), kind, and a date range; **Apply**. The filters stay in the address.
+- **Rows** name each person with their email and account type.
+- **Details** opens one row with its before and after, credentials withheld.
+
+![One audit row's details](images/admin-console-audit-details.png)
+
+The **Act-as** tab lists every time an administrator started or stopped acting as someone, with the reason and the duration (filters: admin, account acted as, event, dates). The **Fireteam settings** tab lists every change to a project's [Fireteam](Fireteam-Parallel-Specialists) settings: when, the project, the setting, its old and new value, and who changed it.
+
+![The Act-as tab, filtered to one account](images/admin-console-audit-actas.png)
+
+**Export CSV** and **Export JSON** (with `audit:export`) download what the filters select, at most 100,000 rows, written before the export started; each export is itself recorded (`audit.exported`), and when that record cannot be written nothing is exported. Reading the viewer is not recorded. No screen or route deletes an audit row: only [retention](#audit-retention) does.
+
+### Forwarding the audit log
+
+`AUDIT_FORWARD=stdout` in `.env` (then `./redamon.sh up`) prints every audit row once, as JSON after `[audit-forward]`, in the webapp's container log, so the log can be shipped to a store nobody holding the database can rewrite. It is independent of the console switch and off by default.
+
+### What is recorded
+
+Besides the account, permission and act-as actions described on this page, and those of [Sharing Projects](Sharing-Projects#what-is-recorded): `audit.exported`; `instance.audit_retention_requested`, `_cancelled` and `_activated`; `instance.settings_changed` naming the quota keys changed; `instance.llm_provider_created`, `_updated`, `_deleted` and `instance.llm_policy_changed` (never a key or an endpoint); `user.session_revoked`; `plugin.access_rules_changed`; `project.delete` and `project.share.revoke` marked forced for Root's actions; `agent.run_stop` for a run stopped from Operations.
+
+---
+
+## Instance
+
+**IAM → Instance** gathers the instance-wide settings in panels. The bar at the top jumps to each panel, and each panel is shown to whoever holds its permission. Each panel lists its settings one per row, with what the setting does on the left and its value on the right:
+
+![IAM → Instance: the panel bar](images/admin-console-instance.png)
+
+| Panel | Who changes it |
+|---|---|
+| [Security policy](#security-policy) and [Public address](#public-address) | The confirmed Root, with Root's password |
+| [Sharing policy](#sharing-policy) (with the sharing switch on) | The confirmed Root, with Root's password |
+| [Audit retention](#audit-retention) | The confirmed Root, with Root's password |
+| [AI Navigator](#ai-navigator) | The confirmed Root, with Root's password |
+| [Defaults for new members](#defaults-for-new-members) | The confirmed Root, with Root's password |
+| [Instance LLM providers](#instance-llm-providers) | The confirmed Root only (other administrators do not see it) |
+| [Quotas](#quotas) | `instance:quotas` (*Full admin*, Root) |
+| [Nuclei templates](#nuclei-templates) | `platform:nuclei_templates` |
+
+Root's panels show their values to the other administrators read-only, with *"Only Root changes these settings."* On an instance whose Root the host has not confirmed yet, they say to confirm Root first (`./redamon.sh set-root`).
+
+The other platform permissions have nothing to set here, so they do not open this section; each is used where its tool lives:
+
+| Permission | Where |
+|---|---|
+| `platform:traffic_capture` | **⚙ Settings** on the [TrafficMind](TrafficMind#turning-it-on) page: the capture proxy, egress guard and per-project routing, plus **Enable** / **Disable** beside the current project's capture status |
+| `platform:tunnels` | Each person's own tunnel, in [Global Settings → Tunneling](Global-Settings#tunneling); it runs in their own Kali sandbox (see [Tunnel Providers](AI-Agent-Guide#tunnel-providers-reverse-shells-over-nat)) |
+| `platform:plugins` | The [Plugins](Plugins) page |
+| `platform:kali_terminal`, `platform:shell_sessions`, `platform:emergency_stop` | A project's graph page: the RedAmon Terminal and Reverse Shell tabs, and **Pause All** |
+| `platform:agent_mcp` | [Global Settings → MCP Tool Plugins](Global-Settings) |
+| `platform:operations` | [Operations](#operations) |
+
+### Security policy
+
+![Security policy: passwords, sessions and links, acting as another account](images/admin-console-instance-security.png)
+
+| Setting | Default | What it does |
+|---|---|---|
+| **Minimum password length** | 12 | New and changed passwords must be at least this long (12 to 72) |
+| **Ask for a new password when the current one is too short** | off | At sign-in, an account whose password is shorter than the minimum must change it |
+| **Member session lifetime (hours)** | 168 | A member signs in again after this long (1 to 8760) |
+| **Administrator session lifetime (hours)** | 12 | An administrator signs in again after this long (1 to 168) |
+| **Administrator idle timeout (minutes)** | 60 | An administrator session left idle this long ends (5 to 1440) |
+| **Invite link lifetime (hours)** | 168 | An invite link stops working after this long (1 to 720) |
+| **Reset link lifetime (hours)** | 4 | A credential reset link stops working after this long (1 to 168) |
+| **Longest act-as session (minutes)** | 720 | Acting as another account ends after this long at most (5 to 720) |
+| **Ask for a reason before acting as someone** | off | The reason becomes required; it is kept in the audit trail |
+| **Tell the person an administrator acted as them** | on | They are told at their next sign-in and see it in My activity |
+
+**Save the security policy** asks for Root's password.
+
+### Public address
+
+![Public address](images/admin-console-instance-public-url.png)
+
+The address invite and reset links point to. Empty: the links use the server deploy's public address, else `http://localhost:<port>`, which only this computer can open (the invite dialog then warns). No query or fragment. Saving asks for Root's password.
+
+### Sharing policy
+
+![Sharing policy](images/admin-console-instance-sharing.png)
+
+Whether accounts share projects with each other, up to which level, and what administrators see. **Sharing is on**, **Members may grant Exploitation & shells**, **Administrators see every share**, **Highest level a share may have** (Read or Write) and **Default share expiry (days)**; [Sharing Projects](Sharing-Projects#turning-sharing-on) explains each one. Saving asks for Root's password.
+
+### Audit retention
+
+![Audit retention](images/admin-console-instance-retention.png)
+
+By default audit rows are kept forever. Root picks **For a number of days** (from 90) or **Forever** and clicks **Ask for this retention**, with Root's password. Every change waits 7 days before it applies (**Change waiting**, with **Cancel the waiting change**), so a deletion is never immediate; the request, the cancel and the moment it comes into force are each recorded. The deletion runs every 5 minutes, only with the console on, and only on the audit log: act-as and Fireteam settings rows are kept. RedAmon keeps the rows it reads back itself whatever their age (the upgrade's markers, the legacy-grant decisions and their conversion, the permission changes of legacy-grant holders, the Root assignment, the *What changed in this update* dismissal). The Audit page says which retention is in force and which change waits.
+
+### AI Navigator
+
+![AI Navigator](images/admin-console-instance-navigator.png)
+
+[AI Navigator](AI-Navigator), the read-only chat on every page, on or off for the whole server. Off hides its button for everyone and ends every answer being written; on, it shows again to everyone who holds `navigator:use`. Only the confirmed Root changes it (**AI Navigator for everyone**), with their password; anyone else who opens the panel sees its state. The **Documentation** row says whether the documentation AI Navigator answers from is installed on this server (if not, run `./redamon.sh update`).
+
+### Defaults for new members
+
+![Defaults for new members](images/admin-console-instance-default-set.png)
+
+The permission set a member holds until an administrator assigns one: new members, and members never assigned a set (*Default member* unless you change it). Pick the set and **Make it the default**, with Root's password. A member never assigned a set who loses a permission with the change is signed out.
+
+### Instance LLM providers
+
+![Instance LLM providers](images/admin-console-instance-llm-providers.png)
+
+Root adds providers the whole instance shares (**Add an instance LLM provider**: any chat provider type of [AI Model Providers](AI-Model-Providers), not Jev), each with Root's password, and assigns each to permission sets: member sets or admin profiles. Whoever holds an assigned set finds its models in every model picker as **Instance: &lt;name&gt;**, even without the right to add providers of their own, and Global Settings lists them under **Provided by your administrator**. Root uses every instance provider. Their keys are masked on every screen and never shown again; scan containers never receive them.
+
+On a project shared with you, the owner's assignments decide. A project on an instance model never falls back to another provider: if the provider is deleted, no longer assigned, or the console is turned off, the run stops with *instance_provider_unavailable* until the owner picks another model. **Model calls a day (instance providers)** is the daily budget: the stricter of the limit of the person running the call and the project owner's refuses it with *llm_budget_exhausted*. With **Only accounts allowed to add their own providers keep them** (then **Save the policy**), an account without the permission to add providers no longer has its own providers used.
+
+### Quotas
+
+![Quotas: the default for everyone, per permission set and per account](images/admin-console-instance-quotas.png)
+
+Every quota is unlimited until set, so nothing is refused after turning the console on. The panel sets a value for everyone (**Default for everyone**), per permission set (**Give a set its own quota**) and per account (**Give an account its own quota**), then **Save quotas**:
+
+| Quota | What it limits |
+|---|---|
+| **Projects owned** | Creating or importing a project (also over MCP `create_project`), counted on the owner |
+| **Scans at once** | Scans running at the same time, counted on the person who starts them (the server's own per-user cap still applies) |
+| **Agent runs at once** | Opening another agent chat while that many runs are in progress; reopening the chat of a running run is never refused |
+| **MCP tokens** | Live MCP tokens an account holds |
+| **Longest MCP token lifetime** | The token form then offers only the presets within it and no *No expiry*; an existing token cannot be extended past it |
+| **Model calls a day (instance providers)** | Calls to instance LLM providers per person per day (UTC) |
+
+An account's own value wins; otherwise the most permissive value among the sets it holds; otherwise the value for everyone. An empty value is unlimited, `0` refuses the first. Root is never limited. A refusal says *"Quota reached: your limit is …"* and is logged (`[rbac] quota_exceeded`). When RedAmon cannot read an account's quota or the agent's run count, it refuses rather than guess; the daily model-call budget is the exception (an unreadable budget lets the call through and logs `[rbac] llm_budget_unreadable`), and a stored quota setting that cannot be parsed counts as unlimited, logged. **My account** and the account's page in Users show a **Quota** table with the limits and the current use.
+
+### Nuclei templates
+
+![Nuclei templates](images/admin-console-instance-nuclei.png)
+
+Every custom template in the shared templates folder, with its severity and owner. An *Instance* template is selectable in every project; any other belongs to the account that uploaded it. **Make instance** turns a member's template into an instance one; **Delete** removes a template. Each person's [Kali sandbox](AI-Agent-Guide#your-kali-sandbox) holds a copy of only that person's own templates and the instance's, made when it starts, so a change here reaches a running sandbox at its next start.
 
 ---
 
@@ -748,7 +1038,7 @@ User management has five switches in `.env`, all **on by default**: `./redamon.s
 | `RBAC_PERMISSIONS_ENABLED` | on | Permission sets, admin profiles, overrides | Identity |
 | `RBAC_SHARING_ENABLED` | on | [Sharing projects](Sharing-Projects), oversight, break-glass | Identity, permissions |
 | `RBAC_SHARING_WRITE_ENABLED` | on | Read & Write sharing, ownership transfer, the deletion wizard | Sharing |
-| `RBAC_GOVERNANCE_ENABLED` | on | The [IAM Console](Admin-Console), quotas, device sessions, instance LLM providers | Identity, permissions |
+| `RBAC_GOVERNANCE_ENABLED` | on | The [IAM Console](#the-iam-console), quotas, device sessions, instance LLM providers | Identity, permissions |
 
 To change one, edit its line (for example `RBAC_IDENTITY_ENABLED=false`) and run `./redamon.sh up`; every later update keeps your value. **Change the line rather than adding a second one**: with two lines for the same switch, the last one counts.
 
@@ -759,6 +1049,20 @@ This switch turns on [Root](#root), the account [statuses](#four-account-states)
 ### The permissions switch
 
 With `RBAC_PERMISSIONS_ENABLED` off, every member holds *Default member* and every admin *Full admin* plus *Default member*; the assignments you made stay stored and are ignored until you turn it on again. After turning it on or off, restart the agent (`docker compose restart agent`) or have everyone reload the pages that hold an open agent chat: an open chat keeps the approval rights it connected with until it reconnects.
+
+### The IAM Console switch (`RBAC_GOVERNANCE_ENABLED`)
+
+The console needs the identity and permissions switches; the three lines, as `./redamon.sh install`, `update` and `up` write them:
+
+```bash
+RBAC_IDENTITY_ENABLED=true
+RBAC_PERMISSIONS_ENABLED=true
+RBAC_GOVERNANCE_ENABLED=true
+```
+
+After changing one, run `./redamon.sh up` (after turning the permissions switch on or off, also run `docker compose restart agent`).
+
+With the switch off, everything is as before: there is no `/admin` page and the Users page stays under Global Settings (see [Without the IAM Console](#without-the-iam-console)); no quota is enforced; plugin allowlists are ignored; per-browser sessions are neither written nor checked; instance LLM providers are not offered; audit retention deletes nothing. What you configured stays stored and counts again when the switch is back on. One thing to know before turning it off: a project whose model is an instance LLM provider stops running its agent (*instance_provider_unavailable*) until its owner picks another model. It is never sent to another provider instead.
 
 ### Downgrading
 
@@ -1132,4 +1436,8 @@ Using installed plugins (installing them is `platform:plugins`).
 
 ## Next Steps
 
-Once you have an account and are signed in, **[create your first project](Creating-a-Project)**. To work on projects with colleagues, see **[Sharing Projects](Sharing-Projects)**; to run the whole instance from one place, see the **[IAM Console](Admin-Console)**.
+Once you have an account and are signed in, **[create your first project](Creating-a-Project)**.
+
+- **[Sharing Projects](Sharing-Projects)**: sharing, oversight and break-glass
+- **[Plugins](Plugins)**: installing plugins and limiting who may use one
+- **[Deploying to a Server](Deploying-to-a-Server)**: a public instance, its address and its firewall gate

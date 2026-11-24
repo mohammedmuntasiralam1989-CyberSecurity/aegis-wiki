@@ -133,7 +133,7 @@ capture-config writes from non-admins (defense in depth).
 > member saves them for the instance, never into that member's account. See
 > [Identity Controls](Identity-and-Access-Management#identity-controls-rbac_identity_enabled).
 >
-> With the [IAM console](Admin-Console#instance) on as well, the settings stay here: the
+> With the [IAM console](Identity-and-Access-Management#instance) on as well, the settings stay here: the
 > **⚙ Settings** button opens this same dialog, and the console's Instance page has no
 > TrafficMind panel.
 
