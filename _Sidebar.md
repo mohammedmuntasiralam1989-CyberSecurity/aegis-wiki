@@ -29,6 +29,7 @@
 - [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists)
 - [Exploit-Path Search (LATS)](Exploit-Path-Search-LATS)
 - [Agent Workspace](Agent-Workspace)
+- [Wordlist Catalog](Wordlist-Catalog)
 - [Reverse Shells](Reverse-Shells)
 
 **Scanning & OSINT**

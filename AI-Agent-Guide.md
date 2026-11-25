@@ -793,7 +793,7 @@ Brute-forces ~25,000 common parameter names against a URL to discover hidden GET
 
 **Purpose:** Web fuzzing for hidden directories, files, virtual hosts, and parameters.
 
-Fast web fuzzer using the FUZZ keyword for injection points in URLs, headers, and POST data. Uses wordlists from `/usr/share/seclists/`. Inherently noisy. Forbidden in stealth mode.
+Fast web fuzzer using the FUZZ keyword for injection points in URLs, headers, and POST data. Takes its lists from the [wordlist catalog](Wordlist-Catalog). Inherently noisy. Forbidden in stealth mode.
 
 **Phases:** Informational, Exploitation
 
@@ -806,6 +806,16 @@ Fast web fuzzer using the FUZZ keyword for injection points in URLs, headers, an
 Detects vulnerable plugins, themes, users, and misconfigurations on WordPress sites. Optional WPScan API token (configured in Global Settings) enriches results with vulnerability database data.
 
 **Phases:** Informational, Exploitation
+
+---
+
+### wordlists
+
+**Purpose:** Find the right wordlist in the [wordlist catalog](Wordlist-Catalog).
+
+Searches about a thousand described lists in your Kali sandbox (directories, files, parameters, virtual hosts, subdomains, usernames, passwords, `user:pass` default logins, cracking rules), by category, technology, size and format, and shows one list's size, warnings and first lines before a long run. Also lists the chat's own project lists from the workspace's `wordlists/` folder. Reads local files only: no approval, no traffic to the target.
+
+**Phases:** whenever any tool that reads wordlists is on in that phase (no row of its own in the Tool Matrix).
 
 ---
 
@@ -1023,6 +1033,7 @@ The tools of the five system MCP servers (network recon, nuclei, nmap, Metasploi
 - **A restart.** The first Kali call of a chat that lands in a new sandbox tells the agent so: the earlier sessions, handlers and tunnels are gone, and its reverse-shell port is the same, another one, or none.
 - **When it cannot start**, the chat and the terminal say why: *Not enough memory*, *Sandbox limit reached*, *Kali sandbox not available*, *Kali sandbox could not start*. See [Troubleshooting](Troubleshooting#the-kali-sandbox-cannot-start-or-stopped).
 - **Acting as a member.** An admin acting as a member works in a separate sandbox of that member, which mounts only the member's own projects, never the ones shared with them, and never carries a tunnel.
+- **Wordlists.** It carries the [wordlist catalog](Wordlist-Catalog) under `/opt/wordlists/`, searchable with the agent's `wordlists` tool and with `wl` in the terminal.
 - **New tool code or a rebuilt image** reaches a running sandbox by itself: within a minute it is marked for replacement, the work that holds it finishes there, and the next use starts a fresh one.
 
 ---

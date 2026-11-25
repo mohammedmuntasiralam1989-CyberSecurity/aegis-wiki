@@ -8,7 +8,7 @@
 
 > **Watch the demo:** [RedAmon Agent Workspace: AI Runs 4 Parallel Pentests and Writes Its Own Report (YouTube)](https://youtu.be/dkgIk78T7Hw) — one prompt, four concurrent `job_spawn` scans, live FileSystem Drawer activity, auto-generated `notes/REPORT.md`, and a downloadable evidence bundle. Shows every concept on this page in action against a deliberately vulnerable lab target.
 
-The **Agent Workspace** is a per-project filesystem that the AI agent, your [Kali sandbox](AI-Agent-Guide#your-kali-sandbox), and you (through the web UI) all see at the same time. Every project gets its own isolated `/workspace/<projectId>/` directory with four purpose-built folders, 24 filesystem tools the agent can call, 5 background-job tools for long-running scans, and a browser drawer to drag files in, preview results, monitor jobs, and download archives.
+The **Agent Workspace** is a per-project filesystem that the AI agent, your [Kali sandbox](AI-Agent-Guide#your-kali-sandbox), and you (through the web UI) all see at the same time. Every project gets its own isolated `/workspace/<projectId>/` directory with five purpose-built folders, 24 filesystem tools the agent can call, 5 background-job tools for long-running scans, and a browser drawer to drag files in, preview results, monitor jobs, and download archives.
 
 This page explains how to use the drawer, what every folder is for, and every workspace tool the agent has at its disposal.
 
@@ -20,7 +20,7 @@ This page explains how to use the drawer, what every folder is for, and every wo
 
 1. [What the Workspace Is](#what-the-workspace-is)
 2. [Opening the FileSystem Drawer](#opening-the-filesystem-drawer)
-3. [Workspace Layout — the Four Folders](#workspace-layout--the-four-folders)
+3. [Workspace Layout — the Five Folders](#workspace-layout--the-five-folders)
 4. [Files Tab — Walkthrough](#files-tab--walkthrough)
 5. [Jobs Tab — Walkthrough](#jobs-tab--walkthrough)
 6. [Uploading Files for the Agent](#uploading-files-for-the-agent)
@@ -50,7 +50,7 @@ A few scenarios that were painful or impossible before v4.10.0, and now just wor
 You start a pentest on Monday. The agent maps the auth surface, finds three candidate CVEs, and drafts initial notes in `notes/auth-surface.md` and `notes/cve-shortlist.md`. On Tuesday you reopen the project, ask *"where were we?"*, and the agent reads its own notes back and resumes exactly where it stopped, including the rationale for the candidates it shortlisted. No transcript scrolling, no re-explaining context, no lost reasoning when a session is closed.
 
 **Scenario 2: Custom credential or wordlist drop.**
-You have a leaked employee list from a breach you are authorized to test against. Drag the `.txt` file into `uploads/`. On the agent's next think step the workspace block surfaces the new file under `CHECK THESE NOW`. The agent reads it with `fs_read`, deduplicates against the graph's existing user nodes, and uses it as the seed for `execute_hydra` or a targeted OSINT pass. No copy-paste into chat, no truncation when the list is 50,000 lines long.
+You have a leaked employee list from a breach you are authorized to test against. Drag the `.txt` file into `uploads/` (or into `wordlists/creds/users/`, where the agent's `wordlists` tool lists it as one of this project's lists). On the agent's next think step the workspace block surfaces the new file under `CHECK THESE NOW`. The agent reads it with `fs_read`, deduplicates against the graph's existing user nodes, and uses it as the seed for `execute_hydra` or a targeted OSINT pass. No copy-paste into chat, no truncation when the list is 50,000 lines long.
 
 **Scenario 3: Background nuclei scan with mid-flight triage.**
 The agent needs to run a broad `execute_nuclei` template sweep that will take 30 minutes. It calls `job_spawn`, gets `job_abc123` back, and immediately keeps working on a different angle of the target. Five minutes in, it runs `fs_grep "critical|high" jobs/abc123.log` to peek at hits so far, sees one CVE-2024-XXXX flagged, and pivots into manual verification of that finding while the bulk scan keeps running in the background. The blocking-sequential pattern is gone.
@@ -91,14 +91,14 @@ The drawer slides in from the **left** side of the screen (the AI Agent drawer s
 
 The drawer has **two tabs**: **Files** and **Jobs**. Both auto-refresh every 5 seconds while open. The Jobs tab also receives instant `job_update` events over the agent WebSocket, so status flips are visible without waiting for the poll.
 
-<!-- Screenshot placeholder: agent-workspace-files-tab.png — FileSystem Drawer opened on the Files tab, showing breadcrumbs, the four default folders (notes/, tool-outputs/, jobs/, uploads/) with lock badges, a few mixed files with size/mtime, multi-select checkboxes, and the upload menu open beside the upload icon (Upload files…, Upload folder…, Upload archive and extract…, Import from URL…). -->
+<!-- Screenshot placeholder: agent-workspace-files-tab.png — FileSystem Drawer opened on the Files tab, showing breadcrumbs, the five default folders (notes/, tool-outputs/, jobs/, uploads/, wordlists/) with lock badges, a few mixed files with size/mtime, multi-select checkboxes, and the upload menu open beside the upload icon (Upload files…, Upload folder…, Upload archive and extract…, Import from URL…). -->
 ![Agent Workspace — Files tab](images/agent-workspace-files-tab.png)
 
 ---
 
-## Workspace Layout — the Four Folders
+## Workspace Layout — the Five Folders
 
-When a project is created, the workspace is empty. On first access, four subdirectories are auto-created. **All four are protected**: the drawer will refuse to rename or delete them, and the backend enforces the same rule (the lock badge in the UI is backed by a server-side check, not just a frontend hint). The **files inside them remain fully editable** — only the folders themselves are pinned.
+When a project is created, the workspace is empty. On first access, five subdirectories are auto-created. **All five are protected**: the drawer will refuse to rename or delete them, and the backend enforces the same rule (the lock badge in the UI is backed by a server-side check, not just a frontend hint). The **files inside them remain fully editable** — only the folders themselves are pinned.
 
 | Folder | What it's for | Who writes here | Protected? |
 |--------|---------------|-----------------|------------|
@@ -106,6 +106,7 @@ When a project is created, the workspace is empty. On first access, four subdire
 | `tool-outputs/` | Auto-managed. When a tool's stdout exceeds 20 KB, the executor writes it here as `<utc-iso>-<tool>.txt` and gives the LLM a head/tail stub plus the file path. | The agent runtime (automatic). | Folder yes, contents no |
 | `jobs/` | Auto-managed. Background-job logs (`<job_id>.log`) and metadata (`<job_id>.meta.json`). The agent reads these via `job_status` / `job_wait` or directly with `fs_grep` mid-flight. | The `job_runner` (automatic). | Folder yes, contents no |
 | `uploads/` | Your inbox for the agent. Drag files here for the agent to read on its next think step. | You (via the drawer). | Folder yes, contents no |
+| `wordlists/` | This project's own wordlists, one subfolder per category (`wordlists/web/dirs/`, `wordlists/creds/passwords/`, ...). The agent's `wordlists` tool lists them for this project only, beside the built-in [wordlist catalog](Wordlist-Catalog). | You (via the drawer) and the agent (for example `cewl -w`). | Folder yes, contents no |
 
 The agent is taught this layout on **every think step** via the `WORKSPACE_LAYOUT_BLOCK` prepended to its prompt. When `uploads/` holds files or folders, a separate inbox block adds a `CHECK THESE NOW` directive listing them (newest first, capped at 20), so the agent reads what you've just dropped before continuing whatever else it was doing.
 
@@ -131,7 +132,7 @@ The Files tab is a familiar file-manager surface, scoped to the project workspac
 | **Delete** | Trash icon. Themed confirmation modal (not the native browser dialog). Recursive flag required when deleting a non-empty folder. |
 | **Bulk download** | When multiple rows are selected, the bulk-download button packages every selected path into a single tar.gz archive. Useful for pulling specific files from across the tree. |
 | **Bulk delete** | Same selection model. Mixed selections that include protected folders are silently filtered — the confirmation modal explains exactly what will and won't be removed. |
-| **Lock badges** | The four default folders show a Lock badge so the protected-status is obvious before you try to rename or delete. |
+| **Lock badges** | The five default folders show a Lock badge so the protected-status is obvious before you try to rename or delete. |
 | **New Folder** | Creates a subdirectory in the current path. Parent directories auto-create if missing. |
 
 Every download (a file, a folder, a bulk selection) is streamed and saved as a file, never opened in the browser, so an HTML or SVG file from a target cannot run in RedAmon's page.
@@ -350,7 +351,7 @@ These 24 tools are available to the agent in all three operational phases (Infor
 | `fs_delete` | Delete a file or directory. Recursive flag required for directories. |
 | `fs_move` | Move / rename a path. Auto-creates destination parents. Works across subdirectories. |
 | `fs_copy` | Copy a file or directory tree. Recursive flag required for directories. Permissions normalized so the host user can edit the copy. Links stay links, pipes and devices are left out, and a copy writes at most 2 GiB (`FS_COPY_MAX_BYTES`). |
-| `fs_mkdir` | Create a directory. Idempotent. The four default subdirectories are auto-created on first workspace access. |
+| `fs_mkdir` | Create a directory. Idempotent. The five default subdirectories are auto-created on first workspace access. |
 | `fs_chmod` | Change permission bits, octal (`0o755`) or symbolic (`+x`, `-w`). |
 | `fs_symlink_create` | Create a symlink. Refuses if the link already exists or if either endpoint would escape the workspace. |
 
