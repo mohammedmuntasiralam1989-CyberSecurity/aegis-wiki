@@ -35,7 +35,7 @@ Open **Global Settings** (gear icon, top-right of the navbar) → **MCP Tool Plu
 You'll see three areas:
 
 1. **Header** — title + the red **Add MCP** button (top right).
-2. **Quick add** — 33 prefilled preset cards in a scrollable grid.
+2. **Quick add** — 34 prefilled preset cards in a scrollable grid.
 3. **Saved plugins table** — empty until you save your first plugin.
 
 ---
@@ -52,7 +52,7 @@ You'll see three areas:
 
 ## Quick add — the easy path
 
-The 33 preset cards cover the most useful MCP servers (i.e., MCP Tool Plugins) for pentest work, all verified live with correct install commands.
+The 34 preset cards cover the most useful MCP servers (i.e., MCP Tool Plugins) for pentest work, all verified live with correct install commands.
 
 ### Preset card anatomy
 
@@ -74,7 +74,7 @@ Click a card and the manual form opens with everything filled in **except the se
 <!-- Screenshot: mcp-preset-clicked.png — The form open after clicking the GitHub preset, showing id, name, transport, url, auth fields prefilled with everything except the bearer token -->
 ![Preset prefilled into the form](images/mcp-preset-clicked.png)
 
-### The 33 presets at a glance
+### The 34 presets at a glance
 
 #### Research / Reasoning (4)
 | Preset | Auth | Pentest use |
@@ -95,7 +95,7 @@ Click a card and the manual form opens with everything filled in **except the se
 | **OSINT Toolkit** (badchars) | none + optional | 37 tools: DNS, WHOIS, crt.sh, GeoIP, BGP, Wayback, Hackertarget |
 | **Hunter.io** | bearer | Email enumeration → phishing & AD-username discovery |
 
-#### Security / Threat Intel (9)
+#### Security / Threat Intel (10)
 | Preset | Auth | Pentest use |
 |---|---|---|
 | **Shodan** | env var | Internet-wide host / port / banner intel |
@@ -104,6 +104,7 @@ Click a card and the manual form opens with everything filled in **except the se
 | **HaveIBeenPwned (HIBP)** | env var | Credential breach lookup → predict valid passwords |
 | **Threat Intel** | env vars | AbuseIPDB + GreyNoise + AlienVault OTX + abuse.ch |
 | **CVE Intel (extended)** | none + optional | NVD + EPSS + CISA KEV + MITRE ATT&CK (27 tools) |
+| **SecurityContext** | none | ProjectDiscovery's index: the CVEs of an exact product or package version, KEV / exploit flags, Nuclei template ids. Its 2 read tools come declared, so Save is enough |
 | **Snyk** | env var | Open-source dependency vulnerability scanning |
 | **OWASP ZAP** | bearer | Active web-app scanner driven by ZAP locally |
 | **Trivy** | none | Container / IaC / OS-package / secret scanner |
