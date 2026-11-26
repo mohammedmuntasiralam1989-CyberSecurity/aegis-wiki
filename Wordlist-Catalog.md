@@ -70,10 +70,10 @@ need ("look for Tomcat paths") and let the agent search.
 
 Every project's [workspace](Agent-Workspace) has a `wordlists/` folder with one subfolder per
 category. Drop a list there with the File System drawer, for example
-`wordlists/web/dirs/staging-paths.txt`, and the agent's next search shows it, with an id starting
+`/workspace/<projectId>/wordlists/web/dirs/staging-paths.txt`, and the agent's next search shows it, with an id starting
 with `project:`. Text files in `uploads/` show up too, as unsorted lists. No rebuild is needed.
 
-An optional `wordlists/wordlists.yaml` describes your lists:
+An optional `wordlists.yaml` in the `wordlists` folder describes your lists:
 
 ```yaml
 web/dirs/staging-paths.txt:
