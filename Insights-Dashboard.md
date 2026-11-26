@@ -4,559 +4,572 @@
 
 # Insights Dashboard
 
-The **Insights Dashboard** (`/insights`) provides a comprehensive analytics view of your project's security posture. It aggregates data from reconnaissance, vulnerability scanning, AI agent activity, and attack chain execution into interactive charts, KPI cards, and detailed tables — giving you a single-pane-of-glass overview of your entire engagement.
+**Insights** (`/insights`) is the page you open when you want to know where a project stands. It answers three questions, in this order:
 
-![Insights Dashboard](images/insights-dashboard.png)
+1. **What is proven?** Which findings are real enough to put in a report today.
+2. **What still needs validation?** Which findings might be real, and what is missing before anyone can say so.
+3. **Where should I look next?** Which hosts, fixes and findings deserve your time first.
 
----
+Insights does not run scans and does not change anything. It **reads** what the scans found and what the [Priority Board](Priority-Board) decided about each finding, and lays it out so you can understand it in a few minutes. Every number on it counts the same findings the [client report](Pentest-Reports) counts, so a figure you read here is the figure your client will read.
 
-## Accessing the Insights Dashboard
+Open it from **Insights** (the trending-up icon) in the top bar, with a project selected. Without a project, Insights says so and offers **Go to Projects** and **View portfolio**. The **ⓘ** next to the title opens this page.
 
-1. Select a project from the **Project Selector** in the top navigation bar
-2. Click **"Insights"** (the trending-up icon) in the navigation bar
-3. The dashboard loads all analytics data for the selected project
-
-> If no project is selected, a prompt will guide you to the Projects page.
+![Insights for one project: the header, the decision brief, the four disposition cards, the line naming what is not counted, and the five tabs, with the Overview's first cards below](images/insights-dashboard.png)
 
 ---
 
-## Dashboard Header
+## Table of Contents
 
-The header displays the project name, target domain (or IP mode indicator), and a **Refresh** button to manually reload all analytics data. A loading indicator appears while data is being fetched.
-
----
-
-## KPI Cards
-
-The top row shows **10 cards** summarizing key metrics at a glance. These update in real time and provide immediate situational awareness.
-
-| Card | Description |
-|------|-------------|
-| **Total Nodes** | Total number of nodes in the project's attack surface graph (domains, IPs, services, vulnerabilities, etc.) |
-| **Vulns & CVEs** | Combined count of all vulnerabilities and CVEs discovered across all scanning sources |
-| **Attack Chains** | Number of AI-driven attack chains executed against the target |
-| **Exploit Successes** | Number of successful exploits achieved by the AI agent (findings of type `exploit_success`) |
-| **Chain Findings** | Total findings produced by all attack chain steps (credential leaks, misconfigurations, exploit results, etc.) |
-| **Agent Sessions** | Number of AI agent conversations conducted for this project |
-| **Active Shells** | Currently open remote shells (Meterpreter, command shells, and non-Metasploit sessions). Turns green when shells are active |
-| **Recon Pipeline** | Live status of the reconnaissance pipeline (idle, running, paused, completed, error) with current phase indicator |
-| **GVM Scan** | Live status of the GVM/OpenVAS vulnerability scan |
-| **GitHub Hunt** | Live status of the GitHub secret hunting module |
-
-The pipeline status cards show a colored dot indicator:
-- **Gray** — Idle
-- **Blue (blinking)** — Running or Starting
-- **Green** — Completed
-- **Red** — Error or Failed
-- **Yellow** — Paused
+- [Insights in one minute](#insights-in-one-minute)
+- [Words you will see](#words-you-will-see)
+- [What Insights counts](#what-insights-counts)
+- [The top of the page](#the-top-of-the-page)
+- [The Overview tab](#the-overview-tab)
+- [The Findings tab](#the-findings-tab)
+- [The CVEs & exploits tab](#the-cves--exploits-tab)
+- [The Attack surface tab](#the-attack-surface-tab)
+- [The Agent chains tab](#the-agent-chains-tab)
+- [Charts and tables](#charts-and-tables)
+- [Links into the Graph Map and the Priority Board](#links-into-the-graph-map-and-the-priority-board)
+- [The portfolio](#the-portfolio)
+- [Access](#access)
+- [For scripts: the API](#for-scripts-the-api)
+- [Common questions](#common-questions)
+- [Next Steps](#next-steps)
 
 ---
 
-## Executive Summary
+## Insights in one minute
 
-The first section below the KPI cards provides a high-level risk overview through three complementary charts. Together they answer: *how exposed are we?*, *how bad is it?*, and *how far did attackers get?*
-
-### Security Posture (Radar)
-
-A 6-axis radar chart showing the overall risk profile normalized to 0–100 on each axis. Each axis uses **logarithmic normalization** (`min(100, scale × ln(value + 1))`) so that both small and large targets produce meaningful scores without saturation.
-
-| Axis | What it measures | Data sources | Scale factor |
-|------|-----------------|--------------|-------------|
-| **Attack Surface** | Total exposed footprint | Subdomains + IPs + open ports + BaseURLs + endpoints + parameters + technologies | k=13 |
-| **Vuln Density** | Volume of discovered weaknesses | Vulnerability nodes (nuclei/GVM/security checks) + CVE nodes + GitHub secrets + sensitive files + chain findings | k=15 |
-| **Exploitability** | How weaponizable the findings are | GVM confirmed exploits + AI agent exploit successes + CISA KEV entries + CVEs with CAPEC attack patterns | k=25 |
-| **Cert Health** | TLS certificate validity | `(healthy certs / total certs) × 100` where healthy = not expired and not expiring within 30 days. Certs from both BaseURL and IP paths. Higher = better | linear % |
-| **Injectable** | DAST-confirmed injection surface | `(injectable params / total params) × 100` across all parameter positions. Only set when a `Vulnerability→AFFECTS_PARAMETER→Parameter` relationship exists | linear % |
-| **Sec Headers** | Defensive header coverage | Weighted coverage of 7 security headers across all BaseURLs. Weights: HSTS (3), CSP (3), X-Frame-Options (2), X-Content-Type-Options (2), X-XSS-Protection (1), Referrer-Policy (1), Permissions-Policy (1). Formula: `weighted_sum / total_weight × 100` | weighted % |
-
-> **Reading the radar**: Attack Surface, Vuln Density, Exploitability, and Injectable are "higher = worse" axes. Cert Health and Sec Headers are "higher = better" axes. A compact shape close to the center indicates a well-defended target.
-
-### Risk Score (Gauge)
-
-A single composite score from 0 to 100 displayed as a semicircle gauge. It aggregates **12 weighted risk signals** into one number using a logarithmic scale: `score = min(100, 15 × ln(raw + 1))`.
-
-| # | Signal | Weight | Source |
-|---|--------|--------|--------|
-| 1 | **Vulnerability findings × severity** | critical=40, high=20, medium=5, low=1 | Nuclei, GVM, security checks — `severityDistribution` |
-| 2 | **CVE nodes × severity** | critical=40, high=20, medium=5, low=1 | CVE severity from `cveSeverity` |
-| 3 | **GVM exploits** (QoD=100, confirmed) | ×100 each | `ExploitGvm` nodes |
-| 4 | **CISA KEV entries** (exploited in the wild) | ×120 each | Exploits where `cisaKev=true` |
-| 5 | **Chain exploit successes** (agent exploited it) | ×100 each | `ChainFinding` with `finding_type=exploit_success` |
-| 6 | **Chain findings × severity** | critical=40, high=20, medium=5, low=1 | Non-exploit chain findings (credential_found, access_gained, etc.) |
-| 7 | **CVEs with CAPEC attack patterns** | ×15 each | CVEs linked through CWE→CAPEC chain (more actionable) |
-| 8 | **GitHub secrets** (direct credential exposure) | ×60 each | API keys, tokens, passwords found in repos |
-| 9 | **GitHub sensitive files** (indirect exposure) | ×30 each | .env files, config files, private keys |
-| 10 | **Injectable parameters** (DAST-confirmed) | ×25 each | Parameters with confirmed injection vulnerabilities |
-| 11 | **Expired certificates** (MITM risk) | ×10 each | Certificates past their `not_after` date |
-| 12 | **Missing security headers** (defensive weakness) | up to ×5 per header | Penalty for each of 4 critical headers (HSTS, CSP, X-Frame-Options, X-Content-Type-Options) not deployed across BaseURLs |
-
-**Score thresholds**:
-
-| Score | Label | Color |
-|-------|-------|-------|
-| 80–100 | Critical | Red |
-| 60–79 | High | Orange |
-| 40–59 | Medium | Amber |
-| 20–39 | Low | Blue |
-| 0–19 | Minimal | Green |
-
-> The logarithmic scale means the first few findings raise the score rapidly, but it progressively takes more risk signals to push higher. A score of 100 indicates severe, multi-vector exposure.
-
-### Kill Chain Funnel
-
-A funnel chart showing how many attack chain steps were executed at each phase of the kill chain, visualizing the narrowing from reconnaissance through exploitation to post-exploitation.
-
-| Phase | Color | Description |
-|-------|-------|-------------|
-| **Recon** (informational) | Blue | Initial reconnaissance and enumeration steps |
-| **Exploitation** | Orange | Active exploitation attempts against discovered targets |
-| **Post-Exploit** | Red | Post-exploitation activities (privilege escalation, lateral movement, data exfiltration) |
-
-Each funnel segment shows the total steps for that phase. Hover to see how many steps **succeeded** versus total. A wide top narrowing to a small bottom indicates strong defenses; a wide funnel throughout indicates the agent progressed easily through all phases.
-
-> The funnel data comes from `AttackChain → ChainStep` phase progression. If no attack chains have been run, this chart shows "No data available."
-
----
-
-## Attack Chains & Exploits
-
-This is the most data-rich section, covering all aspects of AI-driven attack chain execution. It draws data from six node types: `AttackChain`, `ChainStep`, `ChainFinding`, `ChainDecision`, `ChainFailure`, and `ExploitGvm`.
-
-### Row 1 — Chain Overview (4 charts)
-
-#### Chain Success Rate (Donut)
-
-A donut chart showing the distribution of attack chain statuses (e.g., `completed`, `running`, `failed`, `aborted`). Provides a quick read on how many chains reached their objectives versus those that stalled or failed.
-
-#### Finding Types (Horizontal Bar)
-
-Breaks down all chain findings by their type — such as `exploit_success`, `credential_found`, `info_disclosure`, `misconfiguration`, and others. Each bar is colored by finding type, making it easy to see what classes of findings the agent is producing.
-
-#### Finding Severity (Donut)
-
-A severity donut (critical / high / medium / low / info) specifically for chain findings, separate from the vulnerability severity in the Vulnerabilities section. Shows how severe the agent's findings are.
-
-#### Phase Progression (Stacked Bar)
-
-Shows how many steps were executed in each attack phase (`informational`, `exploitation`, `post_exploitation`) and how many succeeded. Each phase shows a stacked bar with total steps and successful steps, revealing where the agent is spending effort and where it succeeds.
-
-### Row 2 — Exploits & Targeting (4 panels)
-
-#### Exploit Successes (Card List — spans 2 columns)
-
-A detailed card list of every successful exploit achieved by the AI agent. Each card displays:
-
-| Field | Description |
-|-------|-------------|
-| **Title** | Description of the exploit |
-| **Target** | IP address and port targeted |
-| **Module** | Metasploit module used (if applicable) |
-| **Payload** | Payload delivered |
-| **Attack Type** | Category of the attack |
-| **CVEs** | Related CVE identifiers (shown as badges) |
-| **Evidence** | Truncated evidence output from the exploit |
-
-This card only appears when exploit successes exist.
-
-#### Strategic Decisions (Donut)
-
-Shows the breakdown of AI agent decisions by type — such as `escalate`, `pivot`, `skip`, `retry`, `abort`. Reveals the agent's strategic reasoning patterns during chain execution.
-
-#### Targets Attacked (Horizontal Bar)
-
-Displays the most-attacked targets (hosts/IPs) with dual metrics: total attack steps directed at each target and how many succeeded. Helps identify which targets received the most attention from the agent.
-
-### Row 3 — GVM Exploits (conditional)
-
-#### GVM Exploits (Card List)
-
-Only shown when GVM-confirmed exploits exist. Lists each exploit with:
-
-| Field | Description |
-|-------|-------------|
-| **Name** | Exploit/vulnerability name |
-| **Target** | IP and port |
-| **CVSS Score** | Severity score with color-coded badge |
-| **Family** | Vulnerability family classification |
-| **CVEs** | Associated CVE identifiers |
-| **CISA KEV** | Badge indicating if the vulnerability is in CISA's Known Exploited Vulnerabilities catalog |
-| **Evidence** | Exploit evidence output |
-
-### Row 4 — Top Findings Table
-
-A sortable table of the top 20 chain findings, ranked by severity. Columns include:
-
-| Column | Description |
-|--------|-------------|
-| **Node ID** | The finding's graph id; click to copy, then ask the agent about it. See [Node ID and Mute columns](Red-Zone#node-id-and-mute-columns) |
-| **Severity** | Color-coded badge (critical, high, medium, low, info) |
-| **Title** | Finding title/description |
-| **Type** | Finding type classification |
-| **Target** | Target host or IP |
-| **Phase** | Attack phase when the finding was produced |
-| **Evidence** | The first 80 characters of the evidence; hover for the full text |
-
-### Row 5 — Attack Flow Visualizations (2 full-width Sankey diagrams)
-
-#### Attack CVE Flow (Custom SVG Sankey)
-
-A 4-column Sankey diagram visualizing **theoretical vulnerability chains** from the CVE intelligence graph:
-
-**Technology → CVE → CWE → CAPEC**
-
-| Column | Node Source | Description |
-|--------|-----------|-------------|
-| **Technology** | `Technology` nodes | Technologies detected on the target (Apache, PHP, jQuery, etc.) |
-| **CVE** | `CVE` nodes via `Technology-[:HAS_KNOWN_CVE]->CVE` | Known CVEs affecting each technology |
-| **CWE** | `MitreData` nodes via `CVE-[:HAS_CWE]->MitreData` | Common Weakness Enumeration patterns |
-| **CAPEC** | `Capec` nodes via `MitreData-[:HAS_CAPEC]->Capec` | Attack patterns that exploit those weaknesses |
-
-Link width represents connection frequency. Hover any node to highlight connected paths. Top 10 nodes per column are shown.
-
-> This shows what *could* be attacked based on known vulnerability intelligence.
-
-#### Attack Execution Flow (Custom SVG Sankey)
-
-A 4-column Sankey diagram visualizing **actual attack chain execution paths**:
-
-**Target → Tool → Finding → Severity**
-
-| Column | Node Source | Description |
-|--------|-----------|-------------|
-| **Target** | `ChainStep-[:STEP_TARGETED]->IP/Subdomain`, or `ChainFinding.target_host` | IP/hostname that was actually attacked |
-| **Tool** | `ChainStep.tool_name` | Tool used (metasploit_console, nmap, openvas, etc.) |
-| **Finding** | `ChainFinding.finding_type` | What was discovered (exploit_success, credential_found, access_gained, etc.) |
-| **Severity** | `ChainFinding.severity` | Impact level, colored with standard severity palette |
-
-Also includes GVM-confirmed exploits (`ExploitGvm` nodes) as `openvas → exploit_success → critical` flows.
-
-> This shows what *actually happened* during AI agent attack chains and GVM scanning — the real execution trace.
-
-### Row 6 — Chain Details & Failures
-
-#### Attack Chain Cards (wide panel)
-
-Lists each attack chain with its title, status, and metrics (steps, findings, failures). Below the chain list, a **Tool Usage** table shows which tools the agent used, how many times, and their success rate.
-
-#### Chain Failures (Horizontal Bar)
-
-Breaks down failure types encountered during chain execution (e.g., `timeout`, `connection_refused`, `auth_failed`, `exploit_failed`). Helps identify systemic issues or well-defended targets.
-
----
-
-## Attack Surface
-
-Provides a detailed view of the discovered attack surface from reconnaissance.
-
-### Summary Cards (6 cards)
-
-| Card | Description |
-|------|-------------|
-| **Subdomains** | Total discovered, how many resolve to IPs, and unique IP count |
-| **Endpoints** | Total endpoints discovered, base URLs, and parameters found |
-| **Certificates** | Total TLS certificates with expired and expiring-soon counts |
-| **IPs** | Total IP addresses with IPv4/IPv6 breakdown |
-| **CDN Coverage** | How many IPs are behind CDNs vs. direct, and number of CDN providers |
-| **ASN Diversity** | Number of unique Autonomous Systems hosting the target's infrastructure |
-
-### Row 1 — Services & Infrastructure (4 charts)
-
-#### Services (Donut)
-
-Distribution of discovered services (HTTP, HTTPS, SSH, FTP, etc.) showing which service types are most prevalent across the attack surface.
-
-#### Port Distribution (Horizontal Bar)
-
-Top ports by frequency. Shows which ports are most commonly open across all discovered hosts.
-
-#### Technology Treemap
-
-A treemap visualization of detected technologies (web servers, frameworks, CMSes, programming languages). Area represents relative prevalence.
-
-#### DNS Records (Donut)
-
-Breakdown of DNS record types discovered (A, AAAA, CNAME, MX, TXT, NS, etc.).
-
-### Row 2 — Headers, CDN & Endpoints (4 charts)
-
-#### Security Headers (Horizontal Bar)
-
-Shows all HTTP headers found across scanned URLs, colored by whether they are security-relevant headers (green) or standard headers (blue). Based on actual `Header` nodes and their `is_security_header` property in the graph.
-
-#### Header Insights (Donut)
-
-Categorizes discovered headers into groups (security, caching, CORS, content-type, etc.) to show the overall header landscape.
-
-#### CDN vs Direct (Donut)
-
-Proportion of IPs served through CDN providers versus directly exposed. Useful for understanding how much of the infrastructure is shielded.
-
-#### Endpoint Categories (Horizontal Bar)
-
-Groups discovered endpoints by category (API, static assets, admin panels, authentication, etc.).
-
-### Row 3 — Endpoint & IP Analysis (3 charts)
-
-#### Endpoint Types (Donut)
-
-Distribution of endpoint types (pages, APIs, resources, redirects, etc.).
-
-#### Parameter Analysis (Horizontal Bar)
-
-Analyzes discovered parameters by type and context (query parameters, form fields, path parameters) — useful for identifying potential injection points.
-
-#### IP Concentration (Horizontal Bar)
-
-Shows which IP addresses host the most services/subdomains, revealing infrastructure concentration points.
-
----
-
-## Vulnerabilities & CVE Intelligence
-
-Aggregates all vulnerability data from GVM scanning, CVE correlation, and other sources.
-
-Every finding chart on this page (here, in the Risk Score, the Security Posture radar and the Red Zone tables) counts findings the way the [Priority Board](Priority-Board#what-the-client-report-and-insights-count) judged them, as the client report does: a finding you marked **False positive**, and one the board resolved (fixed, gone, inactive), is left out. A finding only an AI review called a false positive stays in, because the reviewer reads text the target controls.
-
-### Row 1 — Disposition & Severity (4 charts)
-
-#### Disposition (Stat Card)
-
-Whether each finding can go in a report, as the [Priority Board](Priority-Board#disposition-can-it-go-in-a-report) and the client report count it: how many are **Reportable**, **Candidate** and **Info**, then the candidates' five largest blockers ([what each means](Priority-Board#the-four-gates)) with their counts and the rest summed. Hover a number for what it means. If the counts cannot be read, the card says so instead of showing zeros.
-
-#### Scanner severity, not yet verified (Donut)
-
-Distribution of vulnerability severity levels (critical, high, medium, low) as the scanners reported them, for reportable and candidate findings only.
-
-#### CVE Severity (Donut)
-
-Severity distribution specifically for matched CVEs, which may differ from vulnerability severity due to CVSS scoring.
-
-#### CVSS Histogram
-
-Histogram of CVSS scores across all CVEs, showing the score distribution in bins (0-1, 1-2, ... 9-10).
-
-#### What the board set aside (note under the row)
-
-A short note under the row says how many findings of every kind the board set aside: "N judged false positive by a person: not counted above", "N resolved (fixed, gone, inactive): not counted above", and "N flagged as likely false positive by AI review: still counted above". A line whose count is zero is not shown, and nothing is shown when the board's state could not be read, so a missing note never means zero. On a narrow screen the lines stack.
-
-### Row 2 — Findings Detail (4 charts)
-
-#### Findings by Source (Horizontal Bar)
-
-Detailed count of findings per scanning source/tool.
-
-#### Findings by Category (Horizontal Bar)
-
-Groups findings by vulnerability category (injection, XSS, misconfig, information disclosure, etc.).
-
-#### CWE Breakdown (Horizontal Bar)
-
-Top CWE (Common Weakness Enumeration) identifiers found across all CVEs, showing the most common weakness patterns.
-
-#### Vulnerability Targets (Horizontal Bar)
-
-Which hosts/targets have the most vulnerabilities, helping prioritize remediation efforts.
-
-### Row 3 — CVE Analysis (2 charts)
-
-#### CVEs by Technology (Horizontal Bar)
-
-Shows which technologies (and versions) have the most associated CVEs. Bars are colored by the highest severity CVE for that technology. Data from `Technology-[:HAS_KNOWN_CVE]->CVE` relationships.
-
-#### Attack Patterns (Horizontal Bar)
-
-CAPEC attack patterns linked to discovered CVEs via the `CVE-[:HAS_CWE]->MitreData-[:HAS_CAPEC]->Capec` chain, revealing what types of attacks the target is susceptible to.
-
-### Row 4 — Advanced CVE Analytics & Sources (4 charts)
-
-#### CVSS vs Exploitability (Scatter Plot)
-
-A Recharts scatter chart plotting each CVE to identify the **danger zone** — vulnerabilities that are both high-severity AND have known attack patterns.
-
-| Dimension | Mapping | Description |
-|-----------|---------|-------------|
-| **X-axis** | `CVE.cvss` score (0–10) | CVSS severity score |
-| **Y-axis** | CAPEC count per CVE | Number of attack patterns via `CVE→CWE→CAPEC` chain |
-| **Bubble size** | CAPEC count | Larger = more attack vectors |
-| **Color** | `CVE.severity` | Standard severity palette (critical=red, high=orange, etc.) |
-| **Red ring** | Has confirmed exploit | `ExploitGvm` match via `cisaKev` or CVE ID lookup |
-
-CVEs are aggregated by unique `cveId` from the `cveChains` data. Pentesters should focus on the **top-right quadrant** (high CVSS + many attack patterns) — especially those with a red ring (confirmed exploitable).
-
-#### Vulnerability Category Rose (Radial Bar Chart)
-
-A rose/polar diagram showing vulnerability distribution across categories. Each radial bar represents a category (sqli, xss, rce, misconfig, info-disclosure, etc.) with bar height proportional to finding count.
-
-Data source: `Vulnerability` and `SecurityCheck` findings grouped by `category`. Top 8 categories are shown with palette-cycled colors. More visually striking than a standard bar chart for comparing category proportions.
-
-#### Top Vulnerable Technologies (Bubble Chart)
-
-A bubble chart ranking the 12 riskiest technologies by CVE volume and maximum CVSS score.
-
-| Dimension | Mapping |
-|-----------|---------|
-| **X-axis** | Technology rank (1–12 by CVE count) |
-| **Y-axis** | Total CVE count per technology |
-| **Bubble size** | Maximum CVSS score across that technology's CVEs |
-| **Tooltip** | Technology name, CVE count, max CVSS, critical CVE count |
-
-Data aggregated from `cveChains`: group by `tech`, count unique `cveId`, find max `cvss`. Helps prioritize which technologies to patch or replace first.
-
-#### Vulnerability Sources (Donut)
-
-Breakdown of where vulnerabilities were found — GVM scanner, AI agent findings, reconnaissance, etc.
-
-### Row 5 — Exploits & Remediation (conditional, 3 charts)
-
-Only shown when exploit or GVM remediation data exists.
-
-#### Known Exploits (Card List)
-
-Lists publicly known exploits matching discovered CVEs, with links, source databases, and severity indicators.
-
-#### GVM Remediation (Donut)
-
-Breakdown of GVM remediation recommendations by status or type.
-
-#### CISA KEV Gauge
-
-Shows how many of the discovered vulnerabilities appear in CISA's Known Exploited Vulnerabilities catalog — a critical prioritization metric.
-
----
-
-## Graph Overview
-
-High-level structural analysis of the project's knowledge graph.
-
-#### Nodes by Type (Horizontal Bar)
-
-Top 10 node types by count (e.g., Endpoint, Parameter, Header, CVE, IP, Subdomain). Each bar is colored by the node type's palette color.
-
-#### Most Connected Nodes (Horizontal Bar)
-
-Top 10 nodes ranked by degree centrality (number of relationships). Reveals the most interconnected entities in your attack surface — often the most important targets. Colored by node type.
-
----
-
-## Activity & Timeline
-
-Tracks operational activity over the engagement timeline.
-
-#### Remediations Over Time (Area Chart)
-
-Time-series chart showing when remediations were created, helping track the pace of remediation efforts.
-
-#### Agent Activity (Line Chart)
-
-Timeline of AI agent conversations, showing when the agent was most active during the engagement.
-
-#### Remediation Status (Horizontal Bar)
-
-Breakdown of remediations by their current status (pending, in progress, verified, etc.).
-
-### Row 2 — Vulnerability Accumulation
-
-#### Vulnerability Accumulation Over Time (Stacked Area Chart)
-
-A Recharts stacked area chart showing cumulative vulnerability discovery over time, segmented by severity level.
-
-| Dimension | Mapping |
-|-----------|---------|
-| **X-axis** | Date (from remediation timeline) |
-| **Y-axis** | Vulnerability count |
-| **Stacked areas** | critical (red), high (orange), medium (amber), low (blue) |
-
-Severity keys are dynamically detected from the data (any key besides `date` and `count`). Each area uses a gradient fill for visual depth.
-
-Shows whether vulnerability discovery is **accelerating or plateauing** — key for tracking pentest progress. A flat line indicates scanning has reached diminishing returns; a steep rise means new attack vectors are still being found.
-
----
-
-## GitHub Intelligence (conditional)
-
-Only shown when GitHub secret hunting has been performed and produced results.
-
-| Card | Description |
-|------|-------------|
-| **Repos Scanned** | Number of GitHub repositories analyzed |
-| **Secrets Found** | Number of exposed secrets discovered (API keys, tokens, passwords). Highlighted in red |
-| **Sensitive Files** | Number of sensitive files identified (configs, private keys, credential files). Highlighted in yellow |
-
----
-
-## Data Freshness & Auto-Refresh
-
-- All data hooks use **React Query** with configurable stale times (typically 30 seconds)
-- The **Active Shells** card refreshes every **15 seconds** automatically
-- Pipeline status cards update in near real-time via polling
-- Use the **Refresh** button in the header to force-reload all sections simultaneously
-
----
-
-## Data Sources & Graph Schema
-
-The Insights Dashboard pulls data from **four API endpoints**, each querying the Neo4j graph and/or PostgreSQL database:
-
-| API Endpoint | Source | Key Node Types / Tables |
-|-------------|--------|------------------------|
-| `/api/analytics/graph-overview` | Neo4j | All nodes (counts by label), `Subdomain`, `IP`, `BaseURL`, `Endpoint`, `Parameter`, `Certificate`, degree centrality |
-| `/api/analytics/attack-surface` | Neo4j | `Service`, `Port`, `Technology`, `Header`, `DnsRecord`, `Endpoint`, `Parameter` (injectable flag), `IP` (CDN/ASN) |
-| `/api/analytics/vulnerabilities` | Neo4j | `Vulnerability`, `CVE`, `MitreData` (CWE), `Capec`, `ExploitGvm`, `GithubSecret`, `GithubSensitiveFile` |
-| `/api/analytics/attack-chains` | Neo4j | `AttackChain`, `ChainStep`, `ChainFinding`, `ChainDecision`, `ChainFailure`, `ExploitGvm` |
-| `/api/analytics/activity` | PostgreSQL | `Remediation` (severity, status, category, timeline), `Conversation` (agent sessions) |
-| `/api/analytics/pipeline-status` | PostgreSQL | Recon/GVM/GitHub pipeline status |
-
-### Key Graph Relationships Used
+A finding travels through RedAmon in four steps, and Insights shows where every finding is on that road:
 
 ```
-Technology -[:HAS_KNOWN_CVE]-> CVE -[:HAS_CWE]-> MitreData -[:HAS_CAPEC]-> Capec
-IP -[:HAS_PORT]-> Port -[:RUNS_SERVICE]-> Service
-BaseURL -[:HAS_ENDPOINT]-> Endpoint -[:HAS_PARAMETER]-> Parameter
-Vulnerability -[:AFFECTS_PARAMETER]-> Parameter  (marks injectable)
-BaseURL -[:HAS_CERTIFICATE]-> Certificate
-IP -[:HAS_CERTIFICATE]-> Certificate  (GVM-discovered)
-BaseURL -[:HAS_HEADER]-> Header  (is_security_header flag)
-AttackChain -[:HAS_STEP]-> ChainStep -[:PRODUCED]-> ChainFinding
-ChainStep -[:STEP_TARGETED]-> IP/Subdomain/Port
-ChainStep -[:STEP_EXPLOITED]-> CVE
-ChainStep -[:STEP_IDENTIFIED]-> Technology
-ChainFinding -[:FOUND_ON]-> IP/Subdomain
-ChainFinding -[:FINDING_RELATES_CVE]-> CVE
-ExploitGvm -[:EXPLOITED_CVE]-> CVE
+ 1. A scan finds something          →  a finding in the graph (a vulnerability, a leaked secret, ...)
+ 2. A triage run ranks it           →  a tier (how urgent) and a disposition (can it be reported?)
+ 3. A review or a person judges it  →  an AI review adds an opinion; a person's decision is final
+ 4. The report is written           →  only the findings that are proven or confirmed go in as "reportable"
 ```
 
-### Chart Types Summary
+Steps 2 and 3 happen on the [Priority Board](Priority-Board). Insights never makes those decisions: it reads them. So if a number on Insights looks wrong, the place to change it is the Priority Board (mark a finding Real or False positive, or run triage again), and Insights follows on its next read.
 
-| Chart Type | Implementation | Components |
-|---|---|---|
-| Radar | Recharts `RadarChart` | Security Posture |
-| Funnel | Recharts `FunnelChart` | Kill Chain Funnel |
-| Scatter/Bubble | Recharts `ScatterChart` | CVSS vs Exploitability, Top Vulnerable Technologies |
-| Stacked Area | Recharts `AreaChart` | Vulnerability Accumulation, Remediations Over Time |
-| Gauge | Custom SVG arc | Risk Score |
-| Sankey | Custom SVG bezier | Attack CVE Flow (Tech→CVE→CWE→CAPEC), Attack Execution Flow (Target→Tool→Finding→Severity) |
-| Radial Bar (Rose) | Recharts `RadialBarChart` | Vulnerability Category Rose |
-| Donut/Pie | Recharts `PieChart` | Severity donuts, CISA KEV Gauge, Service/DNS/CDN pies |
-| Bar (Horizontal) | Recharts `BarChart` | Port distribution, Headers, Findings, CWE, Targets, Phase Progression |
-| Histogram | Recharts `BarChart` | CVSS Histogram |
-| Line | Recharts `LineChart` | Agent Activity |
-| Treemap | Custom SVG | Technology Treemap |
+Three rules run through the whole page:
+
+- **Proof beats severity.** A scanner saying "critical" is a claim. A finding is *reportable* only when something proved it (an exploit, a validator, the agent) or a person confirmed it.
+- **Unknown is never zero.** When Insights cannot read a number, it shows **unknown** or **—**, never 0. A 0 always means "we looked and found none".
+- **Nothing reads as an all-clear by accident.** Zero reportable findings on a project nobody triaged means *nobody looked*, and the page says so.
 
 ---
 
-## Tips
+## Words you will see
 
-- **Empty states**: Charts gracefully show "No data available" when there is no data for that metric. This is normal for a fresh project before running any scans.
-- **Conditional sections**: Some rows (GVM Exploits, Known Exploits, GitHub Intelligence) only appear when relevant data exists, keeping the dashboard clean.
-- **Tooltips**: Hover over any chart bar or segment to see exact values. Tooltips adapt to your current theme (light or dark).
-- **Color consistency**: Node types use consistent colors across all charts (Nodes by Type, Most Connected Nodes, and the Red Zone). Severity levels (critical/high/medium/low) also use a consistent palette throughout.
-- **Theme support**: All charts use `chartTheme.ts` utilities (`getChartPalette()`, `getChartChrome()`, `severityColor()`) and respond to light/dark theme changes via the `useTheme` hook.
+| Word | What it means in plain words |
+| --- | --- |
+| **Finding** | One thing a scanner or the agent reported: a vulnerability, a leaked secret, a malicious package, a weak configuration. |
+| **Counted** | A finding Insights includes in its numbers. Muted findings, findings no longer reported and unconfirmed agent leads are not counted (see [What Insights counts](#what-insights-counts)). |
+| **Triage run** | The Priority Board's ranking pass. It scores every finding, groups findings that one fix closes, optionally asks an AI to review them, and publishes the result. |
+| **Tier** | How urgent a ranked finding is: **T1 Act now**, **T2 Act soon**, **T3 Plan**, **T4 Track**. |
+| **Disposition** | Whether a finding can go in a report: **Reportable**, **Candidate**, **Info** or **Excluded**. |
+| **Blocker** | For a candidate, the reason it is not reportable yet: the first report gate it failed, or that nobody could check. |
+| **Report gates** | Four checks a finding needs to pass to be reportable: reachable now, attributed to the target, passed its control check, impact shown. |
+| **Score** | A number from 0 to 100 that orders findings on the board. Each tier is a band of 25 points: T4 is 0 to 25, T3 is 25 to 50, T2 is 50 to 75, T1 is 75 to 100. |
+| **Proof** | Evidence that a finding is real on *this* target: a GVM active check, an agent exploit or confirmation, a credential the provider accepted, a malicious-package verdict. |
+| **Agent lead** | A candidate that recon found and only the AI agent can confirm (for example an exposed route or a serialized object). It is not counted until the agent confirms it. |
+| **Review** | An AI's opinion on a finding (Real, Doubtful, Unclear, False positive). A review informs; it never removes a finding from the numbers. |
+| **A person's decision** | Real or False positive, clicked by a person on the board. It outranks every review and every rule. |
+
+---
+
+## What Insights counts
+
+Insights counts the **eight finding types** RedAmon writes to the graph:
+
+| Type | What it is |
+| --- | --- |
+| `Vulnerability` | A vulnerability from a scanner (Nuclei, the security checks, OSV, GVM, ...) |
+| `JsReconFinding` | Something the JavaScript analysis found in the target's scripts |
+| `Secret` | A credential or key found on the target |
+| `MultiscannerFinding` | A secret from the secret multiscanner |
+| `GithubSecret` | A secret found in a GitHub repository |
+| `GithubSensitiveFile` | A sensitive file found in a GitHub repository |
+| `MalPackageFinding` | A known-malicious package in a dependency |
+| `ExploitGvm` | An exploit GVM confirmed on the target |
+
+Three groups are **left out of every count**. They are not deleted and not hidden from you; they are simply not part of what the page adds up:
+
+| Not counted | Why | Where you still see it |
+| --- | --- | --- |
+| **Muted** | A person, an agent or a Mute Rule hid it, usually because it is noise | the report's "Suppressed" lines; Muted Nodes |
+| **No longer reported** | A later scan of its source no longer reports it, but a person had touched it, so it was kept | the Priority Board |
+| **Agent leads** | A recon candidate waiting for the agent to confirm it; it is counted as soon as it is confirmed | the Priority Board, and the worklist with **Show agent leads** |
+
+### The four dispositions
+
+Every counted finding has exactly one **disposition**. It answers one question: *can this go in a report?* The Priority Board and the report use the same rules, so the three always agree.
+
+| Disposition | Meaning | Example |
+| --- | --- | --- |
+| **Reportable** | Proven on the target, or confirmed by a person | GVM exploited it; or you clicked **Real** on the board |
+| **Candidate** | Might be real: verify before reporting. Carries a **blocker** that says what is missing | A scanner matched a template, but nobody showed it is reachable now |
+| **Info** | No impact, even if real | A publishable API key that is meant to be public |
+| **Excluded** | A person called it a false positive, or it was resolved | You clicked **False positive**; a leaked key the provider now rejects |
+
+An **AI review never takes a finding out of the numbers**. If the AI calls a finding a false positive, it stays a candidate with the blocker "AI review: likely false positive" until a person decides. This is on purpose: a reviewer reads text the target controls, and a target could talk its way out of the report.
+
+### The four tiers
+
+The **tier** is a different question: *how urgent is it?* A finding can be urgent and still not reportable (a T1 candidate nobody proved yet), or reportable and not urgent (a T3 finding a person confirmed). Read the two together:
+
+| Tier | Name | What to do |
+| --- | --- | --- |
+| **T1** | Act now | Proven, or close to it, with serious impact. Work on it today. |
+| **T2** | Act soon | Likely real and damaging. Plan it this week. |
+| **T3** | Plan | Credible, with impact worth planning for. |
+| **T4** | Track | Low urgency. Keep an eye on it. |
+
+Only **ranked** findings have a tier. A finding found since the last triage run has no tier until the next run, so it is never silently counted as Track.
+
+### Unknown is not zero
+
+If Insights cannot read a number (the database did not answer, a block failed, the scan orchestrator is down), it shows **unknown**, **—** or "could not be read". It never shows 0 in its place, because a 0 would tell you "nothing there" when the truth is "we do not know".
+
+---
+
+## The top of the page
+
+The top of the page is the summary you would read aloud in a meeting. It is the same on every tab.
+
+### The header
+
+- **Insights**, then the project's name and target. The icon before the name shows the project's mode (single domain, domain batch or IP).
+- **The triage run chip** (top right) says how fresh the rankings are: *Triage run · 3 days ago · score model v3.12.0*. If the run did not finish the whole project it adds **partial**. Other states: *Triage running* (with the step it is on), *No triage run yet*, and *Triage state unknown* when it could not be read.
+- **Refresh** reads every block again.
+- **Project** switches to another project; **View portfolio** opens [the portfolio](#the-portfolio).
+- **Your access** (for example *Owner*, *Editor* or *Viewer*). If your access does not reach raw data it adds **raw data hidden**, which means the agent's step content is not sent to your browser (see [Access](#access)).
+- **Open Priority Board** and **Open Reports** take you to the places where findings are decided and reports are generated.
+
+### The decision brief
+
+![The decision brief with its "Next steps and what this page does not claim" list open](images/insights-brief.png)
+
+The brief is one paragraph that tells you where the project stands, in words:
+
+- Its **headline** says how many findings are ready for the report, for example *4 findings are ready for the report*, or *Nothing is proven yet*.
+- The paragraph splits the reportable findings by tier (*4 Plan*), says how many **candidates** still need validation, and names the **most common blocker**, the single gap that keeps the most candidates out of the report.
+- It says how many findings were **found since the last run** and are not ranked yet, and how many candidates an **AI review** flagged as false positives (they stay counted until a person decides).
+- **Next steps and what this page does not claim** opens a short checklist: review the proof on the reportable findings, close the top validation gap, run triage again if findings are unranked, and a reminder that severity is a scanner's claim and a CVE association is a lead, not a vulnerability.
+
+The brief has two other forms. On a project **nobody has triaged** it says *Nothing here has been triaged yet* and tells you to run triage on the Priority Board: zero reportable findings there is not an all-clear. If the findings **could not be counted** at all, it says so and claims nothing.
+
+In the screenshot above, the project has 4 reportable findings (all T3 Plan, each confirmed by a person) and 882 candidates. The blocker reads *credible, with impact worth planning for*: this project was last triaged before the report gates existed, and such a run stored no blocker, so the board shows the finding's tier rule in its place until the next run.
+
+### The four cards
+
+Under the brief sit four cards, one per disposition. Each shows **how many counted findings** have that disposition, a one-line meaning, and a footer with the most useful detail. **Click a card** to open the Findings tab's worklist filtered to that disposition.
+
+| Card | Meaning | Its footer |
+| --- | --- | --- |
+| **Reportable** | Proven, or confirmed by a person | The tiers the reportable findings sit in (for example a **T3 · Plan** chip) |
+| **Candidates** | Might be real: verify before reporting | **Top gap**: the most common blocker and how many candidates it holds back |
+| **Info** | No impact, even if real | How many keys are public by design (a publishable key is meant to be seen) |
+| **Excluded** | A person called it false, or it was resolved | How many a person called false positive, and how many were resolved |
+
+The four numbers always add up to the counted total.
+
+### The line under the cards
+
+A thin line under the cards spells out the arithmetic: *887 counted: all eight finding types, muted and no-longer-reported excluded, Priority Board disposition rules · not counted: 0 agent leads awaiting confirmation, 0 no longer reported by their scanner, 6 muted*.
+
+Add the counted findings to the three not-counted groups and you get the Priority Board's own total. That is how you check, at a glance, that Insights and the board are looking at the same findings.
+
+---
+
+## The Overview tab
+
+Five tabs sit under the cards: **Overview**, **Findings** (with its count), **CVEs & exploits**, **Attack surface** and **Agent chains**. You can move between them with the arrow keys, Home and End. The open tab, every filter and the open finding are kept in the address bar, so copying the link reopens exactly the same view.
+
+The Overview is a set of cards that each answer one question. Read it top to bottom.
+
+### Act on these first
+
+![Act on these first: four reportable findings in board order, each with its score, tier, disposition, type and signals](images/insights-ov-act-first.png)
+
+**The findings to work on before anything else.** The list holds the reportable findings first, then the Act now and Act soon candidates, in the Priority Board's own order. Each row shows:
+
+- **Finding / affected asset**: the finding's name and the host, URL or package it was found on.
+- **Score · tier**: the board's score and tier chip.
+- **Disposition**: Reportable, Candidate, Info or Excluded, and under it either who confirmed it (*Confirmed by a person*) or the blocker.
+- **Type**: the finding type and the tool that found it (`osv`, `nuclei`, ...).
+- **Signals**: short tags that explain the score (for example *dependency*, *CVSS v3*, *live endpoint*).
+
+Click a row, or the arrow at its end, to open its [evidence drawer](#the-evidence-drawer). **All N findings** opens the full worklist. When nothing is reportable, Act now or Act soon, the card is empty: that is good news only if the project has been triaged.
+
+### High-signal targets
+
+![High-signal targets: four tiles, one per package, each with its reportable count, type and top finding](images/insights-ov-high-signal.png)
+
+**The hosts that matter most right now.** Each tile is a host or asset that carries a reportable, Act now or Act soon finding. The tile shows how many such findings it carries (*1 reportable*), their types, and the name of the most urgent one.
+
+The "host" is the one the Priority Board row names. When a finding has no host (a vulnerable package in a repository, for example), its parent asset is used instead, which is why the example shows package names. Click a tile to filter the worklist to that host.
+
+### Attack surface at a glance
+
+**How big the discovered surface is**, as a path from the domain down to the parameters: org domains, subdomains, IP addresses, open ports, base URLs (HTTP services), endpoints and parameters, plus the technologies detected. Each number has a small note under it (how many subdomains answered HTTP, how many endpoints came only from an API specification, and so on).
+
+This describes **what recon discovered, not what was tested or found vulnerable**. A large surface is not bad in itself; it tells you how much ground the findings cover. **Attack surface** opens the full tab (described [below](#the-attack-surface-tab), with a screenshot of the same counts) and **Open Graph Map** opens the project's graph.
+
+### Every finding, from where it was found to what was decided
+
+![The finding flow: 893 Vulnerability findings on the left flowing into Reportable 4, Candidate 882, Excluded 1 and, under Not counted, Muted 6](images/insights-finding-flow.png)
+
+**One picture of every finding.** On the left are the finding types, sized by how many there are. On the right are the dispositions. Each band shows how many findings of one type ended in one disposition.
+
+The findings Insights leaves out (muted, no longer reported, agent leads) are drawn on the right too, under **Not counted**, so nothing disappears from the picture. The footer does the sum for you: *893 findings = 887 counted + 6 not counted (6 muted)*. The columns on the right add up to the four cards above.
+
+Click a band or a box to open the worklist on those findings. **Table** shows the same numbers as rows.
+
+### Priority Board status
+
+![Priority Board status: the counted findings by board section, then the ranked findings by tier, with the run and score model at the top](images/insights-ov-board-status.png)
+
+**Where the counted findings sit on the Priority Board.** The top bar splits them into the board's four sections:
+
+- **Ranked**: scored by the last run, most urgent first. This is the working list.
+- **Not triaged yet**: found since the last run, or never triaged. They need a run.
+- **Likely false positive**: judged not real by a person or a review. A review's verdict keeps it counted as a candidate; a person's makes it excluded.
+- **Resolved**: fixed, gone, or a credential that no longer works.
+
+Below it, **Ranked findings by tier** shows how the ranked findings spread across T1 to T4. The footer says who set the final values (rules, a review, a person), and **Open** takes you to the board. The card's subtitle names the run and its score model, so you know which run these numbers come from.
+
+### Validation blockers
+
+![Validation blockers: one blocker holding back 882 candidates](images/insights-ov-blockers.png)
+
+**What keeps the candidates out of the report.** Each line is a blocker and how many candidates it holds back, largest first. A blocker is the **first report gate** a candidate failed or that nobody could check:
+
+| Blocker | What is missing | How to close it |
+| --- | --- | --- |
+| *unknown: reachable now* / *not reachable now* | Nobody showed the issue is reachable today | Re-test the host, or let the agent confirm it |
+| *unknown: attributed* / *shared edge* | It is not clear the asset belongs to the target (a CDN edge serves many customers) | Confirm ownership of the host or IP |
+| *unknown: controlled* / *failed its control check* | The finding's control check did not run, or failed | Run the check, or validate by hand |
+| *unknown: impactful* / *no impact shown* | Nothing shows what an attacker gains | Demonstrate the impact |
+| *not triaged yet* | No run has looked at it | Run triage |
+| *AI review: likely false positive* | An AI review doubts it | A person decides on the board |
+
+Click a line to see those candidates in the worklist. The note at the bottom repeats the rule: an AI review alone never excludes a finding.
+
+### CVEs & exploit evidence
+
+![CVEs & exploit evidence: proof on the target, then KEV, EPSS, scanner-hit and association-only counts](images/insights-ov-cves.png)
+
+**A short summary of the CVE tab**, strongest evidence first:
+
+- **Proof recorded on the target**: findings proven on this target (exploits that worked, evidence of compromise).
+- **KEV CVEs on observed technology**: CVEs in CISA's Known Exploited Vulnerabilities list, for technology seen on the target.
+- **EPSS ≥ 0.5**: CVEs with at least a 50% predicted chance of exploitation in the next 30 days.
+- **Scanner hit or proven on the target**: CVEs a counted finding actually cites.
+- **Association only**: CVEs known for a technology version recon saw, that nothing tested.
+
+Each line opens the [CVEs & exploits tab](#the-cves--exploits-tab) filtered to it. Remember the footnote: a CVE on a detected version is a lead, not a vulnerability.
+
+### Collection & coverage
+
+![Collection & coverage: the recon, GVM and GitHub-hunt pipelines, then Nuclei and JS analysis coverage](images/insights-ov-coverage.png)
+
+**Can you trust what is missing?** A finding that is not on the page is only meaningful if the scan that would have found it actually ran. This card tells you:
+
+- **Recon, GVM and GitHub hunt**: whether each pipeline is running, idle, or failed, and when it last finished. When the scan orchestrator cannot be read, it says **unknown**, never "idle".
+- **Nuclei and JS analysis**: how many base URLs each covered completely in its last run (*12/15*). *coverage not recorded* means the run kept no coverage record, so you cannot tell what it skipped.
+- **Recon gaps**: hosts or steps the last recon could not finish, when it recorded any.
+
+---
+
+## The Findings tab
+
+![The Findings tab: three charts above the worklist, then the worklist with its filters and the first ranked rows](images/insights-findings.png)
+
+The Findings tab is where you work. It holds the **finding worklist** (every row of the Priority Board), ten charts around it, and the **evidence drawer** that opens when you click a finding. You need Priority Board read access for this tab; without it, the tab and the board's numbers on the page say they are unavailable and why.
+
+**Every chart on this tab filters the worklist or opens a finding when you click it.** A filter appears in the controls above the list, where you clear it.
+
+### The three charts above the list
+
+These answer "how did the board score these findings?":
+
+- **Where do ranked findings sit?** One bar per tier (T1 to T4), split by disposition. It shows how urgency and reportability combine. A tall Candidate segment in T1 means urgent findings nobody proved yet. Click a segment to filter the list to that tier.
+- **What keeps candidates out of the report?** The same blockers as the [Validation blockers](#validation-blockers) card, as a bar chart. Click a bar to see those candidates.
+- **Who set the final rank?** Which layer decided each finding's final values: **Rules only** (the run's math), **A review set it** (the AI review changed it), or **A person decided**. Under it, **Review verdicts** counts what the reviews said: Real, Doubtful, Unclear, False positive. The note repeats the rule: an AI false positive stays a counted candidate, and a person outranks every review.
+
+### The finding worklist
+
+![The finding worklist: the search box and filters, then ranked rows with score, tier, disposition, type and signals](images/insights-worklist.png)
+
+The worklist shows **the Priority Board's own rows**, in the board's order (section, then score, then severity). Insights only reads them: to change a verdict, open the finding on the board.
+
+**Columns.** *Finding / affected asset*, *Score · tier*, *Disposition* (with the blocker, or who confirmed it), *Type* (with the tool that found it), and *Signals*. Rows are grouped under section headers such as *Ranked · 886*.
+
+**Filters.** The search box looks in the finding's name, location, host, node id and detector. Next to it:
+
+- **Disposition**, **Tier** and **Type** (one of the eight finding types), each showing how many rows match.
+- **Source**: the tool that wrote the finding.
+- **Decided by**: rules only, a review, or a person.
+- **Host** and **Blocker** filters appear as removable chips when a chart click or a tile set them.
+- **Show N agent leads (not counted)** adds the agent leads to the list, marked as not counted.
+
+**The footer** repeats the reconciliation (counted, plus agent leads, plus no longer reported) so you always know what the list contains.
+
+**Priority Board** (top right) opens the board with the same disposition, tier and search applied.
+
+#### Group by fix
+
+![Group by fix: one row per fix, with its best score and tier, how many findings it closes, how many are reportable, hosts and types](images/insights-worklist-groups.png)
+
+**Group by fix** switches the list from findings to **fixes**. The triage run groups findings that one change closes (one vulnerable package version, one misconfigured header), so this view tells you where a single piece of work removes the most findings. Each row shows the fix, the best score and tier among its findings, how many findings it closes, how many of them are reportable, the hosts and the types.
+
+The fix text comes from the built-in AI review. A run without reviews has no fix text, and the row says *No fix text (rules-only run)* above the group's key (here, a package and version). **Findings** switches back.
+
+### The evidence drawer
+
+![The evidence drawer for a reportable finding: a person's decision, why it holds its rank with its four factors and the score formula, report gates, signals, the other findings the same fix closes, and the evidence text](images/insights-evidence-drawer.png)
+
+Click any finding, here or on the Overview, to open its **evidence drawer** on the right. It answers "why is this finding where it is?" from top to bottom:
+
+- **The header**: the finding type and tool, its name and asset, its score and tier, its disposition, who decided it, and the scanner's severity (labelled "a claim", because a severity is the scanner's opinion, not proof).
+- **A person's decision**, when there is one: *Real* or *False positive*, and where it was made. A person's decision outranks every review.
+- **The review**, when an AI reviewed it: the verdict and what the reviewer quoted.
+- **Why this rank**: the tier rule that placed it (for example *credible, with impact worth planning for*) and the four factors behind the score, each with the reason it has that value:
+  - **real (C)**: how confident the run is that the finding is real.
+  - **exploit (L)**: how likely it is to be exploited.
+  - **impact (I)**: how much damage it can do.
+  - **reach (R)**: how reachable the asset is.
+
+  The score formula is spelled out under them: *score = 25 × tier level + 25 × risk (C × L × I × R)*. In the screenshot: 0.90 × 0.60 × 1.00 × 0.70 = 0.378, and a T3 finding starts at 25, so 25 + 25 × 0.378 = 34.4.
+- **Report gates**: the four checks (reachable now, attributed to the target, passed its control check, impact shown), each passed, failed or unknown. *Not recorded on this finding* means the run that ranked it predates the gates.
+- **Signals** and the **detector** that produced the finding.
+- **Same fix**: the other findings one fix closes, with their tiers. Click one to open it.
+- **Evidence**: the scanner's own output, shown as untrusted text with secrets redacted. A note beside the title says when the evidence changed since the last run looked at it.
+
+At the bottom: **Open in Priority Board** (the board, on this finding), **Node … in Graph Map** (the finding's node on the [Graph Map](Red-Zone)), and a button that copies a link to this finding. The drawer keeps keyboard focus while it is open and closes on **Escape**.
+
+### The seven charts below the list
+
+They come in three groups.
+
+**How the board scored them**
+
+![How likely, how damaging? and How are scores distributed?](images/insights-findings-scored.png)
+
+- **How likely, how damaging?** Each ranked finding (the top 400 by score) is a dot: exploit likelihood (L) across, impact (I) up, dot size for reach (R), colour for tier. The top right corner is where the dangerous findings live. Click a dot to open that finding's evidence.
+- **How are scores distributed?** The final scores in steps of 5, coloured by tier band. Because each tier is a 25-point band, the bars cluster into four groups. Click a bar to filter the list to its tier.
+
+**Where they come from**
+
+![Which finding types make up the board?, Which tools found them? and Are leaked secrets live?](images/insights-findings-sources.png)
+
+- **Which finding types make up the board?** The eight types, each split by disposition. It shows whether the work is mostly vulnerabilities, secrets or packages.
+- **Which tools found them?** The top sources (the tool behind each finding), split by disposition. A tool with many findings and no reportable ones is a good place to tune or mute.
+- **Are leaked secrets live?** For secrets, whether a provider check says they still work: **Live** (the provider accepted it), **No verdict** (the check failed), **Never checked**, **Format only** (it only looks like a key) and **Rejected**. A secret nobody checked is shown as *never checked*, not as "not live". A rejected credential is resolved (inactive) on the board.
+
+**What to fix first**
+
+![Which fixes close the most findings? and Which hosts carry the most open findings?](images/insights-findings-fixes.png)
+
+- **Which fixes close the most findings?** Open findings grouped by fix; the longest bars are the fixes worth the most. In the example, upgrading one package version closes more than half of the project's findings. Click a bar to open the fix's most urgent finding; **Group by fix** lists every fix.
+- **Which hosts carry the most open findings?** Counted findings that are not excluded, by host. Click a bar to filter the list to that host.
+
+---
+
+## The CVEs & exploits tab
+
+This tab separates **what was proven on the target** from **what is merely known about the software it runs**. Both matter, but only the first belongs in a report.
+
+**The figures at the top**: CVEs on observed technology (and how many nobody looked up), in CISA KEV, EPSS ≥ 0.5, with a public proof of concept, with a scanner hit on the target (a counted finding cites them), and proven on the target.
+
+**Proof recorded on the target** comes first, before any CVE list: the findings the Priority Board stores as *proven* (GVM active checks, the agent's exploits and confirmations, credentials a provider accepted, malicious-package verdicts). Each row names where its proof came from. Click one to open its evidence.
+
+**CVE exposure on observed technology** is the table of CVEs known for the technology versions recon detected. Each CVE carries an **evidence grade**:
+
+| Grade | Meaning | How much to trust it |
+| --- | --- | --- |
+| **Proven** | Exploited or confirmed on the target | Report it |
+| **Scanner hit** | A scanner matched it on the target, and a counted finding cites it | Validate it |
+| **Association only** | Known for a technology version recon saw; nothing tested it | A lead: the version may be patched, or detected wrongly from a banner |
+
+The table's columns are the CVE and its weakness class, CVSS, threat intel (KEV, EPSS, PoC), the technology, the hosts it was observed on, and the evidence. Filter it to **KEV**, **EPSS ≥ 0.1**, **Scanner hit**, **Proven** or **Association only**, or search by CVE, technology, CWE or host.
+
+**Threat intel is only shown where it was looked up.** KEV, EPSS and PoC come from a triage run's lookup. A CVE no run looked up says **intel not looked up**: unknown, not zero. Running triage fills it in.
+
+**The charts**:
+
+- **Which CVEs are both severe and likely to be exploited?** CVSS against EPSS (at most 300 CVEs), KEV ones highlighted. The top right is where to look first. A dot finds its CVE in the table.
+- **How much of each severity is evidenced?** Each CVSS severity split by its strongest evidence on this target. A critical CVE that is only associated is a lead, not a finding.
+- **How strong is the CVE evidence?** A ladder of stricter and stricter signals: associated with observed technology, intel looked up, public PoC exists, Nuclei template exists, EPSS ≥ 0.10, in CISA KEV, scanner hit on the target, proven on the target. The colour says whether a step is about the CVE in general or about this target.
+- **Which technologies carry them?** Technology and version by known CVEs, KEV first.
+- **Which hosts carry the most CVE exposure?** Hosts by the CVEs associated with technology seen on them.
+- **Which weakness classes recur?** The CWE behind the CVEs. A class that keeps coming back points at a practice to fix, not one patch.
+
+A project whose recon detected no technology version with known CVEs shows this tab with zeros and empty charts; the proof list still shows any proven finding.
+
+---
+
+## The Attack surface tab
+
+![The Attack surface tab on a lab project: the asset path counts, what the discovered hosts answer, edge and origins, open ports and exposed services](images/insights-attack-surface.png)
+
+This tab is the **inventory** recon built, kept apart from findings. It tells you how much there is to test and how well it was covered. Nothing here is a vulnerability by itself.
+
+**Asset path.** The counts from the domain down: org domains (and whether a wildcard answers), subdomains (how many answered HTTP, how many are unverified), IP addresses (dedicated to the target, or a shared CDN edge), open ports (and how many only a passive provider reported), base URLs (HTTP services), endpoints (and how many come only from an API specification), parameters (and how many are redirect or URL-typed), and technologies (and how many carry known CVEs). **Open Graph Map** opens the graph.
+
+**Hosts and addresses**
+
+- **What do discovered hosts answer?** Each subdomain by its last HTTP answer (live 2xx, a redirect, an error), *no HTTP*, *resolved, not probed* (it has a DNS answer but was not probed), unverified (only a passive source named it, and the scan never resolved it), or *no status recorded*. An unverified name is not proof the host exists.
+- **Edge & origins.** Whether the target's IPs are **dedicated** to it or a **shared edge** (a CDN or WAF serving many customers), the CDN names seen, how many origin servers were found behind the CDN, and how many WAF-bypass findings exist. A shared edge is not the target's server, which is why a finding on it fails the *attributed* gate.
+
+**Ports and services**
+
+- **Which ports are open on the most hosts?** Open ports by how many hosts have them, coloured by service class (web, remote admin, database, other). Ports only a passive provider reported are marked as such, because the scan did not confirm them.
+- **Exposed services.** Each service and product, its port, how many hosts run it, and the CVEs and KEV entries known for the detected version.
+
+**Web surface**
+
+- **Where can the web surface be entered?** Endpoints by category, split into those a crawler or probe **observed** and those **declared** only in an API specification and never seen. Declared endpoints are counted apart, so a specification listing thousands of operations does not inflate the surface.
+- **Which parameters can be tested?** Parameters by category. Redirect and URL-typed parameters are open-redirect and SSRF candidates.
+
+**Certificates and coverage**
+
+- **TLS certificates.** Certificates that are expired, expiring soon or self-signed, counted the way the report counts them.
+- **Can a missing finding be read as clean?** For each scan step (Nuclei, JS analysis), the base URLs it covered **completely**, had **no input** for, covered **partially**, did **not scan**, or **failed** on. A step that did not run proves nothing: no findings from it does not mean the host is clean.
+
+---
+
+## The Agent chains tab
+
+![The Agent chains tab on a lab project: the chain, step and finding figures, activity per day, tool success, and the list of attack chains](images/insights-agent-chains.png)
+
+This tab shows **what the AI agent did** on the project. Every agent session writes an **attack chain**: the steps it took, what each step targeted, and what it found.
+
+**The figures**: how many attack chains (active, completed, aborted), how many tool steps (succeeded and failed), how many findings the agent reported, and how many **recon findings the agent proved**. The last one matters most for the report: a recon finding counts as proven when the agent confirmed it with a proof-type finding and a confidence of at least 70.
+
+**The charts**:
+
+- **What did the agent do each day?** Tool steps per day over the last 30 days, succeeded and failed. The findings produced each day are in the Table view.
+- **Which agent tools succeed?** Steps per tool, succeeded and failed. A failed step is often the target defending itself, not a broken tool.
+- **What did the agent find?** The types of finding the agent reported; the proof types (the ones that can make a recon finding reportable) are marked.
+
+**Attack chains** lists each chain: its title, session and attack path, status, the phases it reached (informational, exploitation, post-exploitation), steps that succeeded out of the total, findings, failures, and when it last changed. **Click a chain to open it:**
+
+![One attack chain opened: its recorded steps on the left with each tool and its output, and the findings it produced on the right, each with a CONFIRMS link](images/insights-chain-steps.png)
+
+- **Recorded steps**: every step in order, with its iteration number, the tool, a short summary of its output, and a **PRODUCED** badge when the step produced a finding.
+- **Findings produced**: each finding the chain reported. **CONFIRMS** opens the recon finding the agent confirmed, in the evidence drawer.
+- **Lessons from failures**: what the agent learned when a step failed.
+
+**Failure lessons**, under the list, collects those lessons across all chains.
+
+Every project member sees this tab. If your access does not reach raw data, the steps, commands and lessons are not sent to your browser: you see the chains, their counts and their outcomes, but not what was run.
+
+---
+
+## Charts and tables
+
+Every chart has a **Chart | Table** toggle. The table shows exactly the same numbers and works from the keyboard. Where a click on the chart filters the page or opens a finding, a click on the table row does the same.
+
+Each chart's footer names where its data comes from (**Priority Board**, **Graph**, **Recon** or **Agent**) and what a click does. The colours come from the platform's chart palette, checked for colour-blind readers in both the light and the dark theme, and a legend always names every colour, so no chart depends on colour alone.
+
+---
+
+## Links into the Graph Map and the Priority Board
+
+Links from Insights open the exact place they name, so you can share them or bookmark them:
+
+| Link | Opens |
+| --- | --- |
+| `/graph?project=<id>&node=<node id>` | the Graph Map, with that node selected. A finding's link also carries `&find=<finding id>`: when an import or a version activation has recreated the node under a new id, the finding's stored id is searched instead |
+| `/graph?project=<id>&table=triage&disposition=<d>&tier=<T1..T4>&q=<text>` | the Priority Board, filtered. An unknown disposition or tier is dropped, never applied as a filter that matches nothing |
+| `/graph?project=<id>&table=triage&finding=<finding id>` | the Priority Board, with that finding's detail open (`&label=<type>` when two finding types share the id) |
+
+Insights' own address keeps its state too: the tab (`view=`), the worklist filters and the open finding (`finding=`). An old `/insights?view=charts` link opens the Overview.
+
+---
+
+## The portfolio
+
+![The portfolio over four lab projects: the four totals, the per-project disposition bars, and the list of projects with their next actions](images/insights-portfolio.png)
+
+**View portfolio** steps back from one project to **all the projects you can open**. It is the view for a team lead or a client conversation: where is the proven exposure, and which projects need attention?
+
+**The four totals**:
+
+- **Reportable**: proven or confirmed findings across the projects, and how many of the projects have been triaged.
+- **Act now**: ranked T1 findings (counted findings only).
+- **Candidates**: findings that need validation before a report.
+- **Need attention**: projects nobody triaged, projects with a block Insights could not read, and projects that failed to load.
+
+**Where is the proven exposure?** One bar per project, split by disposition. The bars count per-project records: a CVE shared by two projects is counted in both. Click a bar to open that project.
+
+**Projects and next actions** lists each project with its mode and target, reportable findings, Act now, candidates, findings not triaged yet, its last triage, its Nuclei coverage, its agent chains, and whether every block could be read. A project never triaged shows **—** for reportable and Act now (unknown, not zero). Click a project to open its Insights.
+
+Search by name, target, batch host or description, or filter by target mode (single domain, domain batch, IP). Insights reads each project on its own, a few at a time, so one project that fails shows its error and the others still load. The portfolio's address (`?scope=portfolio&projects=…`) keeps the projects you picked; a project you can no longer open is skipped without being read. **Back to project** returns to the project you came from.
+
+---
+
+## Access
+
+| You hold | You see |
+| --- | --- |
+| Graph read (any member) | The brief, the cards, the Overview, CVEs & exploits, Attack surface, and Agent chains |
+| Priority Board read as well | The Findings tab, the worklist and the board's status; without it those parts say they are unavailable |
+| Raw-data access (owner, or a share with raw data) | The agent's steps, commands and lessons in Agent chains |
+
+Insights reads the project's graph under the project's owner, so a collaborator sees the owner's findings, never an empty project. See [Sharing Projects](Sharing-Projects) for the levels.
+
+---
+
+## For scripts: the API
+
+The page reads five routes, each with `?projectId=<id>`. All need the `graph:read` permission on the project; `/findings` also needs Priority Board read access.
+
+| Route | Returns |
+| --- | --- |
+| `/api/insights/summary` | the counts, dispositions, tiers, sections, blockers, the reconciliation, the latest triage run and your access |
+| `/api/insights/findings` | the Findings tab's chart data |
+| `/api/insights/cves` | the CVE evidence, grades and intel, with filters and paging |
+| `/api/insights/surface` | the inventory, services, entry points, certificates and coverage |
+| `/api/insights/chains` | the agent's activity, tools, chains and lessons, with step content removed below raw-data access |
+
+A block Insights could not read comes back as `null`, never as 0. The worklist itself is the Priority Board's: `/api/triage/findings?projectId=<id>`.
+
+The routes `/api/analytics/graph-overview`, `/vulnerabilities`, `/attack-surface`, `/activity` and `/attack-chains` were removed in 7.11.0; use the routes above.
+
+---
+
+## Common questions
+
+**The scanner found critical vulnerabilities. Why does Reportable say 0?**
+Because nothing proved them yet. A severity is the scanner's claim. A finding becomes reportable when an exploit, a validator or the agent proves it, or when you mark it **Real** on the Priority Board. Until then it is a candidate, and its blocker tells you what is missing.
+
+**The AI review called a finding a false positive. Why is it still counted?**
+An AI review reads text that the target controls, so it cannot take a finding out of a deliverable on its own. The finding stays a candidate, with the blocker *AI review: likely false positive*, until a person marks it False positive on the board.
+
+**Why does a number say "unknown" or "—" instead of 0?**
+Insights could not read it, or it does not exist yet (a project never triaged has no tiers). A 0 always means "we looked and found none". **Refresh** reads every block again.
+
+**Why does Insights not match the Priority Board's total?**
+The board also lists findings Insights does not count: agent leads, findings no longer reported, and muted findings. The line under the cards gives all three numbers, and they add up to the board's total.
+
+**Why are KEV, EPSS and PoC empty for a CVE?**
+No triage run looked that CVE up. The row says *intel not looked up*. Run triage on the Priority Board to fill it in.
+
+**How do I make a candidate reportable?**
+Close its blocker: re-test it, confirm the asset is the target's, let the agent confirm it, or, if you have verified it yourself, mark it **Real** on the Priority Board.
+
+**Why can't I see the agent's commands?**
+Your access does not reach raw data. The header shows **raw data hidden**. The project's owner can share it with raw data (see [Sharing Projects](Sharing-Projects)).
 
 ---
 
 ## Next Steps
 
-- **[Red Zone](Red-Zone)** — Explore your attack surface visually
-- **[AI Agent Guide](AI-Agent-Guide)** — Learn how the AI agent executes attack chains
-- **[EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)** — Visualize how attack chains evolve over time
-- **[Agent Skills](Agent-Skills)** — Built-in and user-defined agent skill workflows
+- **[Priority Board](Priority-Board)**: rank, review and decide the findings Insights counts
+- **[Pentest Reports](Pentest-Reports)**: the client report, which counts the same findings
+- **[Red Zone](Red-Zone)**: explore the attack surface on the Graph Map
+- **[AI Agent Guide](AI-Agent-Guide)**: how the agent runs the attack chains shown in Agent chains
