@@ -24,7 +24,7 @@ Nine categories, each with a list to start with:
 
 | Category | Holds | Start |
 |---|---|---|
-| `web/dirs` | directory and path names, generic or per technology | `/usr/share/seclists/Discovery/Web-Content/common.txt` |
+| `web/dirs` | directory and path names, generic or per technology | `sl-common` |
 | `web/files` | file names by extension (backups, configs...), extension lists | `sl-raft-small-files` |
 | `web/params` | HTTP parameter, header and GraphQL names | `sl-burp-parameter-names` |
 | `web/vhosts` | virtual host names | `vhs-virtual-host-scanning` |
@@ -68,10 +68,13 @@ need ("look for Tomcat paths") and let the agent search.
 
 ## Your Project's Own Lists
 
-Every project's [workspace](Agent-Workspace) has a `wordlists/` folder with one subfolder per
-category. Drop a list there with the File System drawer, for example
+Every project's [workspace](Agent-Workspace) has a `wordlists/` folder. Put each list in the
+subfolder of its category (create it in the File System drawer the first time), for example
 `/workspace/<projectId>/wordlists/web/dirs/staging-paths.txt`, and the agent's next search shows it, with an id starting
-with `project:`. Text files in `uploads/` show up too, as unsorted lists. No rebuild is needed.
+with `project:`. A file right in `wordlists/`, and text files in `uploads/`, show up too, as
+unsorted lists with a suggested category. A file in a folder that is not a category (for example a
+`passwords` folder right inside `wordlists`) is not listed: the search says how many files it skipped and why. No
+rebuild is needed.
 
 An optional `wordlists.yaml` in the `wordlists` folder describes your lists:
 

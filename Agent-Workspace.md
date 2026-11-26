@@ -106,7 +106,7 @@ When a project is created, the workspace is empty. On first access, five subdire
 | `tool-outputs/` | Auto-managed. When a tool's stdout exceeds 20 KB, the executor writes it here as `<utc-iso>-<tool>.txt` and gives the LLM a head/tail stub plus the file path. | The agent runtime (automatic). | Folder yes, contents no |
 | `jobs/` | Auto-managed. Background-job logs (`<job_id>.log`) and metadata (`<job_id>.meta.json`). The agent reads these via `job_status` / `job_wait` or directly with `fs_grep` mid-flight. | The `job_runner` (automatic). | Folder yes, contents no |
 | `uploads/` | Your inbox for the agent. Drag files here for the agent to read on its next think step. | You (via the drawer). | Folder yes, contents no |
-| `wordlists/` | This project's own wordlists, one subfolder per category (`web/dirs`, `creds/passwords`, ...). The agent's `wordlists` tool lists them for this project only, beside the built-in [wordlist catalog](Wordlist-Catalog). | You (via the drawer) and the agent (for example `cewl -w`). | Folder yes, contents no |
+| `wordlists/` | This project's own wordlists, each in the subfolder of its category (`web/dirs`, `creds/passwords`, ...), created when first needed. The agent's `wordlists` tool lists them for this project only, beside the built-in [wordlist catalog](Wordlist-Catalog). | You (via the drawer) and the agent (for example `cewl -w`). | Folder yes, contents no |
 
 The agent is taught this layout on **every think step** via the `WORKSPACE_LAYOUT_BLOCK` prepended to its prompt. When `uploads/` holds files or folders, a separate inbox block adds a `CHECK THESE NOW` directive listing them (newest first, capped at 20), so the agent reads what you've just dropped before continuing whatever else it was doing.
 
