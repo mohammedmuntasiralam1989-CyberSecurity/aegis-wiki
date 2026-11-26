@@ -115,7 +115,7 @@ Optional features an admin installs from the signed [RedAmon plugin catalog](htt
 
 | Page | What You'll Learn |
 |------|-------------------|
-| [Insights Dashboard](Insights-Dashboard) | Analytics overview — KPI cards, attack chain charts, vulnerability intelligence, graph overview |
+| [Insights Dashboard](Insights-Dashboard) | What is proven, what still needs validation and where to look next — the disposition cards, the finding flow, the worklist and its evidence drawer, CVE evidence grades, the attack surface, agent chains, and a portfolio across projects, all counted the way the client report counts |
 | [TrafficMind](TrafficMind) | AI-aware HTTP capture proxy that records every request/response your recon tools and agent send, attributes each to its source, and exposes the captured traffic to the operator and the [AI agent](AI-Agent-Guide) |
 | [proxy_brain](Proxy-Brain) | The agent's code-native web-hacking tool over the TrafficMind corpus: it writes Python against the `redamon` SDK to search, replay, fuzz, decode, forge and race the traffic — and drive a real browser for DOM-based bugs |
 | [Authenticated Session Recording](Authenticated-Session-Recording) | Give recon and the agent one logged-in identity per project, recorded by driving your own browser through the capture proxy or entered by hand, so the post-login surface is crawled and tested |

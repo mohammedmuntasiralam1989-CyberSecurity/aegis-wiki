@@ -494,6 +494,15 @@ produced by the **same run**, so the two never disagree. The board tells you wha
 to deal with first; CypherFix turns each group on it into a fix item, and can
 open the pull request. One button on either page runs both.
 
+A link can open the board already filtered, or on one finding:
+`/graph?project=<id>&table=triage` takes `disposition=` (reportable, candidate,
+info or excluded), `tier=` (T1 to T4) and `q=` (the search text), and
+`finding=<finding id>` opens that finding's detail panel once the board's rows
+have loaded (`label=` names the finding type when two types share the id). An
+unknown disposition or tier is dropped rather than applied as a filter that
+matches nothing. [Insights](Insights-Dashboard#links-into-the-graph-map-and-the-priority-board)
+builds its **Open in Priority Board** links this way.
+
 ---
 
 ## Reading the board

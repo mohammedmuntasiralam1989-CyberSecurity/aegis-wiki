@@ -910,7 +910,7 @@ jsluice is Bishop Fox's Go-based static-analysis tool, **compiled directly into 
 For each downloaded file, jsluice is run as a subprocess with the file as input. Its stdout is JSON-line: each line is one finding (URL, parameter, or secret). The parser ingests these and merges them into the graph:
 - **URLs** become Endpoint + BaseURL nodes (if the URL is in-scope) or ExternalDomain nodes (if it's third-party).
 - **Parameters** become Parameter nodes attached to the discovered Endpoint.
-- **Secrets** become Secret nodes — these are flagged for the AI agent's review and surface in the Insights dashboard's secrets panel.
+- **Secrets** become Secret nodes — these are flagged for the AI agent's review, and the [Insights dashboard](Insights-Dashboard)'s **Are leaked secrets live?** chart shows whether a provider validated each one.
 
 **No additional crawling**: the only network traffic from jsluice is the JS file downloads themselves. All parsing is local to the container. So a jsluice run against 50 JS files is 50 GET requests total — significantly quieter than Katana's depth-3 crawl which can be hundreds of requests per BaseURL.
 
@@ -961,7 +961,7 @@ Files are downloaded with `Concurrency` workers, capped at `Max Files` total (sh
 
 **Concurrency model**: each of the seven modules runs in its own worker pool concurrently per file, so a 500-file scan with 10 concurrent files runs all seven analyses on each file in parallel. The total wall-clock time is bounded by the slowest module per file (usually the secret-validation pass when it has to make live API calls).
 
-**Output**: every finding becomes a `JsReconFinding` node in the graph plus, when applicable, a typed `Secret` or `Endpoint` node. The Insights dashboard surfaces them in the JS-Recon panel; the AI agent reads them as context during exploit planning.
+**Output**: every finding becomes a `JsReconFinding` node in the graph plus, when applicable, a typed `Secret` or `Endpoint` node. The [Insights dashboard](Insights-Dashboard) counts them as one of its eight finding types; the AI agent reads them as context during exploit planning.
 
 
 
@@ -1737,7 +1737,7 @@ These XML files are parsed (`xml.etree.ElementTree`) and converted into JSON dat
 
 **Dual-source enrichment**: the module enriches CVEs from both **reconnaissance** (Nuclei findings, Nmap NSE, JS Recon) and **GVM** (the network-vuln-scan output) when both are enabled. Each toggle controls whether that source's CVEs go through MITRE enrichment — useful when you want fast scans (skip MITRE on recon CVEs which are usually well-known) and only enrich the GVM scan's deeper findings.
 
-**Output usage**: MitreData and Capec nodes feed two consumers — the **Insights dashboard** (CWE-breakdown chart, attack-patterns chart, top-CWE-by-frequency) and the **AI agent**, which reads the attack-pattern descriptions during exploit planning to align its tool selection with documented attack steps for that weakness class.
+**Output usage**: MitreData and Capec nodes feed two consumers — the **[Insights dashboard](Insights-Dashboard)** (the **Which weakness classes recur?** chart and the CWE column of the CVE table, on its CVEs & exploits tab) and the **AI agent**, which reads the attack-pattern descriptions during exploit planning to align its tool selection with documented attack steps for that weakness class.
 
 
 
@@ -1924,7 +1924,7 @@ GVM (Greenbone Vulnerability Management, the OpenVAS suite) is a separate **on-d
 
 **Why GVM scans are slow**: each NVT is a separate forked process running its own protocol implementation. A single SMB-vulnerabilities NVT might take 30-60 seconds per host as it negotiates dialects, attempts authentication, queries shares, etc. Across 170k NVTs and N hosts, the wall-clock can easily exceed a working day. The trade-off vs Nuclei: GVM has dramatically broader and deeper coverage of network services but is impractical for fast iteration.
 
-**Output enrichment**: the parsed Vulnerability nodes get the same MITRE enrichment pass as recon CVEs (controlled by `Enrich GVM CVEs` in the MITRE Mapping section) — so GVM findings show up in the Insights dashboard's CWE/CAPEC views with the same depth as Nuclei findings.
+**Output enrichment**: the parsed Vulnerability nodes get the same MITRE enrichment pass as recon CVEs (controlled by `Enrich GVM CVEs` in the MITRE Mapping section) — so a CVE GVM reports carries its weakness class (CWE) and attack patterns (CAPEC) as fully as one Nuclei reports.
 
 
 
@@ -2153,7 +2153,7 @@ All seven enrichment tools follow an identical engineering pattern — only the 
 
 **Stop-on-rate-limit**: most tools log `"[!][TOOL] Rate limit hit — stopping for this run"` and return their partial results rather than retry-loop. This is deliberate: rate limits usually mean the daily quota is exhausted, and burning a retry loop just delays the rest of the pipeline without producing new data.
 
-**Why all run after subdomain discovery but before vuln scanning**: the IPs discovered here feed into the port-scan target list, the threat-intelligence flags (VPN/Tor/proxy/scanner) feed into the AI agent's host-prioritization heuristic, and the malware/pulse data feeds into the Insights dashboard's threat-intelligence view.
+**Why all run after subdomain discovery but before vuln scanning**: the IPs discovered here feed into the port-scan target list, the threat-intelligence flags (VPN/Tor/proxy/scanner) feed into the AI agent's host-prioritization heuristic, and the malware/pulse data is stored in the graph on the IP and domain nodes it describes.
 
 
 

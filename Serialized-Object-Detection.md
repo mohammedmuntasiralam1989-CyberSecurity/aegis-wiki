@@ -107,8 +107,9 @@ the agent's job.
    through the proof gate and **promotes the candidate to T1 "Act now"**.
 
 Until a candidate is confirmed, **[Pentest Reports](Pentest-Reports) and the
-[Insights Dashboard](Insights-Dashboard) hide it** — an unconfirmed `info` candidate is
-never counted as a real vulnerability there. The graph screen, Node Inspector and
+[Insights Dashboard](Insights-Dashboard) leave it out of their counts** — an unconfirmed
+`info` candidate is never counted as a real vulnerability there (Insights lists it only
+under **Show agent leads**, marked as not counted). The graph screen, Node Inspector and
 Priority Board keep showing it, so an operator can always see the lead. Once confirmed, it
 appears in the report labelled **"Insecure Deserialization"**.
 
