@@ -508,7 +508,7 @@ Admins sign in for **12 hours** at most and are signed out after **60 minutes** 
 
 ## Permissions (`RBAC_PERMISSIONS_ENABLED`)
 
-Permissions decide exactly what each account may do. They are **on by default** (the switch is in `.env`, see [Turning the controls on and off](#turning-the-controls-on-and-off)). There are **99 permissions** in 12 areas; each is listed in the [Permission reference](#permission-reference).
+Permissions decide exactly what each account may do. They are **on by default** (the switch is in `.env`, see [Turning the controls on and off](#turning-the-controls-on-and-off)). There are **101 permissions** in 12 areas; each is listed in the [Permission reference](#permission-reference).
 
 You rarely think about single permissions. Instead:
 
@@ -1110,7 +1110,7 @@ For developers, [README.DEV, Downgrading to 7.7.2](https://github.com/samugit83/
 
 ## Permission reference
 
-Everything below comes from RedAmon's permission registry: 99 permissions, 28 on the **administration** side (held by admins through their profile) and 71 on the **member** side (held through permission sets and overrides).
+Everything below comes from RedAmon's permission registry: 101 permissions, 28 on the **administration** side (held by admins through their profile) and 73 on the **member** side (held through permission sets and overrides).
 
 ### How to read the tables
 
@@ -1247,7 +1247,7 @@ Root holds all 28. *Full admin* holds every one except the five Root-only permis
 
 ### Every permission, one by one
 
-The 99 permissions grouped by area, in the same order as the Permissions dialog and **My permissions**.
+The 101 permissions grouped by area, in the same order as the Permissions dialog and **My permissions**.
 
 #### Administration (19)
 
