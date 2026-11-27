@@ -305,6 +305,18 @@ Each person's Kali tools, terminal and MCP `kali_exec` commands run in their own
 
 **Triage ranks without CVE intelligence, or Tradecraft cannot render a page.** Both use the sandbox of the person who started them. An account that cannot have a Kali sandbox (one holding none of the agent chat, MCP Kali commands and Kali terminal permissions, such as one with only the triage permission) gets no refresh of the CVE intelligence cache, so CVEs it does not hold yet rank on their class priors, and no browser rendering in Tradecraft.
 
+### A wordlist is missing or the agent cannot find one
+
+The [wordlist catalog](Wordlist-Catalog) needs no setting; when a list seems missing, it is one of these:
+
+| What you see | Cause and fix |
+|---|---|
+| The agent says the wordlist catalog has no index, or `wl tree` in the terminal says so | Your sandbox runs a Kali image from before the catalog. Run `./redamon.sh update`, which rebuilds the image; a running sandbox moves to it once its work ends, and the next one starts on it. |
+| ffuf or hydra fails on a path that does not exist (hydra reports "0 valid passwords") | The agent typed a list from memory that the image does not ship: only lists up to 1 MiB, the starts, the recommended lists and the medium DirBuster list are in the image. Ask it to search the category (`wordlists`, or `wl search <category>` in the terminal) instead of guessing. |
+| No `wordlists` calls at all in a phase | No tool that reads wordlists is on in that phase, or the Rules of Engagement forbid every one of them. Turn one on in the Tool Matrix (`kali_shell` is on in every phase by default). |
+| Your own list is not offered | It must sit in a category folder of the project's `wordlists` folder (for example `/workspace/<projectId>/wordlists/web/dirs/`) with a name of letters, digits, `.`, `_` and `-`. The search says how many files it skipped and why. Lists of another project are never offered, by design. |
+| Every list a search returns is small | Stealth mode keeps searches to lists of at most 5,000 lines. Ask the agent for a bigger list by name or size. |
+
 ---
 
 ## Tradecraft Issues

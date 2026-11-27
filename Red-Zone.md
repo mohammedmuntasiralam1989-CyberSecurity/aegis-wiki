@@ -198,6 +198,7 @@ Browser (xterm.js) → WebSocket → Agent proxy (/ws/kali-terminal) → your Ka
 - **Debugging** — inspect the sandbox environment, check processes, review logs
 - **Scripting** — write and execute custom scripts inside the container
 - **Supplementing the agent** — perform manual steps the AI agent cannot or should not automate
+- **Finding a wordlist** — `wl search web/dirs --tech tomcat`, `wl info <id>`, `ffuf -w $(wl path sl-common) -u http://target/FUZZ`: the same [wordlist catalog](Wordlist-Catalog#using-it-from-the-terminal) the agent searches, plus `wl --project <projectId>` for a project's own lists. (`wl` is not Kali's own `wordlists` command, which only lists `/usr/share/wordlists`.)
 
 > **Note:** This tab provides direct sandbox access. For managing **remote sessions opened by the AI agent** (meterpreter, reverse shells, etc.), use the **Reverse Shell** tab instead.
 

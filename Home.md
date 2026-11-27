@@ -47,6 +47,7 @@ Welcome to the **RedAmon** user guide — a comprehensive, step-by-step referenc
 | [Fireteam — Parallel Specialists](Fireteam-Parallel-Specialists) | Fan-out the agent into N specialist sub-agents on independent angles; per-member panels, per-member tool approvals, every project parameter explained |
 | [Exploit-Path Search (LATS)](Exploit-Path-Search-LATS) | Optional value-guided tree search over exploit probes during exploitation; fans out attack paths, scores each probe, prunes WAF/403 dead ends, live tree card + expandable modal, every parameter explained |
 | [Agent Workspace](Agent-Workspace) | Per-project filesystem the agent + your Kali sandbox + you all share — drag-and-drop drawer with file, folder and archive upload and import from a URL (GitHub and other git hosts, archives, files, website copies), 24 `fs_*` tools, 5 `job_*` background-job tools, auto-offload of huge tool outputs |
+| [Wordlist Catalog](Wordlist-Catalog) | About a thousand described wordlists in your Kali sandbox (directories, files, parameters, virtual hosts, subdomains, usernames, passwords, `user:pass` default logins per product, cracking rules): the agent's read-only `wordlists` tool picks the right one, `wl` searches them in the terminal, and each project can add its own lists |
 | [Reverse Shells](Reverse-Shells) | Live session interaction, Command Whisperer, meterpreter/shell management, session upgrade |
 | [RedAmon Terminal](Red-Zone#redamon-terminal) | Direct interactive Kali sandbox shell via xterm.js — fullscreen, auto-reconnect, all pentesting tools |
 

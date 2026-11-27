@@ -154,6 +154,16 @@ Behind the scenes, every wave follows this lifecycle:
 7. **The collect node merges.** Once all members have exited (or the wave timeout fires), the `fireteam_collect_node` merges every member's `target_info` delta into the parent's `target_info`, appends every member's findings to the parent's `chain_findings_memory` (each tagged with `source_agent` so the root knows which specialist produced what), and auto-completes any TODO items whose description matches a successful member's name.
 8. **The root resumes.** Control returns to the root agent's think node, which sees an updated worldview and decides what to do next — typically writing a consolidated report or planning a follow-up step that builds on the merged findings.
 
+### Which tools a member gets
+
+Each member spec names its `tools`, by their exact names (`execute_ffuf`, `kali_shell`,
+`execute_hydra`...). Those are the member's **primary** tools, shown with their full
+descriptions; every other tool the phase allows is a **fallback** the member must justify before
+calling. `query_graph` is always primary. A member whose tools include one that reads wordlists
+(ffuf, hydra, arjun, nmap, nuclei, `kali_shell`, Metasploit...) also gets the read-only
+`wordlists` tool among its primary tools, so a web-discovery or brute-force member picks its
+lists from the [wordlist catalog](Wordlist-Catalog) instead of guessing a path.
+
 ---
 
 ## When the Agent Chooses to Deploy a Fireteam

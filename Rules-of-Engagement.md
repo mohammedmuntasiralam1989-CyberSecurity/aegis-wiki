@@ -154,7 +154,7 @@ Six columns the agent checks in code before a tool executes, not merely describe
 
 | Parameter | Default | Description |
 |---|---|---|
-| `roeForbiddenTools` | [] | Tool names the agent may not run, whatever their own enable flag says. A **closed list of the agent's 28 real tool names**, ticked rather than typed |
+| `roeForbiddenTools` | [] | Tool names the agent may not run, whatever their own enable flag says. A **closed list of the agent's 28 real tool names**, ticked rather than typed. The read-only `wordlists` tool is not on it: it reads local files and sends nothing, and it is refused only once every tool that reads wordlists is forbidden ([Wordlist Catalog](Wordlist-Catalog#which-phases-offer-it)) |
 | `roeForbiddenCategories` | [] | Technique classes: `brute_force`, `dos`, `social_engineering`, `physical`, `exploitation` |
 | `roeAllowDos` | false | Off refuses the DoS path and withholds the DoS skill from the agent's options |
 | `roeAllowAccountLockout` | false | Off keeps credential attacks to one attempt per account |

@@ -607,7 +607,7 @@ File-disclosure testing covering classic path traversal, Local File Inclusion (L
 4. **Confirm exactly one primitive** (OWASP Stage 1) -- standard `../etc/passwd`, encoded variants (`%2e%2e%2f`, `%252f` double-decode, `..%c0%af`), absolute paths, nginx alias bypasses (`..;/`)
 5. **Fingerprint the disclosure context** (Stage 2) -- determine OS, web server, backend language, file-handling policy
 6. **Targeted exfiltration** (Stage 3) -- prioritized targets: source code via `php://filter/convert.base64-encode/`, `.env`, AWS credentials at `~/.aws/credentials`, `/proc/self/environ`, web.config / wp-config.php
-7. **Long-running automation** -- ffuf with SecLists `LFI-Jhaddix.txt` for high-fanout traversal sweeps
+7. **Long-running automation** -- nuclei's LFI and traversal templates for broad sweeps, and ffuf with a file-name list from the [wordlist catalog](Wordlist-Catalog) (`sl-raft-small-files`) to learn which files a known sink serves. The catalog holds no traversal payloads: the agent builds those from steps 4-6.
 8. **Reporting** -- proof level 1-4 with the Shannon-derived rigor framework, false-positive gate (e.g., HTML error pages that contain `/etc/passwd` content as documentation)
 
 **PHP Wrappers + Log Poisoning** (gated on `PATH_TRAVERSAL_PHP_WRAPPERS_ENABLED`): per-wrapper playbook -- `php://filter` to base64-encode source, `data://` for inline payloads, `expect://` for direct command execution, `zip://` and `phar://` chains, log poisoning via Apache / nginx access log + LFI for RCE, session and upload-temp-file inclusion.
@@ -716,7 +716,13 @@ End-to-end attacks on cryptographic constructions the target trusts: decrypting 
 **Badge**: BRUTE (purple)
 **Tool**: `execute_hydra`
 
-Uses THC Hydra to test credentials against 50+ authentication protocols. The agent automatically selects appropriate wordlists, configures protocol-specific parameters, and establishes access after credentials are discovered.
+Uses THC Hydra to test credentials against 50+ authentication protocols. The agent picks its lists from the [wordlist catalog](Wordlist-Catalog) with the `wordlists` tool, configures protocol-specific parameters, and establishes access after credentials are discovered.
+
+**How it picks lists:**
+- **Default logins per product:** a `creds/combos` search for the service (SSH, Tomcat, PostgreSQL, routers...) returns `user:pass` files for `-C`. Metasploit's space-separated pair files cannot feed `-C`, so the agent uses their colon copies under `/opt/wordlists/derived/` for hydra and the originals for Metasploit's `USERPASS_FILE`.
+- **Short lists against a live login.** Usernames for `-L` and passwords for `-P` stay around 2,000 lines: at four tries a second, a long list takes hours and locks accounts. rockyou is never used against a live service; it is for offline cracking.
+- **A list is checked before a long run** (`info`: size, format, first lines), and a guessed path is never used: a missing file makes hydra report "0 valid passwords", which reads like a result.
+- **Retry strategies:** when a list finds nothing, the agent moves to the next strategy (one likely username with common passwords, then user and password lists, then the service's default-login pairs), up to **Maximum wordlist attempts** (default 3), then reports that none worked.
 
 **Supported protocols include**: SSH, FTP, RDP, VNC, SMB, Telnet, MySQL, MSSQL, PostgreSQL, Oracle, MongoDB, Redis, POP3, IMAP, SMTP, HTTP Basic, HTTP POST form, Tomcat, WordPress, Jenkins, and many more.
 

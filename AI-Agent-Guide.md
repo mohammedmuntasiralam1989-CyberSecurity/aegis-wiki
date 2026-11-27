@@ -819,7 +819,9 @@ Detects vulnerable plugins, themes, users, and misconfigurations on WordPress si
 
 Searches about a thousand described lists in your Kali sandbox (directories, files, parameters, virtual hosts, subdomains, usernames, passwords, `user:pass` default logins, cracking rules), by category, technology, size and format, and shows one list's size, warnings and first lines before a long run. Also lists the chat's own project lists from the workspace's `wordlists/` folder. Reads local files only: no approval, no traffic to the target.
 
-**Phases:** whenever any tool that reads wordlists is on in that phase (no row of its own in the Tool Matrix).
+Nothing to enable: no `.env` variable and no project setting. In stealth mode a search keeps to lists of at most 5,000 lines unless the agent asks for more. Ask for a list by name ("use `sl-raft-small-directories`") or by need ("look for Tomcat paths", "check the SSH server's default logins"). Default logins come as `user:pass` files for `hydra -C`, live logins get short password lists, and rockyou is kept for offline cracking. The catalog holds no attack payloads.
+
+**Phases:** whenever any tool that reads wordlists is on in that phase (no row of its own in the Tool Matrix). A [fireteam](Fireteam-Parallel-Specialists#which-tools-a-member-gets) member whose tools read wordlists gets it among its primary tools.
 
 ---
 
