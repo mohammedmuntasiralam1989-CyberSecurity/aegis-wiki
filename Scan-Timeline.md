@@ -98,7 +98,9 @@ The reason for this split: RedZone analytics panels (Insights, attack-path scori
 
 Open it from **Manage versions…** in the switcher, or the **Manage** entry point on the toolbar. The modal is titled **Scan versions**.
 
-> Each version is a point-in-time snapshot of this project's recon graph. **View** renders a snapshot read-only; **Activate** makes it the live graph the agent, RedZone analytics and partial recon work on.
+> Each version is a point-in-time snapshot of this project's recon graph. **View** renders a snapshot read-only; **Activate** makes it the live graph the agent, RedZone analytics and partial recon work on. Agent findings are kept across versions: a snapshot never holds them, and activating one re-attaches them to its graph.
+
+The last sentence is about the [findings the AI agent added to the Priority Board](Priority-Board#findings-the-redamon-agent-found).
 
 <!-- Screenshot placeholder: scan-timeline-version-manager.png -- The "Scan versions" modal: the "Save current graph as a version" button at top, then the versions table with columns #, Label, Nodes, Snapshot, State, Actions. Show the Active badge on the current row (Snapshot = "live"), a Pinned badge on another row, and the per-row action buttons View / Activate / Rename / Pin / Delete. -->
 ![The Version Manager modal with the versions table and per-row actions](images/scan-timeline-version-manager.png)

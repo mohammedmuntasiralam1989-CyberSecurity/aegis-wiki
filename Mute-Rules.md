@@ -118,7 +118,7 @@ On a very large graph the count stops after 20 seconds: its numbers are shown as
 | Choice | What happens |
 | --- | --- |
 | **Current graph** | The rules are applied now to the active version: the findings they match are muted, and findings a rule muted earlier that no rule matches any more are unmuted. New scans are not affected. |
-| **New scans only** | The rules become **active on new scans**: every new full recon and partial recon applies them to the findings it wrote, once, when it ends. Nothing changes now. |
+| **New scans only** | The rules become **active on new scans**: every new full recon and partial recon applies them to the findings it wrote, once, when it ends, and an agent chat, each time it finishes a task, to the [agent findings](#kinds-you-can-filter) recorded or seen again since that chat began. Nothing changes now. |
 | **Both** (preselected) | Both of the above. |
 
 While the rules are active on new scans, the status line shows **Active on new scans** with a **Turn off** button. Turning it off changes nothing already muted.
@@ -199,6 +199,8 @@ Exemptions are counted per graph label, not per kind. Every Vulnerability kind t
 | | Malicious packages | GuardDog analysis errors |
 
 **Vulnerable packages (OSV) and Malicious packages are reached only by applying to the current graph.** Rules active on new scans run at the end of a recon and only over the findings recon's own scanners wrote; OSV advisories and malicious packages come from the supply-chain scanner, which that end-of-scan pass does not cover. Passive CVEs from Shodan, Netlas and CriminalIP are recon findings, so the end-of-scan pass reaches them.
+
+**RedAmon agent findings are reached when an agent chat ends, and by applying to the current graph.** No scan writes them, so recon's end-of-scan pass never touches them. Instead, while the rules are active on new scans, an [agent chat](AI-Agent-Guide) applies them each time it finishes a task (its attack chain is marked completed), to every agent finding recorded or seen again since that chat began (another chat's included, when it ran in the same window), with your exemptions: a finding you unmuted stays unmuted, and one the agent demonstrated is never muted. That pass runs beside the chat, never holding up its writes. If it fails, the same chat's next task or **Apply…** catches up; another chat does not, unless it sees the finding again.
 
 **Anomaly** (`type`) on the VHost and SNI kind: `host_header_bypass` now means only that L7 and L4 serve **different pages** for the name ("Routing Inconsistency (L7 vs L4)"). An anomaly that fired on both layers with the same page used to carry that type too; it is now a `hidden_vhost` with `layer` `both` ([why](VHost-and-SNI-Enumeration#why-two-layers)). A rule on `host_header_bypass` therefore matches fewer findings after the next vhost run, which renames those findings in place; to mute both-layer hidden vhosts, select `hidden_vhost` (with **Layer** `both` if you want only those). The rule still means what it says, so nothing needs migrating.
 

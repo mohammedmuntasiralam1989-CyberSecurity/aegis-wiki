@@ -235,7 +235,7 @@ Sorted by priority (highest first), then by severity. Each row shows:
 |--------|-------------|
 | **#** | Priority rank number |
 | **Severity** | Color-coded badge: Critical (red), High (orange), Medium (yellow), Low (blue), Info (gray) |
-| **Title** | Vulnerability title. May include "Exploit Available" or "CISA KEV" tags |
+| **Title** | Vulnerability title. May include "Exploit Available" or "CISA KEV" tags, and **Agent-verified** on a fix item grouped from findings the [RedAmon agent recorded itself](Priority-Board#findings-the-redamon-agent-found) (a fix shared with a scanner's CVE groups by the CVE and carries no badge) |
 | **Type** | Remediation type icon: Code Fix, Dependency Upgrade, Config Change, Infrastructure or Manual Review (see [Remediation Types](#remediation-types)) |
 | **Status** | Status badge with icon: Pending (clock), In Progress (play), No Fix (alert), Code Review (eye), PR Created (git), Resolved (check), Dismissed (x) |
 | **CVEs** | Associated CVE identifiers |
@@ -258,7 +258,7 @@ Click any row in the dashboard to see the full remediation detail:
 
 ### Header
 
-- **Badges** — severity, status, remediation type, CVSS score (if available)
+- **Badges** — severity, status, remediation type, CVSS score (if available), and **Agent-verified** when the item is grouped from findings the RedAmon agent recorded itself
 - **Title** — full remediation title
 - **Description** — detailed description of the vulnerability and its impact
 
@@ -267,7 +267,7 @@ Click any row in the dashboard to see the full remediation detail:
 - **Affected Assets** — collapsible list showing asset type (package, host, URL), name, and address. The heading counts every asset the fix covers; when the item stores fewer than that, it says how many it shows (*Affected Assets (40), showing 25*)
 - **Identifiers** — clickable tags for CVE IDs (blue), CWE IDs (orange), and CAPEC IDs (purple)
 - **Raw Evidence** — code block with terminal output, matched URLs, curl commands, or nuclei results
-- **Attack Chain Path** — if the vulnerability was confirmed through an attack chain, shows the graph path
+- **Attack Chain Path** — if the vulnerability was confirmed through an attack chain, shows the graph path. When the RedAmon agent found any of the item's findings, it says in how many chat sessions that still exist (*Found by the RedAmon agent in 2 sessions.*), or that those sessions have since been deleted
 
 ### Solution Section
 

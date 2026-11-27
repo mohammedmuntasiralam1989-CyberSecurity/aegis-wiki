@@ -147,6 +147,10 @@ When the agent identifies **two or more independent tools** that don't depend on
 
 Wave Runners reduce execution time by running independent operations concurrently (e.g., port scanning and graph queries at the same time). The agent automatically decides when to use sequential execution (dependent tools) vs Wave Runner execution (independent tools).
 
+### "Added to the Priority Board" Tags
+
+When a finding of the running chat reaches the [Priority Board](Priority-Board#findings-the-redamon-agent-found) as one of the agent's own (see [What the agent adds to the Priority Board](#what-the-agent-adds-to-the-priority-board)), a small tag appears in the timeline once the write has committed: **Added to the Priority Board** for a new finding, **Seen again on the Priority Board** for one an earlier sighting created, followed by **, demonstrated** when the agent proved it, the finding's title as the board shows it (secrets masked) and the sighting's severity. **Open** takes you to the finding on the board. The tags are live only: reopening the chat later does not replay them, since the board holds the findings.
+
 ### Todo List Widget
 
 The agent maintains a **todo list** that updates as it works. Items are marked as:
@@ -1134,6 +1138,8 @@ Each conversation shows:
 ### Switching Conversations
 
 Click on any conversation to load it. The chat area updates with the full message history.
+
+A chat can also be opened from a finding the agent recorded: **Open chat** in the finding's **Agent evidence** (the Priority Board's detail panel, the Node Drawer, or the [Insights](Insights-Dashboard#the-evidence-drawer) evidence drawer) opens this drawer on that conversation. It is offered only on your own conversations; a link from Insights opens the Graph Map with the chat loaded (`/graph?project=<id>&chat=<session id>`).
 
 On a [shared project](Sharing-Projects#conversations) the list shows your own conversations, the ones their authors shared (marked with the author, opened read-only without the message box) and, when the owner allows it, every conversation for the owner and co-owners. Your own have a share icon to share them with the project, read-only, or stop sharing.
 

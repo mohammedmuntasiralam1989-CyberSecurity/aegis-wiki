@@ -31,7 +31,7 @@ The header shows **Muted Nodes · N**, the number of findings that match the cur
 | Column | What it holds |
 | --- | --- |
 | **Node ID** | The finding's graph id, pinned leftmost; click to copy. For pointing only, not stable across rescans; see [Node ID and Mute columns](Red-Zone#node-id-and-mute-columns) |
-| **Kind** | The finding's type and, when it has one, its source: `Vuln · nuclei`, `Secret · js_recon`, `JsReconFinding · js_recon` |
+| **Kind** | The finding's type and, when it has one, its source: `Vuln · nuclei`, `Secret · js_recon`, `JsReconFinding · js_recon`. A finding the [AI agent](AI-Agent-Guide#what-the-agent-adds-to-the-priority-board) recorded itself reads `Vuln · RedAmon agent` |
 | **Name** | The finding, with its host underneath when it has one |
 | **Sev** | The severity the scanner reported |
 | **Muted by** | **you** for a mute you made; **you · Multi mute `mm-…`** for a [Multi mute](#multi-mute), with the id of the batch it came from; **Rule: `<name>`** for a rule mute, which opens that rule in Mute Rules; **Rule: Allowlist: not kept by any rule** for a mute made in allowlist mode; **Rule (deleted): `<reason>`** once the rule no longer exists; **Agent (MCP) · `rdmn_mcp_…`**, badged and with its reason underneath, for a mute an external agent made with that access token. An agent's mute carries your user id, because the token is yours, but it is never shown as **you**: it was the agent's call, not yours. A mute carried over from another account, such as in an imported project, shows that account's id. |

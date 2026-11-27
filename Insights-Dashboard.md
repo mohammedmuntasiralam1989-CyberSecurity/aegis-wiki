@@ -65,15 +65,16 @@ Three rules run through the whole page:
 | Word | What it means in plain words |
 | --- | --- |
 | **Finding** | One thing a scanner or the agent reported: a vulnerability, a leaked secret, a malicious package, a weak configuration. |
-| **Counted** | A finding Insights includes in its numbers. Muted findings, findings no longer reported and unconfirmed agent leads are not counted (see [What Insights counts](#what-insights-counts)). |
+| **Counted** | A finding Insights includes in its numbers. Muted findings, findings no longer reported and unconfirmed leads for the agent are not counted (see [What Insights counts](#what-insights-counts)). |
 | **Triage run** | The Priority Board's ranking pass. It scores every finding, groups findings that one fix closes, optionally asks an AI to review them, and publishes the result. |
 | **Tier** | How urgent a ranked finding is: **T1 Act now**, **T2 Act soon**, **T3 Plan**, **T4 Track**. |
 | **Disposition** | Whether a finding can go in a report: **Reportable**, **Candidate**, **Info** or **Excluded**. |
 | **Blocker** | For a candidate, the reason it is not reportable yet: the first report gate it failed, or that nobody could check. |
 | **Report gates** | Four checks a finding needs to pass to be reportable: reachable now, attributed to the target, passed its control check, impact shown. |
 | **Score** | A number from 0 to 100 that orders findings on the board. Each tier is a band of 25 points: T4 is 0 to 25, T3 is 25 to 50, T2 is 50 to 75, T1 is 75 to 100. |
-| **Proof** | Evidence that a finding is real on *this* target: a GVM active check, an agent exploit or confirmation, a credential the provider accepted, a malicious-package verdict. |
-| **Agent lead** | A candidate that recon found and only the AI agent can confirm (for example an exposed route or a serialized object). It is not counted until the agent confirms it. |
+| **Proof** | Evidence that a finding is real on *this* target: a GVM active check, an agent exploit or confirmation, a finding the RedAmon agent demonstrated itself, a credential the provider accepted, a malicious-package verdict. |
+| **Lead for the agent** | A candidate that recon found and only the AI agent can confirm (for example an exposed route or a serialized object). It is not counted until the agent confirms it. |
+| **RedAmon agent finding** | A weakness the [AI agent](AI-Agent-Guide#what-the-agent-adds-to-the-priority-board) recorded in a chat and added to the Priority Board itself. Its source reads **RedAmon agent**. It is counted like any finding, and reportable once the agent demonstrated it or a person confirmed it. Not the same as a lead for the agent. |
 | **Review** | An AI's opinion on a finding (Real, Doubtful, Unclear, False positive). A review informs; it never removes a finding from the numbers. |
 | **A person's decision** | Real or False positive, clicked by a person on the board. It outranks every review and every rule. |
 
@@ -85,7 +86,7 @@ Insights counts the **eight finding types** RedAmon writes to the graph:
 
 | Type | What it is |
 | --- | --- |
-| `Vulnerability` | A vulnerability from a scanner (Nuclei, the security checks, OSV, GVM, ...) |
+| `Vulnerability` | A vulnerability from a scanner (Nuclei, the security checks, OSV, GVM, ...) or one the RedAmon agent recorded itself |
 | `JsReconFinding` | Something the JavaScript analysis found in the target's scripts |
 | `Secret` | A credential or key found on the target |
 | `MultiscannerFinding` | A secret from the secret multiscanner |
@@ -100,7 +101,7 @@ Three groups are **left out of every count**. They are not deleted and not hidde
 | --- | --- | --- |
 | **Muted** | A person, an agent or a Mute Rule hid it, usually because it is noise | the report's "Suppressed" lines; Muted Nodes |
 | **No longer reported** | A later scan of its source no longer reports it, but a person had touched it, so it was kept | the Priority Board |
-| **Agent leads** | A recon candidate waiting for the agent to confirm it; it is counted as soon as it is confirmed | the Priority Board, and the worklist with **Show agent leads** |
+| **Leads for the agent** | A recon candidate waiting for the agent to confirm it; it is counted as soon as it is confirmed | the Priority Board, and the worklist with **Show N leads for the agent** |
 
 ### The four dispositions
 
@@ -168,7 +169,7 @@ Under the brief sit four cards, one per disposition. Each shows **how many count
 
 | Card | Meaning | Its footer |
 | --- | --- | --- |
-| **Reportable** | Proven, or confirmed by a person | The tiers the reportable findings sit in (for example a **T3 · Plan** chip) |
+| **Reportable** | Proven, or confirmed by a person | The tiers the reportable findings sit in (for example a **T3 · Plan** chip), and *N found by the RedAmon agent* when some are the agent's own |
 | **Candidates** | Might be real: verify before reporting | **Top gap**: the most common blocker and how many candidates it holds back |
 | **Info** | No impact, even if real | How many keys are public by design (a publishable key is meant to be seen) |
 | **Excluded** | A person called it false, or it was resolved | How many a person called false positive, and how many were resolved |
@@ -177,7 +178,7 @@ The four numbers always add up to the counted total.
 
 ### The line under the cards
 
-A thin line under the cards spells out the arithmetic: *887 counted: all eight finding types, muted and no-longer-reported excluded, Priority Board disposition rules · not counted: 0 agent leads awaiting confirmation, 0 no longer reported by their scanner, 6 muted*.
+A thin line under the cards spells out the arithmetic: *887 counted: all eight finding types, muted and no-longer-reported excluded, Priority Board disposition rules · not counted: 0 leads for the agent awaiting its confirmation, 0 no longer reported by their scanner, 6 muted*.
 
 Add the counted findings to the three not-counted groups and you get the Priority Board's own total. That is how you check, at a glance, that Insights and the board are looking at the same findings.
 
@@ -223,7 +224,7 @@ This describes **what recon discovered, not what was tested or found vulnerable*
 
 **One picture of every finding.** On the left are the finding types, sized by how many there are. On the right are the dispositions. Each band shows how many findings of one type ended in one disposition.
 
-The findings Insights leaves out (muted, no longer reported, agent leads) are drawn on the right too, under **Not counted**, so nothing disappears from the picture. The footer does the sum for you: *893 findings = 887 counted + 6 not counted (6 muted)*. The columns on the right add up to the four cards above.
+The findings Insights leaves out (muted, no longer reported, leads for the agent) are drawn on the right too, under **Not counted**, so nothing disappears from the picture. The footer does the sum for you: *893 findings = 887 counted + 6 not counted (6 muted)*. The columns on the right add up to the four cards above.
 
 Click a band or a box to open the worklist on those findings. **Table** shows the same numbers as rows.
 
@@ -310,12 +311,13 @@ The worklist shows **the Priority Board's own rows**, in the board's order (sect
 **Filters.** The search box looks in the finding's name, location, host, node id and detector. Next to it:
 
 - **Disposition**, **Tier** and **Type** (one of the eight finding types), each showing how many rows match.
-- **Source**: the tool that wrote the finding.
+- **Source**: the tool that wrote the finding. The agent's own findings read **RedAmon agent**.
+- **Found by**: **The RedAmon agent** (its own findings) or **Scanners** (everything else), as the Priority Board's filter of the same name.
 - **Decided by**: rules only, a review, or a person.
 - **Host** and **Blocker** filters appear as removable chips when a chart click or a tile set them.
-- **Show N agent leads (not counted)** adds the agent leads to the list, marked as not counted.
+- **Show N leads for the agent (not counted)** adds the leads to the list, each marked *Lead for the agent · not counted*.
 
-**The footer** repeats the reconciliation (counted, plus agent leads, plus no longer reported) so you always know what the list contains.
+**The footer** repeats the reconciliation (counted, plus leads for the agent, plus no longer reported) so you always know what the list contains.
 
 **Priority Board** (top right) opens the board with the same disposition, tier and search applied.
 
@@ -346,7 +348,8 @@ Click any finding, here or on the Overview, to open its **evidence drawer** on t
 - **Report gates**: the four checks (reachable now, attributed to the target, passed its control check, impact shown), each passed, failed or unknown. *Not recorded on this finding* means the run that ranked it predates the gates.
 - **Signals** and the **detector** that produced the finding.
 - **Same fix**: the other findings one fix closes, with their tiers. Click one to open it.
-- **Evidence**: the scanner's own output, shown as untrusted text with secrets redacted. A note beside the title says when the evidence changed since the last run looked at it.
+- **Agent evidence**, on a finding the RedAmon agent recorded itself: whether it **demonstrated** it (and how) or it is the agent's claim, how often it was seen (chats since deleted included), the chats that saw it with **Open chat** on your own ones (it opens the chat in the AI drawer on the Graph Map), and any scanner finding on the same host and weakness it may duplicate (a hint, never proof).
+- **Evidence**: the scanner's own output, or the proof the RedAmon agent recorded for its own finding, shown as untrusted text with secrets redacted. A note beside the title says when the evidence changed since the last run looked at it.
 
 At the bottom: **Open in Priority Board** (the board, on this finding), **Node … in Graph Map** (the finding's node on the [Graph Map](Red-Zone)), and a button that copies a link to this finding. The drawer keeps keyboard focus while it is open and closes on **Escape**.
 
@@ -382,16 +385,16 @@ They come in three groups.
 
 This tab separates **what was proven on the target** from **what is merely known about the software it runs**. Both matter, but only the first belongs in a report.
 
-**The figures at the top**: CVEs on observed technology (and how many nobody looked up), in CISA KEV, EPSS ≥ 0.5, with a public proof of concept, with a scanner hit on the target (a counted finding cites them), and proven on the target.
+**The figures at the top**: CVEs on observed technology (and how many nobody looked up), in CISA KEV, EPSS ≥ 0.5, with a public proof of concept, with a scanner hit on the target (a counted finding, a scanner's or the RedAmon agent's, cites them), and proven on the target.
 
-**Proof recorded on the target** comes first, before any CVE list: the findings the Priority Board stores as *proven* (GVM active checks, the agent's exploits and confirmations, credentials a provider accepted, malicious-package verdicts). Each row names where its proof came from. Click one to open its evidence.
+**Proof recorded on the target** comes first, before any CVE list: the findings the Priority Board stores as *proven* (GVM active checks, the agent's exploits and confirmations, findings the RedAmon agent demonstrated itself, credentials a provider accepted, malicious-package verdicts). Each row names where its proof came from. Click one to open its evidence.
 
 **CVE exposure on observed technology** is the table of CVEs known for the technology versions recon detected. Each CVE carries an **evidence grade**:
 
 | Grade | Meaning | How much to trust it |
 | --- | --- | --- |
-| **Proven** | Exploited or confirmed on the target | Report it |
-| **Scanner hit** | A scanner matched it on the target, and a counted finding cites it | Validate it |
+| **Proven** | Exploited or confirmed on the target: a GVM active check or a proof-grade agent finding | Report it |
+| **Scanner hit** | A counted finding cites it: a scanner's, or the RedAmon agent's (the row then says *· RedAmon agent* after *cited by N*) | Validate it |
 | **Association only** | Known for a technology version recon saw; nothing tested it | A lead: the version may be patched, or detected wrongly from a banner |
 
 The table's columns are the CVE and its weakness class, CVSS, threat intel (KEV, EPSS, PoC), the technology, the hosts it was observed on, and the evidence. Filter it to **KEV**, **EPSS ≥ 0.1**, **Scanner hit**, **Proven** or **Association only**, or search by CVE, technology, CWE or host.
@@ -447,7 +450,7 @@ This tab is the **inventory** recon built, kept apart from findings. It tells yo
 
 This tab shows **what the AI agent did** on the project. Every agent session writes an **attack chain**: the steps it took, what each step targeted, and what it found.
 
-**The figures**: how many attack chains (active, completed, aborted), how many tool steps (succeeded and failed), how many findings the agent reported, and how many **recon findings the agent proved**. The last one matters most for the report: a recon finding counts as proven when the agent confirmed it with a proof-type finding and a confidence of at least 70.
+**The figures**: how many attack chains (active, completed, aborted), how many tool steps (succeeded and failed), how many findings the agent reported (and how many of them are on the Priority Board as RedAmon agent findings), and how many **recon findings the agent proved**. The last one matters most for the report: a recon finding counts as proven when the agent confirmed it with a proof-type finding and a confidence of at least 70.
 
 **The charts**:
 
@@ -455,12 +458,12 @@ This tab shows **what the AI agent did** on the project. Every agent session wri
 - **Which agent tools succeed?** Steps per tool, succeeded and failed. A failed step is often the target defending itself, not a broken tool.
 - **What did the agent find?** The types of finding the agent reported; the proof types (the ones that can make a recon finding reportable) are marked.
 
-**Attack chains** lists each chain: its title, session and attack path, status, the phases it reached (informational, exploitation, post-exploitation), steps that succeeded out of the total, findings, failures, and when it last changed. **Click a chain to open it:**
+**Attack chains** lists each chain: its title, session and attack path, status, the phases it reached (informational, exploitation, post-exploitation), steps that succeeded out of the total, findings, **Board findings** (the agent's own findings this chain put on the Priority Board), failures, and when it last changed. **Click a chain to open it:**
 
 ![One attack chain opened: its recorded steps on the left with each tool and its output, and the findings it produced on the right, each with a CONFIRMS link](images/insights-chain-steps.png)
 
 - **Recorded steps**: every step in order, with its iteration number, the tool, a short summary of its output, and a **PRODUCED** badge when the step produced a finding.
-- **Findings produced**: each finding the chain reported. **CONFIRMS** opens the recon finding the agent confirmed, in the evidence drawer.
+- **Findings produced**: each finding the chain reported. **CONFIRMS** opens the recon finding the agent confirmed, in the evidence drawer; *→ on the board as …* names the agent finding a sighting became or was seen again as.
 - **Lessons from failures**: what the agent learned when a step failed.
 
 **Failure lessons**, under the list, collects those lessons across all chains.
@@ -554,7 +557,7 @@ An AI review reads text that the target controls, so it cannot take a finding ou
 Insights could not read it, or it does not exist yet (a project never triaged has no tiers). A 0 always means "we looked and found none". **Refresh** reads every block again.
 
 **Why does Insights not match the Priority Board's total?**
-The board also lists findings Insights does not count: agent leads, findings no longer reported, and muted findings. The line under the cards gives all three numbers, and they add up to the board's total.
+The board also lists findings Insights does not count: leads for the agent, findings no longer reported, and muted findings. The line under the cards gives all three numbers, and they add up to the board's total.
 
 **Why are KEV, EPSS and PoC empty for a CVE?**
 No triage run looked that CVE up. The row says *intel not looked up*. Run triage on the Priority Board to fill it in.

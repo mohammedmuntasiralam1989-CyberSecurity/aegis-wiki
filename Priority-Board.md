@@ -800,7 +800,8 @@ Click a row to open its detail panel: everything behind its place on the board.
 | **Rules** | The rules-only score, the four factors with the fact each came from, the signals, the tier inputs (proven, KEV), and the detector line (`you judged 2 of 30 of these real`) |
 | **Review** | The review's verdict, who wrote it (the model, or the agent's token prefix), whether it still describes the evidence, its corrections and its reason |
 | **Decision** | Real, False positive and Reset, with an optional reason that is recorded with it |
-| **Evidence** | The evidence a reviewer reads, loaded when you open it, shown as untrusted text. It notes when the finding's reviews do not survive a rescan |
+| **Agent evidence** | Only on a finding the [RedAmon agent recorded itself](#findings-the-redamon-agent-found): **Demonstrated by the RedAmon agent** (with how) or *Not demonstrated: the agent's claim*, how often it was seen (chats since deleted included), what it is attached to, the chats that saw it with **Open chat** on your own ones, and any scanner finding on the same host and weakness it may duplicate (a hint, never proof) |
+| **Evidence** | The evidence a reviewer reads, loaded when you open it, shown as untrusted text: the scanner's output, or the proof the RedAmon agent recorded for its own finding. It notes when the finding's reviews do not survive a rescan |
 | **Group** | The other findings the same fix resolves |
 
 A finding that has never been scored says **Not triaged yet**, and you can still

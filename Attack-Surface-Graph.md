@@ -87,7 +87,7 @@ Represent security findings and successful attacks:
 
 | Node | Key Properties | Description |
 |------|---------------|-------------|
-| **Vulnerability** | id, name, severity (lowercase), source (nuclei/gvm/security_check/nmap_nse/graphql/subdomain_takeover/vhost_sni/cache_poisoning/serialized_scan/route_exposure/urlscan_leak), curl_command | Scanner finding with evidence. Cache-poisoning findings add `confidence_tier`, `cache_header`, `cache_impact`, `cache_buster`, `poc_link`. [Serialized Object Detection](Serialized-Object-Detection) candidates (`source='serialized_scan'`) add `needs_agent_confirmation` (an `info` lead until the agent confirms it) plus `deser_language`, `deser_format`, `deser_transport`, `deser_location`, `deser_encoding_layers`, `deser_magic`, `evidence_snippet` |
+| **Vulnerability** | id, name, severity (lowercase), source (nuclei/gvm/security_check/nmap_nse/graphql/subdomain_takeover/vhost_sni/cache_poisoning/serialized_scan/route_exposure/urlscan_leak/agent), curl_command | Scanner finding with evidence, or (`source='agent'`) one the [AI agent](AI-Agent-Guide#what-the-agent-adds-to-the-priority-board) recorded itself. Cache-poisoning findings add `confidence_tier`, `cache_header`, `cache_impact`, `cache_buster`, `poc_link`. [Serialized Object Detection](Serialized-Object-Detection) candidates (`source='serialized_scan'`) add `needs_agent_confirmation` (an `info` lead until the agent confirms it) plus `deser_language`, `deser_format`, `deser_transport`, `deser_location`, `deser_encoding_layers`, `deser_magic`, `evidence_snippet` |
 | **CVE** | id, cvss, severity (uppercase), description, published | Known vulnerability from NVD |
 | **MitreData** | cve_id, cwe_id, cwe_name, abstraction | CWE weakness mapping |
 | **Capec** | capec_id, name, likelihood, severity, execution_flow | Common attack pattern |
@@ -200,6 +200,7 @@ ChainStep ─ ─STEP_TARGETED─ ─> IP / Port
 ChainStep ─ ─STEP_EXPLOITED─ ─> CVE
 ChainFinding ─ ─FOUND_ON─ ─> IP / Subdomain
 ChainFinding ─ ─FINDING_RELATES_CVE─ ─> CVE
+ChainFinding ─ ─EVIDENCES─ ─> Vulnerability       [source='agent': the agent's own finding this sighting became or re-saw]
 ```
 
 ### Vulnerability Source Differences
@@ -215,6 +216,7 @@ Vulnerabilities connect differently depending on their source:
 | **Route exposure** (`route_exposure`) | Leads linked via `HAS_VULNERABILITY` from their Endpoint and BaseURL; signature findings (exposed files, consoles, debug pages) from the BaseURL only, since an exposed file never becomes an Endpoint. See [Route Exposure Scan](Route-Exposure-Scan) |
 | **urlscan history** (`urlscan_leak`) | Linked via `HAS_VULNERABILITY` from the host's Subdomain (the Domain for the org's own name). A public record of what urlscan visits showed (leaked one-time links, sensitive files, open redirects, problem pages, deleted-service pages kept after the HTTP probe), "seen on urlscan", never confirmed by RedAmon and at most high. Secrets found in those URLs are `Secret {source: 'urlscan'}`, keyed by an HMAC of the value, with the value and the full URL kept for display, from `(Subdomain)-[:HAS_SECRET]->`. The same records from the web archives' URLs (GAU, ParamSpider) are `source: 'url_archive'`. The addresses visits recorded are `(Subdomain)-[:HISTORICALLY_RESOLVED_TO {source: 'urlscan', first_seen, last_seen}]->(IP)`: history, not current DNS |
 | **Web cache poisoning** (`cache_poisoning`) | Linked via `HAS_VULNERABILITY` to the Endpoint and its BaseURL (both MERGEd on the fly so the finding always lands in a connected subgraph). See [Web Cache Poisoning](Web-Cache-Poisoning#graph-schema) |
+| **The RedAmon agent** (`agent`) | A weakness the [AI agent](AI-Agent-Guide#what-the-agent-adds-to-the-priority-board) recorded in a chat. Exactly one `HAS_VULNERABILITY` parent, the most specific recon node it was found on (BaseURL, Port, IP, Subdomain, or the apex Domain), plus at most one `FOUND_AT` Endpoint and one `AFFECTS_PARAMETER` Parameter, and an `EVIDENCES` link from each chat sighting. Recon never creates or deletes it: after a scan rebuilds the assets it is re-attached, and a finding whose host left recon hangs off the organisation's Domain. Its own facts carry an `agent_` prefix (`agent_proven`, `agent_confidence`, `agent_anchor_state`, ...) |
 
 ---
 
@@ -279,9 +281,9 @@ The graph is visualized on the [Red Zone](Red-Zone):
 - **2D mode** — force-directed layout with pan, zoom, and node selection
 - **3D mode** — WebGL rendering with rotation for large graphs
 - **Render off** — a persistent per-project switch that stops the graph being fetched or drawn at all, for projects large enough to slow the browser down; the data stays readable in the table views
-- **Color coding** — each node type has a distinct color
+- **Color coding** — each node type has a distinct color. A Vulnerability the RedAmon agent recorded itself keeps the vulnerability colour and gets a ring in the ChainFinding orange, and the `EVIDENCES` links from its chat sightings are drawn in the attack-chain link colour
 - **Filtering** — use the bottom bar to show/hide specific node types
-- **Node drawer** — click any node to see all properties, copy an LLM-ready context brief, or [start an agent session from it](AI-Agent-Guide#starting-a-session-from-a-graph-node). On a BaseURL it adds a **Coverage** section: what JS Recon and Nuclei did on that host ([coverage stamps](#coverage-stamps-on-baseurl))
+- **Node drawer** — click any node to see all properties, copy an LLM-ready context brief, or [start an agent session from it](AI-Agent-Guide#starting-a-session-from-a-graph-node). On a BaseURL it adds a **Coverage** section: what JS Recon and Nuclei did on that host ([coverage stamps](#coverage-stamps-on-baseurl)). On a finding the RedAmon agent recorded it adds **Agent evidence**: demonstrated or the agent's claim, how often it was seen, the chats that saw it (with **Open chat** on your own), and any scanner finding it may duplicate
 
 ---
 
@@ -298,6 +300,7 @@ The recon graph is connected to RedAmon's **EvoGraph** (Evolutive Attack Chain G
 | `FOUND_ON` | ChainFinding | IP / Subdomain | Where the finding was discovered |
 | `FINDING_RELATES_CVE` | ChainFinding | CVE | CVE related to the finding |
 | `CREDENTIAL_FOR` | ChainFinding | Service / Port | Service/port the credential works on |
+| `EVIDENCES` | ChainFinding | Vulnerability (`source: "agent"`) | The agent's own finding this sighting became, or was seen again as; its live chats are read through it, so a deleted chat drops out by itself |
 
 This means you can traverse from any recon graph node to see all attack chain activity that targeted it — enabling cross-session intelligence queries like "what has been tried against this IP?" or "which CVEs have been successfully exploited?".
 
