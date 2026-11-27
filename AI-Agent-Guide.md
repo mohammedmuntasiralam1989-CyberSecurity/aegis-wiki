@@ -1155,6 +1155,8 @@ from this session, it also asks what happens to them:
 | **Keep the N vulnerabilities the agent found** (recommended, the default) | They stay on the board, attached to their hosts. Only the chat evidence is removed |
 | **Also delete the ones found only in this session** | Deletes the vulnerabilities no other session found and no person touched. Only a project manager can choose it (it needs `graph:edit`) |
 
+![The delete dialog of a chat that added one vulnerability to the Priority Board: Keep (recommended) or Also delete, with the one that would go listed](images/ai-agent-session-delete-findings.png)
+
 A vulnerability another session also found is always kept, and so is one a person
 recorded a verdict, a mute (a [Mute Rule](Mute-Rules)'s does not count) or a fix
 item on. Before you confirm, the dialog says how many will be deleted, how many

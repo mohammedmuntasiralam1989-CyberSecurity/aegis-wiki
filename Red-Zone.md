@@ -743,6 +743,7 @@ When you click on a node in the graph (or a row in the data table), the **Node D
 | **Node ID** | The node's graph id — the same number the tables show in their [Node ID column](#node-id-and-mute-columns) |
 | **Node name** | The display name (e.g., domain name, IP address, CVE ID) |
 | **Properties** | All properties of the node, formatted and labeled |
+| **Agent evidence** | Only on a Vulnerability the RedAmon agent recorded itself: demonstrated or the agent's claim, how often it was seen, where it is attached, the chats that saw it (with **Open chat** on your own) and any scanner finding it may duplicate. See [Findings the RedAmon agent found](Priority-Board#findings-the-redamon-agent-found) and the [screenshot](Attack-Surface-Graph#graph-visualization) |
 
 > Internal fields like `project_id` and `user_id` are hidden automatically.
 

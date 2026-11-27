@@ -605,6 +605,8 @@ findings that arrived after the last run are announced above the table
 (*3 agent findings arrived since the last triage run. Run triage to rank
 them.*); the board never starts a run by itself.
 
+![The Priority Board on a lab project: the "agent finding arrived" banner, two agent findings with the Found by the agent chip (one a person marked Real, one not triaged yet) beside a scanner finding, and the detail panel's Agent evidence with the chat that saw it and Open chat](images/priority-board-agent-findings.png)
+
 ### How they rank
 
 An agent finding ranks like the scanner finding for the same weakness, one step
@@ -663,6 +665,8 @@ vulnerabilities it added:
   A finding another session also found is always kept, and so is one a person
   recorded a verdict, a mute (a Mute Rule's does not count) or a fix item on.
   The dialog lists what will go and says how many are kept and why.
+
+![Deleting a chat that added a vulnerability: Keep the 1 vulnerability the agent found (recommended), or Also delete the ones found only in this session, with the one that would go listed](images/ai-agent-session-delete-findings.png)
 
 ---
 
@@ -1006,6 +1010,8 @@ finding moves to **Resolved**, leaves the client report, Insights and the MCP
 counts, and the scanner finding keeps its own rank and is the one counted. The
 panel then reads **Same as** with a link to that finding, and the scanner
 finding's panel lists it under **Also found by the RedAmon agent**.
+
+![Same as… open on an agent finding: the picker explains the choice, and a search for Werkzeug lists the matching scanner finding with its host, severity, source and id](images/priority-board-same-as.png)
 
 Nothing moves to the scanner finding: if the agent **demonstrated** its finding,
 the demonstration stays with it, so press **Real** on the scanner finding if it

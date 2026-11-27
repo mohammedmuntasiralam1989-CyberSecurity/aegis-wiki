@@ -142,7 +142,7 @@ The top of the page is the summary you would read aloud in a meeting. It is the 
 ### The header
 
 - **Insights**, then the project's name and target. The icon before the name shows the project's mode (single domain, domain batch or IP).
-- **The triage run chip** (top right) says how fresh the rankings are: *Triage run · 3 days ago · score model v3.12.0*. If the run did not finish the whole project it adds **partial**. Other states: *Triage running* (with the step it is on), *No triage run yet*, and *Triage state unknown* when it could not be read.
+- **The triage run chip** (top right) says how fresh the rankings are: *Triage run · 3 days ago · score model v3.13.0*. If the run did not finish the whole project it adds **partial**. Other states: *Triage running* (with the step it is on), *No triage run yet*, and *Triage state unknown* when it could not be read.
 - **Refresh** reads every block again.
 - **Project** switches to another project; **View portfolio** opens [the portfolio](#the-portfolio).
 - **Your access** (for example *Owner*, *Editor* or *Viewer*). If your access does not reach raw data it adds **raw data hidden**, which means the agent's step content is not sent to your browser (see [Access](#access)).
@@ -541,7 +541,7 @@ The page reads five routes, each with `?projectId=<id>`. All need the `graph:rea
 
 A block Insights could not read comes back as `null`, never as 0. The worklist itself is the Priority Board's: `/api/triage/findings?projectId=<id>`.
 
-The routes `/api/analytics/graph-overview`, `/vulnerabilities`, `/attack-surface`, `/activity` and `/attack-chains` were removed in 7.11.0; use the routes above.
+The routes `/api/analytics/graph-overview`, `/vulnerabilities`, `/attack-surface`, `/activity` and `/attack-chains` were removed in 8.0.0; use the routes above.
 
 ---
 

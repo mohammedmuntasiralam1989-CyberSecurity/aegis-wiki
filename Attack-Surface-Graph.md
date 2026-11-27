@@ -285,6 +285,8 @@ The graph is visualized on the [Red Zone](Red-Zone):
 - **Filtering** — use the bottom bar to show/hide specific node types
 - **Node drawer** — click any node to see all properties, copy an LLM-ready context brief, or [start an agent session from it](AI-Agent-Guide#starting-a-session-from-a-graph-node). On a BaseURL it adds a **Coverage** section: what JS Recon and Nuclei did on that host ([coverage stamps](#coverage-stamps-on-baseurl)). On a finding the RedAmon agent recorded it adds **Agent evidence**: demonstrated or the agent's claim, how often it was seen, the chats that saw it (with **Open chat** on your own), and any scanner finding it may duplicate
 
+![Node drawer on a Vulnerability the RedAmon agent recorded in a lab project: Basic Info, then Agent evidence with the agent's claim, how often it was seen, where it is attached and the chat that saw it, with Open chat](images/node-drawer-agent-evidence.png)
+
 ---
 
 ## EvoGraph Bridge
