@@ -230,7 +230,8 @@ keep it.
 
 Updating from 7.x moves no old log: the agent's 7.x logs stay in `agentic/logs/`, unread, and the
 Logs tab does not show them. `./redamon.sh` moves the MCP servers' data (`mcp_memory.json`,
-`sandbox/`) from there into `agentic/mcp-data/` once, never over a copy already there, and tells
+`sandbox/`) from there into `agentic/mcp-data/` once, never over a copy already there (as root in a
+throwaway container when Docker made that folder as root), and tells
 you when what is left in `agentic/logs/` is old logs you can delete. It never deletes anything
 itself.
 
