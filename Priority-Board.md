@@ -932,6 +932,7 @@ can work the Priority Board with you, within the permissions you ticked:
 | **Review** a finding: correct its factors with quotes from the evidence | `triage:review` | Every quote is checked; RedAmon recomputes the score; the review is labelled **Agent** on the board, expires when the evidence changes, and never overrides your decision. It is refused on a finding you decided, and on a proven finding when it would lower anything |
 | Record, change or reset **its own** decisions | `triage:write` | Never one you made in the app. It does not teach your detectors |
 | **Start** or **stop** a run | `triage:run` (opt-in) | At most one start per 30 minutes per project and 12 a day, at most 1,000 reviews per run. It cannot stop a run that is publishing; its stop shows in every tab that has the board open |
+| **You: Same as** | Your decision on a RedAmon agent finding: it is the same flaw as the scanner finding the chip's hover names. The row is in **Resolved** and out of every count; the scanner finding keeps its own rank |
 
 Its reviews and verdicts are written **during** a run just as safely as yours: the
 run re-reads them when it publishes. Filter the board by **Decided by → Agent
@@ -983,6 +984,7 @@ These are enforced in code, not by asking the model nicely:
   begun. A batch that fails to publish marks the run as partially completed
   rather than claiming a board it only half wrote.
 - **A scan during a run cannot corrupt it.** Any finding a scan changes while a
+| **Same as…** | Only on a finding the RedAmon agent recorded itself, beside Real and False positive. See [Same as: one flaw found twice](#same-as-one-flaw-found-twice) |
   run is working is skipped at publish time and picked up by the next run,
   rather than being written with facts that have since moved.
 - **A decision is refused during a version switch.** A switch replaces the live
@@ -993,6 +995,26 @@ These are enforced in code, not by asking the model nicely:
 - **Mute survives a re-scan, and so does everything else you decided.** A scan
   no longer deletes its findings and re-creates them: it refreshes the ones it
   still reports and removes the ones it does not. A finding you muted or judged
+### Same as: one flaw found twice
+
+When the RedAmon agent and a scanner report the same flaw, both are ranked: the
+agent finding's panel lists the scanner findings it may duplicate. Press
+**Same as…** on the agent finding and pick the scanner finding: the possible
+duplicates come first, and you can search every scanner finding on the board by
+name, host or id. It is your decision, like Real and False positive: the agent
+finding moves to **Resolved**, leaves the client report, Insights and the MCP
+counts, and the scanner finding keeps its own rank and is the one counted. The
+panel then reads **Same as** with a link to that finding, and the scanner
+finding's panel lists it under **Also found by the RedAmon agent**.
+
+Nothing moves to the scanner finding: if the agent **demonstrated** its finding,
+the demonstration stays with it, so press **Real** on the scanner finding if it
+should rank as proven (the picker warns you). Only the agent's own findings can be
+marked, only as the same as an unmuted scanner finding, and only in the app, never
+over MCP. If a later scan removes the scanner finding, the decision stands and the
+panel says its target is gone. **Reset** undoes it and ranks the agent finding
+again.
+
   is never removed, even when the scanner stops reporting it: it moves to
   **Resolved** and says so. A finding you **Reset** is no longer your decision,
   so it is removed like any other. A finding a mute rule muted is not your decision
