@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **782** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **703** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **783** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **704** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
@@ -2387,6 +2387,12 @@ Refused before a tool runs, in `execute_plan_node.py`, rather than merely descri
 | Max Iterations | 100 | Maximum LLM reasoning-action loops per objective |
 | Trace Memory Steps | 100 | Past steps kept in agent's working context |
 | Tool Output Max Chars | 20000 | Truncation limit for tool output (min: 1000) |
+
+**Agent Findings:**
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Add Agent Findings to the Priority Board | true | `agentVulnPromotion`. A weakness the agent confirms or exploits in a chat, on a host recon already has, also becomes a finding on the Priority Board (a Vulnerability with source `agent`), ranked and reported beside the scanners' findings and marked as found by the agent. Off keeps chat findings in the session only; the ones already on the board stay. A Rules of Engagement document never sets it |
 
 **Approval Gates:**
 

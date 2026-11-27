@@ -6,7 +6,7 @@
 
 Every configurable parameter of a RedAmon project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **782** parameters. 703 are settable over the MCP surface at any time, 26 are fixed when a project is created, and 53 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **783** parameters. 704 are settable over the MCP surface at any time, 26 are fixed when a project is created, and 53 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -21,7 +21,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 
 ## Contents
 
-- [Agent](#agent) (44)
+- [Agent](#agent) (45)
 - [AI attack-surface recon](#ai-attack-surface-recon) (15)
 - [AlienVault OTX](#alienvault-otx) (2)
 - [Amass](#amass) (6)
@@ -154,6 +154,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `agentRequireToolConfirmation` | true / false | `true` | settable | Whether every agent tool call waits for a human to approve it. A Rules of Engagement document may only set it to `true`. A safety gate: a collaborator with Write may tighten it; loosening it needs Manage. |
 | `agentToolOutputMaxChars` | 1000–100000 count | `40000` | settable | Truncation limit for tool output |
 | `agentToolPhaseMap` | `json_object` | `{"query_graph":["informational","exploitation","post_exploitation"],"proxy_brain` | settable | Per-project overrides for which engagement phase each agent tool belongs to. A Rules of Engagement document may never set this. A safety gate: a collaborator with Write may tighten it; loosening it needs Manage. |
+| `agentVulnPromotion` | true / false | `true` | settable | Whether a weakness the agent confirms or exploits in a chat, on a host recon already has, also becomes a finding on the Priority Board (a Vulnerability with source "agent", ranked and reported like a scanner finding). Off keeps chat findings in the session's history only; the ones already on the board stay. A Rules of Engagement document may never set this. |
 | `attackSkillConfig` | `attack_skill_config` | `{"builtIn":{"cve_exploit":false,"brute_force_credential_guess":false,"phishing_s` | settable | Per-project enable state of the attack skills: `builtIn` maps each built-in skill id to on or off, `user` maps the project owner's own uploaded skills by id. A user skill is on only when set to true (missing is off); at most 20 of the owner's skills may be on, ids the owner does not have are dropped, and a quarantined skill cannot be turned on. Rewritten across every project when a user deletes one of their own skills. A Rules of Engagement document may never set this. |
 | `triageReviewBudget` | 0–1000 count | `150` | settable | How many findings one triage run may have its evidence reviewed by the configured model before it stops and ranks the rest on the rules alone. 0 means no review and needs no model. A run never reviews more than 1000, whatever is stored. |
 
