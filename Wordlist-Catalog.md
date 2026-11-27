@@ -43,17 +43,23 @@ Nine categories, each with a list to start with:
 - **`user:pass` copies of Metasploit's default-login files.** Metasploit's own files are
   space-separated (`root toor`), which `hydra -C` cannot read; the image derives a colon copy of
   each, and the agent uses the copy for hydra and the original for Metasploit.
-- Every path the agent's prompts named before the catalog still works.
+- Every path the agent's prompts named before the catalog still works, and so do the SecLists
+  paths a model remembers (`/usr/share/seclists/Discovery/Web-Content/raft-large-directories.txt`,
+  the DirBuster lists' names before SecLists renamed them) and hashcat's `best64.rule`: they lead
+  to the copies the image ships.
+- **Default logins split per product.** DefaultCreds, many-passwords and changeme are also offered
+  as one list per product with at least three default logins (GitLab, Ubiquiti, Axis cameras...),
+  so a search for that product returns its pairs, not the whole database.
 
 ## How the Agent Uses It
 
 The `wordlists` tool reads only local files and sends nothing to the target, so it **never asks
 for approval**, in any phase and in stealth mode. It has three actions:
 
-- **search**: the lists of a category, best first (start and recommended lists, then the smallest),
-  filtered by technology (`tech="tomcat"`), words, a size cap (`max_lines`) or a format
-  (`combos` before `hydra -C`). When no list fits a technology, it says so and offers the generic
-  ones. In [stealth mode](Project-Settings-Reference) a search keeps to lists of at most 5,000
+- **search**: the lists of a category, best first (start and recommended lists, then general lists
+  before product-specific ones, the smallest first), filtered by technology (`tech="tomcat"`),
+  words, a size cap (`max_lines`) or a format (`combos` before `hydra -C`). When no list fits a
+  technology, it says so and offers general lists only, never another product's. In [stealth mode](Project-Settings-Reference) a search keeps to lists of at most 5,000
   lines unless the agent asks for more.
 - **info**: one list's size, format, warnings and first lines, so the agent checks a list before a
   long run.
@@ -74,7 +80,9 @@ subfolder of its category (create it in the File System drawer the first time), 
 with `project:`. A file right in `wordlists/`, and text files in `uploads/`, show up too, as
 unsorted lists with a suggested category. A file in a folder that is not a category (for example a
 `passwords` folder right inside `wordlists`) is not listed: the search says how many files it skipped and why. No
-rebuild is needed.
+rebuild is needed. The agent saves a list there only when it harvested the words from your target
+(cewl output, names from OSINT); its copies and merges of catalog lists, and payload files, go in
+`notes/`, so later runs do not take them for your lists.
 
 An optional `wordlists.yaml` in the `wordlists` folder describes your lists:
 
