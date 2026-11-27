@@ -56,6 +56,11 @@ The logs drawer shows:
 - **Log messages** streaming in real-time as the scan progresses
 - A **Clear** button to reset the log display
 
+The drawer shows the live stream only. Every run's whole output is also saved, whether or not the
+drawer was open, and stays after the scan container is gone: open it from the **Logs** tab (right
+of **RoE**), with how the run ended, its duration and its exit code. **Clear** does not touch the
+saved copy. See [Logs](Logs).
+
 ---
 
 ## Stopping and pausing a scan

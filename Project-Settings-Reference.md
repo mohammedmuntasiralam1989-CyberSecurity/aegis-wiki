@@ -10,7 +10,7 @@ The gap between the two numbers is not a restriction on you: it is row identity,
 
 > **This page is the narrative tour.** For the exhaustive table — every parameter, its enforced bound, its default and whether an external agent may write it — see **[Project Settings Registry](Project-Settings-Registry)**, which is generated from `recon_settings/registry.yaml` and cannot go stale. The count above is checked against that registry by a test.
 
-<!-- Screenshot: 04-project-form-tabs.png — The 16 tabs of the project settings form -->
+<!-- Screenshot: 04-project-form-tabs.png — The 17 tabs of the project settings form -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
 > **Defaults:** Sensible defaults are loaded automatically from the server when creating a new project. You only need to fill in the required fields (project name and target domain — or target IPs in IP mode) and adjust what you want.

@@ -27,11 +27,11 @@ The Graph page is organized into several sections:
 |------|----------|---------|
 | **Global Header** | Top | Navigation, project selector, theme toggle |
 | **Graph Toolbar** | Below header | Scan controls, view toggles, agent status |
-| **View Tabs** | Below toolbar | Switch between Graph Map, Data Table, Reverse Shell, RedAmon Terminal, and RoE |
+| **View Tabs** | Below toolbar | Switch between Graph Map, Priority Board, Mute Rules, Data Table, Reverse Shell, RedAmon Terminal, RoE and Logs |
 | **Main Canvas** | Center | 2D/3D graph visualization or data table |
 | **Bottom Bar** | Bottom | Node type legend with filtering |
 | **Node Drawer** | Left side (on click) | Detailed properties of selected node, plus copy-context / ask-agent / mute / delete actions |
-| **Logs Drawer** | Right side (during scans) | Real-time scan logs |
+| **Logs Drawer** | Right side (during scans) | Real-time scan logs; the saved copy of each run is in the [Logs](Logs) tab |
 | **AI Agent Drawer** | Right side (on toggle) | AI chat interface |
 
 ---
@@ -142,6 +142,7 @@ Just below the toolbar, a strip of tabs switches views:
 | **Reverse Shell** | Terminal | Manage agent-opened sessions (meterpreter, netcat, reverse/bind shells, listeners — formerly "Remote Shells") |
 | **RedAmon Terminal** | SquareTerminal | Direct interactive PTY shell access to your own Kali sandbox via xterm.js |
 | **RoE** | Shield | The engagement's limits and record, with **Upload RoE**, **Replace RoE**, **Remove** and the document download. See [Rules of Engagement](Rules-of-Engagement#the-engagement-panel) |
+| **Logs** | ScrollText | Every saved log of the project (scans, agent chats, triage, CodeFix): read or follow one, download, delete, and the logging settings. Shown only with `logs:read` on a project whose raw data you may read. See [Logs](Logs) |
 
 When in **Data Table** mode, a header chevron opens the preset picker. Each preset renders its own header row with per-table search, refresh, and three export buttons — **XLSX**, **JSON**, and **MD** (Markdown). See [Data Export & Import](Data-Export-and-Import) for format details.
 

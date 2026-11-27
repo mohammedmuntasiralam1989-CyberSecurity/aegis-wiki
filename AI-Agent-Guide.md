@@ -1148,7 +1148,9 @@ On a [shared project](Sharing-Projects#conversations) the list shows your own co
 ### Deleting Conversations
 
 Click the delete icon on any conversation to remove it permanently. The dialog
-says what goes with it: the chat, its attack chain and its chain findings. When
+says what goes with it: the chat, its attack chain and its chain findings. The
+chat's saved log goes too (its folder in the [Logs](Logs) tab); if that step
+fails, the message after the delete says so. When
 the agent [added vulnerabilities to the Priority Board](#what-the-agent-adds-to-the-priority-board)
 from this session, it also asks what happens to them:
 

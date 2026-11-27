@@ -29,18 +29,24 @@ still get a correct, complete ranking.
   - [Three layers, one result](#three-layers-one-result)
   - [What the client report and Insights count](#what-the-client-report-and-insights-count)
   - [Disposition: can it go in a report?](#disposition-can-it-go-in-a-report)
+    - [Tier and disposition answer different questions](#tier-and-disposition-answer-different-questions)
+    - [The order the rules are checked in](#the-order-the-rules-are-checked-in)
     - [The four gates](#the-four-gates)
+    - [What moves a finding from one disposition to another](#what-moves-a-finding-from-one-disposition-to-another)
+    - [Where each disposition sits on the board](#where-each-disposition-sits-on-the-board)
+    - [What each disposition means in the client report](#what-each-disposition-means-in-the-client-report)
+    - [One finding, from scan to report](#one-finding-from-scan-to-report)
   - [The board learns from your Real and False positive clicks](#the-board-learns-from-your-real-and-false-positive-clicks)
+- [Findings the RedAmon agent found](#findings-the-redamon-agent-found)
+  - [How they rank](#how-they-rank)
+  - [Disagreeing with one](#disagreeing-with-one)
+  - [Deleting the chat that found them](#deleting-the-chat-that-found-them)
 - [What the AI actually does](#what-the-ai-actually-does)
 - [What "muted" actually means](#what-muted-actually-means)
 - [Where to find it](#where-to-find-it)
 - [Reading the board](#reading-the-board)
   - [The four sections, always in this order](#the-four-sections-always-in-this-order)
   - [Every column](#every-column)
-- [Findings the RedAmon agent found](#findings-the-redamon-agent-found)
-  - [How they rank](#how-they-rank)
-  - [Disagreeing with one](#disagreeing-with-one)
-  - [Deleting the chat that found them](#deleting-the-chat-that-found-them)
   - [The Score column, in detail](#the-score-column-in-detail)
   - [Before and after a run: three things the Score cell can say](#before-and-after-a-run-three-things-the-score-cell-can-say)
     - [Before the first run there is no score](#before-the-first-run-there-is-no-score)
@@ -217,7 +223,7 @@ something real:
 
 | State | What it means |
 | --- | --- |
-| Fixed | The scanner confirmed it is patched, or a completed scan no longer reports it |
+| Fixed | The scanner confirmed it is patched; or a completed scan of its source no longer reports it, and the finding was kept because a person decided it (**Real** or **False positive**), an attack-chain outcome of the agent confirms it, the agent compromised its host, or someone muted it (a [Mute Rule](Mute-Rules)'s mute does not count). Any other finding a scan stops reporting is deleted, not marked fixed |
 | Gone | The host has no live endpoint, no open port, and nothing in DNS still points at it. A host the last scan could not re-check (a tripped circuit breaker), even on one port, is never gone |
 | Inactive | A credential the provider refused when a validator tested it (`rejected`, from [JS Recon](JS-Reconnaissance#2-secret-validation) or the [Secret Multiscanner](Secret-Multiscanner)), a value that is not a well-formed credential (`format_invalid`), or a passive CVE (Shodan, InternetDB, Netlas, CriminalIP) whose port this scan's port scan looked at and found closed ("the port scan found the port closed") |
 
@@ -251,10 +257,26 @@ and every value, under [Reading the board](#reading-the-board).
 
 ### Where the proof comes from
 
-RedAmon reads its own agent's results back out of the graph: the exploit modules
-GVM executed, the attack-chain outcomes the agent recorded, validated
-credentials, and malicious packages OSV confirmed. A proven finding is always
-Act now, and the AI cannot talk it down.
+A finding is **proven** when something demonstrated it, rather than a scanner
+inferring it. RedAmon reads these results back out of the graph, and any one of
+them is enough:
+
+| Proof | Where it comes from |
+| --- | --- |
+| The agent recorded an attack-chain outcome that confirms this finding | The [AI agent](AI-Agent-Guide), while it attacks. The outcome must be one of five kinds: exploit succeeded, access gained, privilege escalated, credential found, vulnerability confirmed |
+| A GVM exploit module ran | [GVM](GVM-Vulnerability-Scanning): the finding is an exploit GVM executed |
+| A credential works | A validator showed it works ([JS Recon](JS-Reconnaissance#2-secret-validation), [Secret Multiscanner](Secret-Multiscanner)). Never a key that is [public by design](#keys-that-are-public-by-design), whose answering is its normal state |
+| A package is malicious | [Supply-chain scanning](Supply-Chain-Scanning): OSV lists it as malicious (`MAL-…`) |
+| Its CVE was proven in this project | The agent's outcome names the CVE, or a GVM exploit ran against it. Every finding of the project that carries that CVE counts as proven, on the same host or another one |
+
+A proven finding is always **Act now** and always
+[Reportable](#disposition-can-it-go-in-a-report), and the AI cannot talk it
+down.
+
+Proof is read by the triage run. Proof recorded after the last run counts from
+the next one; until then the finding keeps its last tier and disposition. A
+verdict or a review written on the finding in the meantime reads the proof at
+that moment and rescores with it.
 
 An attack-chain confirmation counts as proof only when the agent rated it at
 **70% confidence or more**. One recorded without a rating counts at the agent's
@@ -322,21 +344,81 @@ tool work it out with the same rules and show it with the same words:
 | Disposition | When |
 | --- | --- |
 | **Excluded** | You marked it **False positive**, or it is resolved (fixed, gone, inactive). Checked first. |
-| **Reportable** | The board **proved** it (an exploit, or a validator that showed a credential works), or you marked it **Real** |
+| **Reportable** | Something [proved](#where-the-proof-comes-from) it (an exploit that ran, a credential that works, a malicious package), or you marked it **Real** |
 | **Info** | It has no impact even if real: the board found nothing in it with any impact, the key is [public by design](#keys-that-are-public-by-design), or no run has scored it yet and the scanner rated it info |
-| **Candidate** | Everything else: it might be real, but nothing has shown it yet |
+| **Candidate** | Everything else: it might be real, but nothing has shown it yet. Verify it before you report it |
 
-A candidate always names its **blocker**, what is missing before it can be
-reported:
+In short: **reportable** is shown to be real, **candidate** is not shown yet,
+**info** does not matter even if real, and **excluded** is not the client's
+problem.
 
-- **not triaged yet**: no run has scored it. Run triage.
-- **AI review: likely false positive**: the built-in AI or an external agent called
-  it noise. It stays a candidate, never excluded: only you can take a finding out
-  of a deliverable ([why](#what-the-client-report-and-insights-count)).
-- otherwise the first of the [four gates](#the-four-gates) that the run found
-  failing, or, if none failed, the first one it could not tell (`unknown: …`).
+Two kinds of finding are left out of every count by disposition: a
+[muted](#what-muted-actually-means) finding, and an agent lead (a
+[serialized-object](Serialized-Object-Detection) or
+[route-exposure](Route-Exposure-Scan) finding still waiting for the agent to
+confirm it). The board still lists a lead, with its chip; the report and
+Insights count it only once the agent has confirmed it.
 
-Even **Act now** for a KEV-listed CVE is a candidate until something proves it.
+#### Tier and disposition answer different questions
+
+The [tier](#the-four-tiers) says **how urgent** a finding is: what to look at
+first. The disposition says **how sure** you are that it is real: whether you
+can put it in front of a client. They are worked out separately, so every
+combination happens:
+
+| | Not shown yet: **Candidate** | Shown: **Reportable** |
+| --- | --- | --- |
+| **Act now** | A KEV-listed CVE on a live host that nothing has exploited yet | A CVE the agent exploited |
+| **Plan** or **Track** | A low-severity issue nobody has checked | A low-severity issue you checked by hand and marked **Real** |
+
+The tier sorts your work; the disposition decides what goes in the report.
+**Act now** never means "reportable", and a low tier never means "not worth
+reporting".
+
+#### The order the rules are checked in
+
+The rules are checked from top to bottom, and the first one that matches
+decides:
+
+1. **Excluded** if the finding is resolved (fixed, gone, inactive), or a person
+   marked it **False positive**.
+2. **Reportable** if it is [proven](#where-the-proof-comes-from), or a person
+   marked it **Real**.
+3. **Info** if nothing in it has any impact, it is a key that is public by
+   design, or no run has scored it yet and the scanner rated it info.
+4. **Candidate** for everything else, with a blocker.
+
+The order settles every conflict:
+
+- **Resolved beats your Real.** A finding you confirmed and the client then
+  fixed leaves the report. It comes back if a later scan finds it again.
+- **Your False positive beats proof.** Your decision is the last word, even over
+  an exploit that ran: the finding leaves the report until you press **Reset**.
+- **Proof and your Real beat "no impact".** An info-level finding that an exploit
+  proved, or that you confirmed, is reportable.
+- **An AI review is not in the list.** Its false positive keeps the finding a
+  candidate with a label, never excluded
+  ([why](#what-the-client-report-and-insights-count)). Its "real" raises the
+  finding's Real factor to 95% (60% for a passive CVE), so the tier can rise,
+  but the finding stays a candidate. Its false positive is ignored on a proven
+  finding, and when you marked the finding **Real**.
+
+So only proof or a person makes a finding reportable, and only a person or a
+resolved state excludes it.
+
+A candidate always names its **blocker**: the first thing missing before it can
+be reported, checked in this order:
+
+1. **AI review: likely false positive**: the built-in AI or an external agent
+   called it noise, and neither proof nor your Real overrides it. Check it, then
+   press **Real** or **False positive**.
+2. The first of the [four gates](#the-four-gates) the run found failing:
+   `not reachable now`, `shared edge`, `failed its control check`,
+   `no impact shown`.
+3. If none failed, the first gate the run could not answer: `unknown: …`.
+4. For a finding scored before the gates existed, its tier rule, until the next
+   run.
+5. **not triaged yet**: no run has scored it. Run triage.
 
 #### The four gates
 
@@ -354,6 +436,12 @@ tier.
 `shared edge` says a CDN edge may be what answered. It never says the finding is
 someone else's.
 
+**The gates explain a candidate; they never promote one.** **Impactful** answers
+yes only for a proven finding, so an unproven finding always has at least one
+gate that says no or unknown. Re-scanning until the other three pass does not
+make a finding reportable. The blocker tells you what to check next; proving the
+finding, or checking it yourself and pressing **Real**, is what moves it.
+
 The client report leads with these counts, and its severity breakdowns are
 labelled **Scanner severity (not yet verified)** and count reportable and
 candidate findings only. A triage run (score model v3.10 and later) stores each
@@ -361,6 +449,101 @@ finding's disposition and blocker with its score, and a verdict or a review
 updates them in the same step. For a finding no such run has scored yet, every
 page works the same answer out from what the board already stores, with the
 tier rule as the blocker, until the next run.
+
+#### What moves a finding from one disposition to another
+
+Every change comes from one of three places: a scan, a triage run, or a
+decision. A decision (yours, a review over MCP, a mute) counts the moment it is
+made. Anything a scan or the agent finds counts at the next triage run, because
+that is when the board reads the graph again.
+
+| What happens | Who or what does it | When it counts | Disposition afterwards |
+| --- | --- | --- | --- |
+| A scan finds something new | The recon pipeline | At once | **Candidate**, `not triaged yet` (**Info** if the scanner rated it info) |
+| A triage run scores it | You press **Run** on the board or on CypherFix, or an agent starts one over MCP | When the run publishes | The rules place it: **Reportable** if proven, **Info** if it has no impact, else **Candidate** with a gate as its blocker |
+| The AI review says "real" | The built-in AI during a run, or an external agent over MCP | At the publish, or at once over MCP | Still **Candidate**. Its Real factor rises to 95% (60% for a passive CVE), so its tier can rise |
+| The AI review says "doubtful" | The same | The same | Still **Candidate**. Its Real factor drops to 25% at most, so its tier usually drops. Ignored on a proven finding |
+| The AI review says "false positive" | The same | The same | **Candidate**, blocked by `AI review: likely false positive`, score 0. Still in the report, on its own line. Ignored on a proven finding, and when you marked it **Real** |
+| A rescan changes the evidence a review read | The recon pipeline | At the next run | The review stops counting; the rules alone place the finding again |
+| The agent proves it | The [AI agent](AI-Agent-Guide), with an outcome of one of the [five proof kinds](#where-the-proof-comes-from) | At the next run | **Reportable**, **Act now** |
+| A validator shows a credential works | Recon ([JS Recon](JS-Reconnaissance#2-secret-validation), [Secret Multiscanner](Secret-Multiscanner)) | At the next run | **Reportable** (**Info** for a key that is public by design) |
+| A validator says the credential is rejected or malformed | Recon | At the next run | **Excluded** (inactive) |
+| The scanner reports it patched | [GVM](GVM-Vulnerability-Scanning) | At the next run | **Excluded** (fixed) |
+| The port scan finds a passive CVE's port closed | Recon | At the next run | **Excluded** (inactive) |
+| The host has nothing live left on it | Recon | At the next run | **Excluded** (gone) |
+| A scan of its source no longer reports it | Recon | When the scan finishes | Deleted. Kept only if a person decided it, the agent confirmed it or compromised its host, or someone muted it (not a Mute Rule); then **Excluded** (fixed) at the next run |
+| A later scan finds a resolved finding again | Recon | At the next run | Placed by the rules again |
+| You press **Real** | You, or an agent with your token over MCP | At once | **Reportable**, whatever its tier |
+| You press **False positive** | The same | At once | **Excluded**, even if it is proven |
+| You press **Reset** | You, or an agent for a decision made over MCP | At once | Whatever the rules and any current review say |
+| Mute | You, an agent or a [Mute Rule](Mute-Rules) | At once | Out of every count, on the report's "Suppressed" lines only |
+| Unmute | You, or an agent over MCP | At once | Back to the disposition it had |
+| The agent confirms a lead | The [AI agent](AI-Agent-Guide) | At once for the counts; at the next run for the disposition | Counted from now on. The next run places it, **Reportable** if the confirmation is proof |
+
+Your **Real** and **False positive** also teach the board about the detector
+that produced the finding ([below](#the-board-learns-from-your-real-and-false-positive-clicks)),
+so they change the Real factor of that detector's next findings too. They never
+change those findings' disposition on their own.
+
+#### Where each disposition sits on the board
+
+The board's [four sections](#the-four-sections-always-in-this-order) and the
+dispositions are two different cuts of the same findings:
+
+| Board section | Dispositions you will find in it |
+| --- | --- |
+| **Ranked** | **Reportable**, **Candidate** (a gate as its blocker) and **Info** |
+| **Not triaged yet** | **Candidate** (`not triaged yet`) and **Info** (the scanner rated it info); **Reportable** if you already pressed **Real** |
+| **Likely false positive, check me** | **Excluded** when you marked it; **Candidate** (`AI review: likely false positive`) when only a review did |
+| **Resolved** | **Excluded** |
+
+The third section is the one to read with care: a false positive you marked and
+one only the AI suggested sit side by side, but only yours leaves the report. The
+**Disposition** column tells them apart.
+
+#### What each disposition means in the client report
+
+| Disposition | In the report's finding sections? | In the **Scanner severity** breakdown? | Where else it shows |
+| --- | --- | --- | --- |
+| **Reportable** | Yes | Yes | The **Reportable** card of [Can it go in this report?](Pentest-Reports#1-executive-summary) |
+| **Candidate** | Yes, listed together with the reportable ones | Yes | The **Candidate** card and the table of candidates by blocker |
+| **Info** | Yes; a key that is public by design goes on the "Expected-public client keys" line instead | No | The **Info** card |
+| **Excluded** | No | No | One line each: "Judged false positive by a person", "Resolved (fixed, gone, inactive)" |
+| Not counted: muted, or an unconfirmed agent lead | No | No | Muted findings on the "Suppressed" lines |
+
+The finding sections do not mark which rows are reportable and which are
+candidates: the executive summary's cards are where the two are told apart. To
+deliver only what is proven, work the candidates first: prove them, press
+**Real**, or press **False positive**.
+
+#### One finding, from scan to report
+
+A KEV-listed Grafana path traversal on `grafana.example.com`, through every
+disposition:
+
+1. **A nuclei scan reports it.** No run has scored it yet: **Candidate**,
+   `not triaged yet`.
+2. **You run triage.** It is KEV-listed, confidently detected and reachable:
+   **Act now**. No scan has given its IP an attribution tag yet, so the
+   attribution gate is unknown: **Candidate**, `unknown: attributed`.
+3. **The built-in AI reviews it** and calls it a false positive, because the
+   response it read contains a sentence the page planted. Score 0, in **Likely
+   false positive, check me**, still **Candidate**, now blocked by
+   `AI review: likely false positive`. The report still counts it, on the "Flagged
+   as likely false positive by AI review" line.
+4. **You ask the agent to test it.** It reads a file through the traversal and
+   records the outcome "vulnerability confirmed" on this finding, at 90%
+   confidence. At the next
+   run the finding is proven: **Act now**, **Reportable**. The AI's false
+   positive no longer counts.
+5. **The client upgrades Grafana.** The next nuclei scan no longer reports it.
+   Because the agent confirmed it, the finding is kept rather than deleted, and the
+   next run marks it fixed: **Excluded**, on the report's "Resolved" line.
+
+Had you pressed **False positive** at step 3, the finding would have left the
+report at once, and the agent's proof at step 4 would not have brought it back:
+your decision stands until you press **Reset**. Had nobody tested it, you could
+have checked it yourself and pressed **Real**: **Reportable** at once.
 
 ### The board learns from your Real and False positive clicks
 
@@ -402,6 +585,88 @@ Four things it will not do:
   rule the AI review obeys.
 - **It never hides why.** Hover the factor line and it tells you: `real 34%;
   detected by github_hunt; you judged 2 of 30 of these real`.
+
+---
+
+## Findings the RedAmon agent found
+
+When the [AI agent](AI-Agent-Guide) finds a weakness during a chat (an SQL
+injection it confirmed, a credential it found, a server it got a shell on), it
+adds it to the board as a finding of its own, beside the scanners'
+([which sightings it adds](AI-Agent-Guide#what-the-agent-adds-to-the-priority-board)).
+On the board it carries a **Found by the agent** chip, and one the agent
+demonstrated also carries **Demonstrated**.
+
+The same weakness on the same host, port, route, method and parameter is **one**
+finding, however many sessions see it: each new sighting lands on it. It keeps
+its id across scans, it is attached to the host recon found, and it is ranked,
+grouped into fix items, reviewed and decided like any other finding. Agent
+findings that arrived after the last run are announced above the table
+(*3 agent findings arrived since the last triage run. Run triage to rank
+them.*); the board never starts a run by itself.
+
+![The Priority Board on a lab project: the "agent finding arrived" banner, two agent findings with the Found by the agent chip (one a person marked Real, one not triaged yet) beside a scanner finding, and the detail panel's Agent evidence with the chat that saw it and Open chat](images/priority-board-agent-findings.png)
+
+### How they rank
+
+An agent finding ranks like the scanner finding for the same weakness, one step
+lower until the agent demonstrates it:
+
+| The agent's finding | Real | Result |
+| --- | --- | --- |
+| **Demonstrated**: an outcome its own tool step reached (exploit succeeded, access gained, privilege escalated, credential found, code executed, data exfiltrated, session hijacked), at 70% confidence or more | 100% | [Proven](#where-the-proof-comes-from): **Act now**, **Reportable** |
+| A vulnerability it confirmed in a test, at 70% or more | 90% | Candidate |
+| A disclosure or misconfiguration it observed, at 70% or more | 75% | Candidate |
+| An outcome that missed the bar (below 70%, or its step failed) | 60% | Candidate |
+| Anything else | 40% | Candidate |
+
+So an undemonstrated agent finding never outranks the scanner's
+matcher-confirmed equivalent (95%), and it stays a **Candidate** until a later
+session demonstrates it or you press **Real**. Once demonstrated it stays
+proven: deleting the chat that proved it does not lower it.
+
+Three rules keep the agent from vouching for itself:
+
+- **No proof through a CVE.** An attack-chain outcome that names a CVE proves
+  every finding of the project carrying that CVE, except the agent's own: that
+  proof came from the same agent's claims.
+- **No proof from its own compromise.** The agent compromising the finding's host
+  counts for it only when another sighting did it.
+- **Its own detector per weakness** (`agent:ssrf`, `agent:sqli`), so your
+  **Real** and **False positive** clicks teach per weakness: a false positive on
+  one of its SSRFs says nothing about its SQL injections.
+
+When a later scan no longer finds the finding's host, the finding moves to the
+host's organisation domain and the next run marks it **Gone**; a host the scan
+skipped keeps it open.
+
+**Found by** in the [Decided by menu](#filters) shows only the agent's findings,
+or only the scanners'. Like the other options there, it asks the server, so the
+list and its total are exact.
+
+### Disagreeing with one
+
+Press **False positive**: your decision wins over the agent's proof, as it wins
+over any proof. A review cannot overrule a **demonstrated** one: the AI's false
+positive is ignored on it, and an external agent's review that would lower it is
+refused. On an undemonstrated one a review counts as on any finding. A [Mute Rule](Mute-Rules#what-a-rule-never-mutes)
+never mutes a demonstrated agent finding, and neither does a
+[Multi mute](Muted-Nodes#multi-mute) or an external agent's mute over MCP.
+
+### Deleting the chat that found them
+
+Deleting a session from the agent's history now asks what happens to the
+vulnerabilities it added:
+
+- **Keep the N vulnerabilities the agent found** (recommended): they stay on the
+  board, attached to their hosts. Only the chat evidence is removed.
+- **Also delete the ones found only in this session.** Only a project manager
+  can choose it (it needs `graph:edit`, Manage on a [shared project](Sharing-Projects)).
+  A finding another session also found is always kept, and so is one a person
+  recorded a verdict, a mute (a Mute Rule's does not count) or a fix item on.
+  The dialog lists what will go and says how many are kept and why.
+
+![Deleting a chat that added a vulnerability: Keep the 1 vulnerability the agent found (recommended), or Also delete the ones found only in this session, with the one that would go listed](images/ai-agent-session-delete-findings.png)
 
 ---
 
@@ -588,88 +853,6 @@ its tier whatever the other three say.
   | **Plan** | T3 | `credible, with impact worth planning for` |
   | **Track** | T4 | `nothing here has any impact` · `no rule placed this higher` |
 
-## Findings the RedAmon agent found
-
-When the [AI agent](AI-Agent-Guide) finds a weakness during a chat (an SQL
-injection it confirmed, a credential it found, a server it got a shell on), it
-adds it to the board as a finding of its own, beside the scanners'
-([which sightings it adds](AI-Agent-Guide#what-the-agent-adds-to-the-priority-board)).
-On the board it carries a **Found by the agent** chip, and one the agent
-demonstrated also carries **Demonstrated**.
-
-The same weakness on the same host, port, route, method and parameter is **one**
-finding, however many sessions see it: each new sighting lands on it. It keeps
-its id across scans, it is attached to the host recon found, and it is ranked,
-grouped into fix items, reviewed and decided like any other finding. Agent
-findings that arrived after the last run are announced above the table
-(*3 agent findings arrived since the last triage run. Run triage to rank
-them.*); the board never starts a run by itself.
-
-![The Priority Board on a lab project: the "agent finding arrived" banner, two agent findings with the Found by the agent chip (one a person marked Real, one not triaged yet) beside a scanner finding, and the detail panel's Agent evidence with the chat that saw it and Open chat](images/priority-board-agent-findings.png)
-
-### How they rank
-
-An agent finding ranks like the scanner finding for the same weakness, one step
-lower until the agent demonstrates it:
-
-| The agent's finding | Real | Result |
-| --- | --- | --- |
-| **Demonstrated**: an outcome its own tool step reached (exploit succeeded, access gained, privilege escalated, credential found, code executed, data exfiltrated, session hijacked), at 70% confidence or more | 100% | [Proven](#where-the-proof-comes-from): **Act now**, **Reportable** |
-| A vulnerability it confirmed in a test, at 70% or more | 90% | Candidate |
-| A disclosure or misconfiguration it observed, at 70% or more | 75% | Candidate |
-| An outcome that missed the bar (below 70%, or its step failed) | 60% | Candidate |
-| Anything else | 40% | Candidate |
-
-So an undemonstrated agent finding never outranks the scanner's
-matcher-confirmed equivalent (95%), and it stays a **Candidate** until a later
-session demonstrates it or you press **Real**. Once demonstrated it stays
-proven: deleting the chat that proved it does not lower it.
-
-Three rules keep the agent from vouching for itself:
-
-- **No proof through a CVE.** An attack-chain outcome that names a CVE proves
-  every finding of the project carrying that CVE, except the agent's own: that
-  proof came from the same agent's claims.
-- **No proof from its own compromise.** The agent compromising the finding's host
-  counts for it only when another sighting did it.
-- **Its own detector per weakness** (`agent:ssrf`, `agent:sqli`), so your
-  **Real** and **False positive** clicks teach per weakness: a false positive on
-  one of its SSRFs says nothing about its SQL injections.
-
-When a later scan no longer finds the finding's host, the finding moves to the
-host's organisation domain and the next run marks it **Gone**; a host the scan
-skipped keeps it open.
-
-**Found by** in the [Decided by menu](#filters) shows only the agent's findings,
-or only the scanners'. Like the other options there, it asks the server, so the
-list and its total are exact.
-
-### Disagreeing with one
-
-Press **False positive**: your decision wins over the agent's proof, as it wins
-over any proof. A review cannot overrule a **demonstrated** one: the AI's false
-positive is ignored on it, and an external agent's review that would lower it is
-refused. On an undemonstrated one a review counts as on any finding. A [Mute Rule](Mute-Rules#what-a-rule-never-mutes)
-never mutes a demonstrated agent finding, and neither does a
-[Multi mute](Muted-Nodes#multi-mute) or an external agent's mute over MCP.
-
-### Deleting the chat that found them
-
-Deleting a session from the agent's history now asks what happens to the
-vulnerabilities it added:
-
-- **Keep the N vulnerabilities the agent found** (recommended): they stay on the
-  board, attached to their hosts. Only the chat evidence is removed.
-- **Also delete the ones found only in this session.** Only a project manager
-  can choose it (it needs `graph:edit`, Manage on a [shared project](Sharing-Projects)).
-  A finding another session also found is always kept, and so is one a person
-  recorded a verdict, a mute (a Mute Rule's does not count) or a fix item on.
-  The dialog lists what will go and says how many are kept and why.
-
-![Deleting a chat that added a vulnerability: Keep the 1 vulnerability the agent found (recommended), or Also delete the ones found only in this session, with the one that would go listed](images/ai-agent-session-delete-findings.png)
-
----
-
 - **The factor line** is the four probabilities that were multiplied together.
   **Hover it** and each one names the fact it came from, for example
   `real: detected by github_hunt; you judged 2 of 30 of these real`.
@@ -753,6 +936,7 @@ It shows up to two chips: your decision, and the review.
 | --- | --- |
 | **You: Real** | Your decision. The finding's `real` factor is 100%, and no run or review changes it |
 | **You: False positive** | Your decision. The row is in the third section, and it is **not** muted |
+| **You: Same as** | Your decision on a RedAmon agent finding: it is the same flaw as the scanner finding the chip's hover names. The row is in **Resolved** and out of every count; the scanner finding keeps its own rank |
 | **You via MCP · rdmn_mcp_…: Real** | Your decision, recorded by an agent using that access token of yours |
 | **AI: Real / Doubtful / False positive / Unclear** | The built-in AI's review. Hover it to see the model. **Unclear** deliberately changes nothing |
 | **Agent: Doubtful** (and the other verdicts) | An external agent's review over MCP. Hover it to see the token prefix |
@@ -804,6 +988,7 @@ Click a row to open its detail panel: everything behind its place on the board.
 | **Rules** | The rules-only score, the four factors with the fact each came from, the signals, the tier inputs (proven, KEV), and the detector line (`you judged 2 of 30 of these real`) |
 | **Review** | The review's verdict, who wrote it (the model, or the agent's token prefix), whether it still describes the evidence, its corrections and its reason |
 | **Decision** | Real, False positive and Reset, with an optional reason that is recorded with it |
+| **Same as…** | Only on a finding the RedAmon agent recorded itself, beside Real and False positive. See [Same as: one flaw found twice](#same-as-one-flaw-found-twice) |
 | **Agent evidence** | Only on a finding the [RedAmon agent recorded itself](#findings-the-redamon-agent-found): **Demonstrated by the RedAmon agent** (with how) or *Not demonstrated: the agent's claim*, how often it was seen (chats since deleted included), what it is attached to, the chats that saw it with **Open chat** on your own ones, and any scanner finding on the same host and weakness it may duplicate (a hint, never proof) |
 | **Evidence** | The evidence a reviewer reads, loaded when you open it, shown as untrusted text: the scanner's output, or the proof the RedAmon agent recorded for its own finding. It notes when the finding's reviews do not survive a rescan |
 | **Group** | The other findings the same fix resolves |
@@ -813,6 +998,28 @@ decide it. One scored before this breakdown existed shows its score and says the
 breakdown comes with the next run. If the finding is gone (a rescan replaced it),
 the panel says so and the row drops from the board. On a narrow screen the panel
 opens as a full-width sheet.
+
+### Same as: one flaw found twice
+
+When the RedAmon agent and a scanner report the same flaw, both are ranked: the
+agent finding's panel lists the scanner findings it may duplicate. Press
+**Same as…** on the agent finding and pick the scanner finding: the possible
+duplicates come first, and you can search every scanner finding on the board by
+name, host or id. It is your decision, like Real and False positive: the agent
+finding moves to **Resolved**, leaves the client report, Insights and the MCP
+counts, and the scanner finding keeps its own rank and is the one counted. The
+panel then reads **Same as** with a link to that finding, and the scanner
+finding's panel lists it under **Also found by the RedAmon agent**.
+
+![Same as… open on an agent finding: the picker explains the choice, and a search for Werkzeug lists the matching scanner finding with its host, severity, source and id](images/priority-board-same-as.png)
+
+Nothing moves to the scanner finding: if the agent **demonstrated** its finding,
+the demonstration stays with it, so press **Real** on the scanner finding if it
+should rank as proven (the picker warns you). Only the agent's own findings can be
+marked, only as the same as an unmuted scanner finding, and only in the app, never
+over MCP. If a later scan removes the scanner finding, the decision stands and the
+panel says its target is gone. **Reset** undoes it and ranks the agent finding
+again.
 
 ### Filters
 
@@ -936,7 +1143,6 @@ can work the Priority Board with you, within the permissions you ticked:
 | **Review** a finding: correct its factors with quotes from the evidence | `triage:review` | Every quote is checked; RedAmon recomputes the score; the review is labelled **Agent** on the board, expires when the evidence changes, and never overrides your decision. It is refused on a finding you decided, and on a proven finding when it would lower anything |
 | Record, change or reset **its own** decisions | `triage:write` | Never one you made in the app. It does not teach your detectors |
 | **Start** or **stop** a run | `triage:run` (opt-in) | At most one start per 30 minutes per project and 12 a day, at most 1,000 reviews per run. It cannot stop a run that is publishing; its stop shows in every tab that has the board open |
-| **You: Same as** | Your decision on a RedAmon agent finding: it is the same flaw as the scanner finding the chip's hover names. The row is in **Resolved** and out of every count; the scanner finding keeps its own rank |
 
 Its reviews and verdicts are written **during** a run just as safely as yours: the
 run re-reads them when it publishes. Filter the board by **Decided by → Agent
@@ -988,7 +1194,6 @@ These are enforced in code, not by asking the model nicely:
   begun. A batch that fails to publish marks the run as partially completed
   rather than claiming a board it only half wrote.
 - **A scan during a run cannot corrupt it.** Any finding a scan changes while a
-| **Same as…** | Only on a finding the RedAmon agent recorded itself, beside Real and False positive. See [Same as: one flaw found twice](#same-as-one-flaw-found-twice) |
   run is working is skipped at publish time and picked up by the next run,
   rather than being written with facts that have since moved.
 - **A decision is refused during a version switch.** A switch replaces the live
@@ -999,28 +1204,6 @@ These are enforced in code, not by asking the model nicely:
 - **Mute survives a re-scan, and so does everything else you decided.** A scan
   no longer deletes its findings and re-creates them: it refreshes the ones it
   still reports and removes the ones it does not. A finding you muted or judged
-### Same as: one flaw found twice
-
-When the RedAmon agent and a scanner report the same flaw, both are ranked: the
-agent finding's panel lists the scanner findings it may duplicate. Press
-**Same as…** on the agent finding and pick the scanner finding: the possible
-duplicates come first, and you can search every scanner finding on the board by
-name, host or id. It is your decision, like Real and False positive: the agent
-finding moves to **Resolved**, leaves the client report, Insights and the MCP
-counts, and the scanner finding keeps its own rank and is the one counted. The
-panel then reads **Same as** with a link to that finding, and the scanner
-finding's panel lists it under **Also found by the RedAmon agent**.
-
-![Same as… open on an agent finding: the picker explains the choice, and a search for Werkzeug lists the matching scanner finding with its host, severity, source and id](images/priority-board-same-as.png)
-
-Nothing moves to the scanner finding: if the agent **demonstrated** its finding,
-the demonstration stays with it, so press **Real** on the scanner finding if it
-should rank as proven (the picker warns you). Only the agent's own findings can be
-marked, only as the same as an unmuted scanner finding, and only in the app, never
-over MCP. If a later scan removes the scanner finding, the decision stands and the
-panel says its target is gone. **Reset** undoes it and ranks the agent finding
-again.
-
   is never removed, even when the scanner stops reporting it: it moves to
   **Resolved** and says so. A finding you **Reset** is no longer your decision,
   so it is removed like any other. A finding a mute rule muted is not your decision

@@ -71,6 +71,9 @@ project's raw data: your own projects, or a project shared with you with **Raw d
 - **Settings** (the gear) opens the [Logging Settings](#logging-settings).
 - The list refreshes every 10 seconds while a log in it is live.
 
+<!-- Screenshot: logs-tab.png — The Logs tab of a demo project: the group chips with their counts, search, Started and Status filters, the folder on disk and four partial recon logs -->
+![The Logs tab of a demo project: group chips with their counts, the search box, the Started and Status filters, the project's folder on disk, and four partial recon logs with their status, duration, size and lines](images/logs-tab.png)
+
 A link of the form `/graph?view=logs&log=<group>/<entry>` opens one saved log directly.
 
 Scans and chats that ran before log saving was added have no saved log; the empty tab says so.
@@ -87,6 +90,9 @@ Scans and chats that ran before log saving was added have no saved log; the empt
 - A live log is followed: new lines appear every 3 seconds until it ends.
 - The viewer holds at most 20,000 lines; download the log for all of it.
 - **On disk** gives the file's path on the server, with a copy button.
+
+<!-- Screenshot: logs-viewer.png — A Katana partial recon log open in the viewer below the list: path on disk, search, level filter, the Verbose detail notice and the run's last lines -->
+![A Katana partial recon log open in the viewer below the list: its path on disk, the search box, the level filter, the notice that its Verbose detail is kept and redacted, and the run's last lines](images/logs-viewer.png)
 
 ---
 
@@ -132,6 +138,9 @@ Logs tab's **Settings** panel:
 
 The **Agent chat** row also carries the chat log's size (MB) before it rolls over to a numbered
 copy, and how many copies are kept (10 MB and 5 by default).
+
+<!-- Screenshot: logs-settings.png — The Logs tab's Settings panel: each group's switch, Level and Keep for (days); Partial recon raised to Verbose -->
+![The Logs tab's Settings panel beside the list: each group's switch, Level and Keep for (days), with Partial recon raised to Verbose](images/logs-settings.png)
 
 A change applies to the runs that start after it. **Debug** keeps raw tool output and model
 prompts: redaction catches known secret shapes only, which the form says beside it.

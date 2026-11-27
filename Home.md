@@ -125,6 +125,7 @@ Optional features an admin installs from the signed [RedAmon plugin catalog](htt
 | [Surface Shaper](Surface-Shaper) | Define focused attack surfaces from the full graph using natural language and AI-generated Cypher queries |
 | [EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution) | Evolutive attack chain graph — 5 node types, bridge relationships, cross-session learning |
 | [Data Export & Import](Data-Export-and-Import) | Exporting projects, downloading scan data, Excel export |
+| [Logs](Logs) | Every scan's, agent chat's, triage run's and CodeFix session's saved log, per project: the Logs tab, reading and following a log, downloads, deleting, the switch, level and retention of each log group, who sees which logs, and the files in `logs/` |
 
 ### Contributing
 
