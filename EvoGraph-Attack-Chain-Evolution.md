@@ -74,12 +74,30 @@ EvoGraph and the recon graph are connected through **bridge relationships** — 
 | Finding relates to an IP | `FOUND_ON` → IP / Subdomain | ChainFinding → target.example.com |
 | Finding relates to a CVE | `FINDING_RELATES_CVE` → CVE | ChainFinding → CVE-2021-41773 |
 | Credential found for a service | `CREDENTIAL_FOR` → Service / Port | ChainFinding → SSH on port 22 |
+| Finding proves a scanner's finding | `CONFIRMS` → that finding | ChainFinding → the nuclei finding it exploited |
+| Finding becomes a board finding | `EVIDENCES` → the agent's own Vulnerability | ChainFinding → "SQL injection in id" on the board |
 
 This means you can:
 - Click on any **IP** in the graph and see all attack chains that targeted it
 - View which **CVEs** have been successfully exploited across all sessions
 - See the full history of attempts against any part of your attack surface
 - Trace from a **credential** finding back to the exact step and tool that discovered it
+
+### When a ChainFinding becomes a Vulnerability
+
+A ChainFinding belongs to its session: one node per sighting, deleted with the
+chat. When it names a weakness to fix on a host your recon already has, the agent
+also writes it as a **Vulnerability** of its own (`source: "agent"`), and the
+sighting points at it with `EVIDENCES`. That node is one per weakness, host, port,
+route, method and parameter: every later sighting, in any session, adds another
+`EVIDENCES` edge to the same node. It hangs off the recon node it was found on,
+so the [Priority Board](Priority-Board#findings-the-redamon-agent-found), the
+reports and the mute rules read it like any scanner's finding, and it outlives
+the chat. Which findings qualify is in the
+[AI Agent Guide](AI-Agent-Guide#what-the-agent-adds-to-the-priority-board).
+
+A finding that proves a vulnerability the scanners already reported does not
+become a second one: it proves that finding with `CONFIRMS`.
 
 ---
 

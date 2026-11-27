@@ -165,6 +165,7 @@ A rule never mutes a finding that:
 - **a person muted**: it stays theirs, and a rule does not touch it in either direction. An external agent's mute over MCP counts the same way, because it is made with the owner's access token, and so does a [Multi mute](Muted-Nodes#multi-mute);
 - **a person judged** Real or False positive on the Priority Board (in the app, or through an agent holding their token). **Reset** on the board removes that judgement, and with it this protection: a reset finding may be muted by a rule like any other;
 - **was confirmed**, by a triage run's proof or by the agent in an attack chain;
+- **was demonstrated by the RedAmon agent**: a finding the agent recorded itself (the **RedAmon agent** kind) whose proof it reached with its own tool step (**Demonstrated** is true);
 - **an operator unmuted** in [Muted Nodes](Muted-Nodes). That unmute is recorded as an **exemption**, so no rule mutes the finding again.
 
 If a finding becomes one of these while a rule has it muted (you record a verdict on it, for example), the next apply or scan unmutes it. A verdict sent by an MCP access token is refused on a muted finding instead, so an agent cannot unmute anything this way, and an agent can never change or reset a verdict you made in the app.
@@ -192,6 +193,7 @@ Exemptions are counted per graph label, not per kind. Every Vulnerability kind t
 | | AI surface (MCP) | Annotation mismatches |
 | | Passive CVEs (Shodan, Netlas, CriminalIP) | Old CVEs with no public exploit · Shodan CVEs on a port the scan found closed |
 | | Vulnerable packages (OSV) | Ungraded advisories |
+| | RedAmon agent | Undemonstrated low-severity agent findings · Information disclosure |
 | Other findings | JS Recon findings | Emails and external domains · Low-confidence developer comments |
 | | Secrets | Keys that failed validation |
 | | Malicious packages | GuardDog analysis errors |

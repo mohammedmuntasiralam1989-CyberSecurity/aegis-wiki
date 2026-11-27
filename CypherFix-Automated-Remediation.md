@@ -236,7 +236,7 @@ Sorted by priority (highest first), then by severity. Each row shows:
 | **#** | Priority rank number |
 | **Severity** | Color-coded badge: Critical (red), High (orange), Medium (yellow), Low (blue), Info (gray) |
 | **Title** | Vulnerability title. May include "Exploit Available" or "CISA KEV" tags |
-| **Type** | Remediation type icon (code fix, dependency update, config change, secret rotation, infrastructure) |
+| **Type** | Remediation type icon: Code Fix, Dependency Upgrade, Config Change, Infrastructure or Manual Review (see [Remediation Types](#remediation-types)) |
 | **Status** | Status badge with icon: Pending (clock), In Progress (play), No Fix (alert), Code Review (eye), PR Created (git), Resolved (check), Dismissed (x) |
 | **CVEs** | Associated CVE identifiers |
 | **Actions** | Dismiss and Delete buttons |
@@ -264,7 +264,7 @@ Click any row in the dashboard to see the full remediation detail:
 
 ### Evidence Section
 
-- **Affected Assets** — collapsible list showing asset type (package, host, URL), name, and address
+- **Affected Assets** — collapsible list showing asset type (package, host, URL), name, and address. The heading counts every asset the fix covers; when the item stores fewer than that, it says how many it shows (*Affected Assets (40), showing 25*)
 - **Identifiers** — clickable tags for CVE IDs (blue), CWE IDs (orange), and CAPEC IDs (purple)
 - **Raw Evidence** — code block with terminal output, matched URLs, curl commands, or nuclei results
 - **Attack Chain Path** — if the vulnerability was confirmed through an attack chain, shows the graph path
@@ -272,8 +272,17 @@ Click any row in the dashboard to see the full remediation detail:
 ### Solution Section
 
 - **Suggested Solution** — markdown-rendered remediation guidance with specific, actionable steps
-- **Fix Complexity** — estimated difficulty: low, medium, high, or critical
+- **Fix Complexity** — estimated difficulty: Trivial, Low, Medium or High (an item from an older release that says critical reads High)
 - **Estimated Files** — how many files the fix is expected to touch
+
+### Review History Section
+
+What the last CodeFix run on this item proposed, file by file, and what became of
+each block: **accepted**, **rejected** or **not reviewed** (the run ended before
+anyone decided, or **Require Approval** was off). Read-only. Every ending of a run
+writes it, including a run that pushed nothing, so the work of an unfinished run
+is never lost. A very long history keeps the accepted and the newest blocks first
+and says how many it left out.
 
 ### CodeFix Section
 
@@ -283,10 +292,10 @@ At the bottom of the detail view, the CodeFix section shows one of these states:
 |-------|--------------|
 | **Ready** | "Start CodeFix Agent" button enabled, with a note about what the agent will do |
 | **Missing settings** | Yellow alert listing which CypherFix settings need to be configured. Button disabled |
-| **Manual only** | Message explaining this remediation type (e.g., secret rotation) requires manual intervention |
-| **Already has PR** | Link to view the existing pull request on GitHub |
-| **In progress** | "CodeFix in Progress..." with disabled button |
-| **Failed previously** | Agent error message with a "Retry CodeFix Agent" button |
+| **Manual only** | "This remediation type (*type*) requires manual intervention.", where *type* is the item's label from the shared vocabulary: **Manual Review** or **Infrastructure**, the two types CodeFix does not handle (**Other** for a type no release knows) |
+| **Already has PR** | **View Pull Request**, a link to the pull request on GitHub, with its status |
+| **In progress** | **Open the running CodeFix**: the fix keeps running after you close the tab, and this button takes you back to it ([details](#closing-the-tab-does-not-stop-the-fix)) |
+| **Could not fix** | The agent's notes on why it could not fix the issue, and **Retry CodeFix Agent** |
 
 ### Navigation
 
@@ -320,7 +329,25 @@ The CodeFix agent performs these steps automatically:
 |---------|-------------|
 | **Back** (arrow) | Returns to the remediation detail view. Does not stop the agent |
 | **Stats** | Shows "X accepted, Y rejected, Z pending" for diff blocks |
-| **Stop** | Halts the agent immediately |
+| **Stop** | Halts the agent immediately. Nothing is pushed; the proposed blocks are kept in the item's [Review History](#review-history-section) |
+
+### Closing the tab does not stop the fix
+
+The run belongs to RedAmon, not to your browser tab:
+
+- **Close the tab and the fix goes on.** A run that finishes opens its pull
+  request with nobody connected.
+- **Come back to it** with **Open the running CodeFix** on the item: the activity
+  log is replayed in order, with every block in its current state and the one
+  waiting for your review. Only the person who started the run can open it.
+- **A change waiting for your review** is rejected (never accepted) after 5
+  minutes while a tab is open. With no tab open the run pauses instead, for up to
+  30 minutes; then it stops, pushes nothing, and the item goes back to Pending
+  with its blocks kept.
+- **One session per item.** While a fix runs, starting it again from another tab
+  of yours opens the same run. Anyone else's start on that item is refused:
+  *Another session is fixing this item. Nothing was changed.* The item is free
+  again once that run ends, or within two minutes when the agent restarts under it.
 
 ---
 
@@ -349,6 +376,12 @@ The activity log is a chronological stream of everything the CodeFix agent does 
 - The log **auto-scrolls** to the bottom as new entries appear
 - If you **scroll up** to review earlier entries, auto-scroll pauses
 - **Scrolling back to the bottom** resumes auto-scroll
+
+**Long runs are shortened, never cut off.** Before a model call that would pass
+80% of the model's context window, the oldest tool output is replaced by a
+one-line note of what was dropped, then old reasoning. Your guidance, every edit
+the agent proposed and the latest turn are never shortened. No model is asked to
+summarise anything.
 
 ### CodeFix Agent Tools
 
@@ -380,6 +413,8 @@ Because CodeFix clones and builds **your repositories** — which can contain at
 
 This requires the sandbox image to be built once: `docker compose --profile tools build codefix-sandbox`. If it is missing, `github_bash` is disabled (the agent can still read and edit files) rather than running unsandboxed.
 
+**The agent is told exactly which toolchains it can build with.** The sandbox image records the runtimes it carries (Node, Python, git and the others it was built with), and each run reads that list once the sandbox is up: the agent's instructions name those and nothing else, so it never plans a build with a compiler the sandbox lacks. With no sandbox, its instructions say builds are unavailable.
+
 ---
 
 ## Step 7: Reviewing Diff Blocks
@@ -410,7 +445,7 @@ Click **Accept** (checkmark icon). The block is marked as accepted and the agent
 3. Click **Reject** again to confirm, or **Cancel** to go back
 4. The agent receives your rejection reason and adjusts its approach accordingly
 
-> **Tip:** If **Require Approval** is enabled in settings, the agent waits for your decision on each block before proceeding. If disabled, blocks auto-accept after a 5-minute timeout.
+> **Tip:** With **Require Approval** on (the default), the agent waits for your decision on each block before it goes on. With a tab open, a block nobody answers is **rejected** after 5 minutes, never accepted; with no tab open the run pauses for up to 30 minutes, then stops without pushing. With **Require Approval** off, each change goes into the pull request without a review, and the item's Review History shows it as *not reviewed*.
 
 ### Block Statuses
 
@@ -424,7 +459,14 @@ Click **Accept** (checkmark icon). The block is marked as accepted and the agent
 
 ## Step 8: Pull Request Creation
 
-After all diff blocks are processed, the agent:
+A pull request is opened only when the run **finishes**. A run that reaches its
+iteration limit, keeps failing on the model, is stopped, pauses past 30 minutes
+with nobody to review, or loses the item to another session pushes nothing: half
+a fix must not read as a finished one. The item goes back to **Pending**, its notes
+say why nothing was pushed, and every proposed block is kept in its
+[Review History](#review-history-section). Start the fix again to continue.
+
+When the run finishes, the agent:
 
 1. **Commits** all accepted changes with a descriptive commit message
 2. **Pushes** to a new branch using the configured prefix (e.g., `cypherfix/fix-sql-injection-42`)
@@ -455,8 +497,10 @@ pending
 
 in_progress
 ├── Agent succeeds → pr_created
-├── Agent fails → no_fix
-└── Stop agent → pending
+├── Agent cannot fix it → no_fix
+├── Stop agent → pending
+└── Run ends unfinished (iteration limit, model failures,
+    30 minutes waiting for a review, item taken over) → pending
 
 no_fix
 ├── Retry CodeFix → in_progress
@@ -486,10 +530,12 @@ Not all remediations can be handled by the CodeFix agent:
 | Type | Agent Support | Description |
 |------|:---:|-------------|
 | **Code Fix** | Yes | Source code changes (e.g., fix SQL injection, add input validation, patch XSS) |
-| **Dependency Update** | Yes | Update vulnerable packages in package.json, requirements.txt, go.mod, etc. |
+| **Dependency Upgrade** | Yes | Upgrade vulnerable packages in package.json, requirements.txt, go.mod, etc. |
 | **Config Change** | Yes | Modify configuration files (nginx.conf, Apache configs, app settings) |
-| **Secret Rotation** | No | Requires manual rotation of leaked credentials and API keys |
 | **Infrastructure** | No | Requires infrastructure-level changes (firewall rules, network configuration, cloud settings) |
+| **Manual Review** | No | A person must act: rotating a leaked credential or API key, or checking something no code change fixes |
+
+Triage, the dashboard, the detail view and CodeFix use these five names and nothing else. A fix item written by an older release keeps working: *Dependency Update* reads as Dependency Upgrade and *Secret Rotation* as Manual Review.
 
 For remediation types that require manual intervention, the detail view displays an informational message instead of the CodeFix button.
 
@@ -554,9 +600,9 @@ A finding's review is kept while its evidence is unchanged. After you switch the
 
 ### Diff blocks time out
 
-**Cause:** If "Require Approval" is enabled, the agent waits for your accept/reject decision on each block. Blocks auto-accept after 5 minutes if you don't respond.
+**Cause:** With "Require Approval" on, the agent waits for your accept/reject decision on each block. With the tab open, a block you do not answer within 5 minutes is rejected (never accepted), and the agent tries another approach. With no tab open, the run pauses; after 30 minutes it stops and pushes nothing.
 
-**Fix:** Keep the DiffViewer tab active while the agent runs. If you need to step away, consider disabling "Require Approval" in settings for automated runs.
+**Fix:** Answer each block while the tab is open, or come back within 30 minutes with **Open the running CodeFix**. If you start the fix again, the earlier proposal is in the item's Review History. Turn "Require Approval" off only for a repository where changes may go into a pull request unreviewed.
 
 ---
 

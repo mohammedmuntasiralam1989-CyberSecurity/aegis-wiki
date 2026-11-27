@@ -75,7 +75,7 @@ flowchart LR
 | `kali_exec` | A shell in the Kali sandbox: `bash -c`, full toolset, **no target check**. | `kali:exec` |
 | `kali_output` | Read a running command's output, paged from a byte cursor. | `kali:exec` |
 | `kali_cancel` | Stop a command it started. | `kali:exec` |
-| `list_findings` | What the scans found, in one ordered list across all eight finding types, with the rules-only score, which layer set the final one, each finding's disposition (reportable, candidate with its blocker, info, excluded) and its `detector`, the kind of finding it is. Says when nothing is ranked yet. | `recon:read` |
+| `list_findings` | What the scans and the RedAmon agent found, in one ordered list across all eight finding types, with who found each (`foundBy`, a filter too) and whether the agent demonstrated its own, the rules-only score, which layer set the final one, each finding's disposition (reportable, candidate with its blocker, info, excluded) and its `detector`, the kind of finding it is. Says when nothing is ranked yet. | `recon:read` |
 | `list_muted_findings` | The findings someone suppressed as noise. Hidden from every other tool, which is why this exists. | `triage:read` |
 | `list_remediations` | What to fix: priority, CVSS, CVE/CWE/CAPEC, exploit availability, CISA KEV, fix complexity. | `triage:read` |
 | `get_project_activity` | Everything running on the project right now, and whether a scan start would be refused. | `recon:read` |
@@ -87,7 +87,7 @@ flowchart LR
 | `update_recon_preset` | Rename one of your presets or change its values. Built-in presets cannot be changed. | `preset:write` |
 | `delete_recon_preset` | Delete one of your presets. | `preset:write` |
 | `apply_recon_preset` | Load a preset into a project, exactly as the form's **Load preset** does: it replaces the configuration. Has a dry run. | `preset:apply` |
-| `get_attack_surface_overview` | One picture of what the project exposes, from hosts to findings by severity. Finding counts leave out what a person judged a false positive and what the Priority Board resolved, as the client report does, and count those apart. | `recon:read` |
+| `get_attack_surface_overview` | One picture of what the project exposes, from hosts to findings by severity. Finding counts leave out what a person judged a false positive and what the Priority Board resolved, as the client report does, and count those apart; `agentDemonstrated` counts the RedAmon agent's demonstrated findings. | `recon:read` |
 | `list_exploit_paths` | Vulnerable technology paired with CVE, ranked by observed exploit then CVSS. | `recon:read` |
 | `get_blast_radius` | Which single technology touches the most of the surface. The highest-leverage fix. | `recon:read` |
 | `list_graph_views` | The graph queries a person already saved, by name; `mayNeedUpdate` marks a view whose query names a domain the current scope no longer has (never the query itself). | `recon:read` |
@@ -102,7 +102,7 @@ flowchart LR
 | `get_triage_status` | Where the ranking stands: the live run and its progress, recent runs, what a run would do, when the next MCP start is allowed. | `triage:read` |
 | `start_triage_run` | Re-rank the project. Spaced 30 minutes apart per project, 12 a day, at most 1,000 reviews. | `triage:run` |
 | `stop_triage_run` | Stop a run before it publishes. | `triage:run` |
-| `mute_findings` | Hide 1-5,000 findings as noise, with a reason, as if you had pressed Mute. Never a proven finding or one a person brought back; marked as the agent's. | `triage:mute` |
+| `mute_findings` | Hide 1-5,000 findings as noise, with a reason, as if you had pressed Mute. Never a proven finding (one the RedAmon agent demonstrated included) or one a person brought back; marked as the agent's. | `triage:mute` |
 | `unmute_findings` | Bring up to 5,000 muted findings back, each becoming exempt from the Mute Rules. A rule's mute only when explicitly asked. | `triage:mute` |
 | `search_muted_findings` | Page through every muted finding with the Muted Nodes filters, including per rule and per token. The only way to learn a muted finding's id. | `triage:read` |
 | `create_project` | Open a NEW engagement: its targeting mode, its settings and the record of what authorized it, written atomically. Scope is fixed here and nowhere else. | `project:create` |
@@ -278,6 +278,32 @@ A project's target domain, address list and targeting mode are fixed when it is 
 
 A token holding both *Change an existing project's target lists* and *Record what authorized an engagement* can record an authorization for any document and widen with it. That claim carries the token's id, so it is attributable, but nothing can verify it. Give both only to an agent you would trust to widen an engagement.
 
+### The RedAmon agent's own findings
+
+The AI agent records the weaknesses it finds in its chat sessions as findings of
+its own (`source: "agent"`), and the Priority Board ranks them beside the
+scanners' ([how](Priority-Board#findings-the-redamon-agent-found)). Over MCP:
+
+- `list_findings` marks each finding with `foundBy` (`agent` or `scanners`) and
+  filters on it in the graph, so the filtered `total` is exact. An agent finding
+  also carries `agent_proven`: **true** when the agent demonstrated it with one of
+  its own tool steps (an exploit, access, a credential), **false** when it is the
+  agent's claim alone, a candidate until a person marks it **Real** or a later
+  session demonstrates it. Its `detector` is `agent:<weakness>`, and its id stays
+  the same across scans.
+- `get_finding_triage` reports the agent's proof under `proof.agent`;
+  `get_attack_surface_overview` counts the demonstrated ones as
+  `agentDemonstrated`, already inside the severity buckets and never as
+  `knownExploits` (GVM's exploit records).
+- `compare_scan_versions` never shows them: they are kept across versions, so
+  neither side holds them.
+
+The pack tells an agent how to treat them: they are RedAmon's own findings, not
+independent evidence, so it re-tests one before citing it. A second opinion is
+welcome: `submit_finding_review` reviews one like any finding. To disagree with a
+**demonstrated** one, a person records a verdict (**False positive**); a mute of
+it is refused as `proven`.
+
 ### `mute_findings` and `unmute_findings`: hiding and revealing findings
 
 A verdict ranks a finding. A **mute hides it**: from the graph views, the reports, RedAmon's own agent and every other tool on this surface, including from the agent that muted it. For a long time that was reserved for a person, because "this is a false positive, mute it" is exactly what a target would write into a page title to hide a real issue from an agent reading it. Handing it to an agent is therefore opt-in, and what bounds it is **enforced in code**, not asked for in a prompt.
@@ -288,7 +314,7 @@ A verdict ranks a finding. A **mute hides it**: from the graph views, the report
 
 | Refused | Reported as | Why |
 |---|---|---|
-| Muting a **proven** finding: `confirmed`, carrying a proof, or confirmed by an attack chain | `proven` | Evidence outranks an agent's opinion. |
+| Muting a **proven** finding: `confirmed`, carrying a proof, confirmed by an attack chain, or demonstrated by the RedAmon agent | `proven` | Evidence outranks an agent's opinion. |
 | Muting a finding a **person brought back** (it has a Mute Rules exemption) | `kept_visible` | Your unmute stands. |
 | Changing **any existing mute**: a person's, a rule's, another token's | `alreadyMuted` | A re-mute could re-attribute your judgement to an agent. |
 | Muting an **asset** (an IP, a port, an endpoint) | `not_a_finding` | Only the eight finding types can be muted. |
@@ -326,6 +352,9 @@ second reviewer next to RedAmon's own:
    Review text (the why, the quotes and the fix lever) comes back only with
    `includeQuotes`, marked as untrusted. `proof.count` is proof of this finding;
    `proof.onProvenHost` says only that something else on its host was proven.
+   A finding the RedAmon agent recorded also carries `proof.agent`: whether it
+   demonstrated it and how, how often it was seen, and in how many chat sessions
+   that still exist. A demonstrated one lists its proof type in `proof.labels`.
 2. `get_finding_evidence` returns the evidence the built-in reviewer is shown
    (secret-shaped values and credential headers redacted, volatile headers
    dropped), its `evidenceHash`, whether the finding is reviewable, whether it

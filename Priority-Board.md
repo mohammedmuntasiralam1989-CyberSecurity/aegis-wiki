@@ -37,6 +37,10 @@ still get a correct, complete ranking.
 - [Reading the board](#reading-the-board)
   - [The four sections, always in this order](#the-four-sections-always-in-this-order)
   - [Every column](#every-column)
+- [Findings the RedAmon agent found](#findings-the-redamon-agent-found)
+  - [How they rank](#how-they-rank)
+  - [Disagreeing with one](#disagreeing-with-one)
+  - [Deleting the chat that found them](#deleting-the-chat-that-found-them)
   - [The Score column, in detail](#the-score-column-in-detail)
   - [Before and after a run: three things the Score cell can say](#before-and-after-a-run-three-things-the-score-cell-can-say)
     - [Before the first run there is no score](#before-the-first-run-there-is-no-score)
@@ -584,6 +588,84 @@ its tier whatever the other three say.
   | **Plan** | T3 | `credible, with impact worth planning for` |
   | **Track** | T4 | `nothing here has any impact` · `no rule placed this higher` |
 
+## Findings the RedAmon agent found
+
+When the [AI agent](AI-Agent-Guide) finds a weakness during a chat (an SQL
+injection it confirmed, a credential it found, a server it got a shell on), it
+adds it to the board as a finding of its own, beside the scanners'
+([which sightings it adds](AI-Agent-Guide#what-the-agent-adds-to-the-priority-board)).
+On the board it carries a **Found by the agent** chip, and one the agent
+demonstrated also carries **Demonstrated**.
+
+The same weakness on the same host, port, route, method and parameter is **one**
+finding, however many sessions see it: each new sighting lands on it. It keeps
+its id across scans, it is attached to the host recon found, and it is ranked,
+grouped into fix items, reviewed and decided like any other finding. Agent
+findings that arrived after the last run are announced above the table
+(*3 agent findings arrived since the last triage run. Run triage to rank
+them.*); the board never starts a run by itself.
+
+### How they rank
+
+An agent finding ranks like the scanner finding for the same weakness, one step
+lower until the agent demonstrates it:
+
+| The agent's finding | Real | Result |
+| --- | --- | --- |
+| **Demonstrated**: an outcome its own tool step reached (exploit succeeded, access gained, privilege escalated, credential found, code executed, data exfiltrated, session hijacked), at 70% confidence or more | 100% | [Proven](#where-the-proof-comes-from): **Act now**, **Reportable** |
+| A vulnerability it confirmed in a test, at 70% or more | 90% | Candidate |
+| A disclosure or misconfiguration it observed, at 70% or more | 75% | Candidate |
+| An outcome that missed the bar (below 70%, or its step failed) | 60% | Candidate |
+| Anything else | 40% | Candidate |
+
+So an undemonstrated agent finding never outranks the scanner's
+matcher-confirmed equivalent (95%), and it stays a **Candidate** until a later
+session demonstrates it or you press **Real**. Once demonstrated it stays
+proven: deleting the chat that proved it does not lower it.
+
+Three rules keep the agent from vouching for itself:
+
+- **No proof through a CVE.** An attack-chain outcome that names a CVE proves
+  every finding of the project carrying that CVE, except the agent's own: that
+  proof came from the same agent's claims.
+- **No proof from its own compromise.** The agent compromising the finding's host
+  counts for it only when another sighting did it.
+- **Its own detector per weakness** (`agent:ssrf`, `agent:sqli`), so your
+  **Real** and **False positive** clicks teach per weakness: a false positive on
+  one of its SSRFs says nothing about its SQL injections.
+
+When a later scan no longer finds the finding's host, the finding moves to the
+host's organisation domain and the next run marks it **Gone**; a host the scan
+skipped keeps it open.
+
+**Found by** in the [Decided by menu](#filters) shows only the agent's findings,
+or only the scanners'. Like the other options there, it asks the server, so the
+list and its total are exact.
+
+### Disagreeing with one
+
+Press **False positive**: your decision wins over the agent's proof, as it wins
+over any proof. A review cannot overrule a **demonstrated** one: the AI's false
+positive is ignored on it, and an external agent's review that would lower it is
+refused. On an undemonstrated one a review counts as on any finding. A [Mute Rule](Mute-Rules#what-a-rule-never-mutes)
+never mutes a demonstrated agent finding, and neither does a
+[Multi mute](Muted-Nodes#multi-mute) or an external agent's mute over MCP.
+
+### Deleting the chat that found them
+
+Deleting a session from the agent's history now asks what happens to the
+vulnerabilities it added:
+
+- **Keep the N vulnerabilities the agent found** (recommended): they stay on the
+  board, attached to their hosts. Only the chat evidence is removed.
+- **Also delete the ones found only in this session.** Only a project manager
+  can choose it (it needs `graph:edit`, Manage on a [shared project](Sharing-Projects)).
+  A finding another session also found is always kept, and so is one a person
+  recorded a verdict, a mute (a Mute Rule's does not count) or a fix item on.
+  The dialog lists what will go and says how many are kept and why.
+
+---
+
 - **The factor line** is the four probabilities that were multiplied together.
   **Hover it** and each one names the fact it came from, for example
   `real: detected by github_hunt; you judged 2 of 30 of these real`.
@@ -734,7 +816,8 @@ The **Decided by** menu filters the board by the layer that set the final score
 agent, nobody) and by whether that review is current or out of date. Each option
 shows its count over the whole project, and picking one asks the server again, so
 the list and its total are exact even on a project larger than the board shows at
-once.
+once. Its **Found by** group keeps only the [RedAmon agent's own findings](#findings-the-redamon-agent-found)
+or only the scanners'.
 
 The **Disposition** menu beside it keeps one disposition: Reportable, Candidate,
 Info or Excluded. Like the tier chips, it narrows the findings loaded on the board,
@@ -862,7 +945,10 @@ every scan of their source, so their reviews go with them; a finding the scanner
 stops reporting and nobody decided is removed with its review.
 
 `list_findings` gives every finding its [disposition](#disposition-can-it-go-in-a-report)
-and, for a candidate, its blocker, and can filter on it. Its description tells an
+and, for a candidate, its blocker, and can filter on it. It says who found each
+finding (`foundBy`), filters on that too, and marks whether the agent demonstrated
+its own (`agent_proven`); `get_finding_triage` shows the agent's proof under
+`proof.agent`. Its description tells an
 agent writing a report to report only **Reportable** findings and to verify a
 candidate first.
 
@@ -926,7 +1012,10 @@ Everything triage produces (the score, the tier, the factors, the AI's verdict,
 your Real / False positive decisions and the mute) is stored **on the graph
 nodes themselves**, not in a separate table. So it is versioned exactly like the
 rest of the graph, and it travels with a project export and comes back on
-import.
+import. The one exception is the [RedAmon agent's own findings](#findings-the-redamon-agent-found):
+they belong to the project, not to a scan, so a version neither holds nor
+replaces them, and after a version switch they are re-attached to whatever the
+restored graph holds.
 
 ### A version is a photograph, so it keeps whatever was true when it was taken
 

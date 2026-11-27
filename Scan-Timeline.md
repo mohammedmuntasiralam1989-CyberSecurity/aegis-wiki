@@ -134,9 +134,14 @@ Open it from **Manage versions…** in the switcher, or the **Manage** entry poi
 Under the hood, activation is safe and atomic:
 
 1. It **freezes the outgoing current version from the live graph first** (not from old stored bytes, because partial recon may have edited the graph since). If this freeze fails, the whole activation aborts and nothing is deleted (fail-closed).
-2. It clears the live recon graph (keeping agent session nodes) and restores the target snapshot. Its timestamps come back as real dates, so the next scan prunes a restored finding it no longer reports, or marks it stale when you muted or judged it, like any other.
+2. It clears the live recon graph (keeping agent session nodes and the [AI agent's own findings](Priority-Board#findings-the-redamon-agent-found)) and restores the target snapshot. Its timestamps come back as real dates, so the next scan prunes a restored finding it no longer reports, or marks it stale when you muted or judged it, like any other.
 3. It moves the "current" pointer in a single database transaction. The newly-active version sheds its stored snapshot bytes, because from now on it renders straight from the live graph.
 4. It invalidates the graph cache so every panel reflects the swap.
+
+The agent's own findings, kept through step 2, then hang off nodes that no longer
+exist, so they are re-attached to the hosts the restored version holds. If that
+fails, the activation still succeeds and says so in a warning; the next recon or
+triage run re-attaches them.
 
 Guards you may encounter:
 
@@ -157,6 +162,8 @@ Pick the two versions with the **From** and **To** dropdowns (an arrow sits betw
 > scan roots, so comparing it with a newer version shows those Domains as
 > removed and the registrable domains as added, once. The hosts under them are
 > compared as usual.
+
+The findings the AI agent added to the Priority Board are in no version, so a comparison never shows them as new or resolved. The [Priority Board](Priority-Board#findings-the-redamon-agent-found)'s **Found by** filter lists them.
 
 Once loaded, a **totals bar** summarizes the diff: `{n} added`, `{n} removed`, `{n} changed`, `{n} unchanged`, and `{fromNodes} → {toNodes} nodes`. Above the tabs, **scorecard chips** break the change down per node type (for example `Port +2 ~1`). The **JSON** button exports the whole diff as `recon-delta-{from}-to-{to}.json`.
 
@@ -327,6 +334,12 @@ It has no stored snapshot (it predates Scan Timeline, or its capture failed), or
 
 **Why does an old version look "read-only" and its analytics look wrong?**
 Viewing a past version renders the snapshot, but analytics run against the *active* graph. Activate the version to analyze it fully.
+
+**What happens to the findings the AI agent added to the Priority Board?**
+They belong to the project, not to a scan. A version neither saves nor replaces
+them: they stay through every scan and activation, are re-attached to whichever
+hosts the live graph holds, and never show up in Recon Delta. Deleting the chat
+that found them asks whether to keep them ([how](AI-Agent-Guide#deleting-conversations)).
 
 **Do my old versions fill up disk forever?**
 No. Retention can auto-clean old, unpinned versions. **Pin** any version you want to keep permanently.

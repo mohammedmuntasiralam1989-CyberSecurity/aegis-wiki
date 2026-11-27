@@ -133,6 +133,8 @@ Import a previously exported project:
 
 > **Imported findings are pruned like any others.** Their timestamps are restored as real dates, so the first scan of the imported project removes a finding it no longer reports, or marks it stale when someone muted or judged it, as it would for a finding it wrote itself.
 
+> **The AI agent's own findings travel too.** The findings the agent added to the [Priority Board](Priority-Board#findings-the-redamon-agent-found) are part of the graph, so they are exported and imported with their proof, their verdicts and mutes, and the `EVIDENCES` links from the imported attack chains. No scan prunes them, since no scan wrote them. After the restore the import re-attaches them to the hosts the imported graph holds; if that fails, the import still succeeds with a warning, and the next recon or triage run re-attaches them.
+
 > **Note:** On import, a new project ID is generated. The imported project will not conflict with existing projects even if the original still exists.
 
 ---

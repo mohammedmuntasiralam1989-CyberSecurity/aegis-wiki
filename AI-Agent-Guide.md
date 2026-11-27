@@ -1139,7 +1139,22 @@ On a [shared project](Sharing-Projects#conversations) the list shows your own co
 
 ### Deleting Conversations
 
-Click the delete icon on any conversation to remove it permanently.
+Click the delete icon on any conversation to remove it permanently. The dialog
+says what goes with it: the chat, its attack chain and its chain findings. When
+the agent [added vulnerabilities to the Priority Board](#what-the-agent-adds-to-the-priority-board)
+from this session, it also asks what happens to them:
+
+| Choice | What happens |
+| --- | --- |
+| **Keep the N vulnerabilities the agent found** (recommended, the default) | They stay on the board, attached to their hosts. Only the chat evidence is removed |
+| **Also delete the ones found only in this session** | Deletes the vulnerabilities no other session found and no person touched. Only a project manager can choose it (it needs `graph:edit`) |
+
+A vulnerability another session also found is always kept, and so is one a person
+recorded a verdict, a mute (a [Mute Rule](Mute-Rules)'s does not count) or a fix
+item on. Before you confirm, the dialog says how many will be deleted, how many
+are kept and why, and lists the ones that go; the message after the delete says
+the same. If the check cannot run, the dialog says so and you can still delete
+the chat and keep them.
 
 ### Starting a New Conversation
 
@@ -1199,6 +1214,36 @@ Key settings that control agent behavior (configured in project settings > Agent
 | Tool Output Max Chars | 20000 | Truncation limit for tool output |
 
 > Full configuration reference: [Project Settings Reference > Agent Behavior](Project-Settings-Reference#agent-behavior)
+
+### What the agent adds to the Priority Board
+
+What the agent finds in a chat is recorded in its attack chain
+([EvoGraph](EvoGraph-Attack-Chain-Evolution)). A finding that names a weakness to
+fix, on a host your recon already has, also becomes a finding on the
+[Priority Board](Priority-Board#findings-the-redamon-agent-found), ranked and
+reported beside the scanners' and marked **Found by the agent**:
+
+- **Which findings.** A vulnerability the agent confirmed and every outcome
+  (an exploit that succeeded, access gained, privilege escalated, a credential
+  found, code executed, data exfiltrated, a session hijacked), at 50% confidence
+  or more; an information disclosure or configuration finding of low severity or
+  more. A service it identified, a defence it noticed, an exploit module it
+  found, lateral movement and persistence stay in the chat only: they are facts
+  or consequences, not weaknesses to fix.
+- **One finding per weakness.** The same weakness on the same host, port, route,
+  method and parameter is one board finding, however many sessions see it.
+- **Only on hosts recon knows.** A finding on a host the project's recon never
+  found stays in the chat: the agent never adds a host to your graph.
+- **Demonstrated, or the agent's claim.** When one of the agent's own tool steps
+  reached an outcome at 70% confidence or more, the finding is **Demonstrated**:
+  proven, so it is reportable. Otherwise it is a candidate until a later session
+  demonstrates it or you mark it **Real**. A finding that only confirms one the
+  scanners already reported adds no second row: it proves the scanner's finding
+  instead.
+
+The **Add Agent Findings to the Priority Board** switch (`agentVulnPromotion`, in
+the Agent Behaviour tab, on by default) turns this off for the project; findings
+already on the board stay.
 
 ---
 

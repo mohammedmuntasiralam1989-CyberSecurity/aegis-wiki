@@ -49,8 +49,11 @@ Everything is about **the project selected in the header**. Switch project and t
 - *Which hosts expose SSH?*
 - *What changed since the last scan?*
 - *Which critical findings are not triaged yet?*
+- *Which findings did the AI agent find, and which did it demonstrate?*
 - *Is the GVM scan still running?*
 - *What files are in the workspace?*
+
+A finding the [AI agent](AI-Agent-Guide#what-the-agent-adds-to-the-priority-board) added to the Priority Board is one of the project's findings like any other: AI Navigator can list only those, or only the scanners', and says it is the agent's own earlier claim, to be re-tested rather than cited as independent evidence.
 
 You can mix both in one question (*Which hosts run nginx, and how do I mute a finding?*) and follow up (*and on port 443?*): it understands the conversation. Ask in any language: it answers in yours.
 
