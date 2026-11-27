@@ -228,10 +228,11 @@ Every file belongs to the owner of the `logs/` folder, so you can open and delet
 shows, never who may read the log. `./redamon.sh purge` deletes the folder; `down` and `clean`
 keep it.
 
-Updating from a release before log saving moved the agent's old logs from `agentic/logs/` into
-their projects' folders; chats whose conversation was already gone went to
-`logs/unassigned/agent/`, emptied 30 days later. The MCP servers' data (`mcp_memory.json`,
-`sandbox/`) stays in `agentic/logs/`.
+Updating from 7.x moves no old log: the agent's 7.x logs stay in `agentic/logs/`, unread, and the
+Logs tab does not show them. `./redamon.sh` moves the MCP servers' data (`mcp_memory.json`,
+`sandbox/`) from there into `agentic/mcp-data/` once, never over a copy already there, and tells
+you when what is left in `agentic/logs/` is old logs you can delete. It never deletes anything
+itself.
 
 ---
 
