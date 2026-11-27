@@ -19,9 +19,9 @@ Projects are the core organizational unit in RedAmon. Each project represents a 
 
 ---
 
-## The Project Form: 16 Tabs
+## The Project Form: 17 Tabs
 
-The project form is organized into **16 tabs** across four groups (**Recon Pipeline**, **Scope**, **AI Agent**, **Remediation**), each controlling a different aspect of the scanning, analysis, and agent pipeline. Default values are loaded automatically from the server -- you only need to fill in the required fields and adjust what you want.
+The project form is organized into **17 tabs** across five groups (**Recon Pipeline**, **Scope**, **AI Agent**, **Remediation**, **Logs**), each controlling a different aspect of the scanning, analysis, and agent pipeline. Default values are loaded automatically from the server -- you only need to fill in the required fields and adjust what you want.
 
 The **Recon Pipeline** group offers two views:
 
@@ -30,7 +30,7 @@ The **Recon Pipeline** group offers two views:
 
 Toggle between them using the icons at the left edge of the Recon Pipeline group. See [Recon Pipeline Workflow](Recon-Pipeline-Workflow) for the full guide.
 
-<!-- Screenshot: 04-project-form-tabs.png -- Close-up of the tab headers grouped as: Recon Pipeline (with view toggle, Recon Preset, Target & Modules, Discovery & OSINT, Port Scanning, HTTP Probing, Resource Enumeration, JS Recon, Vulnerability Scanning, CVE & MITRE, Security Checks), Other Scans, Scope (RoE), AI Agent (Agent Behaviour, Tool Matrix, Agent Skills), Remediation (CypherFix) -->
+<!-- Screenshot: 04-project-form-tabs.png -- Close-up of the tab headers grouped as: Recon Pipeline (with view toggle, Recon Preset, Target & Modules, Discovery & OSINT, Port Scanning, HTTP Probing, Resource Enumeration, JS Recon, Vulnerability Scanning, CVE & MITRE, Security Checks), Other Scans, Scope (RoE), AI Agent (Agent Behaviour, Tool Matrix, Agent Skills), Remediation (CypherFix), Logs (Logging) -->
 ![Project Form Tabs](images/04-project-form-tabs.png)
 
 > For the parameters explained, see the [Project Settings Reference](Project-Settings-Reference); the generated [Project Settings Registry](Project-Settings-Registry) lists every one.
@@ -601,6 +601,20 @@ Configure CypherFix automated vulnerability remediation:
 
 ---
 
+### Tab 17: Logging
+
+What the project saves to its logs folder, which the graph page's [Logs](Logs) tab lists. Each of the ten log groups (full recon, partial recon, GVM, GitHub hunt, TruffleHog, supply chain, AI attack surface, agent chat, Triage, CodeFix) has:
+
+- **a switch**: off saves nothing of that group; the work itself runs as before
+- **a level**: **Normal**, **Verbose** or **Debug** ([what each adds](Logs#what-each-level-adds)); Debug keeps raw tool output and model prompts, and redaction catches known secret shapes only
+- **a retention** in days (30 by default; 0 keeps the logs forever)
+
+It also holds the agent chat log's size and number of copies. The Logs tab's **Settings** button opens the same panel. On a shared project, turning a group off, raising a level or shortening a retention needs **Manage**.
+
+> See [Logs](Logs) for the tab, and [Project Settings Reference > Logging](Project-Settings-Reference#logging) for every parameter.
+
+---
+
 ## Preset Actions
 
 At the top of the project form, two preset buttons are available alongside the standard actions:
@@ -630,7 +644,7 @@ To modify a project's settings after creation:
 1. Go to the **Projects** page
 2. Click on the project card you want to edit
 3. You'll be taken to the project settings page (`/projects/{id}/settings`)
-4. Make your changes across any of the 16 tabs
+4. Make your changes across any of the 17 tabs
 5. Click **"Save"** to apply
 
 On a project [shared with you](Sharing-Projects#what-a-collaborator-may-change-in-the-settings) the form says above its tabs what your access may change. A change your access does not allow is refused as you make it, naming the setting and what it needs (loosening a safety switch needs Manage, widening the scope is the owner's). The model, skill and MCP pickers list the owner's, by name; picking among them needs Manage, and key fields show *Owner's setting*.

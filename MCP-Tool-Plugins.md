@@ -349,7 +349,7 @@ If this is your first time setting up an MCP, work through the presets in this o
 4. **A Threat Intel preset** (Shodan, VirusTotal, or HIBP) — confirms env-var auth and that the discovered `args_format` carries enums + min/max + descriptions through to the prompt.
 5. **A complex preset** (mitmproxy or Browserbase) — confirms multi-env-var stdio configs.
 
-For each, watch `agentic/logs/agent.log` for:
+For each, watch `docker compose logs -f agent`, or the agent's system log `logs/system/agent/agent.log` beside the checkout (a reload deferred to your next chat lands in that chat's log instead, in the [Logs](Logs) tab), for:
 ```
 INFO orchestrator | MCP manifest reload: N user server(s), M declared tool(s), K live tool(s) registered.
 ```

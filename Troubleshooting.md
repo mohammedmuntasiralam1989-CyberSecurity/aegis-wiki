@@ -233,7 +233,7 @@ If disconnected:
 
 If the agent seems stuck:
 1. Click **Stop** to halt the current operation
-2. Check agent logs for errors: `docker compose logs -f agent`
+2. Check agent logs for errors: `docker compose logs -f agent`, or the chat's own saved log in the graph page's **Logs** tab (group **Agent**), which keeps every step of that session
 3. Click **Resume** to continue, or start a new conversation
 
 ### "An agent session is running", but none is
@@ -339,6 +339,34 @@ After running recon, if the graph is empty:
 2. Check the recon JSON output exists: `ls recon/output/`
 3. Verify "Update Graph Database" is enabled in project settings
 4. Check Neo4j is running: `docker compose logs neo4j`
+
+---
+
+## Logs
+
+Two kinds of logs, in two places:
+
+- **Each project's logs** (every scan run, agent chat, triage run and CodeFix session) are saved in
+  `logs/projects/<project>/` beside the checkout and listed in the graph page's **Logs** tab: see
+  [Logs](Logs). Look there first for what a scan or a chat did.
+- **The services' own console logs** (the orchestrator, the agent, the webapp, the databases) are
+  Docker's: `docker compose logs <service>`. Each keeps at most three files of 10 MB, so older lines
+  roll away; a recreate empties them.
+
+| Problem | Cause | Fix |
+|---|---|---|
+| `logs/` is owned by root, and its files cannot be deleted without `sudo` | The stack was started with plain `docker compose up` before `logs/` existed, so Docker created it as root | Start with `./redamon.sh up`, which creates `logs/` as you first. The orchestrator also gives a root-owned `logs/` back to the checkout's owner when it starts. By hand: `sudo chown -R "$(id -u):$(id -g)" logs` |
+| The orchestrator or agent logs once *could not give … to the logs folder's owner* | Docker Desktop's file sharing or rootless Docker refused the change of owner | Nothing to fix: the files still open from your account |
+| On Fedora, RHEL or CentOS nothing is saved in `logs/` and the Logs tab says the logs are unavailable | SELinux refuses the unlabelled bind mount | Add `:z` to the two `./logs:/redamon-logs:rw` mounts in `docker-compose.yml` (recon-orchestrator and agent), then `./redamon.sh up` |
+| The Logs tab says *The log archive is not available on this server* | The orchestrator runs more than one worker (`WEB_CONCURRENCY`), so it saves no new scan log | Run one worker; `docker compose logs recon-orchestrator \| grep '\[logs\]'` says why |
+| Every Logs tab request fails with `logs_unavailable` | The orchestrator was started without its `./logs` mount | Recreate it from the shipped `docker-compose.yml` (`./redamon.sh up`) |
+| A scan set to Verbose or Debug saved no detail | The orchestrator could not tell the host path of `logs/` and ran it at Normal (it logs this at most once a minute) | Add `LOGS_PATH: <host path of logs/>` to the recon-orchestrator's `environment:` block in `docker-compose.yml` (the orchestrator has no `env_file`, so a value in `.env` alone never reaches it), then recreate it: `docker compose up -d --force-recreate recon-orchestrator` |
+| On Docker Desktop for Mac, a chat's log is missing from the tab and its lines are in `logs/system/agent/agent.log` | Two chat session ids that differ only in letter case would share one folder on a case-insensitive disk, so the second one's log goes to the system log instead | Expected: one person's log never lands in another's folder |
+| Logs disappear before their retention | The instance quota (`LOGS_QUOTA_GB`, 20 GB by default) deleted the oldest logs of the project using the most space | Raise `LOGS_QUOTA_GB` in `.env` (0 for no quota), or lower the projects' log levels |
+
+The limits are set in `.env` (see `.env.example`): `LOGS_QUOTA_GB`, `LOGS_MAX_FILE_MB` (one saved
+scan log, 256 MB), `LOGS_DETAIL_MAX_FILE_MB` and `LOGS_DETAIL_MAX_RUN_MB` (one Verbose/Debug detail
+file and one run's detail folder, 32 and 512 MB).
 
 ---
 

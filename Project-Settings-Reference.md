@@ -4,7 +4,7 @@
 
 # Project Settings Reference
 
-Every project in RedAmon has **813** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **704** of them an external agent may also write over MCP. These settings are managed through the project form UI (16 tabs across four groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
+Every project in RedAmon has **813** stored parameters that control the behavior of each reconnaissance module, the AI agent, and CypherFix automated remediation, and **704** of them an external agent may also write over MCP. These settings are managed through the project form UI (17 tabs across five groups: **Scope**, **Recon Pipeline**, **AI Agent**, **Remediation**, **Logs**), stored in PostgreSQL, and fetched by the recon container and agent at runtime.
 
 The gap between the two numbers is not a restriction on you: it is row identity, internal state, a stored credential, the derived engagement flag, and the engagement RECORD — which you write here and no token can touch. Both numbers are checked against the registry by a test.
 
@@ -64,6 +64,7 @@ The gap between the two numbers is not a restriction on you: it is row identity,
 - [Hydra Credential Testing](#hydra-credential-testing)
 - [Social Engineering Simulation](#social-engineering-simulation)
 - [CypherFix Configuration](#cypherfix-configuration)
+- [Logging](#logging)
 - [Tool Phase Restrictions](#tool-phase-restrictions)
 
 ---
@@ -2409,13 +2410,11 @@ Refused before a tool runs, in `execute_plan_node.py`, rather than merely descri
 | Authorized Packages | — | Comma-separated whitelist. If non-empty, only these packages may be installed. |
 | Forbidden Packages | — | Comma-separated blacklist. These packages must never be installed. |
 
-**Retries, Logging & Debug:**
+**Retries & Debug:**
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | Cypher Max Retries | 3 | Neo4j query retry attempts (0-10) |
-| Log Max MB | 10 | Maximum log file size before rotation |
-| Log Backups | 5 | Number of rotated log backups |
 | Create Graph Image on Init | false | Generate a LangGraph visualization on startup |
 
 **Strategic Reasoning, Pressure Signal & Phase Flow:**
@@ -2511,6 +2510,27 @@ Configure CypherFix automated vulnerability remediation. These settings control 
 | Priority Board: findings the AI reviews | 150 | How many findings a triage run reviews with the AI. 0 ranks every finding without AI review and needs no Triage review model |
 
 > See [CypherFix — Automated Remediation](CypherFix-Automated-Remediation) for the full usage guide.
+
+---
+
+## Logging
+
+What the project saves to its logs folder, which the graph page's [Logs](Logs) tab lists. The **Logs → Logging** tab of the settings form holds it, and the Logs tab's **Settings** button opens the same panel. Each of the ten log groups (Full recon, Partial recon, GVM, GitHub hunt, TruffleHog, Supply chain, AI attack surface, Agent chat, Triage, CodeFix) has three settings:
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Switch | on | Off saves nothing of that group (no file, no detail); the work itself runs as before |
+| Level | Normal | **Normal**, **Verbose** or **Debug**. Verbose adds each scan tool's command line (header values masked) or the agent's DEBUG lines; Debug adds raw tool output and model prompts. See [What Each Level Adds](Logs#what-each-level-adds). Redaction catches known secret shapes only, which the form says beside Debug |
+| Retention (days) | 30 | 0-3650. Logs older than this are deleted by the hourly sweep, counted from when each run finished; 0 keeps them forever (the instance's log quota can still remove the oldest) |
+
+The **Agent, Triage and CodeFix** part of the tab also holds the agent chat's file size (it used to sit in Agent Behaviour):
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Agent log size (MB) | 10 | 1-1024. The size at which each chat's log rolls over to a numbered copy |
+| Agent log copies | 5 | 0-100. How many rolled-over copies of each chat's log are kept |
+
+A change applies to the runs that start after it. On a shared project, turning a group off, raising its level or shortening its retention (or giving a number of days where it was 0) needs **Manage**; the opposite needs Read & Write ([Sharing Projects](Sharing-Projects#what-a-collaborator-may-change-in-the-settings)). The logging settings are never readable or writable over the [MCP Server](MCP-Server), never travel with a preset, and are never set by a Rules of Engagement document.
 
 ---
 

@@ -97,6 +97,7 @@
 - [Surface Shaper](Surface-Shaper)
 - [EvoGraph — Attack Chain Evolution](EvoGraph-Attack-Chain-Evolution)
 - [Data Export & Import](Data-Export-and-Import)
+- [Logs](Logs)
 
 **Contributing**
 

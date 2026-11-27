@@ -525,11 +525,11 @@ A member holds every permission of every set ticked, together, plus their overri
 
 | Built-in set | In short | Holds |
 |---|---|---|
-| **Default member** | Everything a member can do on their own projects (scans, the agent with its approvals, Kali commands, reports, settings), and nothing that reaches other users. It is what a member with no set holds, so it is not offered as a choice. | 71 |
-| **Red-team operator** | The same permissions as Default member: tick it to keep these rights whatever the instance default becomes. | 71 |
-| **Recon operator** | Default member without the exploitation approvals, dangerous-tool confirmations, live shell sessions, Kali commands and traffic replay. | 66 |
-| **Automation** | What an MCP token or a script needs: projects, scans, reads and writes, Agent in the Loop. No chat, no approvals, no personal settings. | 50 |
-| **Read-only analyst** | Reading only: recon output, the graph and its queries, triage, remediations, reports and traffic, the Cypher assistant and AI Navigator. No scan, no agent chat, no change. | 13 |
+| **Default member** | Everything a member can do on their own projects (scans, the agent with its approvals, Kali commands, reports, settings), and nothing that reaches other users. It is what a member with no set holds, so it is not offered as a choice. | 73 |
+| **Red-team operator** | The same permissions as Default member: tick it to keep these rights whatever the instance default becomes. | 73 |
+| **Recon operator** | Default member without the exploitation approvals, dangerous-tool confirmations, live shell sessions, Kali commands and traffic replay. | 68 |
+| **Automation** | What an MCP token or a script needs: projects, scans, reads and writes, Agent in the Loop. No chat, no approvals, no personal settings. | 51 |
+| **Read-only analyst** | Reading only: recon output, the graph and its queries, triage, remediations, reports, traffic and saved logs, the Cypher assistant and AI Navigator. No scan, no agent chat, no change. | 14 |
 | **No access** | Nothing: the account can sign in and see that it holds nothing. The way to leave an account without rights short of disabling it. | 0 |
 
 How sets combine:
@@ -1120,7 +1120,7 @@ Everything below comes from RedAmon's permission registry: 101 permissions, 28 o
   | Level | Meaning |
   |---|---|
   | **Read** | Opens the project and its results |
-  | **Read + Raw data & files** | Also captured traffic, workspace files and raw scan outputs |
+  | **Read + Raw data & files** | Also captured traffic, workspace files, raw scan outputs and saved logs |
   | **Read & Write** | Changes ordinary settings, triage, reports, workspace files |
   | **Read & Write + Run scans** | Also starts scans (spends the project's credentials) |
   | **Read & Write + Use AI agent** | Also uses the agent and the LLM features |
@@ -1132,7 +1132,7 @@ Everything below comes from RedAmon's permission registry: 101 permissions, 28 o
 
 ### What each member set holds
 
-*Default member* and *Red-team operator* hold exactly the same 71 permissions; *No access* holds none.
+*Default member* and *Red-team operator* hold exactly the same 73 permissions; *No access* holds none.
 
 | Permission | Default member / Red-team operator | Recon operator | Automation | Read-only analyst |
 |---|:---:|:---:|:---:|:---:|
@@ -1184,6 +1184,8 @@ Everything below comes from RedAmon's permission registry: 101 permissions, 28 o
 | `workspace:read` | ✅ | ✅ | ✅ | ✅ |
 | `workspace:write` | ✅ | ✅ | ✅ | · |
 | `workspace:import` | ✅ | ✅ | ✅ | · |
+| `logs:read` | ✅ | ✅ | ✅ | ✅ |
+| `logs:delete` | ✅ | ✅ | · | · |
 | `graph:read` | ✅ | ✅ | ✅ | ✅ |
 | `graph:cypher` | ✅ | ✅ | ✅ | ✅ |
 | `graph:views` | ✅ | ✅ | ✅ | · |
@@ -1207,7 +1209,7 @@ Everything below comes from RedAmon's permission registry: 101 permissions, 28 o
 | `auth_profile:read` | ✅ | ✅ | ✅ | ✅ |
 | `plugins:use` | ✅ | ✅ | · | · |
 | `plugins:approve_overrides` | ✅ | ✅ | · | · |
-| **Total** | **71** | **66** | **50** | **13** |
+| **Total** | **73** | **68** | **51** | **14** |
 
 ### What each admin profile holds
 
@@ -1364,15 +1366,17 @@ The agent chat, its approvals and the tools around it.
 | `agent:conversations_share` | Share your conversations with the members of the project. | Read & Write + Use AI agent |  |
 | `navigator:use` | Ask [AI Navigator](AI-Navigator) about RedAmon's documentation and about this project's data. It reads only what you may read, runs on your own model, and on a project shared with you only when its owner allows it. | Read | New in this release: custom sets show it as available, not granted |
 
-#### Workspace (3)
+#### Workspace (5)
 
-The project's file workspace shared by you, the agent and the Kali sandbox.
+The project's file workspace shared by you, the agent and the Kali sandbox, and the project's saved [logs](Logs).
 
 | Permission | What it lets the person do | On a shared project, the access it needs | Good to know |
 |---|---|---|---|
 | `workspace:read` | Browse, preview, download and archive the agent's workspace. | Read + Raw data & files |  |
 | `workspace:write` | Upload, create folders, rename, delete and reset in the workspace; cancel background jobs. | Read & Write |  |
 | `workspace:import` | Import into the workspace from a URL or GitHub. | Read & Write |  |
+| `logs:read` | List, view, download and zip this project's scan, agent, triage and CodeFix logs you may read. A chat's log only when you may open that chat ([who sees which logs](Logs#who-sees-which-logs)). | Read + Raw data & files | New in this release: custom sets show it as available, not granted |
+| `logs:delete` | Delete this project's logs. The record of who ran what goes with them. | Manage (co-owner) | New in this release: custom sets show it as available, not granted |
 
 #### Graph and analytics (4)
 

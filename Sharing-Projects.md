@@ -86,7 +86,7 @@ You need the `project:share` permission (every member holds it unless an adminis
 
 Without Read & Write sharing the last four are listed but disabled (*"Coming when write sharing is on"*).
 
-**Read** opens the project and its results. **Raw data & files** adds what can hold credentials or a target's private data: captured traffic, the agent's workspace files, the raw scan outputs and the content of the agent's attack-chain steps. Give it as you would hand over the files.
+**Read** opens the project and its results. **Raw data & files** adds what can hold credentials or a target's private data: captured traffic, the agent's workspace files, the raw scan outputs, the saved [logs](Logs) and the content of the agent's attack-chain steps. Give it as you would hand over the files.
 
 **Read & Write** always includes Raw data & files, and lets the collaborator change ordinary settings, write triage verdicts and mutes, manage reports, workspace files and versions. Each toggle adds more:
 
@@ -111,6 +111,7 @@ The settings are classed by risk, and a collaborator's change is judged setting 
 
 - **Ordinary settings**: Read & Write.
 - **Safety switches** (the dangerous-tool confirmation, the exploitation approvals, the guardrails, the tunnels, Kali installs, the tool phases of dangerous tools, CypherFix's approval): turning one *on* (tighter) needs Read & Write; turning one *off* needs **Manage**, and also **Exploitation & shells** for the ones that guard exploitation.
+- **Logging settings** (each log group's switch, level and retention): turning a group off, raising its level or shortening its retention needs **Manage**; turning it on, lowering the level or keeping logs longer needs Read & Write.
 - **Scope** (targets, subdomains, ports, the engagement's dates, window and limits, the identity header): narrowing needs **Manage**; widening it is the owner's alone. Emptying a list that means "everything" when empty (such as the subdomain list) widens it.
 - **The owner's secrets** and a project's first Rules of Engagement document: the owner's alone.
 
@@ -131,6 +132,7 @@ A refused change says which setting, what it needs and why, and nothing is saved
 | Authentication profile | Its type, header names, scope hosts and status, never a value | Same |
 | Scan schedules | The list, with who created each one and who started each run | Same |
 | Captured traffic (TrafficMind), workspace files | No | Yes, the owner's |
+| Saved logs (the [Logs](Logs) tab): every scan, triage and CodeFix log, and chat logs | No (the tab is hidden) | Yes; a chat's log only when you may open that chat ([Conversations](#conversations)) |
 | Project settings | Every setting, read-only, except the owner's secrets (below) | Same |
 
 A collaborator never gets, at any level (the Read & Write toggles above add the rest):
@@ -188,6 +190,8 @@ At Read & Write, what you do on the project is yours in the activity (your scans
 ## Conversations
 
 With Read & Write sharing on, each agent conversation stays private to the person who had it, the owner included. In the conversation history its author can share it with the project (the share icon, *Share this session*): everyone with Read & Write (or Raw data & files) can then open it read-only, without the message box, until the author stops sharing it. The owner can tick **Co-owners can read every session of this project** at the top of the history panel: the owner and the co-owners then read every conversation on the project, read-only; collaborators can see that the setting is on. A Read share without Raw data, and an administrator by oversight, never read anyone's conversation. When a collaborator's account is deleted, their conversations on your project pass to you, read-only, shown as *by &lt;name&gt; (account deleted)*; you can delete them.
+
+A chat's saved log in the [Logs](Logs#who-sees-which-logs) tab follows the same rule: anyone who may read the project's logs (Raw data & files) reads a chat's log exactly when they can open that chat, so with Read & Write sharing off each person reads only their own chats' logs. Deleting logs needs **Manage**, and is recorded (`project.logs.delete`) before anything is removed.
 
 Deleting a conversation of your own whose agent [added vulnerabilities to the Priority Board](AI-Agent-Guide#what-the-agent-adds-to-the-priority-board) keeps them by default. **Also delete the ones found only in this session** deletes graph findings, so on a shared project it needs **Manage**, the level that deletes graph nodes; without it the choice is shown but disabled (*Only a project manager can delete findings.*).
 
