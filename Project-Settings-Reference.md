@@ -63,6 +63,7 @@ The gap between the two numbers is not a restriction on you: it is row identity,
 - [Cross-Site Scripting (XSS)](#cross-site-scripting-xss)
 - [Hydra Credential Testing](#hydra-credential-testing)
 - [Social Engineering Simulation](#social-engineering-simulation)
+- [Source Code (white-box)](#source-code-white-box)
 - [CypherFix Configuration](#cypherfix-configuration)
 - [Logging](#logging)
 - [Tool Phase Restrictions](#tool-phase-restrictions)
@@ -2491,6 +2492,21 @@ If left empty, the agent asks the user at runtime for SMTP credentials when emai
 
 ---
 
+## Source Code (white-box)
+
+The **Source Code** tab (AI Agent group) attaches the target application's source code to the project, for conversations you switch to white-box. It is not a setting saved with the form: each button acts at once, and the tab appears once the project is saved. See **[White-Box Mode](White-Box-Mode#attaching-the-source-code)** for the full manual.
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| Where the code comes from | Workspace folder | **Workspace folder** (a folder of the project's [workspace](Agent-Workspace)) or **GitHub repository** |
+| Folder in the project's workspace | - | Workspace source: the folder to copy. Links inside it are never followed |
+| Repository | - | GitHub source, as `owner/repo`. When the CypherFix settings name a repository, *CypherFix repository: Use owner/repo* fills it in |
+| Branch, tag or commit | default branch | GitHub source: resolved to one commit, so the snapshot stays pinned when the branch moves |
+| Subfolder (optional) | - | GitHub source: copy only this folder of the repository |
+| Exclude (globs, one per line) | - | Paths left out, e.g. `tests/**`. `.git`, dependency folders, build output, binaries and files over 1 MB are never copied |
+
+A GitHub source uses your own [GitHub Access Token](Global-Settings#api-keys) for the download (public repositories work without one). The brief is written on the project's agent model (**Agent Behaviour → model**), up to about 41 model calls per snapshot; the tab names that model before anything is sent.
+
 ## CypherFix Configuration
 
 Configure CypherFix automated vulnerability remediation. These settings control how the CodeFix agent interacts with your GitHub repository.
@@ -2567,12 +2583,15 @@ A matrix controlling which tools the agent can use in each operational phase. Ea
 | msf_restart | -- | ✓ | ✓ |
 | proxy_brain | ✓ | ✓ | ✓ |
 | tradecraft_lookup | ✓ | ✓ | ✓ |
+| code_analyst | ✓ | ✓ | ✓ |
 
 > `proxy_brain` is the agent's single code-native tool for captured HTTP traffic (it replaces the ten former `proxy_*` tools) and requires **TrafficMind** to be enabled. It is available in all phases for reads/decode, but its **active sends** (`redamon.replay` / `fuzz` / `batch`) are refused outside the exploitation and post-exploitation phases and restricted in stealth mode. It is flagged **dangerous** (can emit live traffic). See the **[proxy_brain](Proxy-Brain)** and **[TrafficMind](TrafficMind)** wiki pages.
 
 > `execute_osv_scanner` is passive and fully offline (a local OSV lookup, zero target traffic), so it is available in every phase. `execute_guarddog` is a **DANGEROUS** tool (it downloads the attacker-authored package tarball into the hardened analyzer container) and is restricted to the informational and exploitation phases. Both need the offline OSV database populated once with `./redamon.sh supply-chain-sync npm`. See **[Supply-Chain Scanning](Supply-Chain-Scanning)**.
 
 > `tradecraft_lookup`'s row also decides the phases of `tradecraft_search` and `tradecraft_ask`: the three [Tradecraft](Tradecraft-Lookup) tools share it. They are offered only while the project uses at least one of the owner's Tradecraft resources (the project's **Agent Skills & Tradecraft** tab), and `tradecraft_ask` only while Configure search → *Librarian use* is **Agent decides**. With no enabled resource, the row reads *No Tradecraft Resources key - Add* (Tradecraft needs no key: the link points to Global Settings → Tradecraft), or *The owner has no enabled tradecraft resource* on a shared project. A Rules of Engagement ban (`roeForbiddenTools`) on `tradecraft_lookup` does not cover the other two tools: unticking this row's phases, or turning the resources off in the project, does.
+
+> `code_analyst`'s row also decides the phases of the eleven `code_*` tools (`code_read`, `code_grep`, `code_routes`, ...). They are offered only in a conversation switched to [white-box](White-Box-Mode), on the source code attached in the **Source Code** tab; a Rules of Engagement ban on `code_analyst` bans all twelve. With a phase unticked, a white-box conversation works from the code brief in its prompt in that phase.
 
 > This matrix is configurable per project in the dedicated **Tool Matrix** tab of the project settings form (under the **AI Agent** tab group).
 

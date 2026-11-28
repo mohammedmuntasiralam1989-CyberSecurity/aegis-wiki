@@ -95,6 +95,7 @@ Export an entire project as a ZIP archive for backup or migration:
    - Neo4j graph data (all of the project's nodes and relationships, and its links to CVE, CWE and CAPEC records: see below)
    - Artifact files (scan results JSON files)
    - The [Rules of Engagement](Rules-of-Engagement) document and its superseded versions (`engagement/roe-revisions.json`, the ten newest)
+   - Where the project's [white-box source code](White-Box-Mode) comes from (`source-code/source.json`: the kind, repository or folder, ref and excludes), never the code itself, its snapshots, its brief or a GitHub token
 
 A collaborator with **Manage** on a [shared project](Sharing-Projects) (a co-owner) can export it too, as they may read it: without the owner's secrets in the settings, the Rules of Engagement document and the owner's presets, with only the conversations they may read (their own, those shared with the project, and all of them when the owner lets co-owners read every session); the owner's project activity records the export.
 
@@ -118,6 +119,7 @@ Import a previously exported project:
    - Graph nodes and relationships are re-imported
    - Artifacts are restored
    - The Rules of Engagement document and its history are restored
+   - The white-box source settings are checked again and kept with no snapshot: nothing is fetched until a person presses **Refresh** in the Source Code tab (settings that fail the check are left out, and the import result says why)
 
 > **Mutes travel with the graph.** A muted finding stays muted after an import, with who muted it and why. A mute an external agent made over MCP also keeps the **prefix** of the access token that made it (`muted_token`), which is only the first characters of the token, never the token itself. In the imported project those prefixes belong to the exporting account's tokens, so the Token filter in [Muted Nodes](Muted-Nodes) lists them even though no token of yours matches.
 >

@@ -607,6 +607,8 @@ them.*); the board never starts a run by itself.
 
 ![The Priority Board on a lab project: the "agent finding arrived" banner, two agent findings with the Found by the agent chip (one a person marked Real, one not triaged yet) beside a scanner finding, and the detail panel's Agent evidence with the chat that saw it and Open chat](images/priority-board-agent-findings.png)
 
+A finding from a [white-box](White-Box-Mode#where-the-root-cause-shows-up) conversation also shows its **Root cause in code** (each `file:line` with its role) and its evidence basis: tested live and placed in the code, tested live only, or found in the code only and never tested live. Black-box findings show neither.
+
 ### How they rank
 
 An agent finding ranks like the scanner finding for the same weakness, one step

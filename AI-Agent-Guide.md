@@ -72,6 +72,7 @@ The AI Agent drawer contains several sections:
 | **Attack Type** | Shows "CVE", "BRUTE", or "PHISH" badge when the agent is executing an attack path |
 | **Iteration Counter** | Current step number in the agent's reasoning loop |
 | **Stealth Toggle** | Enable/disable stealth mode during agent operation |
+| **Testing Mode Chip** | **Black-box** (the default: the agent sees only the live target) or **White-box · `<commit>`** (the agent also reads the source code attached to the project). Click it to switch a conversation to white-box; the switch cannot be undone. See [White-Box Mode](White-Box-Mode#switching-a-conversation-to-white-box) |
 
 ---
 
@@ -561,6 +562,8 @@ The agent has access to 33 built-in tools out of the box, each designed for a sp
 
 > **Workspace tools (29 more):** the agent also gets **24 filesystem tools** (`fs_read`, `fs_write`, `fs_edit`, `fs_grep`, `fs_glob`, `fs_diff`, `fs_archive`, …) and **5 background-job tools** (`job_spawn`, `job_status`, `job_wait`, `job_cancel`, `job_list`) for working with the per-project workspace. They're available in all three phases. The drawer side of the same feature — drag-and-drop uploads, file previews, job status badges, log viewing — lives behind the folder icon in the graph toolbar and in the AI Agent drawer header. See **[Agent Workspace](Agent-Workspace)** for the full reference.
 
+> **Code tools (12 more, white-box only):** in a conversation switched to [white-box](White-Box-Mode), the agent also gets `code_analyst` and eleven `code_*` tools that read the source code attached to the project. See [Code tools (white-box)](#code-tools-white-box) below.
+
 ### query_graph
 
 **Purpose:** Query the Neo4j graph database using natural language.
@@ -1024,6 +1027,24 @@ a per-session send budget.
 
 See the **[proxy_brain](Proxy-Brain)** page for the full SDK, the capability map,
 worked examples, and the practice target.
+
+---
+
+### Code tools (white-box)
+
+**Purpose:** read the target application's source code, attached to the project in **Project Settings → AI Agent → Source Code**, while testing the live target. Offered only in a conversation switched to white-box with the drawer's chip; a black-box conversation never has them.
+
+| Tool | What it does |
+|---|---|
+| `code_analyst` | Answers one focused question about the code (map entrypoints, trace an input to its sinks, explain a defense, check authorization, find sinks, locate, explain a divergence) with `file:line` citations checked against the snapshot. A bounded sub-agent: quick, standard or deep |
+| `code_brief`, `code_routes`, `code_locate` | The Code Intelligence Brief (or one section), the application's routes with their guards, and the code behind a live path, parameter, error or stack trace |
+| `code_tree`, `code_find`, `code_grep`, `code_read` | Folder layout, files by glob, regex search, up to 300 numbered lines of one file |
+| `code_symbols`, `code_definition`, `code_references` | Definitions in a file, where a function or class is defined, where an identifier is used |
+| `code_coverage` | Records the outcome of a route × vulnerability class in the coverage ledger |
+
+The agent works by one rule: the code is evidence, the live target is proof. Nothing is reported as exploited from code alone, and the scope does not grow with hosts or credentials found in the code.
+
+**Phases:** those of the `code_analyst` Tool Matrix row (all three by default), shared by all twelve; a Rules of Engagement ban on `code_analyst` bans them all. **Not dangerous:** they read the frozen snapshot, never the target. See **[White-Box Mode](White-Box-Mode)** for the full reference.
 
 ---
 

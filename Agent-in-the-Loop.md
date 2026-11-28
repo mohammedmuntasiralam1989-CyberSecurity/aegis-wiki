@@ -89,6 +89,8 @@ Recon's own AI features (Nuclei tag selection, the WAF classifier, ...) do not r
 
 [Tradecraft](Tradecraft-Lookup) does not send steps either: its ingestion runs outside any chat (a resource's model can never be a loop model), and in a loop run the librarian (`tradecraft_ask`) answers the plain search results instead of calling a model. `tradecraft_search` and `tradecraft_lookup` call no model at all.
 
+The **Code Intelligence Brief** of [White-Box Mode](White-Box-Mode) is not written by the loop either: it is built outside any chat. On a loop project its status reads *brief deferred*, and white-box conversations work from the code index alone until a provider model rebuilds it.
+
 ### 3. Mint a driver token
 
 Global Settings → **MCP Server** → New token. Choose the profile **Agent in the Loop (be RedAmon's brain)**: it ticks exactly `recon:read` and `agent:loop`. Confirm with your password and copy the token once.
@@ -226,6 +228,7 @@ All of them work unchanged; they only produce more steps.
 | Fireteam | one `fireteam_member` step per member turn; members run in parallel (Fireteam's concurrency, 5 by default), so several steps can be open at once | answer the oldest first; members wait at human speed, so keep the team small in interactive use |
 | Parallel tool plans | none | RedAmon runs the wave itself |
 | Graph questions in the chat | one `cypher` step | answer with the bare query; it is checked, tenant-filtered and run read-only |
+| [White-box](White-Box-Mode) code questions | one `code_analyst` step per turn of the code analyst | answer with ONE JSON object: a code-tool call or the final answer; RedAmon runs the tool and checks the answer's `file:line` citations. The code is untrusted data |
 
 ---
 

@@ -64,6 +64,7 @@
 - [Knowledge Base & Web Search](Knowledge-Base-Web-Search)
 - [Agent Skills](Agent-Skills)
 - [Chat Skills](Chat-Skills)
+- [White-Box Mode](White-Box-Mode)
 - [Tradecraft Library](Tradecraft-Library)
   - [Tradecraft Lookup](Tradecraft-Lookup)
   - [How Tradecraft works (interactive)](https://www.redamon.org/how-tradecraft-works)

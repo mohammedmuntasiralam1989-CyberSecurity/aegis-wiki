@@ -103,7 +103,7 @@ Only the owner deletes or transfers the project, gives the consent below, and re
 
 Run scans, Use AI agent and Exploitation & shells spend the project's credentials: your model providers and keys, your scan keys and the target's credentials. They work for nobody until you allow it. The first time you grant one of them, the share window asks *"Allow spending your credentials"*, with your password. The consent covers the project, for every collaborator you give those toggles. The share window shows it (*"Collaborators with Run scans, Use AI agent or Exploitation & shells may spend this project's credentials"*) with **Withdraw**: their runs on the project stop, their connections close and their queued scans are cancelled.
 
-Every time a collaborator spends your credentials it is recorded first, naming them (*A collaborator spent the owner's credentials*); if the record cannot be written, nothing is spent. The **API usage** report adds **Spent by collaborators**: the last 30 days, by person, feature and project. A collaborator's agent runs and assistants use the models you picked, never their own. Two credentials stay yours even then: a collaborator's agent runs use your [Tradecraft](Tradecraft-Library#who-sees-what) library without its site logins and without your GitHub token (a private GitHub resource left Live cannot be read in their chats; make it Stored).
+Every time a collaborator spends your credentials it is recorded first, naming them (*A collaborator spent the owner's credentials*); if the record cannot be written, nothing is spent. The **API usage** report adds **Spent by collaborators**: the last 30 days, by person, feature and project. A collaborator's agent runs and assistants use the models you picked, never their own. Two credentials stay yours even then: a collaborator's agent runs use your [Tradecraft](Tradecraft-Library#who-sees-what) library without its site logins and without your GitHub token (a private GitHub resource left Live cannot be read in their chats; make it Stored). A collaborator who attaches or refreshes the project's [white-box source code](White-Box-Mode#on-a-shared-project), or rebuilds its brief, spends your model credits for the brief (recorded as a `code_brief` spend), and downloads a GitHub repository with their own token, never yours.
 
 ### What a collaborator may change in the settings
 
@@ -132,6 +132,8 @@ A refused change says which setting, what it needs and why, and nothing is saved
 | Authentication profile | Its type, header names, scope hosts and status, never a value | Same |
 | Scan schedules | The list, with who created each one and who started each run | Same |
 | Captured traffic (TrafficMind), workspace files | No | Yes, the owner's |
+| [White-box source code](White-Box-Mode#on-a-shared-project): which source is attached and its snapshots | Yes | Yes |
+| The white-box Code Intelligence Brief (written from the code) | No | Yes |
 | Saved logs (the [Logs](Logs) tab): every scan, triage and CodeFix log, and chat logs | No (the tab is hidden) | Yes; a chat's log only when you may open that chat ([Conversations](#conversations)) |
 | Project settings | Every setting, read-only, except the owner's secrets (below) | Same |
 

@@ -267,6 +267,7 @@ Click any row in the dashboard to see the full remediation detail:
 - **Affected Assets** — collapsible list showing asset type (package, host, URL), name, and address. The heading counts every asset the fix covers; when the item stores fewer than that, it says how many it shows (*Affected Assets (40), showing 25*)
 - **Identifiers** — clickable tags for CVE IDs (blue), CWE IDs (orange), and CAPEC IDs (purple)
 - **Raw Evidence** — code block with terminal output, matched URLs, curl commands, or nuclei results
+- **Root cause in code** — when a [white-box](White-Box-Mode#where-the-root-cause-shows-up) session placed any of the item's findings in the source: each file and line with its role. The CodeFix agent starts its work from them
 - **Attack Chain Path** — if the vulnerability was confirmed through an attack chain, shows the graph path. When the RedAmon agent found any of the item's findings, it says in how many chat sessions that still exist (*Found by the RedAmon agent in 2 sessions.*), or that those sessions have since been deleted
 
 ### Solution Section

@@ -284,6 +284,8 @@ GitHub imports use your **GitHub Access Token** from [Global Settings → API Ke
 
 The dialog says when a token would help, and can save one in place; the link is then checked again with it. A failed import that a token could fix links to API Keys from the Transfers panel. An administrator [acting as another user](Identity-and-Access-Management) imports with no token at all: neither the user's token nor the administrator's is used.
 
+**White-box source code.** A folder you uploaded or imported here can be attached as the project's source code for [white-box conversations](White-Box-Mode) (Project Settings → AI Agent → Source Code). RedAmon copies it into a snapshot outside the project folder, so later edits here change nothing until you press **Refresh** there. A GitHub repository can also be attached directly; it uses the same token.
+
 ### What Is Never Fetched
 
 Only public internet addresses: a link to a private, loopback or cloud-metadata address is refused (`blocked_address`), on the link itself and on every redirect, and so is a link with a user name or password in it. An administrator can turn URL import off for the whole server with `WORKSPACE_URL_IMPORT_ENABLED=false`; the dialog then says so. Folder and archive uploads stay available.
