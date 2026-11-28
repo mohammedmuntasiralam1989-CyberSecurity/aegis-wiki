@@ -1,5 +1,5 @@
 <!-- canonical-banner -->
-> 📖 **Canonical version:** read this page on the official docs site: **[https://www.redamon.org/docs/origin-discovery](https://www.redamon.org/docs/origin-discovery)**. The GitHub wiki is a mirror.
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/origin-discovery](https://www.redamon.org/docs/origin-discovery)**. The GitHub wiki is a mirror.
 <!-- canonical-banner -->
 
 # Origin Discovery (CDN/WAF unmasking)

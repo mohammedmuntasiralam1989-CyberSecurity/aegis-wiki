@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/logs](https://www.redamon.org/docs/logs)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Logs
 
 Every scan, agent chat, triage run and CodeFix session of a project saves its log, and the

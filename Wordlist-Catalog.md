@@ -1,3 +1,7 @@
+<!-- canonical-banner -->
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/wordlist-catalog](https://www.redamon.org/docs/wordlist-catalog)**. The GitHub wiki is a mirror.
+<!-- canonical-banner -->
+
 # Wordlist Catalog
 
 Directory brute force, default-login checks, subdomain brute force, parameter mining and hash

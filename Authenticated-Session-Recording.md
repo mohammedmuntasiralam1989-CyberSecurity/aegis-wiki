@@ -1,5 +1,5 @@
 <!-- canonical-banner -->
-> 📖 **Canonical version:** read this page on the official docs site: **[https://www.redamon.org/docs/authenticated-session-recording](https://www.redamon.org/docs/authenticated-session-recording)**. The GitHub wiki is a mirror.
+> 📖 **Canonical version:** read this page on the official docs site — **[https://www.redamon.org/docs/authenticated-session-recording](https://www.redamon.org/docs/authenticated-session-recording)**. The GitHub wiki is a mirror.
 <!-- canonical-banner -->
 
 # Authenticated Session Recording

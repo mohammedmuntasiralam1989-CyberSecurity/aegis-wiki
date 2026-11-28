@@ -3479,7 +3479,7 @@ An agent that can start a command must be able to stop one, rather than leaving 
 
 Agent in the Loop: you are the reasoning engine of a RedAmon chat session that a person started in the RedAmon UI. Call this to receive the next step: one model call RedAmon needs answered (decide the next action, check the scope, classify the request, write a Cypher query, write the report). It waits up to waitSeconds and returns either a step, or the status of your sessions with a hint saying what RedAmon is doing (running a tool, waiting for a person) and whether to keep waiting.
 
-A step's prompt may span pages: read every page with loop_get_step before answering, then answer exactly in its answerFormat with loop_submit_step. If a step's contractVersion is not 2, stop and tell the person.
+A step's prompt may span pages: read every page with loop_get_step before answering, then answer exactly in its answerFormat with loop_submit_step. If a step's contractVersion is not 3, stop and tell the person.
 
 Stay in the loop: if no loop call of yours reaches RedAmon for a step's runEndsIfSilentSeconds (30 minutes by default), it ends the whole run, final report included. While a run is live, never end your turn to wait for the person: answer them briefly and call this tool again in the same reply.
 

@@ -508,7 +508,7 @@ Admins sign in for **12 hours** at most and are signed out after **60 minutes** 
 
 ## Permissions (`RBAC_PERMISSIONS_ENABLED`)
 
-Permissions decide exactly what each account may do. They are **on by default** (the switch is in `.env`, see [Turning the controls on and off](#turning-the-controls-on-and-off)). There are **101 permissions** in 12 areas; each is listed in the [Permission reference](#permission-reference).
+Permissions decide exactly what each account may do. They are **on by default** (the switch is in `.env`, see [Turning the controls on and off](#turning-the-controls-on-and-off)). There are **103 permissions** in 12 areas; each is listed in the [Permission reference](#permission-reference).
 
 You rarely think about single permissions. Instead:
 
@@ -525,9 +525,9 @@ A member holds every permission of every set ticked, together, plus their overri
 
 | Built-in set | In short | Holds |
 |---|---|---|
-| **Default member** | Everything a member can do on their own projects (scans, the agent with its approvals, Kali commands, reports, settings), and nothing that reaches other users. It is what a member with no set holds, so it is not offered as a choice. | 73 |
-| **Red-team operator** | The same permissions as Default member: tick it to keep these rights whatever the instance default becomes. | 73 |
-| **Recon operator** | Default member without the exploitation approvals, dangerous-tool confirmations, live shell sessions, Kali commands and traffic replay. | 68 |
+| **Default member** | Everything a member can do on their own projects (scans, the agent with its approvals, Kali commands, reports, settings), and nothing that reaches other users. It is what a member with no set holds, so it is not offered as a choice. | 75 |
+| **Red-team operator** | The same permissions as Default member: tick it to keep these rights whatever the instance default becomes. | 75 |
+| **Recon operator** | Default member without the exploitation approvals, dangerous-tool confirmations, live shell sessions, Kali commands and traffic replay. | 70 |
 | **Automation** | What an MCP token or a script needs: projects, scans, reads and writes, Agent in the Loop. No chat, no approvals, no personal settings. | 51 |
 | **Read-only analyst** | Reading only: recon output, the graph and its queries, triage, remediations, reports, traffic and saved logs, the Cypher assistant and AI Navigator. No scan, no agent chat, no change. | 14 |
 | **No access** | Nothing: the account can sign in and see that it holds nothing. The way to leave an account without rights short of disabling it. | 0 |
@@ -1110,7 +1110,7 @@ For developers, [README.DEV, Downgrading to 7.7.2](https://github.com/samugit83/
 
 ## Permission reference
 
-Everything below comes from RedAmon's permission registry: 101 permissions, 28 on the **administration** side (held by admins through their profile) and 73 on the **member** side (held through permission sets and overrides).
+Everything below comes from RedAmon's permission registry: 103 permissions, 28 on the **administration** side (held by admins through their profile) and 75 on the **member** side (held through permission sets and overrides).
 
 ### How to read the tables
 
@@ -1132,7 +1132,7 @@ Everything below comes from RedAmon's permission registry: 101 permissions, 28 o
 
 ### What each member set holds
 
-*Default member* and *Red-team operator* hold exactly the same 73 permissions; *No access* holds none.
+*Default member* and *Red-team operator* hold exactly the same 75 permissions; *No access* holds none.
 
 | Permission | Default member / Red-team operator | Recon operator | Automation | Read-only analyst |
 |---|:---:|:---:|:---:|:---:|
@@ -1149,6 +1149,7 @@ Everything below comes from RedAmon's permission registry: 101 permissions, 28 o
 | `project:share` | ✅ | ✅ | · | · |
 | `project:settings` | ✅ | ✅ | ✅ | · |
 | `project:rescope` | ✅ | ✅ | ✅ | · |
+| `project:source_code` | ✅ | ✅ | · | · |
 | `engagement:authorize` | ✅ | ✅ | ✅ | · |
 | `roe:read` | ✅ | ✅ | ✅ | ✅ |
 | `roe:manage` | ✅ | ✅ | ✅ | · |
@@ -1180,6 +1181,7 @@ Everything below comes from RedAmon's permission registry: 101 permissions, 28 o
 | `agent:kali_exec` | ✅ | · | · | · |
 | `agent:assistants` | ✅ | ✅ | · | ✅ |
 | `agent:conversations_share` | ✅ | ✅ | · | · |
+| `agent:white_box` | ✅ | ✅ | · | · |
 | `navigator:use` | ✅ | ✅ | · | ✅ |
 | `workspace:read` | ✅ | ✅ | ✅ | ✅ |
 | `workspace:write` | ✅ | ✅ | ✅ | · |
@@ -1209,7 +1211,7 @@ Everything below comes from RedAmon's permission registry: 101 permissions, 28 o
 | `auth_profile:read` | ✅ | ✅ | ✅ | ✅ |
 | `plugins:use` | ✅ | ✅ | · | · |
 | `plugins:approve_overrides` | ✅ | ✅ | · | · |
-| **Total** | **73** | **68** | **51** | **14** |
+| **Total** | **75** | **70** | **51** | **14** |
 
 ### What each admin profile holds
 
@@ -1249,7 +1251,7 @@ Root holds all 28. *Full admin* holds every one except the five Root-only permis
 
 ### Every permission, one by one
 
-The 101 permissions grouped by area, in the same order as the Permissions dialog and **My permissions**.
+The 103 permissions grouped by area, in the same order as the Permissions dialog and **My permissions**.
 
 #### Administration (19)
 
@@ -1308,7 +1310,7 @@ What a person keeps for themselves: keys, providers, tokens, skills and presets.
 | `self:tradecraft` | Keep your own Tradecraft library: resources, their settings, site logins and curation. |  |
 | `self:presets` | Keep your own recon presets and mute-rule presets. |  |
 
-#### Projects (12)
+#### Projects (13)
 
 Creating, sharing, configuring and deleting projects.
 
@@ -1319,6 +1321,7 @@ Creating, sharing, configuring and deleting projects.
 | `project:share` | Share your projects and manage their members. | Manage (co-owner) |  |
 | `project:settings` | Edit the recon pipeline and agent settings of a project. | Read & Write |  |
 | `project:rescope` | Change a project's targets and scope. | Manage (co-owner) |  |
+| `project:source_code` | Attach, refresh and remove the project's [source code for white-box sessions](White-Box-Mode), and rebuild its brief (spends the owner's model credits). | Read & Write + Use AI agent | New in this release: custom sets show it as available, not granted |
 | `engagement:authorize` | Record engagement authorizations. | Manage (co-owner) |  |
 | `roe:read` | Read the rules of engagement document. | Read |  |
 | `roe:manage` | Upload, replace, remove and parse the rules of engagement document. | Manage (co-owner) |  |
@@ -1349,7 +1352,7 @@ Reading recon results and starting every kind of scan.
 | `preset:apply` | Apply a recon preset to the project. | Read & Write |  |
 | `preset:write` | Author recon presets. |  |  |
 
-#### AI agent (10)
+#### AI agent (11)
 
 The agent chat, its approvals and the tools around it.
 
@@ -1364,6 +1367,7 @@ The agent chat, its approvals and the tools around it.
 | `agent:kali_exec` | Run commands in the Kali sandbox over MCP. Each person's commands run in their own Kali sandbox. | Read & Write + Exploitation & shells | Giving it asks for your password |
 | `agent:assistants` | Use the text-to-Cypher and command assistants (spends LLM credits). | Read & Write + Use AI agent |  |
 | `agent:conversations_share` | Share your conversations with the members of the project. | Read & Write + Use AI agent |  |
+| `agent:white_box` | Switch your own conversations to [white-box](White-Box-Mode), where the agent reads the project's attached source code. | Read & Write + Use AI agent | New in this release: custom sets show it as available, not granted |
 | `navigator:use` | Ask [AI Navigator](AI-Navigator) about RedAmon's documentation and about this project's data. It reads only what you may read, runs on your own model, and on a project shared with you only when its owner allows it. | Read | New in this release: custom sets show it as available, not granted |
 
 #### Workspace (5)
