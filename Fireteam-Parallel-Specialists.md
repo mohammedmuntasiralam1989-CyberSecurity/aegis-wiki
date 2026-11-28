@@ -71,7 +71,7 @@ Fireteam is configured per-project in the **Project Settings → AI Agent Behavi
 ## Enabling and Configuring Fireteam
 
 1. Open your project in the **Red Zone**.
-2. Click **Project Settings** (gear icon, top-right of the project bar).
+2. Click **Ops Config** in the top bar (or the gear icon beside the project selector).
 3. Open the **AI Agent Behaviour** tab.
 4. Scroll to the **Fireteam** section.
 5. Toggle **Fireteam Enabled** ON.

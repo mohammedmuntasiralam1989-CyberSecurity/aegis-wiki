@@ -48,6 +48,7 @@ The top navigation bar is present on every page.
 | **RedAmon Logo** | Click to go home |
 | **Projects** (folder icon) | Navigate to the Projects management page |
 | **Red Zone** (crosshair icon) | Navigate to the Red Zone (current page) |
+| **Ops Config** (sliders icon) | Open the selected project's settings (`/projects/<id>/settings`): the recon pipeline, Other Scans, Scope and RoE, the AI agent, CypherFix and Logs. Shown only while a project is selected. See [Creating a Project](Creating-a-Project) |
 | **Project Selector** | Dropdown to switch between projects. Shows project name and target domain. Selection persists across sessions |
 | **Theme Toggle** | Switch between light and dark mode |
 | **User Avatar** | Shows the current user |

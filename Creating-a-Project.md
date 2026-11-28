@@ -21,7 +21,7 @@ Projects are the core organizational unit in RedAmon. Each project represents a 
 
 ## The Project Form: 17 Tabs
 
-The project form is organized into **17 tabs** across five groups (**Recon Pipeline**, **Scope**, **AI Agent**, **Remediation**, **Logs**), each controlling a different aspect of the scanning, analysis, and agent pipeline. Default values are loaded automatically from the server -- you only need to fill in the required fields and adjust what you want.
+The project form is organized into **17 tabs** across five groups (**Recon Pipeline**, **Scope**, **AI Agent**, **Remediation**, **Logs**), each controlling a different aspect of the scanning, analysis, and agent pipeline. Default values are loaded automatically from the server -- you only need to fill in the required fields and adjust what you want. Once the project exists, the same form opens from **Ops Config** in the top bar.
 
 The **Recon Pipeline** group offers two views:
 
@@ -642,7 +642,7 @@ Once you've configured your settings:
 To modify a project's settings after creation:
 
 1. Go to the **Projects** page
-2. Click on the project card you want to edit
+2. Click on the project card you want to edit (or, with the project selected, click **Ops Config** in the top bar)
 3. You'll be taken to the project settings page (`/projects/{id}/settings`)
 4. Make your changes across any of the 17 tabs
 5. Click **"Save"** to apply

@@ -570,7 +570,7 @@ A finding's review is kept while its evidence is unchanged. After you switch the
 
 **Cause:** Missing required CypherFix settings.
 
-**Fix:** Go to Project Settings → CypherFix Settings tab. The alert below the button lists exactly which fields are missing (GitHub Token, Default Repository, Default Branch, or Branch Prefix).
+**Fix:** Go to Project Settings (**Ops Config** in the top bar) → CypherFix Settings tab. The alert below the button lists exactly which fields are missing (GitHub Token, Default Repository, Default Branch, or Branch Prefix).
 
 ---
 

@@ -148,7 +148,7 @@ If a source's key is mandatory and empty, its card shows **missing `<key name>`*
 
 ## Step 2: the settings page, control by control
 
-Open **project settings**, go to the **Other Scans** tab, and find the **Secret Multiscanner** section.
+Open **project settings** (**Ops Config** in the top bar), go to the **Other Scans** tab, and find the **Secret Multiscanner** section.
 
 ![Secret Multiscanner section in project settings](images/secret-multiscanner-settings.png)
 

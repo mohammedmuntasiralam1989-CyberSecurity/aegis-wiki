@@ -140,7 +140,7 @@ L1 is a standalone scan you launch from the Red Zone. It audits a dependency man
 
 **Step by step:**
 
-1. Configure **what** to scan first, in **Project Settings > Other Scans > Supply Chain Scanner** (the gear on the card links straight there). Pick one input source:
+1. Configure **what** to scan first, in **Project Settings > Other Scans > Supply Chain Scanner** (**Ops Config** in the top bar; the gear on the card links straight there). Pick one input source:
    - **Uploaded SBOM / lockfile** (default),
    - **GitHub repository**, or
    - **GitHub organization** (scans *every* repository in an org — see below).

@@ -15,7 +15,7 @@ RedAmon has two preset systems that let you skip manual configuration:
 
 ## Quick Start
 
-1. Open a project form (new or existing) and click the **Recon Preset** tab (lightning bolt icon) in the Recon Pipeline tab group
+1. Open a project form (a new one, or an existing one from **Ops Config** in the top bar) and click the **Recon Preset** tab (lightning bolt icon) in the Recon Pipeline tab group
 2. Browse the **Built-in Recon Presets** grid and click a preset card
 3. Click **Select** and confirm -- all recon tabs update instantly, and on an existing project the change is saved straight away. Target fields (domain, IPs, subdomains) are preserved
 
