@@ -394,7 +394,6 @@ The classifier runs as its own node in the workflow diagram (right of the URL di
 | **AI Path Classifier** | On | Stamps `Endpoint.ai_interface_type` by matching the URL path against the LLM / completion / embedding / tool-call / SSE / MCP / GraphQL catalogue. |
 | **AI RAG Path Flag** | On | Stamps `Endpoint.is_ai_rag_ingest = true` for known RAG paths (OpenAI Vector Stores, Pinecone `/vectors/upsert`, Weaviate `/v1/objects`, Qdrant `/collections/.../points`). |
 | **AI Prompt-Injectable Param Flag** | On | Stamps `Parameter.is_ai_prompt_injectable = true` when the parameter name is in the prompt-injection catalogue and the parent Endpoint is AI-classified. |
-| **AI Tool-Arg Path Resolver** | On | Reserved for the future central probe module. No-op today. |
 
 The classifier is also exposed as a **partial recon** entry from the workflow graph. An operator can right-click the Endpoint AI Classifier node, choose Run, and the classifier re-tags the existing Endpoints without re-running the URL discovery tools. It reads only the hosts the run covers (its scan roots and groups, minus the hosts the Rules of Engagement exclude) and writes only its AI fields (`ai_interface_type`, `is_ai_rag_ingest`, `Parameter.is_ai_prompt_injectable`): crawl data such as `urls_found`, `source` and a parameter's sample values stay as they were, and its `non-llm` never replaces a type AI Surface Recon's probe found. No new traffic is sent.
 
