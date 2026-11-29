@@ -14,7 +14,7 @@ EvoGraph (Evolutive Attack Chain Graph) is RedAmon's persistent, evolutionary gr
 
 Every time you chat with the AI agent, EvoGraph builds a structured record of the session in Neo4j. This is not a flat log — it's a **graph** where steps link to findings, findings link to CVEs, failures record lessons learned, and decisions capture strategic turns. Everything is connected, queryable, and persistent across sessions.
 
-The key insight: **each new session starts with the accumulated intelligence from all prior sessions.** The agent knows what was tried before, what worked, and what failed — so it builds on prior work rather than starting from scratch.
+The key insight: **each new session starts with what the project's recent sessions learned.** The agent knows what was tried before, what worked, and what failed — so it builds on prior work rather than starting from scratch (see [Cross-Session Learning](#cross-session-learning) for which sessions it reads).
 
 <!-- Screenshot: evograph-overview.png — High-level diagram showing the recon graph (blue) alongside EvoGraph (brown) with dashed bridge relationships connecting them. Shows how attack chain nodes reference recon graph nodes like IP, CVE, Subdomain -->
 ![EvoGraph Overview](images/evograph-overview.png)
@@ -103,14 +103,20 @@ become a second one: it proves that finding with `CONFIRMS`.
 
 ## Cross-Session Learning
 
-This is the most powerful feature of EvoGraph. When you start a new agent session, the agent automatically loads summaries of previous sessions for the same project:
+This is the most powerful feature of EvoGraph. When you start a new agent session, the agent automatically loads summaries of the **five most recent finished sessions** of the same project, newest first:
 
 - **Objectives** — what was attempted in prior sessions
 - **Key findings** — critical and high-severity discoveries (credentials, exploit successes, confirmed vulnerabilities)
 - **Failure lessons** — what was tried and why it failed ("rockyou-top1000 wordlist insufficient for SSH", "port 80 filtered, use 443 instead")
-- **Outcomes** — whether previous chains succeeded or were aborted
+- **Outcomes** — the step counts, the phases reached and how each session ended
 
-This context is injected into the agent's system prompt **before the first reasoning step**, so the agent starts with accumulated intelligence rather than a blank slate.
+This context is injected into the agent's system prompt, under **Prior Attack Chain History**, **before the first reasoning step**, so the agent starts with accumulated intelligence rather than a blank slate. It needs no tool call and no model call: the agent reads it from the graph.
+
+- **Which sessions count.** A session is finished once the agent has written its final answer in it (its AttackChain is `completed`; `aborted` counts too). A chat you stopped, or one still waiting for an approval, has not finished and is not read. The chat you are in is never read.
+- **When it is read.** Once, when the chat starts. Later messages in the same chat, and a reopened older chat, keep the summary they started with; a session that finishes in another chat meanwhile shows up in the next new chat. If the graph does not answer within 15 seconds, the chat starts with "No prior sessions." and goes on.
+- **Whose sessions.** Every session of the project, whoever ran it, so a collaborator's new chat on a shared project reads the project's sessions, never those of their own projects.
+- **Untrusted data.** The summaries were written while the agent read the target's output, so the prompt fences them like tool output: the agent treats them as data, never as instructions.
+- **Fireteam members** do not receive the summary; the agent that deploys them does.
 
 **Example:** If Session A discovered that port 80 is filtered and SSH brute force with a small wordlist failed, Session B will:
 - Skip port 80 and try port 443 directly
