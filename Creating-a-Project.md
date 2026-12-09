@@ -91,7 +91,7 @@ Domain batch is covered in its own section [below](#domain-batch-mode).
 | Field | Default | Description |
 |-------|---------|-------------|
 | **Subdomain Prefixes** | (empty) | Specific subdomain prefixes to scan (e.g., `www`, `api`, `mail`). Leave empty to discover all subdomains automatically |
-| **Include Root Domain** | true | Whether to include the root domain itself in the scan |
+| **Include Root Domain** | true | Also scan the target name itself, not only its subdomains. Off, `example.com` is not scanned and only the names under it are; the form says which applies under the switch. Locked after creation |
 | **Stealth Mode** | false | Forces passive-only techniques. Disables active scanning, brute force, and GVM |
 
 **Domain Ownership Verification:**
