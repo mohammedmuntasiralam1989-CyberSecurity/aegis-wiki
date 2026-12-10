@@ -6,6 +6,7 @@
 
 - [Getting Started](Getting-Started)
 - [Deploying to a Server](Deploying-to-a-Server)
+- [Pinned Versions](Pinned-Versions)
 - [Identity & Access Management](Identity-and-Access-Management)
   - [IAM Console](Identity-and-Access-Management#the-iam-console)
   - [Managing administrators](Identity-and-Access-Management#managing-administrators)

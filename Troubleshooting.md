@@ -186,6 +186,14 @@ POSTGRES_PORT=5433
 
 ---
 
+### `./redamon.sh verify` reports a mismatch
+
+`verify` compares the code, the built images and the running containers with the versions this release pins ([Pinned Versions](Pinned-Versions)).
+
+- **A running service on another digest:** the container was created before the last update. `./redamon.sh up` recreates it from the pinned image.
+- **A built image's packages differ from its lock:** the image was built from an older checkout. `./redamon.sh update` rebuilds what changed; to rebuild one image, `docker compose build <service>`.
+- **Kali drift lines:** Kali Rolling keeps no old packages, so a Kali build installs that day's versions; the lines list what differs from the tested set. It is a report, not an error in the stack.
+
 ## GVM / OpenVAS Issues
 
 ### GVM takes forever on first start
