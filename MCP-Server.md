@@ -559,7 +559,7 @@ A token is minted *for a job*. The profile names that job, and it does two thing
 | **Threat intel correlation** | Pivot CVE to CWE to CAPEC | `recon:read`, `kali:exec`, `triage:read`, `graph:cypher` |
 | **SOC enrichment** | Is this alerting host part of our known surface | `recon:read`, `kali:exec`, `graph:cypher` |
 | **Research and training** | Safe targets, reproducible graphs, throwaway projects | `recon:read`, `kali:exec`, `recon:scan`, `recon:settings`, `preset:write`, `preset:apply`, `triage:read`, `graph:cypher` |
-| **Agent in the Loop (be RedAmon's brain)** | Your own Claude Code or Codex answers the reasoning steps of a chat you start in RedAmon | `recon:read`, `agent:loop` |
+| **Agent in the Loop (be Aegis's brain)** | Your own Claude Code or Codex answers the reasoning steps of a chat you start in RedAmon | `recon:read`, `agent:loop` |
 | **Custom** | A job none of the others describes | `recon:read`, `kali:exec` |
 
 Every profile but *Agent in the Loop* ticks `kali:exec` (see below). Apart from that, seven of the other fourteen grant no write of any kind. A profile that does not need to start a scan does not get `recon:scan`, `triage:write` and `triage:review` go to exactly one profile (*Triage assistance*, which also offers `triage:run` as an opt-in), and `recon:settings` and the two preset permissions are ticked only by *Research and training*. *Bug bounty* and *Penetration testing* offer `recon:settings` and `preset:apply` as opt-ins, and *Continuous attack surface monitoring* offers `preset:apply`. The two unattended profiles (*Continuous attack surface monitoring* and *DevSecOps CI gating*) get `recon:queue`, because a job with nobody watching that can only start immediately simply fails whenever the project is busy.
