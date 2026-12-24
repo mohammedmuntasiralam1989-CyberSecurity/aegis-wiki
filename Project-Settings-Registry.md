@@ -6,7 +6,7 @@
 
 Every configurable parameter of a Aegis project, with what it means, what it accepts and whether an external agent may write it. **GENERATED** from `recon_settings/registry.yaml`; a test fails the build when this page and the registry disagree, so it cannot go stale.
 
-There are **813** parameters. 703 are settable over the MCP surface at any time, 26 are fixed when a project is created, and 84 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
+There are **814** parameters. 703 are settable over the MCP surface at any time, 26 are fixed when a project is created, and 85 are not pipeline parameters at all. 14 of the settable ones are the engagement's LIMITS - a rate ceiling, an exclusion list, a time window, the agent's denylists - which the form and the MCP surface reach alike and which the pipeline enforces at scan start whatever tuning says.
 
 For the narrative version with screenshots, see [Project Settings Reference](Project-Settings-Reference).
 
@@ -74,7 +74,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 - [Pipeline](#pipeline) (4)
 - [Pipeline AI master switch](#pipeline-ai-master-switch) (3)
 - [Port scan AI catalog](#port-scan-ai-catalog) (1)
-- [Project identity](#project-identity) (14)
+- [Project identity](#project-identity) (15)
 - [puredns](#puredns) (5)
 - [Remote code execution](#remote-code-execution) (4)
 - [Resource enum AI hints](#resource-enum-ai-hints) (6)
@@ -984,6 +984,7 @@ For the narrative version with screenshots, see [Project Settings Reference](Pro
 | `mcpKaliExecEnabled` | true / false | `true` | closed | Whether MCP tokens on this project may run shell commands in the Kali sandbox. It decides what a credential can do rather than how the pipeline scans, so it is closed on the MCP surface: a token that could set it would be granting itself shell access. A safety gate: a collaborator with Write may tighten it; loosening it needs Manage. |
 | `name` | `free_text` | — | settable | The project's display name. Ordinary metadata, shown in every list and header. A Rules of Engagement document may never set this. |
 | `reconPresetId` | `free_text` | — | closed | The preset last applied to this project, recorded so the UI can show which one it came from. Written by the apply path, not configured directly. |
+| `simpleScanMode` | `free_text` | `simple` | closed | Which chat scan this project runs: 'simple' (the default) or 'deep' (the paid Deep Scan). Written only by the create-and-scan route after the server-side paid-plan check, so no settings save or MCP write may flip a Simple project Deep; the status route reads it to run the Deep checks and report the mode. |
 | `updatedAt` | `free_text` | — | closed | When the project row last changed. Written by the database on every update. |
 | `updatedById` | `free_text` | — | closed | The user who last updated the project. Populated going forward only; may be null on older rows. |
 | `userId` | `free_text` | — | closed | The owning user. Writing it reassigns the project to someone else and configures nothing, which is why it is closed on every surface. Withheld from every read on the MCP surface. |
